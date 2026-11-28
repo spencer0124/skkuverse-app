@@ -1,9 +1,13 @@
-import { View } from 'react-native';
+import { View, type AccessibilityActionEvent } from 'react-native';
 import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
-import { useT, SdsRadius, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
-import { Badge, Pressable, TextButton, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
+import { SdsRadius, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
+import { Badge, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import type { NoticeScheduleStatus } from '../notice-schedule.types';
-import type { NoticeScheduleMapTarget, NoticeScheduleRowModel } from './useNoticeScheduleSection';
+import type {
+  NoticeScheduleMapTarget,
+  NoticeScheduleMetaModel,
+  NoticeScheduleRowModel,
+} from './useNoticeScheduleSection';
 
 const RAIL_WIDTH = SdsSpacing.x4;
 const HALO_SIZE = SdsSpacing.x4;
@@ -31,20 +35,36 @@ function StatusBadge({ status, text }: { status: NoticeScheduleStatus; text: str
   );
 }
 
-interface MapButtonProps {
-  target: NoticeScheduleMapTarget;
-  label: string;
-  onPress: (target: NoticeScheduleMapTarget) => void;
+interface ScheduleMetaProps {
+  meta: NoticeScheduleMetaModel;
+  lineBreakStrategyIOS?: 'hangul-word';
+  onMapPress: (target: NoticeScheduleMapTarget) => void;
 }
 
-function MapButton({ target, label, onPress }: MapButtonProps) {
-  const styles = useStyles();
+function ScheduleMeta({ meta, lineBreakStrategyIOS, onMapPress }: ScheduleMetaProps) {
+  const { place } = meta;
+  const link = place?.link ?? null;
   return (
-    <TextButton typography="t4" variant="arrow" color="brand" onPress={() => onPress(target)} style={styles.mapButton}>
-      {label}
-    </TextButton>
+    <Txt typography="t4" color="neutralSubtle" lineBreakStrategyIOS={lineBreakStrategyIOS}>
+      {meta.lead}
+      {place !== null && link === null ? place.text : null}
+      {place !== null && link !== null ? (
+        <Txt
+          typography="t4"
+          color="brand"
+          accessibilityRole="link"
+          accessibilityLabel={link.accessibilityLabel}
+          onPress={() => onMapPress(link.target)}
+          suppressHighlighting
+        >
+          {place.text}
+        </Txt>
+      ) : null}
+    </Txt>
   );
 }
+
+const MAP_ACTION_PREFIX = 'map-';
 
 interface Props {
   row: NoticeScheduleRowModel;
@@ -57,7 +77,6 @@ interface Props {
 export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }: Props) {
   const styles = useStyles();
   const color = useSemanticColors();
-  const { t } = useT();
   const isMuted = row.phase === 'past' || row.isStruck;
   const dotStyle = row.phase === 'past' ? styles.dotPast : styles.dotActive;
 
@@ -85,9 +104,7 @@ export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }
           <StatusBadge status={row.status} text={row.statusText} />
         </View>
         {row.meta !== null ? (
-          <Txt typography="t4" color="neutralSubtle" lineBreakStrategyIOS="hangul-word">
-            {row.meta}
-          </Txt>
+          <ScheduleMeta meta={row.meta} lineBreakStrategyIOS="hangul-word" onMapPress={onMapPress} />
         ) : null}
         {row.isExpanded ? (
           <View style={styles.detail}>
@@ -105,14 +122,7 @@ export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }
                   </Txt>
                   <StatusBadge status={part.status} text={part.statusText} />
                 </View>
-                {part.meta !== null ? (
-                  <Txt typography="t4" color="neutralSubtle">
-                    {part.meta}
-                  </Txt>
-                ) : null}
-                {part.mapTarget !== null ? (
-                  <MapButton target={part.mapTarget} onPress={onMapPress} label={t('notices.schedule.showOnMap')} />
-                ) : null}
+                {part.meta !== null ? <ScheduleMeta meta={part.meta} onMapPress={onMapPress} /> : null}
               </View>
             ))}
             {row.occurrenceTexts.map((text, index) => (
@@ -135,9 +145,6 @@ export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }
                 {row.exceptText}
               </Txt>
             ) : null}
-            {row.mapTarget !== null ? (
-              <MapButton target={row.mapTarget} onPress={onMapPress} label={t('notices.schedule.showOnMap')} />
-            ) : null}
           </View>
         ) : null}
       </View>
@@ -154,13 +161,24 @@ export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }
   );
 
   if (!row.isExpandable) return <View style={styles.row}>{body}</View>;
+
+  const onAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    const link = row.mapLinks.find((_, index) => `${MAP_ACTION_PREFIX}${index}` === nativeEvent.actionName);
+    if (link !== undefined) onMapPress(link.target);
+  };
+
   return (
     <Pressable
       bg="layerDefault"
       onPress={() => onToggle(row.id)}
       accessibilityRole="button"
       accessibilityState={{ expanded: row.isExpanded }}
-      accessibilityLabel={row.meta === null ? row.title : `${row.title}, ${row.meta}`}
+      accessibilityLabel={row.meta === null ? row.title : `${row.title}, ${row.meta.text}`}
+      accessibilityActions={row.mapLinks.map((link, index) => ({
+        name: `${MAP_ACTION_PREFIX}${index}`,
+        label: link.accessibilityLabel,
+      }))}
+      onAccessibilityAction={onAccessibilityAction}
       style={styles.row}
     >
       {body}
@@ -248,8 +266,5 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   bulletDot: {
     width: SdsSpacing.x4,
-  },
-  mapButton: {
-    alignSelf: 'flex-start',
   },
 }));

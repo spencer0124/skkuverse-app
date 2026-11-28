@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useT, type TranslationKey } from '@skkuverse/shared';
+import { TEXT_BUTTON_ARROW } from '@skkuverse/sds';
 import {
   decideSchedulePhase,
   hasScheduleDetail,
   toScheduleDay,
+  toScheduleMetaLine,
   toScheduleTimeText,
   toScheduleWhen,
 } from '../notice-schedule.rules';
@@ -12,6 +14,7 @@ import type {
   NoticeScheduleEntry,
   NoticeScheduleItem,
   NoticeSchedulePhase,
+  NoticeSchedulePlace,
   NoticeSchedulePointLabel,
   NoticeScheduleStatus,
   NoticeScheduleTenDays,
@@ -64,7 +67,6 @@ const TEN_DAYS_KEYS = {
   late: 'notices.schedule.tenDays.late',
 } as const satisfies Record<NoticeScheduleTenDays, TranslationKey>;
 
-const META_SEPARATOR = ' · ';
 const TEXT_SEPARATOR = ' ';
 
 export interface NoticeScheduleMapTarget {
@@ -72,20 +74,35 @@ export interface NoticeScheduleMapTarget {
   spaceCd: string | null;
 }
 
+export interface NoticeSchedulePlaceLink {
+  target: NoticeScheduleMapTarget;
+  accessibilityLabel: string;
+}
+
+export interface NoticeSchedulePlaceModel {
+  text: string;
+  link: NoticeSchedulePlaceLink | null;
+}
+
+export interface NoticeScheduleMetaModel {
+  lead: string | null;
+  place: NoticeSchedulePlaceModel | null;
+  text: string;
+}
+
 export interface NoticeSchedulePartModel {
   id: string;
   title: string;
-  meta: string | null;
+  meta: NoticeScheduleMetaModel | null;
   status: NoticeScheduleStatus;
   statusText: string | null;
   isStruck: boolean;
-  mapTarget: NoticeScheduleMapTarget | null;
 }
 
 export interface NoticeScheduleRowModel {
   id: string;
   title: string;
-  meta: string | null;
+  meta: NoticeScheduleMetaModel | null;
   phase: NoticeSchedulePhase;
   status: NoticeScheduleStatus;
   statusText: string | null;
@@ -96,7 +113,7 @@ export interface NoticeScheduleRowModel {
   moreText: string | null;
   exceptText: string | null;
   parts: NoticeSchedulePartModel[];
-  mapTarget: NoticeScheduleMapTarget | null;
+  mapLinks: NoticeSchedulePlaceLink[];
 }
 
 interface Inputs {
@@ -161,6 +178,19 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
       return present.length > 0 ? present.join(separator) : null;
     };
 
+    const placeOf = (place: NoticeSchedulePlace): NoticeSchedulePlaceModel =>
+      place.mapTarget === null
+        ? { text: place.text, link: null }
+        : {
+            text: `${place.text}${TEXT_BUTTON_ARROW}`,
+            link: { target: place.mapTarget, accessibilityLabel: tpl('notices.schedule.placeOnMap', place.text) },
+          };
+
+    const metaOf = (when: string | null, place: NoticeSchedulePlace | undefined): NoticeScheduleMetaModel | null => {
+      const line = toScheduleMetaLine(when, place);
+      return line === null ? null : { ...line, place: line.place === null ? null : placeOf(line.place) };
+    };
+
     const timed = (dateText: string, time: string | null): string => joined([dateText, time], TEXT_SEPARATOR) ?? '';
 
     const whenText = (when: NoticeScheduleWhen): string => {
@@ -202,16 +232,32 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
           ? item.occurrences.map((occurrence) => whenText(toScheduleWhen(occurrence, now)))
           : [];
       const omitted = item.omittedCount ?? 0;
+      const isExpanded = expandedIds.has(item.id);
+      const meta = metaOf(whenText(toScheduleWhen(item, now)), item.place);
+      const parts = (item.parts ?? []).map((part) => ({
+        id: part.id,
+        title: part.title,
+        meta: metaOf(
+          part.rrule !== undefined || part.start?.date !== item.start?.date
+            ? whenText(toScheduleWhen(part, now))
+            : toScheduleTimeText(part),
+          part.place,
+        ),
+        status: part.status,
+        statusText: statusText(part),
+        isStruck: isStruck(part),
+      }));
+      const visibleMetas = isExpanded ? [meta, ...parts.map((part) => part.meta)] : [meta];
       return {
         id: item.id,
         title: item.title,
-        meta: joined([whenText(toScheduleWhen(item, now)), item.place?.text], META_SEPARATOR),
+        meta,
         phase: decideSchedulePhase(item, now),
         status: item.status,
         statusText: statusText(item),
         isStruck: isStruck(item),
         isExpandable: hasScheduleDetail(item),
-        isExpanded: expandedIds.has(item.id),
+        isExpanded,
         occurrenceTexts,
         moreText: omitted > 0 ? tpl('notices.schedule.moreOccurrences', omitted) : null,
         exceptText:
@@ -221,24 +267,8 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
                 item.exdate.map((date) => dayText(toScheduleDay(date, now), false)).join(', '),
               )
             : null,
-        parts: (item.parts ?? []).map((part) => ({
-          id: part.id,
-          title: part.title,
-          meta: joined(
-            [
-              part.rrule !== undefined || part.start?.date !== item.start?.date
-                ? whenText(toScheduleWhen(part, now))
-                : toScheduleTimeText(part),
-              part.place?.text,
-            ],
-            META_SEPARATOR,
-          ),
-          status: part.status,
-          statusText: statusText(part),
-          isStruck: isStruck(part),
-          mapTarget: part.place?.mapTarget ?? null,
-        })),
-        mapTarget: item.place?.mapTarget ?? null,
+        parts,
+        mapLinks: visibleMetas.flatMap((visible) => (visible?.place?.link ? [visible.place.link] : [])),
       };
     });
   }, [schedule, now, expandedIds, t, tpl]);

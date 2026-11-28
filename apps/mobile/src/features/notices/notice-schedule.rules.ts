@@ -6,6 +6,7 @@ import type {
   NoticeScheduleEntry,
   NoticeScheduleItem,
   NoticeSchedulePhase,
+  NoticeSchedulePlace,
   NoticeSchedulePoint,
   NoticeSchedulePointLabel,
   NoticeScheduleRrule,
@@ -18,6 +19,7 @@ const MS_PER_MINUTE = 60_000;
 const DAYS_PER_WEEK = 7;
 const MINUTES_PER_HOUR = 60;
 const TIME_RE = /^(\d{1,2}):(\d{2})$/;
+const META_SEPARATOR = ' · ';
 
 function dayMs(date: string): number {
   const [year, month, day] = date.split('-').map(Number);
@@ -193,7 +195,25 @@ export function hasScheduleDetail(entry: NoticeScheduleItem): boolean {
     (entry.parts?.length ?? 0) > 0 ||
     entry.occurrences.length > 1 ||
     (entry.omittedCount ?? 0) > 0 ||
-    (entry.exdate?.length ?? 0) > 0 ||
-    (entry.place?.mapTarget ?? null) !== null
+    (entry.exdate?.length ?? 0) > 0
   );
+}
+
+export interface NoticeScheduleMetaLine {
+  lead: string | null;
+  place: NoticeSchedulePlace | null;
+  text: string;
+}
+
+/** WHY: the place is drawn apart from the date, so `lead` carries the separator that joins them. */
+export function toScheduleMetaLine(
+  when: string | null,
+  place: NoticeSchedulePlace | undefined,
+): NoticeScheduleMetaLine | null {
+  const whenText = when === '' ? null : when;
+  const shownPlace = place !== undefined && place.text !== '' ? place : null;
+  if (shownPlace === null) return whenText === null ? null : { lead: whenText, place: null, text: whenText };
+  if (whenText === null) return { lead: null, place: shownPlace, text: shownPlace.text };
+  const lead = `${whenText}${META_SEPARATOR}`;
+  return { lead, place: shownPlace, text: `${lead}${shownPlace.text}` };
 }

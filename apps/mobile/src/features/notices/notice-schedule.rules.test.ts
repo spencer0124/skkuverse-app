@@ -4,6 +4,7 @@ import {
   hasScheduleDetail,
   toScheduleDateLabel,
   toScheduleDay,
+  toScheduleMetaLine,
   toScheduleTimeText,
   toScheduleWhen,
 } from './notice-schedule.rules';
@@ -12,6 +13,7 @@ import type {
   NoticeScheduleDay,
   NoticeScheduleEntry,
   NoticeScheduleItem,
+  NoticeSchedulePlace,
   NoticeSchedulePoint,
   NoticeScheduleSpan,
 } from './notice-schedule.types';
@@ -438,7 +440,7 @@ describe('hasScheduleDetail', () => {
     ['an empty parts list', { ...plain(once), parts: [] }, false],
     ['more than one occurrence', entry({ start: once, occurrences: [{ start: once }, { start: at('2026-12-09') }] }), true],
     ['a skipped day', { ...plain(once), exdate: ['2026-12-09'] }, true],
-    ['a pinned place', { ...plain(once), place: { text: '국제관', name: '국제관', mapTarget: { skkuId: 9, spaceCd: null } } }, true],
+    ['a pinned place', { ...plain(once), place: { text: '국제관', name: '국제관', mapTarget: { skkuId: 9, spaceCd: null } } }, false],
     ['an unpinned place', { ...plain(once), place: { text: '온라인', name: null, mapTarget: null } }, false],
     ['omitted occurrences', { ...plain(once), omittedCount: 4 }, true],
   ])('is %s', (_name, input, expected) => {
@@ -447,5 +449,25 @@ describe('hasScheduleDetail', () => {
 
     // Assert
     expect(result).toBe(expected);
+  });
+});
+
+describe('toScheduleMetaLine', () => {
+  const pinned: NoticeSchedulePlace = { text: '국제관 90213호', name: '국제관', mapTarget: { skkuId: 9, spaceCd: '90213' } };
+  const blank: NoticeSchedulePlace = { text: '', name: null, mapTarget: null };
+
+  it.each<[string, string | null, NoticeSchedulePlace | undefined, ReturnType<typeof toScheduleMetaLine>]>([
+    ['a date and a place', '12월 15일 (화) 16:30까지', pinned, { lead: '12월 15일 (화) 16:30까지 · ', place: pinned, text: '12월 15일 (화) 16:30까지 · 국제관 90213호' }],
+    ['a date alone', '12월 15일 (화)', undefined, { lead: '12월 15일 (화)', place: null, text: '12월 15일 (화)' }],
+    ['a place alone', null, pinned, { lead: null, place: pinned, text: '국제관 90213호' }],
+    ['an empty date beside a place', '', pinned, { lead: null, place: pinned, text: '국제관 90213호' }],
+    ['a date beside an empty place', '16:30', blank, { lead: '16:30', place: null, text: '16:30' }],
+    ['nothing', null, undefined, null],
+  ])('splits %s', (_name, when, place, expected) => {
+    // Act
+    const result = toScheduleMetaLine(when, place);
+
+    // Assert
+    expect(result).toEqual(expected);
   });
 });
