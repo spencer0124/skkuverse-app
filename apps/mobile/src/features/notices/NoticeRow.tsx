@@ -25,12 +25,11 @@ export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
       containerStyle={styles.container}
       contents={
         <View>
-          {/* WHY: the title is capped at one line so every row's first line starts at the same y. */}
           <HighlightedText
             typography="t4"
             fontWeight="bold"
             color="neutral"
-            numberOfLines={1}
+            numberOfLines={2}
             text={item.title}
             query={highlightQuery}
           />
