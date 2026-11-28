@@ -23,6 +23,7 @@ import { Pressable, useSemanticColors } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { openExternalUrl } from '@/platform/handoff';
 import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rules';
+import { toImageSizeHint } from './markdown-image.rules';
 import { RefererImage } from './components/RefererImage';
 
 interface Props {
@@ -30,25 +31,6 @@ interface Props {
   /** WHY: sent as the image fetches' Referer. */
   sourceUrl?: string | null;
   onCopyText?: (text: string) => void;
-}
-
-/**
- * CONTRACT(skkuverse-crawler): skkuverse-crawler/py/src/skkuverse_crawler/shared/html_to_markdown.py prefixes
- * an image's alt with `{WxH}`, `{wN}` or `{hN}`.
- */
-function parseDimHint(alt?: string): {
-  width?: number;
-  height?: number;
-  cleanAlt: string;
-} {
-  if (!alt) return { cleanAlt: '' };
-  const full = alt.match(/^\{(\d+)x(\d+)\}\s?(.*)/s);
-  if (full) return { width: +full[1], height: +full[2], cleanAlt: full[3] };
-  const wOnly = alt.match(/^\{w(\d+)\}\s?(.*)/s);
-  if (wOnly) return { width: +wOnly[1], cleanAlt: wOnly[2] };
-  const hOnly = alt.match(/^\{h(\d+)\}\s?(.*)/s);
-  if (hOnly) return { height: +hOnly[1], cleanAlt: hOnly[2] };
-  return { cleanAlt: alt };
 }
 
 class NoticeRenderer extends Renderer implements RendererInterface {
@@ -73,7 +55,7 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     _style?: ImageStyle,
     _title?: string,
   ) {
-    const { width, height, cleanAlt } = parseDimHint(alt);
+    const { width, height, cleanAlt } = toImageSizeHint(alt);
     return (
       <RefererImage
         key={`img-${uri}`}

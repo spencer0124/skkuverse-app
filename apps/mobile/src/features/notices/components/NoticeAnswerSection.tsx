@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import type { NoticeBriefAnswer, NoticeBriefAttachment } from '../notice-brief.types';
-import { NoticeImageAttachments } from './NoticeImageAttachments';
+import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
@@ -36,7 +36,7 @@ export function NoticeAnswerSection({ answer, images, sourceUrl, onImagePress, o
           </View>
         ))}
       </View>
-      {images.length > 0 ? <NoticeImageAttachments images={images} sourceUrl={sourceUrl} onPress={onImagePress} /> : null}
+      {images.length > 0 ? <NoticeImages images={images} sourceUrl={sourceUrl} onPress={onImagePress} /> : null}
       {onViewAll ? <NoticeViewAllButton onPress={onViewAll} /> : null}
     </View>
   );

@@ -11,7 +11,7 @@ interface Props {
   onPress: () => void;
 }
 
-export function NoticeImageAttachments({ images, sourceUrl, onPress }: Props) {
+export function NoticeImages({ images, sourceUrl, onPress }: Props) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
 
