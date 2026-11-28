@@ -301,10 +301,6 @@ const ko = {
 
   'notices.title': '공지',
   'notices.departments': '학과/기관',
-  'notices.filterAll': '전체',
-  'notices.filterAction': '확인 필요',
-  'notices.filterEvent': '행사',
-  'notices.filterInfo': '안내',
   'notices.empty': '공지가 없어요',
   'notices.loading': '불러오는 중...',
   'notices.error': '공지를 불러오지 못했어요',
@@ -314,8 +310,6 @@ const ko = {
   'notices.viewsOne': '조회 {0}',
   'notices.viewsUnit': '{0}만',
   'notices.viewsBigUnit': '{0}억',
-  // WHY: a notice with no AI summary gets a pointer instead of an empty line, which would vary the
-  // row height and read as a summary still loading.
   'notices.attachments': '첨부파일',
   'notices.refPhone': '전화번호',
   'notices.refEmail': '이메일',
@@ -1107,10 +1101,6 @@ const en: TranslationMap = {
 
   'notices.title': 'Notices',
   'notices.departments': 'Departments',
-  'notices.filterAll': 'All',
-  'notices.filterAction': 'Action',
-  'notices.filterEvent': 'Event',
-  'notices.filterInfo': 'Info',
   'notices.empty': 'No notices',
   'notices.loading': 'Loading...',
   'notices.error': 'Could not load notices',
@@ -1911,10 +1901,6 @@ const zh: TranslationMap = {
 
   'notices.title': '公告',
   'notices.departments': '学院/机构',
-  'notices.filterAll': '全部',
-  'notices.filterAction': '需确认',
-  'notices.filterEvent': '活动',
-  'notices.filterInfo': '信息',
   'notices.empty': '暂无公告',
   'notices.loading': '加载中...',
   'notices.error': '无法加载公告',
