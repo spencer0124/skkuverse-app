@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
 import { formatListDate } from './notice-date.rules';
+import { useNoticeViewCount } from './useNoticeViewCount';
 import { HighlightedText } from './components/HighlightedText';
 import type { NoticeListItem } from './notices.types';
 
@@ -16,7 +17,8 @@ interface Props {
 export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
   const styles = useStyles();
   const dateText = formatListDate(item.date);
-  const hasMeta = dateText.length > 0 || Boolean(board);
+  const viewsText = useNoticeViewCount(item.views);
+  const hasMeta = dateText.length > 0 || Boolean(board) || viewsText !== null;
 
   return (
     <ListRow
@@ -48,6 +50,12 @@ export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
                   {board}
                 </Txt>
               ) : null}
+              {viewsText && (dateText || board) ? <View style={styles.metaSep} /> : null}
+              {viewsText ? (
+                <Txt typography="t2" color="neutralSubtle" numberOfLines={1} style={styles.views}>
+                  {viewsText}
+                </Txt>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -76,6 +84,9 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   board: {
     flexShrink: 1,
+  },
+  views: {
+    flexShrink: 0,
   },
   // WHY: a crisp 1pt fill reads heavier than an antialiased glyph, so text ink would outshout the data.
   metaSep: {

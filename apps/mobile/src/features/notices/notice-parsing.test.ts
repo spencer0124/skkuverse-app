@@ -35,6 +35,7 @@ describe('the notice schemas over the server fixtures', () => {
             "sourceId": "skku-notice06",
             "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140562&article.offset=0&articleLimit=10",
             "title": "2027년도 두산연강재단 장학생 선발 안내",
+            "views": 2723,
           },
           {
             "articleNo": 140575,
@@ -49,6 +50,7 @@ describe('the notice schemas over the server fixtures', () => {
             "sourceId": "skku-notice06",
             "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140575&article.offset=0&articleLimit=10",
             "title": "(대학원)2026년도 동진장학연구재단 동진장학금 선발 안내",
+            "views": 1630,
           },
         ],
       }

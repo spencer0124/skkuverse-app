@@ -353,7 +353,7 @@ describe('parseNoticePage', () => {
     expect(n.isEdited).toBe(true);
   });
 
-  it('drops the summary and views the server sends', () => {
+  it('keeps the views and drops the summary the server sends', () => {
     const raw = envelope({
       notices: [
         {
@@ -378,7 +378,31 @@ describe('parseNoticePage', () => {
     });
     const [notice] = parseNoticePage(raw).notices;
     expect(notice).not.toHaveProperty('summary');
-    expect(notice).not.toHaveProperty('views');
+    expect(notice.views).toBe(1200);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['a string', '1200'],
+  ])('reads views as 0 when it is %s', (_label, views) => {
+    const raw = envelope({
+      notices: [
+        {
+          id: 'x',
+          sourceId: 'skku-main',
+          articleNo: 1,
+          title: 't',
+          date: '2026-04-01',
+          views,
+          sourceUrl: 'https://x',
+        },
+      ],
+      nextCursor: null,
+      hasMore: false,
+    });
+    const [notice] = parseNoticePage(raw).notices;
+    expect(notice.views).toBe(0);
   });
 
   it('reads hasContent and isEdited as false when they are missing or not booleans', () => {

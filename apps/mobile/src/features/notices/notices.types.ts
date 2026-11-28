@@ -22,6 +22,7 @@ export interface NoticeListItem {
   author: string | null;
   department: string | null;
   date: string;
+  views: number;
   sourceUrl: string;
   hasContent: boolean;
   hasAttachments: boolean;

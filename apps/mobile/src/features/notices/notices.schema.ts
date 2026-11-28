@@ -37,6 +37,7 @@ const listItemSchema = z
     author: nullableStr,
     department: nullableStr,
     date: postingDate,
+    views: num(0),
     sourceUrl: str(),
     hasContent: bool(false),
     hasAttachments: bool(false),
