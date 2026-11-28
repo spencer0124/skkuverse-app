@@ -91,7 +91,7 @@ describe('toFullBodyMarkdown', () => {
 describe('toNoticeBriefParts', () => {
   const bare = briefOf({ schedule: null, brief: null, audience: null, refs: null, attachments: [], contentMarkdown: null });
   const answer = { language: 'ko' as const, bullets: [{ text: 'a' }] };
-  const audience = { level: { include: ['grad' as const] }, status: { include: [], exclude: [] } };
+  const audience = { level: { include: ['grad' as const], exclude: [] }, status: { include: [], exclude: [] } };
   const schedule = [
     { id: 'a', title: '설명회', status: 'scheduled' as const, start: { date: '2026-12-02' }, occurrences: [], omittedCount: 0 },
   ];
@@ -116,9 +116,9 @@ describe('toNoticeBriefParts', () => {
     expect(hasViewAllUnderBullets({ ...bare, answer }, false)).toBe(false);
   });
 
-  it('puts the image attachments under the bullets, and at the end only when there are no bullets', () => {
+  it('puts the images under the bullets, and at the end only when there are no bullets', () => {
     // Arrange
-    const images = [{ name: 'poster.jpg', url: 'https://example.com/a' }];
+    const images = [{ kind: 'attachment' as const, name: 'poster.jpg', url: 'https://example.com/a' }];
 
     // Act & Assert
     expect(partsOf({ ...bare, answer, images, refs: links }, false)).toEqual(['bullets', 'refs']);
@@ -146,7 +146,7 @@ describe('toNoticeBrief', () => {
   it('carries a notice over with its attachments, its refs and its audience', () => {
     // Arrange
     const refs = { links: [{ url: 'https://a.example/x', domain: 'a.example' }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
-    const audience = { level: { include: ['undergrad' as const] }, status: { include: [], exclude: [] } };
+    const audience = { level: { include: ['undergrad' as const], exclude: [] }, status: { include: [], exclude: [] } };
 
     // Act
     const brief = toNoticeBrief({ notice: { ...notice, refs, audience }, boardName: 'Board' });
@@ -168,11 +168,48 @@ describe('toNoticeBrief', () => {
     ];
 
     // Act
-    const brief = briefOf({ attachments });
+    const brief = briefOf({ attachments, contentMarkdown: null });
 
     // Assert
     expect(brief.refs.attachments).toEqual(attachments);
-    expect(brief.images).toEqual([attachments[0], attachments[2]]);
+    expect(brief.images).toEqual([
+      { kind: 'attachment', ...attachments[0] },
+      { kind: 'attachment', ...attachments[2] },
+    ]);
+  });
+
+  it('draws the body images first, in body order, then the image attachments, leaving out small ones', () => {
+    // Arrange
+    const contentMarkdown = '![{800x600}](https://x.example/b1.png)\n\n![{w16} dot](https://x.example/dot.gif) ![](https://x.example/b2.png)';
+    const attachments = [{ name: 'a.jpg', url: 'https://x.example/1' }];
+
+    // Act
+    const brief = briefOf({ contentMarkdown, attachments });
+
+    // Assert
+    expect(brief.images).toEqual([
+      { kind: 'body', url: 'https://x.example/b1.png', alt: '', hintWidth: 800, hintHeight: 600 },
+      { kind: 'body', url: 'https://x.example/b2.png', alt: '', hintWidth: null, hintHeight: null },
+      { kind: 'attachment', name: 'a.jpg', url: 'https://x.example/1' },
+    ]);
+  });
+
+  it('draws an image once when the body and an attachment, or the body twice, share its URL', () => {
+    // Arrange
+    const contentMarkdown = '![](https://x.example/p.png)\n\n![](https://x.example/p.png)';
+    const attachments = [
+      { name: 'p.png', url: ' https://x.example/p.png ' },
+      { name: 'q.png', url: 'https://x.example/q.png' },
+    ];
+
+    // Act
+    const brief = briefOf({ contentMarkdown, attachments });
+
+    // Assert
+    expect(brief.images.map((image) => [image.kind, image.url])).toEqual([
+      ['body', 'https://x.example/p.png'],
+      ['attachment', 'https://x.example/q.png'],
+    ]);
   });
 
   it('has only the attachments when the notice has no refs', () => {

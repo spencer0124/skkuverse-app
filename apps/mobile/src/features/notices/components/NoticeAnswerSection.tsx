@@ -1,13 +1,13 @@
 import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
-import type { NoticeBriefAnswer, NoticeBriefAttachment } from '../notice-brief.types';
+import type { NoticeBriefAnswer, NoticeBriefImage } from '../notice-brief.types';
 import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
   answer: NoticeBriefAnswer;
-  images: NoticeBriefAttachment[];
+  images: NoticeBriefImage[];
   sourceUrl: string;
   onImagePress: () => void;
   onViewAll: (() => void) | null;

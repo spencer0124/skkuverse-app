@@ -1,7 +1,14 @@
 import { KST_OFFSET_MS } from '@skkuverse/shared';
 import { isImageAttachment } from './attachment.rules';
+import { isSmallImage, toMarkdownImages } from './markdown-image.rules';
 import { formatDisplayDate, startOfLocalDay } from './notice-date.rules';
-import type { NoticeBrief, NoticeBriefBody, NoticeBriefPart, NoticeBriefPartSlot } from './notice-brief.types';
+import type {
+  NoticeBrief,
+  NoticeBriefBody,
+  NoticeBriefImage,
+  NoticeBriefPart,
+  NoticeBriefPartSlot,
+} from './notice-brief.types';
 import type { NoticeDetail } from './notices.types';
 
 const KST_DATE_LENGTH = 10;
@@ -86,6 +93,23 @@ function toAnswer(brief: NoticeDetail['brief']): NoticeBrief['answer'] {
   return brief !== null && brief.bullets.length > 0 ? brief : null;
 }
 
+/** WHY: the body's images come first, in body order; an image the body and an attachment share is drawn once. */
+export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown' | 'attachments'>): NoticeBriefImage[] {
+  const bodyImages = toMarkdownImages(notice.contentMarkdown ?? '')
+    .filter((image) => !isSmallImage(image))
+    .map((image): NoticeBriefImage => ({ kind: 'body', ...image }));
+  const attachmentImages = notice.attachments
+    .filter(isImageAttachment)
+    .map(({ name, url }): NoticeBriefImage => ({ kind: 'attachment', name, url }));
+  const seenUrls = new Set<string>();
+  return [...bodyImages, ...attachmentImages].filter((image) => {
+    const url = image.url.trim();
+    if (seenUrls.has(url)) return false;
+    seenUrls.add(url);
+    return true;
+  });
+}
+
 export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): NoticeBrief {
   return {
     id: `${notice.sourceId}-${notice.articleNo}`,
@@ -99,7 +123,7 @@ export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): Notic
     answer: toAnswer(notice.brief),
     audience: notice.audience,
     body: { markdown: notice.contentMarkdown },
-    images: notice.attachments.filter(isImageAttachment).map(({ name, url }) => ({ name, url })),
+    images: toNoticeBriefImages(notice),
     schedule: notice.schedule,
     refs: {
       attachments: notice.attachments.map(({ name, url }) => ({ name, url })),

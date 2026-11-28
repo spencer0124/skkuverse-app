@@ -27,6 +27,10 @@ export interface NoticeBriefAttachment {
   url: string;
 }
 
+export type NoticeBriefImage =
+  | { kind: 'body'; url: string; alt: string; hintWidth: number | null; hintHeight: number | null }
+  | { kind: 'attachment'; name: string; url: string };
+
 export interface NoticeBriefRefs {
   attachments: NoticeBriefAttachment[];
   links: NoticeRefLink[];
@@ -41,8 +45,8 @@ export interface NoticeBrief {
   answer: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   body: NoticeBriefBody;
-  /** WHY: the attachments whose extension names an image, drawn inline as well as listed in `refs.attachments`. */
-  images: NoticeBriefAttachment[];
+  /** WHY: drawn inline; an attachment among them is still listed in `refs.attachments`, a body image still in the body. */
+  images: NoticeBriefImage[];
   schedule: NoticeScheduleItem[] | null;
   refs: NoticeBriefRefs;
 }
