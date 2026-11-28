@@ -931,6 +931,35 @@
     "refs": null
   },
   {
+    "id": "dummy-skku-main-139804",
+    "sourceId": "skku-main",
+    "articleNo": 139804,
+    "title": "2027학년도 1학기 교환학생 선발 결과 안내",
+    "category": null,
+    "author": null,
+    "department": "학부통합(행사)",
+    "date": "2026-11-27",
+    "contentMarkdown": "2027학년도 1학기 교환학생 선발 결과를 첨부파일과 같이 안내합니다.",
+    "attachments": [
+      {
+        "name": "교환학생 선발 결과.pdf",
+        "url": "https://example.edu/files/139804-result.pdf"
+      },
+      {
+        "name": "파견 서류 양식.hwp",
+        "url": "https://example.edu/files/139804-forms.hwp"
+      }
+    ],
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139804",
+    "lastModified": null,
+    "crawledAt": "2026-11-27T01:00:00.000Z",
+    "editInfo": null,
+    "schedule": null,
+    "brief": null,
+    "audience": null,
+    "refs": null
+  },
+  {
     "id": "dummy-skku-main-139700",
     "sourceId": "skku-main",
     "articleNo": 139700,

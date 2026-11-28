@@ -1,12 +1,13 @@
 import { View } from 'react-native';
-import { SdsSpacing } from '@skkuverse/shared';
+import { useT, SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import type { NoticeBriefAnswer, NoticeBriefImage } from '../notice-brief.types';
 import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
-  answer: NoticeBriefAnswer;
+  /** WHY: null draws the line that points to the attachments, in the bullets' place. */
+  answer: NoticeBriefAnswer | null;
   images: NoticeBriefImage[];
   sourceUrl: string;
   onImagePress: () => void;
@@ -15,26 +16,33 @@ interface Props {
 
 export function NoticeAnswerSection({ answer, images, sourceUrl, onImagePress, onViewAll }: Props) {
   const styles = useStyles();
+  const { t } = useT();
 
   return (
     <View style={[styles.wrap, onViewAll ? styles.wrapWithViewAll : null]}>
       <View style={[styles.bullets, onViewAll ? styles.bulletsAboveViewAll : null]}>
-        {answer.bullets.map((bullet, index) => (
-          <View key={index} style={styles.bullet}>
-            <Txt typography="t7" color="neutralMuted" style={styles.dot}>
-              {'•'}
-            </Txt>
-            <Txt
-              typography="t7"
-              color="neutralMuted"
-              lineBreakStrategyIOS="hangul-word"
-              accessibilityLanguage={answer.language ?? undefined}
-              style={styles.shrink}
-            >
-              {bullet.text}
-            </Txt>
-          </View>
-        ))}
+        {answer === null ? (
+          <Txt typography="t7" color="neutralMuted" lineBreakStrategyIOS="hangul-word">
+            {t('notices.brief.attachmentNote')}
+          </Txt>
+        ) : (
+          answer.bullets.map((bullet, index) => (
+            <View key={index} style={styles.bullet}>
+              <Txt typography="t7" color="neutralMuted" style={styles.dot}>
+                {'•'}
+              </Txt>
+              <Txt
+                typography="t7"
+                color="neutralMuted"
+                lineBreakStrategyIOS="hangul-word"
+                accessibilityLanguage={answer.language ?? undefined}
+                style={styles.shrink}
+              >
+                {bullet.text}
+              </Txt>
+            </View>
+          ))
+        )}
       </View>
       {images.length > 0 ? <NoticeImages images={images} sourceUrl={sourceUrl} onPress={onImagePress} /> : null}
       {onViewAll ? <NoticeViewAllButton onPress={onViewAll} /> : null}

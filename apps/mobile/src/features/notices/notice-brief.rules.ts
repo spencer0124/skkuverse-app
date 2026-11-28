@@ -54,9 +54,18 @@ export function hasNoticeBriefRefs(brief: NoticeBrief): boolean {
   );
 }
 
+/** WHY: a notice with no brief but an attachment usually says no more than "see the attachment", so a line points there. */
+export function hasAttachmentNote(brief: NoticeBrief): boolean {
+  return brief.answer === null && brief.refs.attachments.length > 0;
+}
+
+function hasBulletsPart(brief: NoticeBrief): boolean {
+  return brief.answer !== null || hasAttachmentNote(brief);
+}
+
 /** WHY: the way to the full text follows the bullets when there are some, and closes the page when there are none. */
 export function hasViewAllUnderBullets(brief: NoticeBrief, hasFullBody: boolean): boolean {
-  return hasFullBody && brief.answer !== null;
+  return hasFullBody && hasBulletsPart(brief);
 }
 
 /**
@@ -67,9 +76,9 @@ export function toNoticeBriefParts(brief: NoticeBrief, hasFullBody: boolean): No
   const shown: Record<NoticeBriefPart, boolean> = {
     audience: brief.audience !== null,
     schedule: brief.schedule !== null && brief.schedule.length > 0,
-    bullets: brief.answer !== null,
+    bullets: hasBulletsPart(brief),
     refs: hasNoticeBriefRefs(brief),
-    body: brief.answer === null && (brief.images.length > 0 || hasFullBody),
+    body: !hasBulletsPart(brief) && (brief.images.length > 0 || hasFullBody),
   };
   const order: NoticeBriefPart[] = ['audience', 'schedule', 'bullets', 'refs', 'body'];
   const parts = order.filter((part) => shown[part]);

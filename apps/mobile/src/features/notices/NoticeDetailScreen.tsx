@@ -88,18 +88,17 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
                   schedule={vm.notice.schedule ?? []}
                   now={now}
                   onMapPress={vm.onScheduleMapPress}
+                  onFoldExpand={vm.onScheduleFoldExpand}
                   isJoinedAbove={index > 0 && !hasDividerBefore}
                 />
               ) : part === 'bullets' ? (
-                vm.notice.answer !== null ? (
-                  <NoticeAnswerSection
-                    answer={vm.notice.answer}
-                    images={vm.notice.images}
-                    sourceUrl={vm.notice.source.url}
-                    onImagePress={vm.openFullBody}
-                    onViewAll={hasViewAllUnderBullets(vm.notice, vm.hasFullBody) ? vm.openFullBody : null}
-                  />
-                ) : null
+                <NoticeAnswerSection
+                  answer={vm.notice.answer}
+                  images={vm.notice.images}
+                  sourceUrl={vm.notice.source.url}
+                  onImagePress={vm.openFullBody}
+                  onViewAll={hasViewAllUnderBullets(vm.notice, vm.hasFullBody) ? vm.openFullBody : null}
+                />
               ) : part === 'refs' ? (
                 <NoticeRefsSection
                   refs={vm.notice.refs}

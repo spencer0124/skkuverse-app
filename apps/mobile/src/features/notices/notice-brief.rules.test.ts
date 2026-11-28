@@ -4,6 +4,7 @@ import dummies from './__fixtures__/notice-briefs.json';
 import detail from './__fixtures__/notice-detail.json';
 import { noticeDetailSchema } from './notices.schema';
 import {
+  hasAttachmentNote,
   hasNoticeBriefRefs,
   hasViewAllUnderBullets,
   toFullBodyMarkdown,
@@ -125,6 +126,15 @@ describe('toNoticeBriefParts', () => {
     expect(partsOf({ ...bare, images, refs: links }, false)).toEqual(['refs', 'body']);
   });
 
+  it('keeps the bullets part for the attachment note, with the way to the full text under it', () => {
+    // Arrange
+    const attached = { ...bare, refs: { ...bare.refs, attachments: [{ name: 'form.hwp', url: 'https://x.example/1' }] } };
+
+    // Act & Assert
+    expect(partsOf(attached, true)).toEqual(['bullets', 'refs']);
+    expect(hasViewAllUnderBullets(attached, true)).toBe(true);
+  });
+
   it('draws a divider between parts, except between the audience and the timeline', () => {
     // Act
     const slots = toNoticeBriefParts({ ...bare, schedule, answer, audience }, false);
@@ -240,7 +250,7 @@ describe('toNoticeBrief answer', () => {
     expect(briefOf({ brief: sent }).answer).toEqual(sent);
   });
 
-  it('has no answer when the brief is null, so nothing shows, not even an empty-state line', () => {
+  it('has no answer when the brief is null', () => {
     // Act & Assert
     expect(briefOf({ brief: null }).answer).toBeNull();
   });
@@ -248,6 +258,20 @@ describe('toNoticeBrief answer', () => {
   it('has no answer when the brief has no bullets', () => {
     // Act & Assert
     expect(briefOf({ brief: { language: 'ko', bullets: [] } }).answer).toBeNull();
+  });
+});
+
+describe('hasAttachmentNote', () => {
+  const attachments = [{ name: 'form.hwp', url: 'https://x.example/1' }];
+  const sent = { language: 'ko' as const, bullets: [{ text: '12/5까지' }] };
+
+  it.each([
+    ['no brief and an attachment', { brief: null, attachments }, true],
+    ['no brief and no attachment', { brief: null, attachments: [] }, false],
+    ['a brief and an attachment', { brief: sent, attachments }, false],
+  ])('with %s, shows the note: %s', (_case, overrides, hasNote) => {
+    // Act & Assert
+    expect(hasAttachmentNote(briefOf(overrides))).toBe(hasNote);
   });
 });
 
