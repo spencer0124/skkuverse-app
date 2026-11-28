@@ -30,6 +30,7 @@ export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
             fontWeight="bold"
             color="neutral"
             numberOfLines={2}
+            lineBreakStrategyIOS="hangul-word"
             text={item.title}
             query={highlightQuery}
           />
