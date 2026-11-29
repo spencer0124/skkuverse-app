@@ -6,7 +6,7 @@ import { noticeAudienceSchema } from './notice-audience.schema';
 import { noticeBriefSchema } from './notice-brief.schema';
 import { noticeRefsSchema } from './notice-refs.schema';
 import { noticeScheduleSchema } from './notice-schedule.schema';
-import type { NoticeAttachment, NoticeDetail, NoticeEditInfo, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
+import type { NoticeAttachment, NoticeDetail, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
 
 const str = (fallback = '') => z.string().catch(fallback);
 const nullableStr = z.string().nullable().catch(null);
@@ -19,29 +19,18 @@ const postingDate = str().transform((date) => date.slice(0, 10));
 // WHY: a missing or non-list field reads as an empty list.
 const listOrEmpty = parsedBy((raw) => (Array.isArray(raw) ? raw : []));
 
-function nullOr<S extends z.ZodType>(objectSchema: S) {
-  return z.union([z.null(), z.undefined()]).transform(() => null).or(objectSchema);
-}
-
 function anyObject<S extends z.ZodObject>(shape: S) {
   return shape.catch(() => shape.parse({}));
 }
 
 const listItemSchema = z
   .object({
-    id: str(),
     sourceId: z.string(),
     articleNo: z.number(),
     title: z.string(),
-    category: nullableStr,
-    author: nullableStr,
     department: nullableStr,
     date: postingDate,
     views: num(0),
-    sourceUrl: str(),
-    hasContent: bool(false),
-    hasAttachments: bool(false),
-    isEdited: bool(false),
   })
   .transform((item): NoticeListItem => item);
 
@@ -65,26 +54,17 @@ const attachmentSchema = anyObject(z.object({ name: str(), url: str() })).transf
   (attachment): NoticeAttachment => attachment,
 );
 
-const editInfoSchema = nullOr(
-  anyObject(z.object({ count: num(0), history: listOrEmpty })).transform((info): NoticeEditInfo => info),
-);
-
 export const noticeDetailSchema = z
   .object({
-    id: str(),
     sourceId: z.string(),
     articleNo: z.number(),
     title: str(),
-    category: nullableStr,
-    author: nullableStr,
     department: nullableStr,
     date: postingDate,
+    sourceUrl: str(),
+    isEdited: bool(false),
     contentMarkdown: nullableStr,
     attachments: listOrEmpty.pipe(tolerantArray(attachmentSchema, 'notices.detail.attachments')),
-    sourceUrl: str(),
-    lastModified: nullableStr,
-    crawledAt: str(),
-    editInfo: editInfoSchema,
     schedule: noticeScheduleSchema,
     brief: noticeBriefSchema,
     audience: noticeAudienceSchema,

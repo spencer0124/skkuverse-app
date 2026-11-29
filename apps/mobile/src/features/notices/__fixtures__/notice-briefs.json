@@ -1,19 +1,15 @@
 [
   {
-    "id": "dummy-cse-undergrad-227019",
     "sourceId": "cse-undergrad",
     "articleNo": 227019,
     "title": "2026학년도 2학기 성적우수장학금 안내",
-    "category": null,
-    "author": null,
     "department": "소프트웨어융합대학",
     "date": "2026-10-19",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/227019",
+    "isEdited": false,
     "contentMarkdown": "2026학년도 2학기 성적우수장학금에 대하여\n아래와 같이 안내 드립니다.\n\n1. 장학명칭 및 장학금액\n- 최우수(상위 3%, 등록금 70%), 우수(상위 5%, 등록금 30%) …",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/227019",
-    "lastModified": null,
-    "crawledAt": "2026-10-19T00:12:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -48,7 +44,8 @@
       "links": [
         {
           "url": "https://example.edu/scholarship/merit",
-          "domain": "example.edu"
+          "domain": "example.edu",
+          "preview": null
         }
       ],
       "phones": [
@@ -61,14 +58,14 @@
     }
   },
   {
-    "id": "dummy-skku-main-139412",
     "sourceId": "skku-main",
     "articleNo": 139412,
     "title": "2027 채용연계형 장학생 모집 안내(반도체 직무)",
-    "category": null,
-    "author": null,
     "department": "학부통합(취업)",
     "date": "2026-11-03",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139412",
+    "isEdited": false,
     "contentMarkdown": "2027 채용연계형 장학생을 아래와 같이 모집합니다.\n\n1. 지원 기간: 2026. 11. 3.(월) ~ 11. 28.(금) 17:00\n2. 지원 방법: 채용 홈페이지 온라인 지원\n3. 제출 서류: 지원서, 성적증명서",
     "attachments": [
       {
@@ -80,10 +77,6 @@
         "url": "https://example.edu/files/139412-consent.hwp"
       }
     ],
-    "sourceUrl": "https://example.edu/notice/139412",
-    "lastModified": null,
-    "crawledAt": "2026-11-03T05:40:00.000Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "r2",
@@ -553,11 +546,13 @@
       "links": [
         {
           "url": "https://docs.google.com/forms/d/e/1FAIpQLSd-example-2027/viewform",
-          "domain": "docs.google.com"
+          "domain": "docs.google.com",
+          "preview": null
         },
         {
           "url": "careers.example.com/apply/2027-scholarship",
-          "domain": "careers.example.com"
+          "domain": "careers.example.com",
+          "preview": null
         }
       ],
       "phones": [],
@@ -566,23 +561,16 @@
     }
   },
   {
-    "id": "dummy-cse-undergrad-227105",
     "sourceId": "cse-undergrad",
     "articleNo": 227105,
     "title": "소프트웨어학과 학과 사무실 위치 이전 안내",
-    "category": null,
-    "author": null,
     "department": "소프트웨어학과",
     "date": "2026-11-19",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/227105",
+    "isEdited": true,
     "contentMarkdown": "학과 사무실 위치가 아래와 같이 이전됩니다.\n\n- 이전 일자: 2026. 11. 24.(월)\n- 이전 장소: 제2공학관 27동 26310호\n\n이전 작업으로 11. 21.(금)은 업무를 하지 않습니다.",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/227105",
-    "lastModified": null,
-    "crawledAt": "2026-11-18T23:30:00.000Z",
-    "editInfo": {
-      "count": 1,
-      "history": []
-    },
     "schedule": [
       {
         "id": "s5",
@@ -714,40 +702,32 @@
     }
   },
   {
-    "id": "dummy-skku-main-139500",
     "sourceId": "skku-main",
     "articleNo": 139500,
     "title": "2026학년도 동계 계절수업 운영 변경 사항",
-    "category": null,
-    "author": null,
     "department": "학부통합(학사)",
     "date": "2026-11-12",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139500",
+    "isEdited": false,
     "contentMarkdown": "2026학년도 동계 계절수업 운영 방식이 일부 변경되었습니다.\n\n변경된 내용은 학사 일정과 수강 편람을 참고하시기 바랍니다.",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/139500",
-    "lastModified": null,
-    "crawledAt": "2026-11-12T07:20:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": null,
     "audience": null,
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139533",
     "sourceId": "skku-main",
     "articleNo": 139533,
     "title": "2026 성균 진로 박람회 개최",
-    "category": null,
-    "author": null,
     "department": "학부통합(행사)",
     "date": "2026-11-17",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139533",
+    "isEdited": false,
     "contentMarkdown": "![{600x850}](https://picsum.photos/seed/skku-fair-1/600/850)\n\n![{600x850}](https://picsum.photos/seed/skku-fair-2/600/850)\n\n포스터를 참고해 주세요.",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/139533",
-    "lastModified": null,
-    "crawledAt": "2026-11-17T02:05:00.000Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "f1",
@@ -815,14 +795,14 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139801",
     "sourceId": "skku-main",
     "articleNo": 139801,
     "title": "2026 성균관대학교 상징 이미지 활용 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(행사)",
     "date": "2026-11-27",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139801",
+    "isEdited": false,
     "contentMarkdown": "학교 상징 이미지의 활용 기준을 안내합니다.\n\n이미지 파일은 첨부를 참고해 주세요.",
     "attachments": [
       {
@@ -842,10 +822,6 @@
         "url": "https://www.skku.edu/_res/skku/img/common/missing-139801.png"
       }
     ],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139801",
-    "lastModified": null,
-    "crawledAt": "2026-11-27T01:00:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -863,14 +839,14 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139802",
     "sourceId": "skku-main",
     "articleNo": 139802,
     "title": "2026 겨울 캠퍼스 사진 공모전 수상작 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(행사)",
     "date": "2026-11-27",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139802",
+    "isEdited": false,
     "contentMarkdown": "겨울 캠퍼스 사진 공모전 수상작을 안내합니다.\n\n![{1200x675} 대상 수상작](https://www.skku.edu/_res/skku/img/common/gnb_img.jpg)\n\n![{20x20}](https://www.skku.edu/_res/skku/img/common/logo_250401.png) 수상자에게는 개별 연락드립니다.",
     "attachments": [
       {
@@ -878,10 +854,6 @@
         "url": "https://example.edu/files/139802-winners.pdf"
       }
     ],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139802",
-    "lastModified": null,
-    "crawledAt": "2026-11-27T01:00:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -899,14 +871,14 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139803",
     "sourceId": "skku-main",
     "articleNo": 139803,
     "title": "명륜당 일러스트 배포 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(행사)",
     "date": "2026-11-27",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139803",
+    "isEdited": false,
     "contentMarkdown": "명륜당 일러스트를 배포합니다.\n\n![{1200x675}](https://www.skku.edu/_res/skku/img/common/gnb_img.jpg)\n\n원본 파일은 첨부를 참고해 주세요.",
     "attachments": [
       {
@@ -914,10 +886,6 @@
         "url": "https://www.skku.edu/_res/skku/img/common/gnb_img.jpg"
       }
     ],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139803",
-    "lastModified": null,
-    "crawledAt": "2026-11-27T01:00:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -932,14 +900,14 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139804",
     "sourceId": "skku-main",
     "articleNo": 139804,
     "title": "2027학년도 1학기 교환학생 선발 결과 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(행사)",
     "date": "2026-11-27",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139804",
+    "isEdited": false,
     "contentMarkdown": "2027학년도 1학기 교환학생 선발 결과를 첨부파일과 같이 안내합니다.",
     "attachments": [
       {
@@ -951,30 +919,22 @@
         "url": "https://example.edu/files/139804-forms.hwp"
       }
     ],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139804",
-    "lastModified": null,
-    "crawledAt": "2026-11-27T01:00:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": null,
     "audience": null,
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139700",
     "sourceId": "skku-main",
     "articleNo": 139700,
     "title": "2027학년도 1학기 학사 일정 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(학사)",
     "date": "2026-11-25",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139700",
+    "isEdited": false,
     "contentMarkdown": "2027학년도 1학기 학사 일정을 안내합니다.\n\n- 수강편람 공개: 12월 초\n- 예비 수강신청: 12월 중순\n- 성적 이의 신청: 12월 마지막 주\n- 휴학 신청: 1월 하순",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/139700",
-    "lastModified": null,
-    "crawledAt": "2026-11-25T00:30:00.000Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "l1",
@@ -1079,14 +1039,14 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139601",
     "sourceId": "skku-main",
     "articleNo": 139601,
     "title": "2026학년도 2학기 국가장학금 2차 신청 미신청자 대상 추가 신청 기간 운영 및 가구원 정보제공 동의 절차 안내(재학생·신입생·편입생·재입학생 공통)",
-    "category": null,
-    "author": null,
     "department": "학부통합(장학)",
     "date": "2026-11-18",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139601",
+    "isEdited": false,
     "contentMarkdown": "2026학년도 2학기 국가장학금 추가 신청 기간을 아래와 같이 안내합니다.\n\n1. 신청 기간: 2026. 11. 18.(수) ~ 11. 25.(수) 18:00\n2. 신청 방법: 한국장학재단 홈페이지 또는 앱",
     "attachments": [
       {
@@ -1094,10 +1054,6 @@
         "url": "https://example.edu/files/139601-guide.pdf"
       }
     ],
-    "sourceUrl": "https://example.edu/notice/139601",
-    "lastModified": null,
-    "crawledAt": "2026-11-18T04:45:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",
@@ -1156,20 +1112,16 @@
     }
   },
   {
-    "id": "dummy-skku-main-139644",
     "sourceId": "skku-main",
     "articleNo": 139644,
     "title": "Spring 2027 Exchange Student Program: Information Session and Application Guide",
-    "category": null,
-    "author": null,
     "department": "Office of International Affairs",
     "date": "2026-11-18",
+    "views": 0,
+    "sourceUrl": "https://example.edu/notice/139644",
+    "isEdited": false,
     "contentMarkdown": "The Office of International Affairs will accept applications for the Spring 2027 exchange student program.\n\n1. Eligibility: undergraduates with two or more completed semesters and a GPA of 3.0 or higher\n2. Application period: November 19 to December 5, 18:00\n3. Information session: November 27, 16:00, Room 33301",
     "attachments": [],
-    "sourceUrl": "https://example.edu/notice/139644",
-    "lastModified": null,
-    "crawledAt": "2026-11-18T06:20:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "en",
@@ -1204,7 +1156,8 @@
       "links": [
         {
           "url": "www.example.edu/exchange/apply",
-          "domain": "example.edu"
+          "domain": "example.edu",
+          "preview": null
         }
       ],
       "phones": [],
@@ -1217,14 +1170,14 @@
     }
   },
   {
-    "id": "6ae0aeb89a7ad5ba3262a454",
     "sourceId": "art-undergrad",
     "articleNo": 179323558608878,
     "title": "2027학년도 1학기 新대학원우수장학금 선발 안내[추천서 접수: ~10.13.(화)]",
-    "category": "장학",
-    "author": "사회과학/예술대학행정실",
     "department": "예술대학(학부생)",
     "date": "2026-10-01 11:25",
+    "views": 0,
+    "sourceUrl": "https://art.skku.edu/art/notice.do?mode=view&link=null&viewBoardId=138884&itemId=A3180502BFEE0BEC567DB28A05D86783TWIBRA&article.offset=10&articleLimit=10",
+    "isEdited": false,
     "contentMarkdown": "※ 본 장학제도는 2027학년도 전기 일반대학원 일반전형 지원자 또는 외국인특별전형(1st Round) 접수자 및 2026학년도 2학기 학석사연계과정생(2027학년도 전기 대학원 진학예정)에 한하여 장학생을 선발합니다.\n1. 新대학원우수학생 장학제도란? …",
     "attachments": [
       {
@@ -1244,10 +1197,6 @@
         "url": "https://portal.skku.edu/support/fileupload/downloadFile.do?fileId=1haUuu9gcTbhVBNGhRw4A"
       }
     ],
-    "sourceUrl": "https://art.skku.edu/art/notice.do?mode=view&link=null&viewBoardId=138884&itemId=A3180502BFEE0BEC567DB28A05D86783TWIBRA&article.offset=10&articleLimit=10",
-    "lastModified": null,
-    "crawledAt": "2026-10-27T14:01:28.836Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "D2",
@@ -1361,14 +1310,14 @@
     }
   },
   {
-    "id": "6a680dc805fecfa1356d39fc",
     "sourceId": "gene",
     "articleNo": 222586,
     "title": "Notice: Restrictions on Non-Face-to-Face Online Courses for International Students",
-    "category": "학사",
-    "author": "생명공학대학 융합생명공학과",
     "department": "융합생명공학과",
     "date": "2026-07-28",
+    "views": 0,
+    "sourceUrl": "https://biotech.skku.edu/gene/community/under_notice.do?mode=view&articleNo=222586&article.offset=0&articleLimit=10",
+    "isEdited": false,
     "contentMarkdown": "In accordance with the International Education Quality Assurance System (IEQAS) to maintain university accreditation, starting from the 2026 academic year, credit completion through non-face-to-face online courses for international students will be restricted …",
     "attachments": [
       {
@@ -1384,10 +1333,6 @@
         "url": "https://biotech.skku.edu/gene/community/under_notice.do?mode=download&articleNo=222586&attachNo=198391"
       }
     ],
-    "sourceUrl": "https://biotech.skku.edu/gene/community/under_notice.do?mode=view&articleNo=222586&article.offset=0&articleLimit=10",
-    "lastModified": null,
-    "crawledAt": "2026-09-02T08:00:17.686Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "en",
@@ -1428,14 +1373,14 @@
     }
   },
   {
-    "id": "69e43e332289197f9a9f1aea",
     "sourceId": "skku-notice02",
     "articleNo": 135918,
     "title": "2026학년도 1학기 일반대학원 학위과정변경 신청 안내",
-    "category": null,
-    "author": "대학원",
     "department": "성균관대_통합(학사)",
     "date": "2026-03-30",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=135918&article.offset=10&articleLimit=10",
+    "isEdited": false,
     "contentMarkdown": "2026학년도 1학기 일반대학원 학위과정 변경 신청을 안내하오니 관심있는 분들의 지원 바랍니다.\n1. 신청 자격\n가. 석박사통합과정이 설치된 일반대학원 석사과정에 재학 중인 자\n※ 수료생 및 휴학생 불가, 2025학년도 이후 입학자에 한하여 적용 …",
     "attachments": [
       {
@@ -1451,10 +1396,6 @@
         "url": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=download&articleNo=135918&attachNo=113175"
       }
     ],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=135918&article.offset=10&articleLimit=10",
-    "lastModified": null,
-    "crawledAt": "2026-04-19T02:30:11.773Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "D2",
@@ -1576,20 +1517,16 @@
     }
   },
   {
-    "id": "6aea8a9ea0222d5003a78b27",
     "sourceId": "physics",
     "articleNo": 228037,
     "title": "SRC 월례세미나 2026.11.13, 16:00-18:00, Rashba-Induced Interfacial Spin-Lattice Coupling: Directional and Helicity-Selective Phonon dynamics in Magnetic Heterostructures",
-    "category": "행사/세미나",
-    "author": "물리학과",
     "department": "물리학과",
     "date": "2026-11-04",
+    "views": 0,
+    "sourceUrl": "https://skb.skku.edu/physics/notice/notice.do?mode=view&articleNo=228037&article.offset=0&articleLimit=10",
+    "isEdited": false,
     "contentMarkdown": "[Monthly Seminar] 2026.11.13, 16:00-18:00, Natural Sciences 1, 31355, SKKU\n\n- Title : Rashba-Induced Interfacial Spin-Lattice Coupling: Directional and Helicity-Selective Phonon dynamics in Magnetic Heterostructures\n- Speaker : Gyungchoon Go …",
     "attachments": [],
-    "sourceUrl": "https://skb.skku.edu/physics/notice/notice.do?mode=view&articleNo=228037&article.offset=0&articleLimit=10",
-    "lastModified": null,
-    "crawledAt": "2026-11-24T23:30:06.715Z",
-    "editInfo": null,
     "schedule": [
       {
         "id": "D2",
@@ -1642,20 +1579,16 @@
     "refs": null
   },
   {
-    "id": "dummy-skku-main-139900",
     "sourceId": "skku-main",
     "articleNo": 139900,
     "title": "2027 동계 학생 인턴십 참가자 모집 안내",
-    "category": null,
-    "author": null,
     "department": "학부통합(학사)",
     "date": "2026-11-28",
+    "views": 0,
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139900",
+    "isEdited": false,
     "contentMarkdown": "2027 동계 학생 인턴십 참가자를 모집합니다.\n\n- 신청: 신청서를 작성해 주세요.\n- 서류 문의: 학생지원팀 02)760-1234\n- 일정 문의: 02.760.5678 / intern@example.edu\n- 담당 조교: 010-1234-5678\n\n모집 요강은 포스터를 확인해 주세요.",
     "attachments": [],
-    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139900",
-    "lastModified": null,
-    "crawledAt": "2026-11-28T01:00:00.000Z",
-    "editInfo": null,
     "schedule": null,
     "brief": {
       "language": "ko",

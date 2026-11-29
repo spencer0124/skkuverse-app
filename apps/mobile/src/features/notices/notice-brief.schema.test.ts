@@ -2,20 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { noticeDetailSchema } from './notices.schema';
 
 const base = {
-  id: 'abc',
   sourceId: 'skku-main',
   articleNo: 1,
   title: 't',
-  category: null,
-  author: null,
   department: null,
   date: '2026-11-26',
+  views: 0,
+  sourceUrl: 'https://example.edu/1',
+  isEdited: false,
   contentMarkdown: null,
   attachments: [],
-  sourceUrl: 'https://example.edu/1',
-  lastModified: null,
-  crawledAt: '2026-11-26T00:00:00Z',
-  editInfo: null,
 };
 
 describe('noticeDetailSchema brief', () => {

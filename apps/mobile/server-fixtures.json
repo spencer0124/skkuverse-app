@@ -100,15 +100,19 @@
   },
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.json",
-    "server": "contracts/produced/fixtures/notices-detail.noticeDetail/production.json"
+    "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/production.json"
+  },
+  {
+    "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.blocks.json",
+    "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/blocks.json"
   },
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.schedule.json",
-    "server": "contracts/produced/fixtures/notices-detail.noticeDetail/schedule.json"
+    "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/schedule.json"
   },
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-list.json",
-    "server": "contracts/produced/fixtures/notices-list.noticeList/production.json"
+    "server": "contracts/produced/fixtures/notices-v2-list.noticeListV2/production.json"
   },
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-tabs.json",

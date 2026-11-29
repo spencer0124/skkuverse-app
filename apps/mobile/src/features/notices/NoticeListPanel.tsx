@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { useT, SdsSpacing, type TabRoute } from '@skkuverse/shared';
+import { bookmarkKey, useT, SdsSpacing, type TabRoute } from '@skkuverse/shared';
 import { Loader, Txt, createThemedStyles } from '@skkuverse/sds';
 import { NoticeRow } from './NoticeRow';
 import { NoticeListSkeleton } from './NoticeListSkeleton';
@@ -139,7 +139,7 @@ export function NoticeListPanel(props: Props) {
         scrollEventThrottle={16}
         style={[styles.list, listHeader ? { marginTop: chromeHeight } : null]}
         data={items}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => bookmarkKey(item.sourceId, item.articleNo)}
         renderItem={renderItem}
         ItemSeparatorComponent={RowDivider}
         contentContainerStyle={[

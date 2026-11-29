@@ -322,18 +322,12 @@ describe('parseNoticePage', () => {
     const raw = envelope({
       notices: [
         {
-          id: '66f0a1b2c3d4e5f6a7b8c9d0',
           sourceId: 'skku-main',
           articleNo: 12345,
           title: '2026학년도 1학기 수강신청 안내',
-          category: '학사',
-          author: '학사지원팀',
           department: '학사과',
           date: '2026-04-01',
-          sourceUrl: 'https://www.skku.edu/notice/12345',
-          hasContent: true,
-          hasAttachments: true,
-          isEdited: true,
+          views: 1200,
         },
       ],
       nextCursor: 'eyJkIjoiMjAyNi0wNC0wMSJ9',
@@ -343,42 +337,16 @@ describe('parseNoticePage', () => {
     const page = parseNoticePage(raw);
     expect(page.hasMore).toBe(true);
     expect(page.nextCursor).toBe('eyJkIjoiMjAyNi0wNC0wMSJ9');
-    expect(page.notices).toHaveLength(1);
-    const n = page.notices[0];
-    expect(n.id).toBe('66f0a1b2c3d4e5f6a7b8c9d0');
-    expect(n.articleNo).toBe(12345);
-    expect(n.title).toBe('2026학년도 1학기 수강신청 안내');
-    expect(n.hasContent).toBe(true);
-    expect(n.hasAttachments).toBe(true);
-    expect(n.isEdited).toBe(true);
-  });
-
-  it('keeps the views and drops the summary the server sends', () => {
-    const raw = envelope({
-      notices: [
-        {
-          id: 'x',
-          sourceId: 'skku-main',
-          articleNo: 1,
-          title: 't',
-          category: null,
-          author: null,
-          department: null,
-          date: '2026-04-01',
-          views: 1200,
-          sourceUrl: 'https://x',
-          hasContent: true,
-          hasAttachments: false,
-          isEdited: false,
-          summary: { oneLiner: 'o', type: 'action_required', endAt: { date: '2026-04-12', time: null } },
-        },
-      ],
-      nextCursor: null,
-      hasMore: false,
-    });
-    const [notice] = parseNoticePage(raw).notices;
-    expect(notice).not.toHaveProperty('summary');
-    expect(notice.views).toBe(1200);
+    expect(page.notices).toEqual([
+      {
+        sourceId: 'skku-main',
+        articleNo: 12345,
+        title: '2026학년도 1학기 수강신청 안내',
+        department: '학사과',
+        date: '2026-04-01',
+        views: 1200,
+      },
+    ]);
   });
 
   it.each([
@@ -387,17 +355,7 @@ describe('parseNoticePage', () => {
     ['a string', '1200'],
   ])('reads views as 0 when it is %s', (_label, views) => {
     const raw = envelope({
-      notices: [
-        {
-          id: 'x',
-          sourceId: 'skku-main',
-          articleNo: 1,
-          title: 't',
-          date: '2026-04-01',
-          views,
-          sourceUrl: 'https://x',
-        },
-      ],
+      notices: [{ sourceId: 'skku-main', articleNo: 1, title: 't', department: null, date: '2026-04-01', views }],
       nextCursor: null,
       hasMore: false,
     });
@@ -405,29 +363,12 @@ describe('parseNoticePage', () => {
     expect(notice.views).toBe(0);
   });
 
-  it('reads hasContent and isEdited as false when they are missing or not booleans', () => {
+  it('reads a missing department as null and a missing cursor as the last page', () => {
     const raw = envelope({
-      notices: [
-        {
-          id: 'x',
-          sourceId: 'skku-main',
-          articleNo: 1,
-          title: 't',
-          category: null,
-          author: null,
-          department: null,
-          date: '2026-04-01',
-          sourceUrl: 'https://x',
-          hasContent: null,
-          hasAttachments: false,
-        },
-      ],
-      nextCursor: null,
-      hasMore: false,
+      notices: [{ sourceId: 'skku-main', articleNo: 1, title: 't', date: '2026-04-01', views: 3 }],
     });
     const page = parseNoticePage(raw);
-    expect(page.notices[0].hasContent).toBe(false);
-    expect(page.notices[0].isEdited).toBe(false);
+    expect(page.notices[0].department).toBeNull();
     expect(page.nextCursor).toBeNull();
     expect(page.hasMore).toBe(false);
   });
@@ -442,79 +383,57 @@ describe('parseNoticePage', () => {
 describe('parseNoticeDetail', () => {
   it('parses a full notice detail envelope', () => {
     const raw = envelope({
-      id: 'abc',
       sourceId: 'skku-main',
       articleNo: 999,
       title: '중요 공지',
-      category: '안내',
-      author: '총무과',
       department: '학사과',
       date: '2026-04-05',
+      views: 42,
+      sourceUrl: 'https://www.skku.edu/notice/999',
+      isEdited: true,
       contentMarkdown: '**본문**',
       attachments: [{ name: '첨부.pdf', url: 'https://x/1.pdf' }],
-      sourceUrl: 'https://www.skku.edu/notice/999',
-      lastModified: '2026-04-06T10:00:00Z',
-      crawledAt: '2026-04-06T11:00:00Z',
-      editInfo: { count: 1, history: [] },
+      schedule: null,
+      brief: null,
+      audience: null,
+      refs: null,
     });
 
     const detail = parseNoticeDetail(raw);
-    expect(detail.id).toBe('abc');
     expect(detail.articleNo).toBe(999);
     expect(detail.contentMarkdown).toBe('**본문**');
     expect(detail.attachments).toEqual([{ name: '첨부.pdf', url: 'https://x/1.pdf' }]);
-    expect(detail.editInfo?.count).toBe(1);
+    expect(detail.isEdited).toBe(true);
   });
 
   it('keeps only the posting day when a board sends a time with it', () => {
     const raw = envelope({
-      id: 'abc',
       sourceId: 'skku-main',
       articleNo: 1,
       title: 't',
       date: '2026-10-01 11:25',
       sourceUrl: 'https://x',
-      crawledAt: '2026-10-01T02:25:00Z',
+      isEdited: false,
     });
 
     expect(parseNoticeDetail(raw).date).toBe('2026-10-01');
   });
 
-  it('tolerates missing optional fields', () => {
+  it('reads a missing or unreadable isEdited as false', () => {
     const raw = envelope({
-      id: 'abc',
       sourceId: 'skku-main',
       articleNo: 1,
       title: 't',
-      category: null,
-      author: null,
       department: null,
       date: '2026-04-01',
+      sourceUrl: 'https://x',
+      isEdited: 'yes',
       contentMarkdown: null,
       attachments: [],
-      sourceUrl: 'https://x',
-      lastModified: null,
-      crawledAt: '2026-04-01T00:00:00Z',
-      editInfo: null,
     });
     const detail = parseNoticeDetail(raw);
-    expect(detail.editInfo).toBeNull();
+    expect(detail.isEdited).toBe(false);
     expect(detail.attachments).toEqual([]);
     expect(detail.contentMarkdown).toBeNull();
-  });
-
-  it('drops the summary and views an older server still sends', () => {
-    const raw = envelope({
-      id: 'abc',
-      sourceId: 'skku-main',
-      articleNo: 1,
-      title: 't',
-      date: '2026-04-01',
-      views: 500,
-      summary: { text: '요약 본문', oneLiner: '한 줄', type: 'event', periods: [], locations: [] },
-    });
-    const detail = parseNoticeDetail(raw);
-    expect(detail).not.toHaveProperty('summary');
-    expect(detail).not.toHaveProperty('views');
   });
 });

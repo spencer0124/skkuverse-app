@@ -14,19 +14,12 @@ export interface NoticeSource {
 }
 
 export interface NoticeListItem {
-  id: string;
   sourceId: string;
   articleNo: number;
   title: string;
-  category: string | null;
-  author: string | null;
   department: string | null;
   date: string;
   views: number;
-  sourceUrl: string;
-  hasContent: boolean;
-  hasAttachments: boolean;
-  isEdited: boolean;
 }
 
 export interface NoticePage {
@@ -38,11 +31,6 @@ export interface NoticePage {
 export interface NoticeAttachment {
   name: string;
   url: string;
-}
-
-export interface NoticeEditInfo {
-  count: number;
-  history: unknown[];
 }
 
 /** WHY: only keys whose copy is also bundled as an old-server fallback; the server ships copy for new keys. */
@@ -92,20 +80,15 @@ export interface NoticeTabsConfig {
 }
 
 export interface NoticeDetail {
-  id: string;
   sourceId: string;
   articleNo: number;
   title: string;
-  category: string | null;
-  author: string | null;
   department: string | null;
   date: string;
+  sourceUrl: string;
+  isEdited: boolean;
   contentMarkdown: string | null;
   attachments: NoticeAttachment[];
-  sourceUrl: string;
-  lastModified: string | null;
-  crawledAt: string;
-  editInfo: NoticeEditInfo | null;
   schedule: NoticeScheduleItem[] | null;
   brief: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;

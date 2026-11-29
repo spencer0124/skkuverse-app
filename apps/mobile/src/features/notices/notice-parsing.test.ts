@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import detail from './__fixtures__/notice-detail.json';
+import blocksDetail from './__fixtures__/notice-detail.blocks.json';
 import list from './__fixtures__/notice-list.json';
 import tabs from './__fixtures__/notice-tabs.json';
 import { noticeDetailSchema, noticePageSchema, noticeTabsSchema } from './notices.schema';
@@ -24,31 +25,17 @@ describe('the notice schemas over the server fixtures', () => {
         "notices": [
           {
             "articleNo": 140562,
-            "author": "���հ����б� ���д��",
-            "category": null,
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
-            "hasAttachments": true,
-            "hasContent": true,
-            "id": "6acee22b9cb01d9a98e90cc0",
-            "isEdited": false,
             "sourceId": "skku-notice06",
-            "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140562&article.offset=0&articleLimit=10",
             "title": "2027년도 두산연강재단 장학생 선발 안내",
             "views": 2723,
           },
           {
             "articleNo": 140575,
-            "author": "성균관대학교 장학담당",
-            "category": null,
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
-            "hasAttachments": true,
-            "hasContent": true,
-            "id": "6acf2f809cb01d9a98eb3c7b",
-            "isEdited": false,
             "sourceId": "skku-notice06",
-            "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140575&article.offset=0&articleLimit=10",
             "title": "(대학원)2026년도 동진장학연구재단 동진장학금 선발 안내",
             "views": 1630,
           },
@@ -166,38 +153,80 @@ describe('the notice schemas over the server fixtures', () => {
           },
         ],
         "audience": null,
-        "author": "인공지능혁신공유대학사업단",
         "brief": null,
-        "category": null,
         "contentMarkdown": "인공지능혁신융합대학사업의 협력교와 학점교류를 희망하는 학생은 아래 안내에 따라 신청하시기 바랍니다.
 
       ※ 학점교류 교과목의 학점 및 ‘전공’학점 인정여부는 소속학과에서 결정하는 사안입니다.  
       ※ 학점교류 희망 학생",
-        "crawledAt": "2026-10-14T08:30:08.216Z",
         "date": "2026-10-14",
         "department": "성균관대_통합(학사)",
-        "editInfo": {
-          "count": 2,
-          "history": [
-            {
-              "contentChanged": false,
-              "detectedAt": "2026-10-13T02:00:08.400Z",
-              "newHash": "c1cc5a6bd667511e0962c58666a210c7c5eb20ee0ff1a2b0a42d2365217c4f47",
-              "newTitle": "[인공지능혁신융합대학사업] 2026학년도 인공지능혁신융합대학사업 겨울 계절학기 학점교류 수강 안내 (상시 업데이트)",
-              "oldHash": "c1cc5a6bd667511e0962c58666a210c7c5eb20ee0ff1a2b0a42d2365217c4f47",
-              "oldTitle": "[인공지능혁신융합대학사업] 2026학년도 인공지능혁신융합대학사업 겨울 계절학기 학점교류 수강 안내 (상시 업데이트)",
-              "source": "tier1",
-              "titleChanged": false,
-            },
-          ],
-        },
-        "id": "6acc38239cb01d9a98e2a2b9",
-        "lastModified": null,
+        "isEdited": true,
         "refs": null,
         "schedule": null,
         "sourceId": "skku-notice02",
         "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=140482&article.offset=0&articleLimit=10",
         "title": "[인공지능혁신융합대학사업] 2026학년도 인공지능혁신융합대학사업 겨울 계절학기 학점교류 수강 안내 (상시 업데이트)",
+      }
+    `);
+  });
+  it("reads a detail's brief, audience and refs, each link with its preview", () => {
+    // Act
+    const notice = parseOrThrow(noticeDetailSchema, envelope(blocksDetail.data).data, 'notices.detail');
+
+    // Assert
+    expect({ brief: notice.brief, audience: notice.audience, refs: notice.refs }).toMatchInlineSnapshot(`
+      {
+        "audience": {
+          "level": {
+            "include": [
+              "grad",
+            ],
+          },
+          "status": {
+            "include": [
+              "enrolled",
+            ],
+          },
+        },
+        "brief": {
+          "bullets": [
+            {
+              "text": "이 장학금은 성적이 우수한 대학원 진학자의 등록금을 정해진 기간 동안 지원해요.",
+            },
+            {
+              "text": "추천서에 지도교수와 학과장 서명을 받아 대학원 학과 사무실에 제출해요.",
+            },
+            {
+              "text": "선발되면 학기마다 TA로 활동해야 하고, 활동하지 않으면 장학금이 지급되지 않아요.",
+            },
+          ],
+          "language": "ko",
+        },
+        "refs": {
+          "emails": [
+            {
+              "value": "grad@example.skku.edu",
+            },
+          ],
+          "links": [
+            {
+              "domain": "example-department.skku.edu",
+              "preview": {
+                "siteName": "성균관대학교",
+                "title": "성균관대학교 대학원 지원 안내",
+              },
+              "url": "www.example-department.skku.edu/apply",
+            },
+          ],
+          "phones": [
+            {
+              "value": "02-740-1722",
+            },
+            {
+              "value": "02-740-1729",
+            },
+          ],
+        },
       }
     `);
   });

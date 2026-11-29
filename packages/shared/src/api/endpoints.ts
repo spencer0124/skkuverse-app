@@ -38,8 +38,8 @@ export const ApiEndpoints = {
   gameDetail: (id: string) => `/games/${encodeURIComponent(id)}`,
 
   noticesTabs: () => '/notices/tabs',
-  noticesBySource: (sourceId: string) => `/notices/source/${sourceId}`,
-  noticesMulti: () => '/notices',
+  noticesBySource: (sourceId: string) => `/v2/notices/source/${sourceId}`,
+  noticesMulti: () => '/v2/notices',
   noticeDetail: (sourceId: string, articleNo: number) =>
-    `/notices/${sourceId}/${articleNo}`,
+    `/v2/notices/${sourceId}/${articleNo}`,
 } as const;

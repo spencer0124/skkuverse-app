@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import {
-  bookmarkKey,
   useAuthStore,
   useT,
   type BookmarkEntry,
@@ -29,18 +28,11 @@ export function useSavedNotices() {
 
 function bookmarkToListItem(entry: BookmarkEntry): NoticeListItem {
   return {
-    id: bookmarkKey(entry.sourceId, entry.articleNo),
     sourceId: entry.sourceId,
     articleNo: entry.articleNo,
     title: entry.title,
-    category: null,
-    author: null,
     department: entry.department,
     date: entry.date,
     views: 0,
-    sourceUrl: entry.sourceUrl,
-    hasContent: entry.hasContent,
-    hasAttachments: entry.hasAttachments,
-    isEdited: false,
   };
 }

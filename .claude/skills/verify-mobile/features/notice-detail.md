@@ -18,7 +18,7 @@ A student opens a university notice from a shared link or a push notification, r
 Preconditions:
 
 - Baseline preconditions hold.
-- A current notice: `curl -s https://api.skkuverse.com/notices/source/skku-main | jq -r '.data.notices[:3][] | "\(.articleNo) \(.title)"'`.
+- A current notice: `curl -s https://api.skkuverse.com/v2/notices/source/skku-main | jq -r '.data.notices[:3][] | "\(.articleNo) \(.title)"'`.
 
 - **Open by link.** Run `.claude/skills/verify-mobile/scripts/link.sh 'skkuverse:///notices/skku-main/<articleNo>'`. The notices tab is selected and the notice detail is pushed over it, showing the notice title and body.
 - **Proof.** Run `shot.sh .verify/<run-id> notice-link`. The title on screen matches the title from the API.

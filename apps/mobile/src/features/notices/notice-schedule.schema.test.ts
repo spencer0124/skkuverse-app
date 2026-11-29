@@ -4,20 +4,16 @@ import scheduleDetail from './__fixtures__/notice-detail.schedule.json';
 import dummyBriefs from './__fixtures__/notice-briefs.json';
 
 const base = {
-  id: 'abc',
   sourceId: 'skku-main',
   articleNo: 1,
   title: 't',
-  category: null,
-  author: null,
   department: null,
   date: '2026-11-26',
+  views: 0,
+  sourceUrl: 'https://example.edu/1',
+  isEdited: false,
   contentMarkdown: null,
   attachments: [],
-  sourceUrl: 'https://example.edu/1',
-  lastModified: null,
-  crawledAt: '2026-11-26T00:00:00Z',
-  editInfo: null,
 };
 
 const goodItem = {
@@ -146,7 +142,7 @@ describe('noticeDetailSchema schedule', () => {
 });
 
 describe('the dummy briefs', () => {
-  it.each(dummyBriefs.filter((brief) => brief.schedule !== null).map((brief) => [brief.id, brief.schedule] as const))(
+  it.each(dummyBriefs.filter((brief) => brief.schedule !== null).map((brief) => [`${brief.sourceId}/${brief.articleNo}`, brief.schedule] as const))(
     'carry a schedule the parser reads whole, in %s',
     (_id, schedule) => {
       // Act

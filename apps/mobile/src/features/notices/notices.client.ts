@@ -51,7 +51,7 @@ export function noticeListQueryOptions({ sourceId, q, enabled = true }: NoticeLi
       if (pageParam) params.cursor = pageParam;
       const result = await safeGet(
         ApiEndpoints.noticesBySource(sourceId),
-        (envelope) => parseOrThrow(noticePageSchema, envelope.data, 'GET /notices/source/:sourceId'),
+        (envelope) => parseOrThrow(noticePageSchema, envelope.data, 'GET /v2/notices/source/:sourceId'),
         { params },
       );
       if (result.ok) return result.data;
@@ -93,7 +93,7 @@ export function multiSourceNoticeListQueryOptions({
       if (pageParam) params.cursor = pageParam;
       const result = await safeGet(
         ApiEndpoints.noticesMulti(),
-        (envelope) => parseOrThrow(multiSourceNoticePageSchema, envelope.data, 'GET /notices'),
+        (envelope) => parseOrThrow(multiSourceNoticePageSchema, envelope.data, 'GET /v2/notices'),
         { params },
       );
       if (result.ok) return result.data;
@@ -114,7 +114,7 @@ export function noticeDetailQueryOptions(sourceId: string | null, articleNo: num
     queryFn: async () => {
       const result = await safeGet(
         ApiEndpoints.noticeDetail(sourceId!, articleNo!),
-        (envelope) => parseOrThrow(noticeDetailSchema, envelope.data, 'GET /notices/:sourceId/:articleNo'),
+        (envelope) => parseOrThrow(noticeDetailSchema, envelope.data, 'GET /v2/notices/:sourceId/:articleNo'),
       );
       if (result.ok) return result.data;
       throw result.failure;

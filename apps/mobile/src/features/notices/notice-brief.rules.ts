@@ -118,7 +118,7 @@ export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): Notic
     source: {
       boardName: boardName ?? notice.department ?? '',
       postedAt: notice.date,
-      isEdited: (notice.editInfo?.count ?? 0) > 0,
+      isEdited: notice.isEdited,
       url: notice.sourceUrl,
     },
     answer: toAnswer(notice.brief),

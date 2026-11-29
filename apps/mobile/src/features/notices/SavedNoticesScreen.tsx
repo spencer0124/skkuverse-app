@@ -1,5 +1,6 @@
 import { FlatList, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { bookmarkKey } from '@skkuverse/shared';
 import { createThemedStyles } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { NoticeRow } from './NoticeRow';
@@ -34,7 +35,7 @@ export function SavedNoticesScreen() {
       <FlatList
         style={styles.list}
         data={items}
-        keyExtractor={(n) => n.id}
+        keyExtractor={(n) => bookmarkKey(n.sourceId, n.articleNo)}
         renderItem={({ item }) => (
           <NoticeRow
             item={item}
