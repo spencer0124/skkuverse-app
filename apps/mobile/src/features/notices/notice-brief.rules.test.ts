@@ -98,7 +98,7 @@ describe('toNoticeBriefParts', () => {
   ];
 
   const partsOf = (brief: NoticeBrief, hasFullBody: boolean) => toNoticeBriefParts(brief, hasFullBody).map(({ part }) => part);
-  const links = { ...bare.refs, links: [{ url: 'a.example', domain: 'a.example' }] };
+  const links = { ...bare.refs, links: [{ url: 'a.example', domain: 'a.example', preview: null }] };
 
   it('orders the audience, the timeline, the bullets, the refs and the full text, leaving out each one with nothing to show', () => {
     // Act & Assert
@@ -155,7 +155,7 @@ describe('toNoticeBriefParts', () => {
 describe('toNoticeBrief', () => {
   it('carries a notice over with its attachments, its refs and its audience', () => {
     // Arrange
-    const refs = { links: [{ url: 'https://a.example/x', domain: 'a.example' }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
+    const refs = { links: [{ url: 'https://a.example/x', domain: 'a.example', preview: null }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
     const audience = { level: { include: ['undergrad' as const], exclude: [] }, status: { include: [], exclude: [] } };
 
     // Act

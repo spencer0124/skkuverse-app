@@ -1640,5 +1640,77 @@
     },
     "audience": null,
     "refs": null
+  },
+  {
+    "id": "dummy-skku-main-139900",
+    "sourceId": "skku-main",
+    "articleNo": 139900,
+    "title": "2027 동계 학생 인턴십 참가자 모집 안내",
+    "category": null,
+    "author": null,
+    "department": "학부통합(학사)",
+    "date": "2026-11-28",
+    "contentMarkdown": "2027 동계 학생 인턴십 참가자를 모집합니다.\n\n- 신청: 신청서를 작성해 주세요.\n- 서류 문의: 학생지원팀 02)760-1234\n- 일정 문의: 02.760.5678 / intern@example.edu\n- 담당 조교: 010-1234-5678\n\n모집 요강은 포스터를 확인해 주세요.",
+    "attachments": [],
+    "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=139900",
+    "lastModified": null,
+    "crawledAt": "2026-11-28T01:00:00.000Z",
+    "editInfo": null,
+    "schedule": null,
+    "brief": {
+      "language": "ko",
+      "bullets": [
+        {
+          "text": "신청서를 작성하면 2027 동계 학생 인턴십에 지원할 수 있어요."
+        },
+        {
+          "text": "서류는 학생지원팀, 일정은 인턴십 담당자에게 문의해요."
+        }
+      ],
+      "version": "brief-2"
+    },
+    "audience": null,
+    "refs": {
+      "links": [
+        {
+          "url": "https://docs.google.com/forms/d/e/intern-2027/viewform",
+          "domain": "docs.google.com",
+          "preview": {
+            "title": "2027 동계 학생 인턴십 신청서",
+            "siteName": "Google Docs"
+          }
+        },
+        {
+          "url": "intern.example.edu/guide",
+          "domain": "intern.example.edu",
+          "preview": null
+        }
+      ],
+      "phones": [
+        {
+          "value": "02-760-1234"
+        },
+        {
+          "value": "02-760-5678"
+        },
+        {
+          "value": "010-1234-5678"
+        },
+        {
+          "value": "031-290-9999"
+        },
+        {
+          "value": "010-9999-0000"
+        }
+      ],
+      "emails": [
+        {
+          "value": "intern@example.edu"
+        },
+        {
+          "value": "poster@example.edu"
+        }
+      ]
+    }
   }
 ]

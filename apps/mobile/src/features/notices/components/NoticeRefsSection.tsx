@@ -4,6 +4,7 @@ import { EnvelopeSimpleIcon, LinkSimpleIcon, PaperclipIcon, PhoneIcon, type Icon
 import { useT, SdsSpacing } from '@skkuverse/shared';
 import { ListRow, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import type { NoticeBriefAttachment, NoticeBriefRefs } from '../notice-brief.types';
+import { toLinkRowSubtitle, toLinkRowTitle } from '../notice-refs.rules';
 import type { NoticeRefLink } from '../notice-refs.types';
 
 interface Props {
@@ -33,8 +34,8 @@ export function NoticeRefsSection({ refs, onAttachmentPress, onLinkPress, onPhon
         <RefRow
           key={link.url}
           Icon={LinkSimpleIcon}
-          title={link.domain}
-          subtitle={t('notices.brief.link')}
+          title={toLinkRowTitle(link)}
+          subtitle={toLinkRowSubtitle(link) ?? t('notices.brief.link')}
           onPress={() => onLinkPress(link)}
         />
       ))}

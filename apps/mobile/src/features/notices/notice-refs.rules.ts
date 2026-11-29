@@ -1,4 +1,4 @@
-import type { NoticeRefs } from './notice-refs.types';
+import type { NoticeRefLink, NoticeRefs } from './notice-refs.types';
 
 export function hasNoticeRefs(refs: NoticeRefs): boolean {
   return refs.links.length > 0 || refs.phones.length > 0 || refs.emails.length > 0;
@@ -15,4 +15,13 @@ export function toTelHref(value: string): string {
 
 export function toMailtoHref(value: string): string {
   return `mailto:${value.trim()}`;
+}
+
+export function toLinkRowTitle(link: NoticeRefLink): string {
+  return link.preview?.title ?? link.domain;
+}
+
+/** WHY: null when there is no preview, so the row keeps the plain link label under the bare domain. */
+export function toLinkRowSubtitle(link: NoticeRefLink): string | null {
+  return link.preview === null ? null : (link.preview.siteName ?? link.domain);
 }

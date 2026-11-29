@@ -1,7 +1,13 @@
+export interface NoticeRefLinkPreview {
+  title: string;
+  siteName: string | null;
+}
+
 export interface NoticeRefLink {
   /** WHY: as found in the notice, so it can lack a scheme, as `www.example.com` does. */
   url: string;
   domain: string;
+  preview: NoticeRefLinkPreview | null;
 }
 
 /** WHY: an object, not a bare string, so the server can add a field to a contact without a new shape. */

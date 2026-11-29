@@ -33,7 +33,7 @@ describe('noticeDetailSchema refs', () => {
 
     // Assert
     expect(detail.refs).toEqual({
-      links: [{ url: 'www.snukdt.com', domain: 'snukdt.com' }],
+      links: [{ url: 'www.snukdt.com', domain: 'snukdt.com', preview: null }],
       phones: [{ value: '02-740-1724' }],
       emails: [{ value: 'dellik@skku.edu' }],
     });
@@ -75,5 +75,25 @@ describe('noticeDetailSchema refs', () => {
       phones: [{ value: '02-760-1092' }, { value: '02.760.1092' }],
       emails: [{ value: 'janghak@example.edu' }, { value: 'Janghak@Example.edu' }],
     });
+  });
+
+  it.each<[string, unknown, { title: string; siteName: string | null } | null]>([
+    ['a full preview', { title: '신청 페이지', siteName: '성균관대학교' }, { title: '신청 페이지', siteName: '성균관대학교' }],
+    ['an empty site name', { title: '신청 페이지', siteName: '' }, { title: '신청 페이지', siteName: null }],
+    ['a missing site name', { title: '신청 페이지' }, { title: '신청 페이지', siteName: null }],
+    ['a null preview', null, null],
+    ['a missing preview', undefined, null],
+    ['a preview with no title', { siteName: '성균관대학교' }, null],
+    ['an empty title', { title: '', siteName: '성균관대학교' }, null],
+    ['a preview that is not an object', 'x', null],
+  ])('reads %s and keeps the link', (_case, preview, expected) => {
+    // Act
+    const detail = noticeDetailSchema.parse({
+      ...base,
+      refs: { links: [{ url: 'https://apply.example.edu', domain: 'apply.example.edu', preview }], phones: [], emails: [] },
+    });
+
+    // Assert
+    expect(detail.refs?.links).toEqual([{ url: 'https://apply.example.edu', domain: 'apply.example.edu', preview: expected }]);
   });
 });
