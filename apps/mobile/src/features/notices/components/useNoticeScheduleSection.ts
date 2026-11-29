@@ -1,16 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { useT, type TranslationKey } from '@skkuverse/shared';
 import { TEXT_BUTTON_ARROW } from '@skkuverse/sds';
 import {
-  decideSchedulePhase,
   hasScheduleDetail,
   toScheduleDay,
   toScheduleMetaLine,
   toScheduleTimeText,
   toScheduleWhen,
+  toScheduleWindow,
 } from '../notice-schedule.rules';
 import type {
   NoticeScheduleEntry,
+  NoticeScheduleFold,
   NoticeScheduleItem,
   NoticeSchedulePhase,
   NoticeSchedulePlace,
@@ -72,15 +74,43 @@ export interface NoticeScheduleRowModel {
   mapLinks: NoticeSchedulePlaceLink[];
 }
 
+export interface NoticeScheduleExpanderModel {
+  fold: NoticeScheduleFold;
+  hiddenCount: number;
+  label: string;
+  isExpanded: boolean;
+}
+
+export type NoticeScheduleLineModel =
+  | { kind: 'item'; row: NoticeScheduleRowModel }
+  | { kind: 'expander'; expander: NoticeScheduleExpanderModel };
+
 interface Inputs {
   schedule: readonly NoticeScheduleItem[];
   now: Date;
+  onFoldExpand: (fold: NoticeScheduleFold) => void;
 }
 
-export function useNoticeScheduleSection({ schedule, now }: Inputs) {
+export function useNoticeScheduleSection({ schedule, now, onFoldExpand }: Inputs) {
   const { t, tpl } = useT();
   const { dayText, whenText } = useNoticeScheduleText();
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedFolds, setExpandedFolds] = useState<ReadonlySet<NoticeScheduleFold>>(() => new Set());
+
+  const scheduleWindow = useMemo(() => toScheduleWindow({ schedule, now, expandedFolds }), [schedule, now, expandedFolds]);
+
+  const toggleFold = useCallback(
+    ({ fold, hiddenCount }: NoticeScheduleExpanderModel) => {
+      const next = new Set(expandedFolds);
+      if (!next.delete(fold)) {
+        next.add(fold);
+        onFoldExpand(fold);
+        AccessibilityInfo.announceForAccessibility(tpl('notices.schedule.fold.opened', hiddenCount));
+      }
+      setExpandedFolds(next);
+    },
+    [expandedFolds, onFoldExpand, tpl],
+  );
 
   const toggle = useCallback((id: string) => {
     setExpandedIds((current) => {
@@ -90,7 +120,7 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
     });
   }, []);
 
-  const rows = useMemo<NoticeScheduleRowModel[]>(() => {
+  const lines = useMemo<NoticeScheduleLineModel[]>(() => {
     const placeOf = (place: NoticeSchedulePlace): NoticeSchedulePlaceModel =>
       place.mapTarget === null
         ? { text: place.text, link: null }
@@ -109,7 +139,7 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
 
     const isStruck = (entry: NoticeScheduleEntry): boolean => entry.status === 'cancelled' || entry.status === 'suspended';
 
-    return schedule.map((item) => {
+    const toRow = (item: NoticeScheduleItem, phase: NoticeSchedulePhase): NoticeScheduleRowModel => {
       const occurrenceTexts =
         item.occurrences.length > 1
           ? item.occurrences.map((occurrence) => whenText(toScheduleWhen(occurrence, now)))
@@ -135,7 +165,7 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
         id: item.id,
         title: item.title,
         meta,
-        phase: decideSchedulePhase(item, now),
+        phase,
         status: item.status,
         statusText: statusText(item),
         isStruck: isStruck(item),
@@ -153,8 +183,28 @@ export function useNoticeScheduleSection({ schedule, now }: Inputs) {
         parts,
         mapLinks: visibleMetas.flatMap((visible) => (visible?.place?.link ? [visible.place.link] : [])),
       };
-    });
-  }, [schedule, now, expandedIds, t, tpl, dayText, whenText]);
+    };
 
-  return { rows, onToggle: toggle };
+    const foldLabel = (fold: NoticeScheduleFold, hiddenCount: number, isExpanded: boolean): string =>
+      fold === 'past'
+        ? tpl('notices.schedule.fold.past', hiddenCount)
+        : tpl(isExpanded ? 'notices.schedule.fold.less' : 'notices.schedule.fold.more', hiddenCount);
+
+    return scheduleWindow.map(
+      (line): NoticeScheduleLineModel =>
+        line.kind === 'item'
+          ? { kind: 'item', row: toRow(line.item, line.phase) }
+          : {
+              kind: 'expander',
+              expander: {
+                fold: line.fold,
+                hiddenCount: line.hiddenCount,
+                label: foldLabel(line.fold, line.hiddenCount, line.isExpanded),
+                isExpanded: line.isExpanded,
+              },
+            },
+    );
+  }, [scheduleWindow, now, expandedIds, t, tpl, dayText, whenText]);
+
+  return { lines, onToggle: toggle, onToggleFold: toggleFold };
 }

@@ -4,6 +4,7 @@ import { SdsRadius, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
 import { Badge, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import type { NoticeScheduleStatus } from '../notice-schedule.types';
 import type {
+  NoticeScheduleExpanderModel,
   NoticeScheduleMapTarget,
   NoticeScheduleMetaModel,
   NoticeScheduleRowModel,
@@ -16,6 +17,9 @@ const LINE_WIDTH = SdsSpacing.x0_5;
 const TITLE_LINE_HEIGHT = SdsTypeScale.t6.lineHeight;
 const HALO_TOP = (TITLE_LINE_HEIGHT - HALO_SIZE) / 2;
 const DOT_CENTER = HALO_TOP + HALO_SIZE / 2;
+const RING_SIZE = SdsSpacing.x2;
+const MIN_TARGET_SIZE = 44;
+const EXPANDER_CARET_SIZE = SdsSpacing.x4;
 
 const STATUS_BADGE = {
   scheduled: null,
@@ -186,6 +190,42 @@ export function NoticeScheduleRow({ row, isFirst, isLast, onToggle, onMapPress }
   );
 }
 
+interface ExpanderProps {
+  expander: NoticeScheduleExpanderModel;
+  isFirst: boolean;
+  isLast: boolean;
+  onToggle: (expander: NoticeScheduleExpanderModel) => void;
+}
+
+export function NoticeScheduleExpanderRow({ expander, isFirst, isLast, onToggle }: ExpanderProps) {
+  const styles = useStyles();
+  const color = useSemanticColors();
+  const Caret = expander.isExpanded ? CaretUpIcon : CaretDownIcon;
+
+  return (
+    <Pressable
+      bg="layerDefault"
+      onPress={() => onToggle(expander)}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: expander.isExpanded }}
+      accessibilityLabel={expander.label}
+      style={[styles.row, styles.expanderRow]}
+    >
+      <View style={[styles.rail, styles.expanderRail]}>
+        <View style={isFirst ? styles.railGap : styles.railSegment} />
+        <View style={styles.ring} />
+        <View style={isLast ? styles.railGap : styles.railSegment} />
+      </View>
+      <View style={styles.expanderLabel}>
+        <Txt typography="t4" fontWeight="medium" color="neutralMuted" lineBreakStrategyIOS="hangul-word" style={styles.shrink}>
+          {expander.label}
+        </Txt>
+        <Caret size={EXPANDER_CARET_SIZE} color={color.fg.neutralMuted} />
+      </View>
+    </Pressable>
+  );
+}
+
 const useStyles = createThemedStyles(({ color }) => ({
   row: {
     flexDirection: 'row',
@@ -266,5 +306,33 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   bulletDot: {
     width: SdsSpacing.x4,
+  },
+  expanderRow: {
+    minHeight: MIN_TARGET_SIZE,
+  },
+  expanderRail: {
+    marginVertical: -SdsSpacing.x1,
+  },
+  railSegment: {
+    flex: 1,
+    width: LINE_WIDTH,
+    backgroundColor: color.bg.neutralMuted,
+  },
+  railGap: {
+    flex: 1,
+  },
+  ring: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    borderRadius: SdsRadius.full,
+    borderWidth: LINE_WIDTH,
+    borderColor: color.stroke.control,
+  },
+  expanderLabel: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x1,
+    paddingLeft: SdsSpacing.x3,
   },
 }));

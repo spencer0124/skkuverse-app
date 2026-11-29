@@ -1,4 +1,9 @@
-import type { SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from './notice-schedule.constants';
+import type {
+  SCHEDULE_FOLDS,
+  SCHEDULE_FREQUENCIES,
+  SCHEDULE_STATUSES,
+  SCHEDULE_WEEKDAYS,
+} from './notice-schedule.constants';
 
 export type NoticeScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 export type NoticeScheduleFrequency = (typeof SCHEDULE_FREQUENCIES)[number];
@@ -47,6 +52,13 @@ export interface NoticeScheduleItem extends NoticeScheduleEntry {
 }
 
 export type NoticeSchedulePhase = 'past' | 'ongoing' | 'upcoming';
+
+/** WHY: `past` folds the leading past items above the latest one, `more` folds the items after the first few ahead. */
+export type NoticeScheduleFold = (typeof SCHEDULE_FOLDS)[number];
+
+export type NoticeScreenScheduleRow =
+  | { kind: 'item'; item: NoticeScheduleItem; phase: NoticeSchedulePhase }
+  | { kind: 'expander'; fold: NoticeScheduleFold; hiddenCount: number; isExpanded: boolean };
 
 /** WHY: `year` is null in the current year, so a label names a year only when it differs from today's. */
 export interface NoticeScheduleDay {

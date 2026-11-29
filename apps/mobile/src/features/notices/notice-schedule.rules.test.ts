@@ -7,15 +7,18 @@ import {
   toScheduleMetaLine,
   toScheduleTimeText,
   toScheduleWhen,
+  toScheduleWindow,
 } from './notice-schedule.rules';
 import type {
   NoticeScheduleDateLabel,
   NoticeScheduleDay,
   NoticeScheduleEntry,
+  NoticeScheduleFold,
   NoticeScheduleItem,
   NoticeSchedulePlace,
   NoticeSchedulePoint,
   NoticeScheduleSpan,
+  NoticeScreenScheduleRow,
 } from './notice-schedule.types';
 
 const kst = (iso: string) => new Date(`${iso}+09:00`);
@@ -469,5 +472,62 @@ describe('toScheduleMetaLine', () => {
 
     // Assert
     expect(result).toEqual(expected);
+  });
+});
+
+describe('toScheduleWindow', () => {
+  const dated = (id: string, date: string): NoticeScheduleItem => ({ ...plain(at(date)), id });
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const pastItems = (count: number) => Array.from({ length: count }, (_, i) => dated(`p${i + 1}`, `2026-11-${pad(i + 1)}`));
+  const aheadItems = (count: number) => Array.from({ length: count }, (_, i) => dated(`u${i + 1}`, `2026-12-${pad(i + 1)}`));
+  const ongoing = dated('o1', '2026-11-26');
+  const openSeries: NoticeScheduleItem = entry({
+    id: 's1',
+    start: at('2026-11-04', '19:00'),
+    rrule: { freq: 'weekly', byDay: ['WE'] },
+    occurrences: [{ start: at('2026-11-04', '19:00') }, { start: at('2026-11-11', '19:00') }],
+    omittedCount: null,
+  });
+  const ids = (prefix: string, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${from + i}`);
+
+  /** WHY: an item reads as its id, an expander as `<fold>+<hidden>`, and `^` marks it open. */
+  const shape = (rows: NoticeScreenScheduleRow[]) =>
+    rows.map((row) => (row.kind === 'item' ? row.item.id : `${row.fold}+${row.hiddenCount}${row.isExpanded ? '^' : ''}`));
+
+  it.each<[string, NoticeScheduleItem[], NoticeScheduleFold[], string[]]>([
+    ['no items', [], [], []],
+    ['P=0, N=3', aheadItems(3), [], ids('u', 1, 3)],
+    ['P=1, N=3', [...pastItems(1), ...aheadItems(3)], [], ['p1', ...ids('u', 1, 3)]],
+    ['P=2, N=3', [...pastItems(2), ...aheadItems(3)], [], ['p1', 'p2', ...ids('u', 1, 3)]],
+    ['P=3, N=3', [...pastItems(3), ...aheadItems(3)], [], ['past+2', 'p3', ...ids('u', 1, 3)]],
+    ['P=8, N=3', [...pastItems(8), ...aheadItems(3)], [], ['past+7', 'p8', ...ids('u', 1, 3)]],
+    ['P=1, N=0', pastItems(1), [], ['p1']],
+    ['N=4, one row past the three shown', aheadItems(4), [], ids('u', 1, 4)],
+    ['N=5', aheadItems(5), [], [...ids('u', 1, 3), 'more+2']],
+    ['N=10', aheadItems(10), [], [...ids('u', 1, 3), 'more+7']],
+    ['P=8 and N=10', [...pastItems(8), ...aheadItems(10)], [], ['past+7', 'p8', ...ids('u', 1, 3), 'more+7']],
+    ['all past, n=1', pastItems(1), [], ['p1']],
+    ['all past, n=2', pastItems(2), [], ['p1', 'p2']],
+    ['all past, n=3', pastItems(3), [], ['past+2', 'p3']],
+    ['all past, n=17', pastItems(17), [], ['past+16', 'p17']],
+    ['an ongoing item, counted ahead', [...pastItems(2), ongoing, ...aheadItems(4)], [], ['p1', 'p2', 'o1', 'u1', 'u2', 'more+2']],
+    ['an open-ended series over past dates, counted ahead', [...pastItems(3), openSeries], [], ['past+2', 'p3', 's1']],
+    ['a past item after a live one, kept in place', [ongoing, ...pastItems(1)], [], ['o1', 'p1']],
+    ['the past fold open', [...pastItems(8), ...aheadItems(3)], ['past'], ['past+7^', ...ids('p', 1, 8), ...ids('u', 1, 3)]],
+    ['the more fold open', aheadItems(10), ['more'], [...ids('u', 1, 10), 'more+7^']],
+    [
+      'both folds open',
+      [...pastItems(3), ...aheadItems(5)],
+      ['past', 'more'],
+      ['past+2^', 'p1', 'p2', 'p3', ...ids('u', 1, 5), 'more+2^'],
+    ],
+    ['an open fold with too few rows to fold', aheadItems(4), ['more'], ids('u', 1, 4)],
+  ])('lays out %s', (_name, schedule, expanded, expected) => {
+    // Act
+    const rows = toScheduleWindow({ schedule, now: NOW, expandedFolds: new Set(expanded) });
+
+    // Assert
+    expect(shape(rows)).toEqual(expected);
   });
 });

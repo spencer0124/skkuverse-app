@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useT } from '@skkuverse/shared';
 import { useSemanticColors } from '@skkuverse/sds';
 import { logNoticeView, logNoticesContentSelect } from '@/platform/analytics';
+import type { NoticesContentType } from '@/platform/analytics.types';
 import { isPageReturn } from '@/platform/analytics.rules';
 import { openExternalUrl, openInAppBrowser, shareContent } from '@/platform/handoff';
 import { openMapPlace } from '@/features/web/web.service';
@@ -19,7 +20,13 @@ import { toListedRefs } from './notice-contacts.rules';
 import { toLinkHref, toMailtoHref, toTelHref } from './notice-refs.rules';
 import type { NoticeBriefAttachment } from './notice-brief.types';
 import type { NoticeRefLink } from './notice-refs.types';
+import type { NoticeScheduleFold } from './notice-schedule.types';
 import type { NoticeScheduleMapTarget } from './components/useNoticeScheduleSection';
+
+const SCHEDULE_FOLD_CONTENT = {
+  past: 'detail_schedule_past',
+  more: 'detail_schedule_more',
+} as const satisfies Record<NoticeScheduleFold, NoticesContentType>;
 
 export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
   presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
@@ -176,6 +183,13 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     [itemId, sourceId, articleNo],
   );
 
+  const onScheduleFoldExpand = useCallback(
+    (fold: NoticeScheduleFold) => {
+      logNoticesContentSelect({ content_type: SCHEDULE_FOLD_CONTENT[fold], item_id: itemId });
+    },
+    [itemId],
+  );
+
   const onEmailPress = useCallback((email: string) => {
     void openExternalUrl(toMailtoHref(email));
   }, []);
@@ -232,6 +246,7 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     onPhonePress,
     onEmailPress,
     onScheduleMapPress,
+    onScheduleFoldExpand,
     onToastClose: () => setToastText(null),
   };
 }

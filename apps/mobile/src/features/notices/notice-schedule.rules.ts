@@ -1,9 +1,15 @@
 import { KST_OFFSET_MS, kstDate } from '@skkuverse/shared';
-import { SCHEDULE_WEEKDAYS } from './notice-schedule.constants';
+import {
+  MIN_SCHEDULE_FOLDED_ROWS,
+  SCHEDULE_KEPT_AHEAD_ROWS,
+  SCHEDULE_KEPT_PAST_ROWS,
+  SCHEDULE_WEEKDAYS,
+} from './notice-schedule.constants';
 import type {
   NoticeScheduleDateLabel,
   NoticeScheduleDay,
   NoticeScheduleEntry,
+  NoticeScheduleFold,
   NoticeScheduleItem,
   NoticeSchedulePhase,
   NoticeSchedulePlace,
@@ -12,6 +18,7 @@ import type {
   NoticeScheduleRrule,
   NoticeScheduleSpan,
   NoticeScheduleWhen,
+  NoticeScreenScheduleRow,
 } from './notice-schedule.types';
 
 const MS_PER_DAY = 86_400_000;
@@ -216,4 +223,39 @@ export function toScheduleMetaLine(
   if (whenText === null) return { lead: null, place: shownPlace, text: shownPlace.text };
   const lead = `${whenText}${META_SEPARATOR}`;
   return { lead, place: shownPlace, text: `${lead}${shownPlace.text}` };
+}
+
+export interface ToScheduleWindowInputs {
+  schedule: readonly NoticeScheduleItem[];
+  now: Date;
+  expandedFolds: ReadonlySet<NoticeScheduleFold>;
+}
+
+type ScheduleItemRow = Extract<NoticeScreenScheduleRow, { kind: 'item' }>;
+
+function toFolded(
+  fold: NoticeScheduleFold,
+  hidden: readonly ScheduleItemRow[],
+  expandedFolds: ReadonlySet<NoticeScheduleFold>,
+): NoticeScreenScheduleRow[] {
+  if (hidden.length < MIN_SCHEDULE_FOLDED_ROWS) return [...hidden];
+  const isExpanded = expandedFolds.has(fold);
+  const expander: NoticeScreenScheduleRow = { kind: 'expander', fold, hiddenCount: hidden.length, isExpanded };
+  if (!isExpanded) return [expander];
+  return fold === 'past' ? [expander, ...hidden] : [...hidden, expander];
+}
+
+/** WHY: the server sorts by end, so the past items lead; a past item after a live one stays where the server put it. */
+export function toScheduleWindow({ schedule, now, expandedFolds }: ToScheduleWindowInputs): NoticeScreenScheduleRow[] {
+  const rows = schedule.map((item): ScheduleItemRow => ({ kind: 'item', item, phase: decideSchedulePhase(item, now) }));
+  const firstLive = rows.findIndex((row) => row.phase !== 'past');
+  const pastCount = firstLive === -1 ? rows.length : firstLive;
+  const keptPastFrom = Math.max(0, pastCount - SCHEDULE_KEPT_PAST_ROWS);
+  const ahead = rows.slice(pastCount);
+  return [
+    ...toFolded('past', rows.slice(0, keptPastFrom), expandedFolds),
+    ...rows.slice(keptPastFrom, pastCount),
+    ...ahead.slice(0, SCHEDULE_KEPT_AHEAD_ROWS),
+    ...toFolded('more', ahead.slice(SCHEDULE_KEPT_AHEAD_ROWS), expandedFolds),
+  ];
 }
