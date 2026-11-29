@@ -31,15 +31,38 @@ describe('noticeDetailSchema audience', () => {
     });
 
     // Assert
-    expect(audience).toEqual({ level: { include: ['grad'] }, status: { include: ['enrolled'], exclude: ['completed', 'leave'] } });
+    expect(audience).toEqual({
+      level: { include: ['grad'], exclude: [] },
+      status: { include: ['enrolled'], exclude: ['completed', 'leave'] },
+    });
+  });
+
+  it('reads the barred programmes', () => {
+    // Act
+    const audience = audienceOf({
+      level: { include: ['undergrad'], exclude: ['grad'] },
+      status: { include: [], exclude: [] },
+      version: 'audience-2',
+    });
+
+    // Assert
+    expect(audience).toEqual({ level: { include: ['undergrad'], exclude: ['grad'] }, status: { include: [], exclude: [] } });
+  });
+
+  it('reads an audience that only bars someone as none, since the table draws no exclusion', () => {
+    // Act & Assert
+    expect(audienceOf({ level: { include: [], exclude: ['grad'] }, status: { include: [], exclude: ['leave'] } })).toBeNull();
   });
 
   it('drops a code this build does not know, and keeps the rest', () => {
     // Act
-    const audience = audienceOf({ level: { include: ['postdoc', 'undergrad'] }, status: { include: ['exchange'], exclude: [] } });
+    const audience = audienceOf({
+      level: { include: ['postdoc', 'undergrad'], exclude: ['postdoc', 'grad'] },
+      status: { include: ['exchange'], exclude: [] },
+    });
 
     // Assert
-    expect(audience).toEqual({ level: { include: ['undergrad'] }, status: { include: [], exclude: [] } });
+    expect(audience).toEqual({ level: { include: ['undergrad'], exclude: ['grad'] }, status: { include: [], exclude: [] } });
   });
 
   it('reads a missing, null, malformed or empty audience as none', () => {
@@ -49,18 +72,30 @@ describe('noticeDetailSchema audience', () => {
     expect(audienceOf({ level: 'grad' })).toBeNull();
     expect(audienceOf({ level: { include: [] }, status: { include: [], exclude: [] } })).toBeNull();
     expect(audienceOf({ level: { include: ['postdoc'] }, status: { include: [], exclude: [] } })).toBeNull();
+    expect(audienceOf({ level: { include: [], exclude: ['postdoc'] }, status: { include: [], exclude: [] } })).toBeNull();
   });
 });
 
 describe('toNoticeAudienceRows', () => {
-  it('gives the programme, status and excluded rows in that order, leaving out an empty one', () => {
+  it('gives the programme and status rows in that order, and no row for an exclusion', () => {
     // Act
-    const rows = toNoticeAudienceRows({ level: { include: ['undergrad', 'grad'] }, status: { include: [], exclude: ['leave'] } });
+    const rows = toNoticeAudienceRows({
+      level: { include: ['undergrad'], exclude: ['grad'] },
+      status: { include: ['enrolled'], exclude: ['leave'] },
+    });
 
     // Assert
     expect(rows).toEqual([
-      { kind: 'level', codes: ['undergrad', 'grad'] },
-      { kind: 'excludedStatus', codes: ['leave'] },
+      { kind: 'level', codes: ['undergrad'] },
+      { kind: 'status', codes: ['enrolled'] },
     ]);
+  });
+
+  it('leaves out an empty row', () => {
+    // Act
+    const rows = toNoticeAudienceRows({ level: { include: ['undergrad', 'grad'], exclude: [] }, status: { include: [], exclude: ['leave'] } });
+
+    // Assert
+    expect(rows).toEqual([{ kind: 'level', codes: ['undergrad', 'grad'] }]);
   });
 });

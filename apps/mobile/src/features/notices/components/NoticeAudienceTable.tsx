@@ -7,7 +7,6 @@ import type { NoticeAudience, NoticeAudienceLevel, NoticeAudienceStatus } from '
 const ROW_KEYS = {
   level: 'notices.audience.level',
   status: 'notices.audience.status',
-  excludedStatus: 'notices.audience.excludedStatus',
 } as const satisfies Record<NoticeAudienceRow['kind'], TranslationKey>;
 
 const CODE_KEYS = {

@@ -536,8 +536,9 @@
     },
     "audience": {
       "level": {
-        "include": [
-          "undergrad"
+        "include": [],
+        "exclude": [
+          "grad"
         ]
       },
       "status": {
@@ -546,7 +547,7 @@
         ],
         "exclude": []
       },
-      "version": "audience-1"
+      "version": "audience-2"
     },
     "refs": {
       "links": [

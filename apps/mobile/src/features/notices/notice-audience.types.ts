@@ -5,6 +5,6 @@ export type NoticeAudienceStatus = (typeof AUDIENCE_STATUSES)[number];
 
 /** WHY: plain information shown as a table; nothing is filtered by it. */
 export interface NoticeAudience {
-  level: { include: NoticeAudienceLevel[] };
+  level: { include: NoticeAudienceLevel[]; exclude: NoticeAudienceLevel[] };
   status: { include: NoticeAudienceStatus[]; exclude: NoticeAudienceStatus[] };
 }
