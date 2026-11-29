@@ -15,6 +15,7 @@ import { useNoticeBrief } from './useNoticeBrief';
 import { buildAttachmentUrl, canPreview } from './attachment.rules';
 import { decideNoticeDetailState } from './notice-detail.rules';
 import { toFullBodyMarkdown } from './notice-brief.rules';
+import { toListedRefs } from './notice-contacts.rules';
 import { toLinkHref, toMailtoHref, toTelHref } from './notice-refs.rules';
 import type { NoticeBriefAttachment } from './notice-brief.types';
 import type { NoticeRefLink } from './notice-refs.types';
@@ -91,7 +92,11 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     dataRef.current = data;
   }, [data]);
 
-  const state = decideNoticeDetailState({ isLoading, isError, error, data: brief, bookmark: bookmarkEntry });
+  const listedBrief = useMemo(
+    () => (brief ? { ...brief, refs: toListedRefs(brief.refs, brief.body.markdown) } : undefined),
+    [brief],
+  );
+  const state = decideNoticeDetailState({ isLoading, isError, error, data: listedBrief, bookmark: bookmarkEntry });
   const fullBody = useMemo(() => (brief ? toFullBodyMarkdown(brief.body) : null), [brief]);
   const itemId = `${sourceId}/${articleNo}`;
 

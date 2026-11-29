@@ -23,6 +23,8 @@ import { Pressable, useSemanticColors } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { openExternalUrl } from '@/platform/handoff';
 import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rules';
+import { toLinkContact, toTextSegments } from './notice-contacts.rules';
+import type { NoticeContact } from './notice-refs.types';
 import { toImageSizeHint } from './markdown-image.rules';
 import { RefererImage } from './components/RefererImage';
 
@@ -31,22 +33,60 @@ interface Props {
   /** WHY: sent as the image fetches' Referer. */
   sourceUrl?: string | null;
   onCopyText?: (text: string) => void;
+  contacts?: NoticeContact[];
+  onContactPress?: (contact: NoticeContact) => void;
+}
+
+interface NoticeRendererInputs {
+  containerWidth: number;
+  referer: string | undefined;
+  onCopyText: (text: string) => void;
+  contacts: NoticeContact[];
+  onContactPress: (contact: NoticeContact) => void;
+  contactStyle: TextStyle | undefined;
 }
 
 class NoticeRenderer extends Renderer implements RendererInterface {
   private readonly containerWidth: number;
   private readonly referer: string | undefined;
   private readonly onCopyText: (text: string) => void;
+  private readonly contacts: NoticeContact[];
+  private readonly onContactPress: (contact: NoticeContact) => void;
+  private readonly contactStyle: TextStyle | undefined;
 
-  constructor(
-    containerWidth: number,
-    referer: string | undefined,
-    onCopyText: (text: string) => void,
-  ) {
+  constructor(inputs: NoticeRendererInputs) {
     super();
-    this.containerWidth = containerWidth;
-    this.referer = referer;
-    this.onCopyText = onCopyText;
+    this.containerWidth = inputs.containerWidth;
+    this.referer = inputs.referer;
+    this.onCopyText = inputs.onCopyText;
+    this.contacts = inputs.contacts;
+    this.onContactPress = inputs.onContactPress;
+    this.contactStyle = inputs.contactStyle;
+  }
+
+  override text(text: string | ReactNode[], styles?: TextStyle) {
+    const segments = typeof text === 'string' ? toTextSegments(text, this.contacts) : [];
+    if (!segments.some((segment) => segment.kind === 'contact')) return super.text(text, styles);
+    return (
+      // eslint-disable-next-line sds/no-rn-text -- a markdown node: react-native-marked hands it its style from the markdown sheet (SdsTypo steps), which a Txt would lay t7 under
+      <Text selectable key={this.getKey()} style={styles}>
+        {segments.map((segment) =>
+          segment.kind === 'text' ? (
+            segment.text
+          ) : (
+            // eslint-disable-next-line sds/no-rn-text -- a markdown node: it nests in the text above and takes the markdown sheet's link style
+            <Text
+              key={this.getKey()}
+              accessibilityRole="button"
+              onPress={() => this.onContactPress(segment.contact)}
+              style={this.contactStyle}
+            >
+              {segment.text}
+            </Text>
+          ),
+        )}
+      </Text>
+    );
   }
 
   override image(
@@ -112,6 +152,11 @@ class NoticeRenderer extends Renderer implements RendererInterface {
   }
 
   private follow(action: MarkdownLinkAction) {
+    const contact = toLinkContact(action, this.contacts);
+    if (contact !== null) {
+      this.onContactPress(contact);
+      return;
+    }
     if (action.kind === 'open') {
       logNoticesContentSelect({ content_type: 'detail_markdown_link', item_id: action.url });
       // WHY: the external browser, not the in-app shell: this renders inside a sheet, and a router.push
@@ -209,19 +254,29 @@ function markdownStylesFor(color: SemanticColors): MarkedStyles {
   };
 }
 
-export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText }: Props) {
+const NO_CONTACTS: NoticeContact[] = [];
+
+export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, onContactPress }: Props) {
   const { width } = useWindowDimensions();
   // WHY: NoticeBodyScreen pads the body 20 on each side; a wider image overflows it.
   const contentWidth = width - 40;
   const noop = useMemo(() => () => {}, []);
-
-  const renderer = useMemo(
-    () => new NoticeRenderer(contentWidth, sourceUrl ?? undefined, onCopyText ?? noop),
-    [contentWidth, sourceUrl, onCopyText, noop],
-  );
-
   const color = useSemanticColors();
   const markdownStyles = useMemo(() => markdownStylesFor(color), [color]);
+
+  const renderer = useMemo(
+    () =>
+      new NoticeRenderer({
+        containerWidth: contentWidth,
+        referer: sourceUrl ?? undefined,
+        onCopyText: onCopyText ?? noop,
+        contacts: contacts ?? NO_CONTACTS,
+        onContactPress: onContactPress ?? noop,
+        contactStyle: markdownStyles.link,
+      }),
+    [contentWidth, sourceUrl, onCopyText, contacts, onContactPress, noop, markdownStyles],
+  );
+
   const elements = useMarkdown(markdown ?? '', { renderer, styles: markdownStyles });
 
   if (!markdown || markdown.trim() === '') return null;

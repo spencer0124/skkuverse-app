@@ -14,3 +14,20 @@ export interface NoticeRefs {
   phones: NoticeRefContact[];
   emails: NoticeRefContact[];
 }
+
+export interface NoticeContact {
+  kind: 'phone' | 'email';
+  value: string;
+}
+
+export type NoticeContactChoice = 'reach' | 'copy';
+
+export interface NoticeContactSpan {
+  start: number;
+  end: number;
+  contact: NoticeContact;
+}
+
+export type NoticeTextSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'contact'; text: string; contact: NoticeContact };

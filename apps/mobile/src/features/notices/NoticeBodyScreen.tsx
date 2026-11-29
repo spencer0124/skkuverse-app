@@ -5,6 +5,7 @@ import { Toast, createThemedStyles } from '@skkuverse/sds';
 import { NoticeEmptyState } from './NoticeEmptyState';
 import { NoticeListSkeleton } from './NoticeListSkeleton';
 import { NoticeMarkdownView } from './NoticeMarkdownView';
+import { NoticeContactSheet } from './components/NoticeContactSheet';
 import { useNoticeBodyScreen } from './useNoticeBodyScreen';
 
 interface Props {
@@ -30,10 +31,22 @@ export function NoticeBodyScreen({ sourceId, articleNo }: Props) {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.body}>
-            <NoticeMarkdownView markdown={vm.markdown} sourceUrl={vm.sourceUrl} onCopyText={vm.onCopy} />
+            <NoticeMarkdownView
+              markdown={vm.markdown}
+              sourceUrl={vm.sourceUrl}
+              onCopyText={vm.onCopy}
+              contacts={vm.contacts}
+              onContactPress={vm.onContactPress}
+            />
           </View>
         </ScrollView>
       )}
+      <NoticeContactSheet
+        open={vm.contactSheetOpen}
+        contact={vm.contact}
+        onChoose={vm.onContactChoose}
+        onDismiss={vm.onContactSheetDismiss}
+      />
       <Toast
         open={vm.toastText !== null}
         text={vm.toastText ?? ''}
