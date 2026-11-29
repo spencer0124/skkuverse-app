@@ -92,7 +92,7 @@ describe('toFullBodyMarkdown', () => {
 describe('toNoticeBriefParts', () => {
   const bare = briefOf({ schedule: null, brief: null, audience: null, refs: null, attachments: [], contentMarkdown: null });
   const answer = { language: 'ko' as const, bullets: [{ text: 'a' }] };
-  const audience = { level: { include: ['grad' as const], exclude: [] }, status: { include: [], exclude: [] } };
+  const audience = { level: { include: ['grad' as const] }, status: { include: [] } };
   const schedule = [
     { id: 'a', title: '설명회', status: 'scheduled' as const, start: { date: '2026-12-02' }, occurrences: [], omittedCount: 0 },
   ];
@@ -156,7 +156,7 @@ describe('toNoticeBrief', () => {
   it('carries a notice over with its attachments, its refs and its audience', () => {
     // Arrange
     const refs = { links: [{ url: 'https://a.example/x', domain: 'a.example', preview: null }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
-    const audience = { level: { include: ['undergrad' as const], exclude: [] }, status: { include: [], exclude: [] } };
+    const audience = { level: { include: ['undergrad' as const] }, status: { include: [] } };
 
     // Act
     const brief = toNoticeBrief({ notice: { ...notice, refs, audience }, boardName: 'Board' });
@@ -294,10 +294,9 @@ describe('the dummy notices', () => {
     expect(dummy).toMatchObject({ schedule: null, brief: null, audience: null, refs: null });
   });
 
-  it('cover the next wire: an English brief, an exclusion, a link with no scheme, two phones, a long title', () => {
+  it('cover the next wire: an English brief, a link with no scheme, two phones, a long title', () => {
     // Act & Assert
     expect(all.some((d) => d.brief?.language === 'en')).toBe(true);
-    expect(all.some((d) => (d.audience?.status.exclude.length ?? 0) > 0)).toBe(true);
     expect(all.some((d) => d.refs?.links.some((l) => !/^https?:/.test(l.url)))).toBe(true);
     expect(briefs.some((b) => hasNoticeBriefRefs(b) && b.refs.phones.length >= 2)).toBe(true);
     expect(all.some((d) => d.title.length >= 60)).toBe(true);
