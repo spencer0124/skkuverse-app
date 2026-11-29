@@ -1,3 +1,4 @@
+import type { MarkdownImage } from './markdown-image.rules';
 import type { BRIEF_LANGUAGES } from './notice-brief.constants';
 import type { NoticeAudience } from './notice-audience.types';
 import type { NoticeRefContact, NoticeRefLink } from './notice-refs.types';
@@ -27,10 +28,6 @@ export interface NoticeBriefAttachment {
   url: string;
 }
 
-export type NoticeBriefImage =
-  | { kind: 'body'; url: string; alt: string; hintWidth: number | null; hintHeight: number | null }
-  | { kind: 'attachment'; name: string; url: string };
-
 export interface NoticeBriefRefs {
   attachments: NoticeBriefAttachment[];
   links: NoticeRefLink[];
@@ -45,8 +42,7 @@ export interface NoticeBrief {
   answer: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   body: NoticeBriefBody;
-  /** WHY: drawn inline; an attachment among them is still listed in `refs.attachments`, a body image still in the body. */
-  images: NoticeBriefImage[];
+  images: MarkdownImage[];
   schedule: NoticeScheduleItem[] | null;
   refs: NoticeBriefRefs;
 }

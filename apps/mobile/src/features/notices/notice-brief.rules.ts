@@ -1,11 +1,9 @@
 import { KST_OFFSET_MS } from '@skkuverse/shared';
-import { isImageAttachment } from './attachment.rules';
-import { isSmallImage, toMarkdownImages } from './markdown-image.rules';
+import { isSmallImage, toMarkdownImages, type MarkdownImage } from './markdown-image.rules';
 import { formatDisplayDate, startOfLocalDay } from './notice-date.rules';
 import type {
   NoticeBrief,
   NoticeBriefBody,
-  NoticeBriefImage,
   NoticeBriefPart,
   NoticeBriefPartSlot,
 } from './notice-brief.types';
@@ -69,8 +67,8 @@ export function hasViewAllUnderBullets(brief: NoticeBrief, hasFullBody: boolean)
 }
 
 /**
- * WHY: the audience and the timeline read as one block under the title, so no divider parts them; the image
- * attachments ride under the bullets, or take the full text's place at the end when there are none.
+ * WHY: the audience and the timeline read as one block under the title, so no divider parts them; the images
+ * ride under the bullets, or take the full text's place at the end when there are none.
  */
 export function toNoticeBriefParts(brief: NoticeBrief, hasFullBody: boolean): NoticeBriefPartSlot[] {
   const shown: Record<NoticeBriefPart, boolean> = {
@@ -102,16 +100,10 @@ function toAnswer(brief: NoticeDetail['brief']): NoticeBrief['answer'] {
   return brief !== null && brief.bullets.length > 0 ? brief : null;
 }
 
-/** WHY: the body's images come first, in body order; an image the body and an attachment share is drawn once. */
-export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown' | 'attachments'>): NoticeBriefImage[] {
-  const bodyImages = toMarkdownImages(notice.contentMarkdown ?? '')
-    .filter((image) => !isSmallImage(image))
-    .map((image): NoticeBriefImage => ({ kind: 'body', ...image }));
-  const attachmentImages = notice.attachments
-    .filter(isImageAttachment)
-    .map(({ name, url }): NoticeBriefImage => ({ kind: 'attachment', name, url }));
+export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown'>): MarkdownImage[] {
   const seenUrls = new Set<string>();
-  return [...bodyImages, ...attachmentImages].filter((image) => {
+  return toMarkdownImages(notice.contentMarkdown ?? '').filter((image) => {
+    if (isSmallImage(image)) return false;
     const url = image.url.trim();
     if (seenUrls.has(url)) return false;
     seenUrls.add(url);

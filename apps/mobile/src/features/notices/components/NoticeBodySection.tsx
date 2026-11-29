@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { createThemedStyles } from '@skkuverse/sds';
-import type { NoticeBriefImage } from '../notice-brief.types';
+import type { MarkdownImage } from '../markdown-image.rules';
 import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
-  images: NoticeBriefImage[];
+  images: MarkdownImage[];
   sourceUrl: string;
   onImagePress: () => void;
   onViewAll: (() => void) | null;

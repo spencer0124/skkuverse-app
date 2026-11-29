@@ -1,14 +1,15 @@
 import { View } from 'react-native';
 import { useT, SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
-import type { NoticeBriefAnswer, NoticeBriefImage } from '../notice-brief.types';
+import type { MarkdownImage } from '../markdown-image.rules';
+import type { NoticeBriefAnswer } from '../notice-brief.types';
 import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
   /** WHY: null draws the line that points to the attachments, in the bullets' place. */
   answer: NoticeBriefAnswer | null;
-  images: NoticeBriefImage[];
+  images: MarkdownImage[];
   sourceUrl: string;
   onImagePress: () => void;
   onViewAll: (() => void) | null;
