@@ -3,7 +3,7 @@ import { useT, type TranslationKey } from '@skkuverse/shared';
 import { track } from '@/platform/analytics';
 import { STATUS_KEYS } from '../components/useNoticeScheduleSection';
 import { useNoticeScheduleText } from '../components/useNoticeScheduleText';
-import { toBuildingDaySections, toBuildingItems } from './building-day.rules';
+import { toBuildingDaySections, toBuildingItems, toBuildingName } from './building-day.rules';
 import { openBuildingDayNotice } from './building-day.service';
 import type { BuildingDayPart, BuildingDayScreenRow, BuildingDayScreenWhen } from './building-day.types';
 import { useBuildingDay } from './useBuildingDay';
@@ -49,7 +49,7 @@ export function useBuildingDayNotices(skkuId: number) {
           };
       }
     };
-    return toBuildingDaySections(toBuildingItems(data, skkuId), new Date(now)).map((section) => ({
+    return toBuildingDaySections(toBuildingItems(data, skkuId), new Date(now), toBuildingName(data, skkuId)).map((section) => ({
       part: section.part,
       label: section.part === 'timed' ? null : t(PART_KEYS[section.part]),
       rows: section.rows.map(({ when, ...row }) => {

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import dummy from './__fixtures__/building-day.json';
 import { buildingDaySchema } from './building-day.schema';
-import { decideBuildingDayPart, toBuildingCounts, toBuildingDaySections, toBuildingItems } from './building-day.rules';
+import {
+  decideBuildingDayPart,
+  toBuildingCounts,
+  toBuildingDaySections,
+  toBuildingItems,
+  toBuildingName,
+} from './building-day.rules';
 import type { BuildingDay, BuildingDayItem } from './building-day.types';
 
 const NOW = new Date('2026-12-01T01:00:00Z');
@@ -84,7 +90,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const sections = toBuildingDaySections(items, NOW);
+    const sections = toBuildingDaySections(items, NOW, null);
 
     // Assert
     expect(sections.map((s) => [s.part, s.rows.map((r) => r.key)])).toStrictEqual([
@@ -100,7 +106,7 @@ describe('toBuildingDaySections', () => {
     const b = item({ id: 'b' });
 
     // Act
-    const keys = (items: BuildingDayItem[]) => toBuildingDaySections(items, NOW)[0].rows.map((r) => r.key);
+    const keys = (items: BuildingDayItem[]) => toBuildingDaySections(items, NOW, null)[0].rows.map((r) => r.key);
 
     // Assert
     expect(keys([b, a])).toStrictEqual(keys([a, b]));
@@ -108,8 +114,8 @@ describe('toBuildingDaySections', () => {
 
   it('leaves out a part with no entry', () => {
     // Act & Assert
-    expect(toBuildingDaySections([], NOW)).toStrictEqual([]);
-    expect(toBuildingDaySections([item({})], NOW).map((s) => s.part)).toStrictEqual(['timed']);
+    expect(toBuildingDaySections([], NOW, null)).toStrictEqual([]);
+    expect(toBuildingDaySections([item({})], NOW, null).map((s) => s.part)).toStrictEqual(['timed']);
   });
 
   it('mutes a cancelled or suspended entry and joins every room', () => {
@@ -125,7 +131,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const rows = toBuildingDaySections(items, NOW)[0].rows;
+    const rows = toBuildingDaySections(items, NOW, null)[0].rows;
 
     // Assert
     expect(rows.map((r) => [r.key, r.isMuted])).toStrictEqual([
@@ -148,7 +154,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const whens = Object.fromEntries(toBuildingDaySections(items, NOW).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
+    const whens = Object.fromEntries(toBuildingDaySections(items, NOW, null).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
 
     // Assert
     expect(whens).toStrictEqual({ 's/1/a': 'allDay', 's/1/b': 'allDay', 's/1/c': 'deadline', 's/1/d': 'deadline', 's/1/e': 'time' });
@@ -165,7 +171,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const rows = Object.fromEntries(toBuildingDaySections(items, NOW).flatMap((s) => s.rows.map((r) => [r.key, r.when])));
+    const rows = Object.fromEntries(toBuildingDaySections(items, NOW, null).flatMap((s) => s.rows.map((r) => [r.key, r.when])));
 
     // Assert
     expect(rows['s/1/a']).toStrictEqual({ kind: 'allDay', when: null });
@@ -183,10 +189,50 @@ describe('toBuildingDaySections', () => {
     });
 
     // Act
-    const [row] = toBuildingDaySections([withDepartment], NOW)[0].rows;
+    const [row] = toBuildingDaySections([withDepartment], NOW, null)[0].rows;
 
     // Assert
     expect(row.when).toStrictEqual({ kind: 'time', start: '10:00', end: '12:00' });
     expect(row.department).toBe('경영대학');
+  });
+});
+
+describe('toBuildingDaySections: a place named for the building', () => {
+  const roomsOf = (skkuId: number) =>
+    toBuildingDaySections(toBuildingItems(DAY, skkuId), NOW, toBuildingName(DAY, skkuId)).flatMap((s) => s.rows.map((r) => r.rooms));
+
+  it.each([
+    ['법학관', 3],
+    ['수선관', 13],
+    ['대강당', 51],
+  ])('leaves no room line for %s', (_, skkuId) => {
+    // Act & Assert
+    expect(roomsOf(skkuId)).toStrictEqual([null]);
+  });
+
+  it('keeps a room of 삼성학술정보관 and drops its building-named place', () => {
+    // Act & Assert
+    expect(roomsOf(27)).toStrictEqual(['48B108호', null]);
+  });
+
+  it('keeps the rooms of 경영관', () => {
+    // Act & Assert
+    expect(roomsOf(12)).toStrictEqual(['33101호, 33102호', '33203호']);
+  });
+
+  it('de-duplicates what is left and keeps a place with no name', () => {
+    // Arrange
+    const places = [
+      { text: 'a', name: '1호', mapTarget: null },
+      { text: 'b', name: '1호', mapTarget: null },
+      { text: 'c 별관', name: null, mapTarget: null },
+      { text: 'x', name: 'c', mapTarget: null },
+    ];
+
+    // Act
+    const [row] = toBuildingDaySections([item({ places })], NOW, 'c')[0].rows;
+
+    // Assert
+    expect(row.rooms).toBe('1호, c 별관');
   });
 });

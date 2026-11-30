@@ -23,6 +23,10 @@ export function toBuildingCounts(day: BuildingDay): ReadonlyMap<string, number> 
   return counts;
 }
 
+export function toBuildingName(day: BuildingDay, skkuId: number): string | null {
+  return day.buildings.find(({ building }) => building.skkuId === skkuId)?.building.name ?? null;
+}
+
 export function toBuildingItems(day: BuildingDay, skkuId: number): BuildingDayItem[] {
   return day.buildings.filter(({ building }) => building.skkuId === skkuId).flatMap(({ items }) => items);
 }
@@ -54,9 +58,14 @@ function compareItems(part: BuildingDayPart) {
   };
 }
 
-function toRooms(item: BuildingDayItem): string | null {
-  const names = item.places.map((place) => place.name ?? place.text).filter((name) => name !== '');
-  return names.length > 0 ? names.join(ROOM_SEPARATOR) : null;
+/** WHY: a place named for the building itself says nothing the sheet's header does not; the server keeps it, so the sheet drops it. */
+function toRooms(item: BuildingDayItem, buildingName: string | null): string | null {
+  const names = item.places
+    .filter((place) => place.name === null || place.name !== buildingName)
+    .map((place) => place.name ?? place.text)
+    .filter((name) => name !== '');
+  const unique = [...new Set(names)];
+  return unique.length > 0 ? unique.join(ROOM_SEPARATOR) : null;
 }
 
 const TIME_RANGE_SEPARATOR = '–';
@@ -73,7 +82,7 @@ function toWhen(item: BuildingDayItem, part: BuildingDayPart, now: Date): Buildi
   return { kind: 'allDay', when: isMultiDay(item) ? toScheduleWhen(item, now) : null };
 }
 
-function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date): BuildingDayScreenRow {
+function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date, buildingName: string | null): BuildingDayScreenRow {
   return {
     key: itemKey(item),
     sourceId: item.notice.sourceId,
@@ -82,18 +91,22 @@ function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date): Buildin
     department: item.notice.department,
     status: item.status,
     isMuted: MUTED_STATUSES.includes(item.status),
-    rooms: toRooms(item),
+    rooms: toRooms(item, buildingName),
     when: toWhen(item, part, now),
   };
 }
 
 /** WHY: all day, then deadlines, then timed entries by start; no event filter, and a cancelled entry stays in its place. */
-export function toBuildingDaySections(items: readonly BuildingDayItem[], now: Date): BuildingDayScreenSection[] {
+export function toBuildingDaySections(
+  items: readonly BuildingDayItem[],
+  now: Date,
+  buildingName: string | null,
+): BuildingDayScreenSection[] {
   return PART_ORDER.flatMap((part) => {
     const rows = items
       .filter((item) => decideBuildingDayPart(item) === part)
       .sort(compareItems(part))
-      .map((item) => toRow(item, part, now));
+      .map((item) => toRow(item, part, now, buildingName));
     return rows.length > 0 ? [{ part, rows }] : [];
   });
 }
