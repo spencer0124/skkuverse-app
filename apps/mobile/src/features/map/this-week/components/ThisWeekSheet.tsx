@@ -3,7 +3,7 @@ import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 import { Sheet, TextButton, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
-import { BuildingDayList } from '@/features/notices/building-day/BuildingDayList';
+import { BuildingWeekList } from '@/features/notices/building-week/BuildingWeekList';
 import { useThisWeek } from '../useThisWeek';
 
 export function ThisWeekSheet() {
@@ -17,7 +17,7 @@ export function ThisWeekSheet() {
 
   return (
     <Sheet.ScrollView ref={scrollRef} style={styles.sheet} contentContainerStyle={{ paddingBottom: vm.bottomPadding }}>
-      <BuildingDayList campus={vm.campus} />
+      <BuildingWeekList campus={vm.campus} onOpenBuilding={vm.onOpenBuilding} />
       <TextButton typography="t4" fontWeight="medium" color="neutralMuted" variant="arrow" onPress={vm.onMore} style={styles.more}>
         {vm.moreLabel}
       </TextButton>

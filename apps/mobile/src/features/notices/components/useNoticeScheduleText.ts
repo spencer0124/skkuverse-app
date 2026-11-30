@@ -23,7 +23,7 @@ const MONTH_KEYS = [
 ] as const satisfies readonly TranslationKey[];
 
 /** WHY: indexed by `Date.getUTCDay`, so Sunday is first. */
-const WEEKDAY_KEYS = [
+export const WEEKDAY_KEYS = [
   'day.sun',
   'day.mon',
   'day.tue',

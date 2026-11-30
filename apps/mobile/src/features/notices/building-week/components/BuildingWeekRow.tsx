@@ -2,14 +2,14 @@ import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
 import { StatusBadge } from '../../components/NoticeScheduleRow';
-import type { BuildingDayNoticeRowView } from '../useBuildingDayRows';
+import type { BuildingWeekNoticeRowView } from '../useBuildingWeekRows';
 
-interface BuildingDayRowProps {
-  row: BuildingDayNoticeRowView;
-  onOpen: (row: BuildingDayNoticeRowView) => void;
+interface BuildingWeekRowProps {
+  row: BuildingWeekNoticeRowView;
+  onOpen: (row: BuildingWeekNoticeRowView) => void;
 }
 
-export function BuildingDayRow({ row, onOpen }: BuildingDayRowProps) {
+export function BuildingWeekRow({ row, onOpen }: BuildingWeekRowProps) {
   const styles = useStyles();
   return (
     <ListRow
@@ -20,11 +20,16 @@ export function BuildingDayRow({ row, onOpen }: BuildingDayRowProps) {
       onPress={() => onOpen(row)}
       left={
         <View style={styles.timeColumn}>
-          <Txt typography="t5" fontWeight="bold" color={row.isMuted ? 'neutralSubtle' : 'neutral'} numberOfLines={1}>
+          <Txt
+            typography="t5"
+            fontWeight="bold"
+            color={row.todayIn === 'lead' ? 'brand' : row.isMuted ? 'neutralSubtle' : 'neutral'}
+            numberOfLines={1}
+          >
             {row.lead}
           </Txt>
           {row.leadSub !== null ? (
-            <Txt typography="t3" color="neutralMuted" numberOfLines={1}>
+            <Txt typography="t3" color={row.todayIn === 'sub' ? 'brand' : 'neutralMuted'} numberOfLines={1}>
               {row.leadSub}
             </Txt>
           ) : null}

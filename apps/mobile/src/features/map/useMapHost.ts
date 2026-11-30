@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useT } from '@skkuverse/shared';
 import type { SheetRef } from '@skkuverse/sds';
-import { useBuildingDayCounts } from '@/features/notices/building-day/useBuildingDayCounts';
+import { useBuildingWeekCounts } from '@/features/notices/building-week/useBuildingWeekCounts';
 import { isGateOpen } from '@/platform/ota';
 import { buildingCountsFor } from './components/canvas/number-circle.rules';
 import { useCameraDriver } from './components/host/useCameraDriver';
@@ -49,7 +49,7 @@ export function useMapHost({
 
   const selectedCampus = useMapStore((s) => s.selectedCampus);
   const isBuildingCountsOpen = isGateOpen('buildingCounts');
-  const buildingDayCounts = useBuildingDayCounts(isBuildingCountsOpen);
+  const buildingWeekCounts = useBuildingWeekCounts(isBuildingCountsOpen);
   const overrides = useMapStore((s) => s.overrides);
   const activeTab = useMapStore((s) => s.activeTab);
   const activeTask = useMapStore((s) => s.tasks[s.activeTab]);
@@ -224,7 +224,7 @@ export function useMapHost({
     now,
     canvasOverlays,
     stopShape,
-    buildingCounts: buildingCountsFor(isBuildingCountsOpen, buildingDayCounts),
+    buildingCounts: buildingCountsFor(isBuildingCountsOpen, buildingWeekCounts),
     chrome,
     taskHeader,
     onMarkerTap: handleMarkerTap,

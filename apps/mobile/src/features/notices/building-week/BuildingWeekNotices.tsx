@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { ListHeader, createThemedStyles } from '@skkuverse/sds';
-import { BuildingDayRow } from './components/BuildingDayRow';
-import { useBuildingDayNotices } from './useBuildingDayNotices';
+import { BuildingWeekRow } from './components/BuildingWeekRow';
+import { useBuildingWeekNotices } from './useBuildingWeekNotices';
 
-export function BuildingDayNotices({ skkuId }: { skkuId: number }) {
+export function BuildingWeekNotices({ skkuId }: { skkuId: number }) {
   const styles = useStyles();
-  const { title, rows, onOpenRow } = useBuildingDayNotices(skkuId);
+  const { title, rows, onOpenRow } = useBuildingWeekNotices(skkuId);
   if (rows.length === 0) return null;
   return (
     <>
@@ -19,7 +19,7 @@ export function BuildingDayNotices({ skkuId }: { skkuId: number }) {
         }
       />
       {rows.map((row) => (
-        <BuildingDayRow key={row.key} row={row} onOpen={onOpenRow} />
+        <BuildingWeekRow key={row.key} row={row} onOpen={onOpenRow} />
       ))}
     </>
   );
