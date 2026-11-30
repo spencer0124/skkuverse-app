@@ -8,7 +8,6 @@ import type { ReactElement } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
-  StyleSheet,
   RefreshControl,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -39,11 +38,6 @@ type Props = (
   /** WHY: only a tab's root list scrolls to top on re-tap and drives the shared-map bar; a pushed page leaves both alone. */
   scrollsToTopOn?: TabRoute;
 };
-
-function RowDivider() {
-  const styles = useStyles();
-  return <View style={styles.divider} />;
-}
 
 // WHY: the picker tabs' chrome height; overestimating briefly shows blank space, while under would cover the first row.
 const ESTIMATED_CHROME_HEIGHT = 94;
@@ -141,7 +135,6 @@ export function NoticeListPanel(props: Props) {
         data={items}
         keyExtractor={(item) => bookmarkKey(item.sourceId, item.articleNo)}
         renderItem={renderItem}
-        ItemSeparatorComponent={RowDivider}
         contentContainerStyle={[
           styles.listContent,
           isEmpty ? styles.emptyContent : null,
@@ -202,12 +195,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   emptyContent: {
     flexGrow: 1,
-  },
-  // WHY: `marginLeft: 24` aligns the line with the row text (DIV-01).
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: color.stroke.neutralSubtle,
-    marginLeft: SdsSpacing.x6,
   },
   footer: {
     paddingVertical: SdsSpacing.x5,

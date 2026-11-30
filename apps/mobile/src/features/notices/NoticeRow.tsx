@@ -26,26 +26,36 @@ export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
       contents={
         <View>
           <HighlightedText
-            typography="t4"
-            fontWeight="bold"
+            typography="t6"
+            fontWeight="medium"
             color="neutral"
             numberOfLines={2}
             lineBreakStrategyIOS="hangul-word"
             text={item.title}
             query={highlightQuery}
           />
-          {/* WHY: separators are 1pt Views, not "|" glyphs, which are never optically centered against digits. */}
           {hasMeta ? (
             <View style={styles.metaRow}>
-              {dateText ? (
-                <Txt typography="t2" color="neutralSubtle" numberOfLines={1} style={styles.date}>
-                  {dateText}
+              {board ? (
+                <Txt typography="t3" color="neutralSubtle" numberOfLines={1} style={styles.board}>
+                  {board}
                 </Txt>
               ) : null}
-              {dateText && board ? <View style={styles.metaSep} /> : null}
-              {board ? (
-                <Txt typography="t2" color="neutralSubtle" numberOfLines={1} style={styles.board}>
-                  {board}
+              {/* WHY: a glyph takes the meta's fg role; it is hidden from the spoken label, which would read it as "bullet". */}
+              {board && dateText ? (
+                <Txt
+                  typography="t3"
+                  color="neutralSubtle"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={styles.dot}
+                >
+                  {'\u2022'}
+                </Txt>
+              ) : null}
+              {dateText ? (
+                <Txt typography="t3" color="neutralSubtle" numberOfLines={1} style={styles.date}>
+                  {dateText}
                 </Txt>
               ) : null}
             </View>
@@ -66,22 +76,15 @@ const useStyles = createThemedStyles(({ color }) => ({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: SdsSpacing.x2_5,
-  },
-  // EVIDENCE: WantedSans' proportional digits run 880 to 1280 units wide, so without `tnum` the
-  // separators after "11/11" and "07/30" never line up.
-  date: {
-    fontVariant: ['tabular-nums'],
-    flexShrink: 0,
+    marginTop: SdsSpacing.x1_5,
   },
   board: {
     flexShrink: 1,
   },
-  // WHY: a crisp 1pt fill reads heavier than an antialiased glyph, so text ink would outshout the data.
-  metaSep: {
-    width: 1,
-    height: 10,
-    backgroundColor: color.stroke.neutralWeak,
-    marginHorizontal: SdsSpacing.x2_5,
+  dot: {
+    marginHorizontal: SdsSpacing.x1,
+  },
+  date: {
+    flexShrink: 0,
   },
 }));
