@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { SdsSpacing, type Campus } from '@skkuverse/shared';
-import { ListHeader, ListRow, Loader, Txt, createThemedStyles } from '@skkuverse/sds';
+import { ListRow, Loader, Txt, createThemedStyles } from '@skkuverse/sds';
 import { BuildingWeekRow } from './components/BuildingWeekRow';
 import { useCampusWeekNotices } from './useCampusWeekNotices';
 
@@ -11,16 +11,9 @@ interface BuildingWeekListProps {
 
 export function BuildingWeekList({ campus, onOpenBuilding }: BuildingWeekListProps) {
   const styles = useStyles();
-  const { title, state, buildings, emptyText, failedText, onOpenRow } = useCampusWeekNotices(campus);
+  const { state, buildings, emptyText, failedText, onOpenRow } = useCampusWeekNotices(campus);
   return (
     <>
-      <ListHeader
-        title={
-          <ListHeader.TitleParagraph typography="t7" fontWeight="bold">
-            {title}
-          </ListHeader.TitleParagraph>
-        }
-      />
       {state === 'loading' ? (
         <View style={styles.loading}>
           <Loader size="small" tone="neutral" />

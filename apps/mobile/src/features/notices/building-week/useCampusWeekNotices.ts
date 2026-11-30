@@ -37,7 +37,6 @@ export function useCampusWeekNotices(campus: Campus) {
   const state: CampusWeekState = data === undefined ? (isError ? 'failed' : 'loading') : buildings.length === 0 ? 'empty' : 'listed';
 
   return {
-    title: t('building.weekNotices.title'),
     state,
     buildings,
     emptyText: t('thisWeek.empty.thisWeek'),
