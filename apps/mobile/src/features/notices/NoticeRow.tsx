@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
-import { formatListDate } from './notice-date.rules';
+import { useNoticeListDate } from './useNoticeListDate';
 import { HighlightedText } from './components/HighlightedText';
 import type { NoticeListItem } from './notices.types';
 
@@ -15,7 +15,7 @@ interface Props {
 
 export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
   const styles = useStyles();
-  const dateText = formatListDate(item.date);
+  const dateText = useNoticeListDate(item.date);
   const hasMeta = dateText.length > 0 || Boolean(board);
 
   return (
