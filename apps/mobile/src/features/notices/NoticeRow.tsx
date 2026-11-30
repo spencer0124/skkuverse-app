@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import { SdsSpacing } from '@skkuverse/shared';
-import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
+import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
+import { ListRow, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
 import { useNoticeListDate } from './useNoticeListDate';
 import { HighlightedText } from './components/HighlightedText';
 import type { NoticeListItem } from './notices.types';
@@ -10,19 +10,26 @@ interface Props {
   onPress: (item: NoticeListItem) => void;
   /** WHY: null on a list of one board, where the tab already names it. */
   board?: string | null;
+  emoji: string;
   highlightQuery?: string;
 }
 
-export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
+export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props) {
   const styles = useStyles();
   const dateText = useNoticeListDate(item.date);
   const hasMeta = dateText.length > 0 || Boolean(board);
 
   return (
     <ListRow
+      card
       onPress={() => onPress(item)}
       style={styles.row}
       containerStyle={styles.container}
+      right={
+        <View style={styles.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Tossface size={THUMB_EMOJI_SIZE}>{emoji}</Tossface>
+        </View>
+      }
       contents={
         <View>
           <HighlightedText
@@ -66,17 +73,30 @@ export function NoticeRow({ item, onPress, board, highlightQuery }: Props) {
   );
 }
 
+const THUMB_SIZE = 72;
+const THUMB_EMOJI_SIZE = 32;
+
 const useStyles = createThemedStyles(({ color }) => ({
   row: {
     backgroundColor: color.bg.layerDefault,
   },
   container: {
-    paddingVertical: SdsSpacing.x4,
+    paddingVertical: SdsSpacing.x3,
   },
+  thumb: {
+    width: THUMB_SIZE,
+    height: THUMB_SIZE,
+    marginLeft: SdsSpacing.x2,
+    borderRadius: SdsRadius.r3,
+    backgroundColor: color.bg.neutralWeak,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // EVIDENCE: the reference list's cards are all 96 tall; this gap keeps a two-line title and its meta within the 72pt thumbnail that sets it.
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: SdsSpacing.x1_5,
+    marginTop: SdsSpacing.x1,
   },
   board: {
     flexShrink: 1,

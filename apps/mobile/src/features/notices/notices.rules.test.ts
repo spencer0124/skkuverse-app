@@ -1,12 +1,13 @@
 /**
  * The notices tab gate: the list only for a signed-in user who finished the
- * notices onboarding. And the name a source goes by, from the tab config.
+ * notices onboarding. And the name and the tab emoji a source goes by, from
+ * the tab config.
  */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import tabs from './__fixtures__/notice-tabs.json';
 import { noticeTabsSchema } from './notices.schema';
-import { showsOnboardingLanding, toBoardName, toSourceName } from './notices.rules';
+import { showsOnboardingLanding, toBoardName, toSourceName, toTabEmoji } from './notices.rules';
 
 describe('showsOnboardingLanding', () => {
   it.each([
@@ -61,5 +62,36 @@ describe('toBoardName', () => {
   it('names nothing when the notice has no department either', () => {
     // Act & Assert
     expect(toBoardName(config, { sourceId: 'nowhere', department: null })).toBeNull();
+  });
+});
+
+describe('toTabEmoji', () => {
+  const config = parseOrThrow(noticeTabsSchema, tabs.data, 'notices.tabs');
+
+  it.each([
+    ['a picker source', 'cheme', '🎓'],
+    ['a fixed tab', 'skku-notice02', '📖'],
+    ['a source in a later picker tab', 'lib-nsc', '📚'],
+  ])('takes the emoji of the tab that lists %s', (_name, sourceId, expected) => {
+    // Act & Assert
+    expect(toTabEmoji(config, sourceId)).toBe(expected);
+  });
+
+  it('falls back for a source no tab lists', () => {
+    // Act & Assert
+    expect(toTabEmoji(config, 'nowhere')).toBe('📌');
+  });
+
+  it('falls back for a tab key this build has no emoji for', () => {
+    // Arrange
+    const unknown = { ...config, tabs: [{ key: 'brand-new', label: 'New', tabMode: 'fixed' as const, fixed: { sourceId: 'x', name: 'X', campus: 'both' } }] };
+
+    // Act & Assert
+    expect(toTabEmoji(unknown, 'x')).toBe('📌');
+  });
+
+  it('falls back before the config arrives', () => {
+    // Act & Assert
+    expect(toTabEmoji(undefined, 'cheme')).toBe('📌');
   });
 });

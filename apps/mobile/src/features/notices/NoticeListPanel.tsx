@@ -25,7 +25,7 @@ import { useMinimizeOnScroll } from '@/components/useTabBarMinimize';
 import { useNoticeList } from './useNoticeList';
 import { useMultiSourceNoticeList } from './useMultiSourceNoticeList';
 import { useNoticeTabs } from './useNoticeTabs';
-import { toBoardName } from './notices.rules';
+import { toBoardName, toTabEmoji } from './notices.rules';
 import type { NoticeListItem, NoticePage } from './notices.types';
 
 type Props = (
@@ -102,6 +102,7 @@ export function NoticeListPanel(props: Props) {
         item={item}
         onPress={handleSelect}
         board={showsBoard ? toBoardName(tabsConfig, item) : null}
+        emoji={toTabEmoji(tabsConfig, item.sourceId)}
         highlightQuery={q}
       />
     ),

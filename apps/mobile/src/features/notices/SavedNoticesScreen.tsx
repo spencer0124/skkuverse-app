@@ -6,7 +6,7 @@ import { logNoticesContentSelect } from '@/platform/analytics';
 import { NoticeRow } from './NoticeRow';
 import { NoticeEmptyState } from './NoticeEmptyState';
 import { NoticeLoginGate } from './components/NoticeLoginGate';
-import { toBoardName } from './notices.rules';
+import { toBoardName, toTabEmoji } from './notices.rules';
 import { useSavedNotices } from './useSavedNotices';
 
 /**
@@ -47,6 +47,7 @@ export function SavedNoticesScreen() {
               router.push(`/notices/${n.sourceId}/${n.articleNo}` as never);
             }}
             board={toBoardName(tabsConfig, item)}
+            emoji={toTabEmoji(tabsConfig, item.sourceId)}
           />
         )}
         contentContainerStyle={styles.contentContainer}
