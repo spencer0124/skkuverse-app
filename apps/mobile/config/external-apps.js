@@ -39,6 +39,25 @@ exports.EXTERNAL_APPS = [
   { ios: ['naverblog2'], android: 'com.nhn.android.blog' },
 ];
 
+/**
+ * The https hosts whose links belong to another app, each matching itself
+ * and every subdomain. A link to one opens through the OS, which hands it
+ * to the app if one is installed. An in-app browser or a web view never
+ * follows a universal or app link, so it would show the web page instead.
+ * Every other https link stays in the app. This list needs no declaration:
+ * opening an https address is never gated.
+ *
+ * @type {readonly string[]}
+ */
+exports.APP_LINK_HOSTS = [
+  'instagram.com',
+  'open.kakao.com',
+  'pf.kakao.com',
+  'youtube.com',
+  'youtu.be',
+  'zoom.us',
+];
+
 /** @type {readonly string[]} */
 exports.DECLARED_APP_SCHEMES = exports.EXTERNAL_APPS.flatMap((app) => app.ios);
 

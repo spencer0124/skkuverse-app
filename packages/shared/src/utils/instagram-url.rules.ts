@@ -19,14 +19,6 @@ export function isInstagramUrl(value: string): boolean {
   return instagramUrl(value) !== null;
 }
 
-/**
- * QUIRK(ios): iOS asks about iframes too (`isTopFrame: false`), and an embed must keep loading in
- * place; Android reports top frames only and leaves `isTopFrame` unset.
- */
-export function handsOffToOs(request: { url: string; isTopFrame?: boolean }): boolean {
-  return request.isTopFrame !== false && isInstagramUrl(request.url);
-}
-
 const RESERVED_PROFILE_PATHS = new Set([
   'accounts',
   'direct',

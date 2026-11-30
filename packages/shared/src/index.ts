@@ -113,7 +113,7 @@ export type { I18nText } from './utils/i18n-text.rules';
 
 export { type LocalizedText, getLocalizedText } from './utils/localized-text.rules';
 export { floorBadge } from './utils/floor-badge.rules';
-export { handsOffToOs, instagramDestination, isInstagramUrl } from './utils/instagram-url.rules';
+export { instagramDestination } from './utils/instagram-url.rules';
 export { gameIdForUrl, toBrowserUrl } from './utils/web-url.rules';
 export { withAlpha } from './utils/with-alpha.rules';
 export { withRetry } from './utils/with-retry';
