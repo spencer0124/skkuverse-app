@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
 import { StatusBadge } from '../../components/NoticeScheduleRow';
-import type { BuildingDayNoticeRowView } from '../useBuildingDayNotices';
+import type { BuildingDayNoticeRowView } from '../useBuildingDayRows';
 
 interface BuildingDayRowProps {
   row: BuildingDayNoticeRowView;

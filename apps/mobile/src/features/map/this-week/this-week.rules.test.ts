@@ -10,7 +10,6 @@ import busy from './__fixtures__/this-week-2026-10-26.mock.json';
 import quiet from './__fixtures__/this-week-2026-10-19.mock.json';
 import { parseThisWeekFeed } from './this-week.schema';
 import {
-  SHEET_ROWS,
   decideQualifier,
   decideSignUp,
   decideToken,
@@ -24,7 +23,6 @@ import {
   toQualifierText,
   toRowText,
   toSectionTexts,
-  toSheetFeed,
   toThisWeekFeed,
   toThumbnail,
   toThumbnailFrame,
@@ -448,36 +446,6 @@ describe('a row’s place and picture', () => {
     expect(toThumbnailFrame(null)).toStrictEqual({ kind: 'pending' });
     expect(toThumbnailFrame(0.7)).toStrictEqual({ kind: 'portrait', aspectRatio: 0.7 });
     expect(toThumbnailFrame(1.5)).toStrictEqual({ kind: 'cover' });
-  });
-});
-
-describe('toSheetFeed: the sheet is the page’s first rows, in the same groups and order (D7)', () => {
-  it('cuts after the sheet’s rows and says a 더보기 follows', () => {
-    // Arrange
-    const page = toThisWeekFeed(BUSY.items, 'hssc', BUSY.now);
-
-    // Act
-    const { feed, hasMore, moreCount } = toSheetFeed(page);
-
-    // Assert
-    expect(rowsOf(feed)).toStrictEqual(rowsOf(page).slice(0, SHEET_ROWS));
-    expect(feed.kind === 'sections' && feed.sections.map((s) => s.group)).toStrictEqual(['today', 'thisWeek']);
-    expect(hasMore).toBe(true);
-    expect(moreCount).toBe(rowsOf(page).length - SHEET_ROWS);
-  });
-
-  it('keeps a leading empty line and needs no 더보기 when everything fits', () => {
-    // Arrange
-    const page = toThisWeekFeed(QUIET.items, 'hssc', QUIET.now);
-
-    // Act
-    const { feed, hasMore } = toSheetFeed(page);
-
-    // Assert
-    expect(feed.kind === 'sections' && feed.sections[0].emptyLine).toBe('today');
-    expect(rowsOf(feed)).toHaveLength(5);
-    expect(hasMore).toBe(false);
-    expect(toSheetFeed(page).moreCount).toBe(0);
   });
 });
 

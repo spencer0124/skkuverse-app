@@ -36,6 +36,12 @@ export interface BuildingDay {
   buildings: BuildingDayGroup[];
 }
 
+/** WHY: a row names its building, which the item alone does not, since a list over a campus mixes buildings. */
+export interface BuildingDayEntry {
+  item: BuildingDayItem;
+  buildingName: string;
+}
+
 export type BuildingDayPart = 'allDay' | 'deadline' | 'timed';
 
 /** WHY: `when` words a stretch or a deadline that the time column cannot hold, and is null where the column says it all. */
@@ -52,6 +58,7 @@ export interface BuildingDayScreenRow {
   department: string | null;
   status: NoticeScheduleStatus;
   isMuted: boolean;
+  buildingName: string;
   rooms: string | null;
   when: BuildingDayScreenWhen;
 }

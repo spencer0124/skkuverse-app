@@ -39,8 +39,6 @@ export function mapRootSheetOf(open: boolean): { body: 'feed' | null; label: Tra
   return open ? { body: 'feed', label: 'thisWeek.a11y.sheet' } : { body: null, label: 'map.sheet.a11y.root' };
 }
 
-export const SHEET_ROWS = 5;
-
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 
 const RANGE_AFTER_MS = MS_PER_DAY + MS_PER_HOUR;
@@ -270,25 +268,6 @@ export function toThisWeekFeed(items: readonly ThisWeekItem[], campus: Campus, n
   }
   if (nextWeek.length > 0) sections.push({ group: 'nextWeek', rows: nextWeek, emptyLine: null });
   return { kind: 'sections', sections, nextMonday, rowCount: placed.length };
-}
-
-/** WHY: an empty-state line always shows, since it leads. */
-export function toSheetFeed(feed: ThisWeekScreenFeed): { feed: ThisWeekScreenFeed; hasMore: boolean; moreCount: number } {
-  if (feed.kind === 'empty') return { feed, hasMore: false, moreCount: 0 };
-  let left = SHEET_ROWS;
-  const sections: ThisWeekScreenSection[] = [];
-  for (const section of feed.sections) {
-    if (section.emptyLine !== null) {
-      sections.push(section);
-      continue;
-    }
-    if (left === 0) break;
-    const rows = section.rows.slice(0, left);
-    left -= rows.length;
-    sections.push({ ...section, rows });
-  }
-  const shown = SHEET_ROWS - left;
-  return { feed: { ...feed, sections, rowCount: shown }, hasMore: feed.rowCount > shown, moreCount: feed.rowCount - shown };
 }
 
 function toDayText(day: ThisWeekScreenDay, t: Translate): string {

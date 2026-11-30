@@ -5,13 +5,20 @@ import {
   decideBuildingDayPart,
   toBuildingCounts,
   toBuildingDaySections,
-  toBuildingItems,
-  toBuildingName,
+  toBuildingEntries,
+  toCampusEntries,
 } from './building-day.rules';
 import type { BuildingDay, BuildingDayItem } from './building-day.types';
 
 const NOW = new Date('2026-12-01T01:00:00Z');
 const DAY = buildingDaySchema.parse(dummy.data);
+
+function sectionsOf(items: BuildingDayItem[], buildingName = 'b') {
+  return toBuildingDaySections(
+    items.map((entry) => ({ item: entry, buildingName })),
+    NOW,
+  );
+}
 
 function item(overrides: Partial<BuildingDayItem> & { id?: string }): BuildingDayItem {
   const { id = 'i1', ...rest } = overrides;
@@ -67,15 +74,55 @@ describe('toBuildingCounts', () => {
   });
 });
 
-describe('toBuildingItems', () => {
-  it('merges a building listed twice and is empty for one with no entry', () => {
+describe('toBuildingEntries', () => {
+  it('merges a building listed twice, names each entry for its building, and is empty for one with no entry', () => {
     // Arrange
     const first = DAY.buildings[0];
     const twice: BuildingDay = { date: DAY.date, buildings: [first, first] };
 
     // Act & Assert
-    expect(toBuildingItems(twice, 12)).toHaveLength(4);
-    expect(toBuildingItems(DAY, 999)).toStrictEqual([]);
+    expect(toBuildingEntries(twice, 12)).toHaveLength(4);
+    expect(toBuildingEntries(DAY, 12).every((e) => e.buildingName === '경영관')).toBe(true);
+    expect(toBuildingEntries(DAY, 999)).toStrictEqual([]);
+  });
+});
+
+describe('toCampusEntries', () => {
+  it('lists the entries of one campus only, across its buildings', () => {
+    // Act
+    const hssc = toCampusEntries(DAY, 'hssc').map((e) => [e.buildingName, e.item.itemId]);
+    const nsc = toCampusEntries(DAY, 'nsc').map((e) => e.buildingName);
+
+    // Assert
+    expect(hssc).toStrictEqual([['경영관', 'i2'], ['경영관', 'i1'], ['법학관', 'i1'], ['수선관', 'i1']]);
+    expect(nsc).toStrictEqual(['삼성학술정보관', '삼성학술정보관', '대강당']);
+  });
+
+  it('keeps an entry listed under two buildings of the campus once, under the first', () => {
+    // Arrange
+    const shared = DAY.buildings[0].items[0];
+    const day: BuildingDay = {
+      date: DAY.date,
+      buildings: [
+        { building: DAY.buildings[0].building, items: [shared] },
+        { building: DAY.buildings[1].building, items: [shared] },
+      ],
+    };
+
+    // Act
+    const entries = toCampusEntries(day, 'hssc');
+
+    // Assert
+    expect(entries.map((e) => e.buildingName)).toStrictEqual(['경영관']);
+  });
+
+  it('keeps one notice under both campuses, since the campuses are separate lists', () => {
+    // Act
+    const key = (e: { item: BuildingDayItem }) => `${e.item.notice.sourceId}/${e.item.itemId}`;
+
+    // Assert
+    expect(toCampusEntries(DAY, 'hssc').map(key)).toContain('skku-notice05/i1');
+    expect(toCampusEntries(DAY, 'nsc').map(key)).toContain('skku-notice05/i1');
   });
 });
 
@@ -90,7 +137,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const sections = toBuildingDaySections(items, NOW, null);
+    const sections = sectionsOf(items);
 
     // Assert
     expect(sections.map((s) => [s.part, s.rows.map((r) => r.key)])).toStrictEqual([
@@ -106,7 +153,7 @@ describe('toBuildingDaySections', () => {
     const b = item({ id: 'b' });
 
     // Act
-    const keys = (items: BuildingDayItem[]) => toBuildingDaySections(items, NOW, null)[0].rows.map((r) => r.key);
+    const keys = (items: BuildingDayItem[]) => sectionsOf(items)[0].rows.map((r) => r.key);
 
     // Assert
     expect(keys([b, a])).toStrictEqual(keys([a, b]));
@@ -114,8 +161,8 @@ describe('toBuildingDaySections', () => {
 
   it('leaves out a part with no entry', () => {
     // Act & Assert
-    expect(toBuildingDaySections([], NOW, null)).toStrictEqual([]);
-    expect(toBuildingDaySections([item({})], NOW, null).map((s) => s.part)).toStrictEqual(['timed']);
+    expect(sectionsOf([])).toStrictEqual([]);
+    expect(sectionsOf([item({})]).map((s) => s.part)).toStrictEqual(['timed']);
   });
 
   it('mutes a cancelled or suspended entry and joins every room', () => {
@@ -131,7 +178,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const rows = toBuildingDaySections(items, NOW, null)[0].rows;
+    const rows = sectionsOf(items)[0].rows;
 
     // Assert
     expect(rows.map((r) => [r.key, r.isMuted])).toStrictEqual([
@@ -154,7 +201,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const whens = Object.fromEntries(toBuildingDaySections(items, NOW, null).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
+    const whens = Object.fromEntries(sectionsOf(items).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
 
     // Assert
     expect(whens).toStrictEqual({ 's/1/a': 'allDay', 's/1/b': 'allDay', 's/1/c': 'deadline', 's/1/d': 'deadline', 's/1/e': 'time' });
@@ -171,7 +218,7 @@ describe('toBuildingDaySections', () => {
     ];
 
     // Act
-    const rows = Object.fromEntries(toBuildingDaySections(items, NOW, null).flatMap((s) => s.rows.map((r) => [r.key, r.when])));
+    const rows = Object.fromEntries(sectionsOf(items).flatMap((s) => s.rows.map((r) => [r.key, r.when])));
 
     // Assert
     expect(rows['s/1/a']).toStrictEqual({ kind: 'allDay', when: null });
@@ -189,7 +236,7 @@ describe('toBuildingDaySections', () => {
     });
 
     // Act
-    const [row] = toBuildingDaySections([withDepartment], NOW, null)[0].rows;
+    const [row] = sectionsOf([withDepartment])[0].rows;
 
     // Assert
     expect(row.when).toStrictEqual({ kind: 'time', start: '10:00', end: '12:00' });
@@ -199,7 +246,7 @@ describe('toBuildingDaySections', () => {
 
 describe('toBuildingDaySections: a place named for the building', () => {
   const roomsOf = (skkuId: number) =>
-    toBuildingDaySections(toBuildingItems(DAY, skkuId), NOW, toBuildingName(DAY, skkuId)).flatMap((s) => s.rows.map((r) => r.rooms));
+    toBuildingDaySections(toBuildingEntries(DAY, skkuId), NOW).flatMap((s) => s.rows.map((r) => r.rooms));
 
   it.each([
     ['법학관', 3],
@@ -230,7 +277,7 @@ describe('toBuildingDaySections: a place named for the building', () => {
     ];
 
     // Act
-    const [row] = toBuildingDaySections([item({ places })], NOW, 'c')[0].rows;
+    const [row] = sectionsOf([item({ places })], 'c')[0].rows;
 
     // Assert
     expect(row.rooms).toBe('1호, c 별관');

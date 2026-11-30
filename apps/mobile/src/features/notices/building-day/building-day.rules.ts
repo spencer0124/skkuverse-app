@@ -1,7 +1,9 @@
 import { toScheduleTimeText, toScheduleWhen } from '../notice-schedule.rules';
+import type { Campus } from '@skkuverse/shared';
 import type { NoticeScheduleStatus } from '../notice-schedule.types';
 import type {
   BuildingDay,
+  BuildingDayEntry,
   BuildingDayItem,
   BuildingDayPart,
   BuildingDayScreenRow,
@@ -23,12 +25,24 @@ export function toBuildingCounts(day: BuildingDay): ReadonlyMap<string, number> 
   return counts;
 }
 
-export function toBuildingName(day: BuildingDay, skkuId: number): string | null {
-  return day.buildings.find(({ building }) => building.skkuId === skkuId)?.building.name ?? null;
+export function toBuildingEntries(day: BuildingDay, skkuId: number): BuildingDayEntry[] {
+  return day.buildings
+    .filter(({ building }) => building.skkuId === skkuId)
+    .flatMap(({ building, items }) => items.map((item) => ({ item, buildingName: building.name })));
 }
 
-export function toBuildingItems(day: BuildingDay, skkuId: number): BuildingDayItem[] {
-  return day.buildings.filter(({ building }) => building.skkuId === skkuId).flatMap(({ items }) => items);
+/** WHY: an entry listed under two buildings of the campus is one entry, named for the building that holds more of the day. */
+export function toCampusEntries(day: BuildingDay, campus: Campus): BuildingDayEntry[] {
+  const seen = new Set<string>();
+  return day.buildings
+    .filter(({ building }) => building.campus === campus)
+    .flatMap(({ building, items }) => items.map((item) => ({ item, buildingName: building.name })))
+    .filter(({ item }) => {
+      const key = itemKey(item);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 function isMultiDay({ start, end }: BuildingDayItem): boolean {
@@ -82,7 +96,7 @@ function toWhen(item: BuildingDayItem, part: BuildingDayPart, now: Date): Buildi
   return { kind: 'allDay', when: isMultiDay(item) ? toScheduleWhen(item, now) : null };
 }
 
-function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date, buildingName: string | null): BuildingDayScreenRow {
+function toRow({ item, buildingName }: BuildingDayEntry, part: BuildingDayPart, now: Date): BuildingDayScreenRow {
   return {
     key: itemKey(item),
     sourceId: item.notice.sourceId,
@@ -91,22 +105,19 @@ function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date, building
     department: item.notice.department,
     status: item.status,
     isMuted: MUTED_STATUSES.includes(item.status),
+    buildingName,
     rooms: toRooms(item, buildingName),
     when: toWhen(item, part, now),
   };
 }
 
 /** WHY: all day, then deadlines, then timed entries by start; no event filter, and a cancelled entry stays in its place. */
-export function toBuildingDaySections(
-  items: readonly BuildingDayItem[],
-  now: Date,
-  buildingName: string | null,
-): BuildingDayScreenSection[] {
+export function toBuildingDaySections(entries: readonly BuildingDayEntry[], now: Date): BuildingDayScreenSection[] {
   return PART_ORDER.flatMap((part) => {
-    const rows = items
-      .filter((item) => decideBuildingDayPart(item) === part)
-      .sort(compareItems(part))
-      .map((item) => toRow(item, part, now, buildingName));
+    const rows = entries
+      .filter(({ item }) => decideBuildingDayPart(item) === part)
+      .sort((a, b) => compareItems(part)(a.item, b.item))
+      .map((entry) => toRow(entry, part, now));
     return rows.length > 0 ? [{ part, rows }] : [];
   });
 }
