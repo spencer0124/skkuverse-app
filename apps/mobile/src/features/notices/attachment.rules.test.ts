@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import detail from './__fixtures__/notice-detail.json';
-import { buildAttachmentUrl, canPreview } from './attachment.rules';
+import { buildAttachmentUrl, buildThumbnailUrl, canPreview } from './attachment.rules';
 
 const attachment = detail.data.attachments[0]!;
 
@@ -37,6 +37,21 @@ describe('the fixture attachment', () => {
     // Assert
     expect(url).toBe(
       'https://files.skkuverse.com/notices/proxy/attachment?url=https%3A%2F%2Fx.skku.edu%2Fa.pdf&referer=https%3A%2F%2Fx.skku.edu%2Fn&mode=inline',
+    );
+  });
+});
+
+describe('the thumbnail URL', () => {
+  it('resizes the notice image through the edge, in the one options string it accepts', () => {
+    // Act
+    const url = buildThumbnailUrl({
+      url: 'https://www.skku.edu/_attach/image/2026/10/example-poster.png',
+      referer: 'https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140562',
+    });
+
+    // Assert
+    expect(url).toBe(
+      'https://files.skkuverse.com/cdn-cgi/image/width=216,height=216,fit=cover,gravity=auto,format=auto,anim=false/notices/proxy/attachment?url=https%3A%2F%2Fwww.skku.edu%2F_attach%2Fimage%2F2026%2F10%2Fexample-poster.png&referer=https%3A%2F%2Fwww.skku.edu%2Fskku%2Fcampus%2Fskk_comm%2Fnotice06.do%3Fmode%3Dview%26articleNo%3D140562&mode=inline',
     );
   });
 });
