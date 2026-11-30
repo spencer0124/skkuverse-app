@@ -272,17 +272,62 @@ describe('toCampusBuildings', () => {
     expect(nsc).toStrictEqual([27, 51, 31]);
   });
 
-  it('names the nearest item and whether it is today’s', () => {
+  it('holds each building’s rows, the same rows its own sheet lists, nearest first', () => {
     // Act
     const buildings = toCampusBuildings(WEEK, 'hssc', NOW);
 
     // Assert
-    expect(buildings.map((b) => [b.name, b.count, b.nearestTitle, b.isNearestToday])).toStrictEqual([
-      ['경영관', 2, '겨울 진로 캠프', true],
-      ['법학관', 2, '심사결과 보고서 제출 마감', true],
-      ['수선관', 1, '졸업작품전', true],
-      ['다산경제관', 1, '동문 초청 특강', false],
+    expect(buildings.map((b) => [b.name, b.count, b.rows.map((r) => r.title), b.moreCount])).toStrictEqual([
+      ['경영관', 2, ['겨울 진로 캠프', '채용설명회'], 0],
+      ['법학관', 2, ['심사결과 보고서 제출 마감', '로스쿨 진학 설명회'], 0],
+      ['수선관', 1, ['졸업작품전'], 0],
+      ['다산경제관', 1, ['동문 초청 특강'], 0],
     ]);
+    expect(buildings[0].rows).toStrictEqual(toBuildingWeekRows(toBuildingEntries(WEEK, 12), NOW));
+  });
+
+  it('shows the first three and counts the rest', () => {
+    // Arrange
+    const items = [1, 2, 3, 4, 5].map((n) => item(`i${n}`, [timed('2026-12-02', `0${n}:00`)]));
+    const week: BuildingWeek = {
+      ...WEEK,
+      buildings: [{ building: { skkuId: 7, name: '큰관', code: null, campus: 'hssc' }, items }],
+    };
+
+    // Act
+    const [building] = toCampusBuildings(week, 'hssc', NOW);
+
+    // Assert
+    expect(building.count).toBe(5);
+    expect(building.rows.map((r) => r.key)).toStrictEqual(['s/1/i1', 's/1/i2', 's/1/i3']);
+    expect(building.moreCount).toBe(2);
+  });
+
+  it('has no more at three and none at fewer', () => {
+    // Arrange
+    const make = (n: number): BuildingWeek => ({
+      ...WEEK,
+      buildings: [
+        {
+          building: { skkuId: 7, name: '큰관', code: null, campus: 'hssc' },
+          items: Array.from({ length: n }, (_, i) => item(`i${i}`, [timed('2026-12-02', '09:00')])),
+        },
+      ],
+    });
+
+    // Act & Assert
+    expect(toCampusBuildings(make(3), 'hssc', NOW)[0].moreCount).toBe(0);
+    expect(toCampusBuildings(make(4), 'hssc', NOW)[0].moreCount).toBe(1);
+    expect(toCampusBuildings(make(1), 'hssc', NOW)[0].rows).toHaveLength(1);
+  });
+
+  it('keeps the building’s name off the room line, and drops a place named for it', () => {
+    // Act
+    const rooms = toCampusBuildings(WEEK, 'nsc', NOW).flatMap((b) => b.rows.map((r) => [b.name, r.rooms]));
+
+    // Assert
+    expect(rooms.some(([name, room]) => room !== null && room.includes(name as string))).toBe(false);
+    expect(rooms[0]).toStrictEqual(['삼성학술정보관', '48B108호']);
   });
 
   it('keeps the same order when the window moves, by the nearest item', () => {

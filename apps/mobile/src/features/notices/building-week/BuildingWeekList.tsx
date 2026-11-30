@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { SdsSpacing, type Campus } from '@skkuverse/shared';
 import { ListHeader, ListRow, Loader, Txt, createThemedStyles } from '@skkuverse/sds';
+import { BuildingWeekRow } from './components/BuildingWeekRow';
 import { useCampusWeekNotices } from './useCampusWeekNotices';
 
 interface BuildingWeekListProps {
@@ -10,7 +11,7 @@ interface BuildingWeekListProps {
 
 export function BuildingWeekList({ campus, onOpenBuilding }: BuildingWeekListProps) {
   const styles = useStyles();
-  const { title, state, buildings, emptyText, failedText } = useCampusWeekNotices(campus);
+  const { title, state, buildings, emptyText, failedText, onOpenRow } = useCampusWeekNotices(campus);
   return (
     <>
       <ListHeader
@@ -31,31 +32,39 @@ export function BuildingWeekList({ campus, onOpenBuilding }: BuildingWeekListPro
         </Txt>
       ) : null}
       {buildings.map((building) => (
-        <ListRow
-          key={building.skkuId}
-          verticalPadding="xsmall"
-          withArrow
-          accessibilityRole="button"
-          onPress={() => onOpenBuilding(building.skkuId)}
-          contents={
-            <View style={styles.texts}>
-              <Txt typography="t5" fontWeight="semiBold" numberOfLines={1}>
-                {building.name}
-              </Txt>
-              <Txt typography="t3" color="neutralSubtle" numberOfLines={1}>
-                {building.countText}
-                {' · '}
-                {building.todayText !== null ? (
-                  <Txt typography="t3" fontWeight="semiBold" color="brand">
-                    {building.todayText}
-                    {' '}
-                  </Txt>
-                ) : null}
-                {building.nearestTitle}
-              </Txt>
-            </View>
-          }
-        />
+        <View key={building.skkuId} style={styles.group}>
+          <ListRow
+            verticalPadding="xsmall"
+            withArrow
+            accessibilityRole="button"
+            onPress={() => onOpenBuilding(building.skkuId)}
+            contents={
+              <View style={styles.header}>
+                <Txt typography="t5" fontWeight="bold" numberOfLines={1} style={styles.name}>
+                  {building.name}
+                </Txt>
+                <Txt typography="t4" color="neutralMuted">
+                  {building.count}
+                </Txt>
+              </View>
+            }
+          />
+          {building.rows.map((row) => (
+            <BuildingWeekRow key={row.key} row={row} onOpen={onOpenRow} />
+          ))}
+          {building.moreText !== null ? (
+            <ListRow
+              verticalPadding="xsmall"
+              accessibilityRole="button"
+              onPress={() => onOpenBuilding(building.skkuId)}
+              contents={
+                <Txt typography="t3" color="neutralSubtle">
+                  {building.moreText}
+                </Txt>
+              }
+            />
+          ) : null}
+        </View>
       ))}
     </>
   );
@@ -64,5 +73,7 @@ export function BuildingWeekList({ campus, onOpenBuilding }: BuildingWeekListPro
 const useStyles = createThemedStyles(() => ({
   loading: { padding: SdsSpacing.x10, alignItems: 'center' },
   line: { paddingHorizontal: SdsSpacing.x6, paddingVertical: SdsSpacing.x2 },
-  texts: { gap: SdsSpacing.x0_5 },
+  group: { marginBottom: SdsSpacing.x3 },
+  header: { flexDirection: 'row', alignItems: 'baseline', gap: SdsSpacing.x2 },
+  name: { flexShrink: 1 },
 }));

@@ -21,6 +21,8 @@ const TIME_RE = /^(\d{1,2}):(\d{2})$/;
 const ROOM_SEPARATOR = ', ';
 const MUTED_STATUSES: readonly NoticeScheduleStatus[] = ['cancelled', 'suspended'];
 const PHASE_RANK: Record<BuildingWeekPhase, number> = { ongoing: 0, upcoming: 1, past: 2 };
+/** WHY: the root sheet shows a building's nearest few entries; the rest wait in its own sheet. */
+export const MAX_CAMPUS_BUILDING_ROWS = 3;
 const PART_RANK: Record<BuildingWeekPart, number> = { allDay: 0, deadline: 1, timed: 2 };
 
 interface Clock {
@@ -200,26 +202,28 @@ function isPickToday(pickOf: BuildingWeekPick, clock: Clock): boolean {
   return pickOf.phase === 'ongoing' || first?.date === clock.today;
 }
 
+function toRow(pickOf: BuildingWeekPick, clock: Clock): BuildingWeekScreenRow {
+  const { item, buildingName } = pickOf.entry;
+  return {
+    key: itemKey(item),
+    sourceId: item.notice.sourceId,
+    articleNo: item.notice.articleNo,
+    title: item.title,
+    department: item.notice.department,
+    status: item.status,
+    isMuted: MUTED_STATUSES.includes(item.status) || pickOf.phase === 'past',
+    isToday: isPickToday(pickOf, clock),
+    buildingName,
+    rooms: toRooms(item, buildingName),
+    when: toWhen(pickOf, clock),
+    moreSessions: pickOf.moreSessions,
+  };
+}
+
 /** WHY: one list, nearest first, with no group; a cancelled or finished entry stays in its place and is muted. */
 export function toBuildingWeekRows(entries: readonly BuildingWeekEntry[], now: Date): BuildingWeekScreenRow[] {
   const clock = toClock(now);
-  return toNearestPicks(entries, now).map((pickOf) => {
-    const { item, buildingName } = pickOf.entry;
-    return {
-      key: itemKey(item),
-      sourceId: item.notice.sourceId,
-      articleNo: item.notice.articleNo,
-      title: item.title,
-      department: item.notice.department,
-      status: item.status,
-      isMuted: MUTED_STATUSES.includes(item.status) || pickOf.phase === 'past',
-      isToday: isPickToday(pickOf, clock),
-      buildingName,
-      rooms: toRooms(item, buildingName),
-      when: toWhen(pickOf, clock),
-      moreSessions: pickOf.moreSessions,
-    };
-  });
+  return toNearestPicks(entries, now).map((pickOf) => toRow(pickOf, clock));
 }
 
 /** WHY: the most items first, and on a tie the building whose nearest item is nearer, then the id so the order never shifts. */
@@ -227,22 +231,19 @@ export function toCampusBuildings(week: BuildingWeek, campus: Campus, now: Date)
   const clock = toClock(now);
   return [...toMergedBuildings(week).values()]
     .filter(({ building }) => building.campus === campus)
-    .map(({ building, items }) => {
-      const [nearest] = toNearestPicks(
+    .map(({ building, items }) => ({
+      building,
+      picks: toNearestPicks(
         items.map((item) => ({ item, buildingName: building.name })),
         now,
-      );
-      return { building, nearest, count: items.length };
-    })
-    .sort(
-      (a, b) =>
-        b.count - a.count || compareNearest(a.nearest, b.nearest) || a.building.skkuId - b.building.skkuId,
-    )
-    .map(({ building, nearest, count }) => ({
+      ),
+    }))
+    .sort((a, b) => b.picks.length - a.picks.length || compareNearest(a.picks[0], b.picks[0]) || a.building.skkuId - b.building.skkuId)
+    .map(({ building, picks }) => ({
       skkuId: building.skkuId,
       name: building.name,
-      count,
-      nearestTitle: nearest.entry.item.title,
-      isNearestToday: isPickToday(nearest, clock),
+      count: picks.length,
+      rows: picks.slice(0, MAX_CAMPUS_BUILDING_ROWS).map((pickOf) => toRow(pickOf, clock)),
+      moreCount: Math.max(0, picks.length - MAX_CAMPUS_BUILDING_ROWS),
     }));
 }

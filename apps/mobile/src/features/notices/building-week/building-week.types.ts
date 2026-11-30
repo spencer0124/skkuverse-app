@@ -79,10 +79,11 @@ export interface BuildingWeekScreenRow {
   moreSessions: number;
 }
 
+/** WHY: a building of the root sheet holds its nearest few rows, the very rows of its own sheet, and how many more its sheet lists. */
 export interface BuildingWeekScreenBuilding {
   skkuId: number;
   name: string;
   count: number;
-  nearestTitle: string;
-  isNearestToday: boolean;
+  rows: BuildingWeekScreenRow[];
+  moreCount: number;
 }

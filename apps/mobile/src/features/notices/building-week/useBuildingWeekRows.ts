@@ -16,8 +16,8 @@ export interface BuildingWeekNoticeRowView extends BuildingWeekScreenRow {
   statusText: string | null;
 }
 
-/** WHY: the one wording of a row of the building sheet. */
-export function useBuildingWeekRows(entries: readonly BuildingWeekEntry[], now: number): BuildingWeekNoticeRowView[] {
+/** WHY: the one wording of a row, for the building sheet and the root sheet alike. */
+export function useBuildingWeekRowView(): (row: BuildingWeekScreenRow) => BuildingWeekNoticeRowView {
   const { t, tpl } = useT();
 
   return useMemo(() => {
@@ -47,7 +47,7 @@ export function useBuildingWeekRows(entries: readonly BuildingWeekEntry[], now: 
           };
       }
     };
-    return toBuildingWeekRows(entries, new Date(now)).map((row) => {
+    return (row) => {
       const more = row.moreSessions > 0 ? tpl('building.weekNotices.moreSessions', row.moreSessions) : null;
       const detail = [row.rooms, row.department, more].filter((part) => part !== null && part !== '').join(DETAIL_SEPARATOR);
       return {
@@ -56,6 +56,11 @@ export function useBuildingWeekRows(entries: readonly BuildingWeekEntry[], now: 
         detail: detail === '' ? null : detail,
         statusText: row.status === 'scheduled' ? null : t(STATUS_KEYS[row.status]),
       };
-    });
-  }, [entries, now, t, tpl]);
+    };
+  }, [t, tpl]);
+}
+
+export function useBuildingWeekRows(entries: readonly BuildingWeekEntry[], now: number): BuildingWeekNoticeRowView[] {
+  const toView = useBuildingWeekRowView();
+  return useMemo(() => toBuildingWeekRows(entries, new Date(now)).map(toView), [entries, now, toView]);
 }
