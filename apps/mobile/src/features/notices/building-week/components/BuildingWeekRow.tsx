@@ -29,7 +29,7 @@ export function BuildingWeekRow({ row, onOpen }: BuildingWeekRowProps) {
             {row.lead}
           </Txt>
           {row.leadSub !== null ? (
-            <Txt typography="t3" color={row.todayIn === 'sub' ? 'brand' : 'neutralMuted'} numberOfLines={1}>
+            <Txt typography="t3" color="neutralMuted" numberOfLines={1}>
               {row.leadSub}
             </Txt>
           ) : null}

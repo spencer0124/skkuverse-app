@@ -10,8 +10,8 @@ const DETAIL_SEPARATOR = ' · ';
 export interface BuildingWeekNoticeRowView extends BuildingWeekScreenRow {
   lead: string;
   leadSub: string | null;
-  /** WHY: the day word that reads "today" takes the accent, wherever the column puts it. */
-  todayIn: 'lead' | 'sub' | null;
+  /** WHY: the day word that reads "today" takes the accent. */
+  todayIn: 'lead' | null;
   detail: string | null;
   statusText: string | null;
 }
@@ -30,20 +30,22 @@ export function useBuildingWeekRowView(): (row: BuildingWeekScreenRow) => Buildi
     const columnOf = (when: BuildingWeekScreenWhen): Pick<BuildingWeekNoticeRowView, 'lead' | 'leadSub' | 'todayIn'> => {
       switch (when.kind) {
         case 'time':
-          return { lead: when.time, leadSub: dayWord(when.day), todayIn: when.day.kind === 'today' ? 'sub' : null };
+          return { lead: dayWord(when.day), leadSub: when.time, todayIn: when.day.kind === 'today' ? 'lead' : null };
         case 'allDay':
           return { lead: dayWord(when.day), leadSub: null, todayIn: when.day.kind === 'today' ? 'lead' : null };
-        case 'until':
+        case 'until': {
+          const day: BuildingWeekDay = when.startDay ?? { kind: 'today' };
           return {
-            lead: tpl('building.weekNotices.untilDate', when.month, when.day),
-            leadSub: when.startDay === null ? null : dayWord(when.startDay),
-            todayIn: when.startDay?.kind === 'today' ? 'sub' : null,
+            lead: dayWord(day),
+            leadSub: tpl('building.weekNotices.untilDate', when.month, when.day),
+            todayIn: day.kind === 'today' ? 'lead' : null,
           };
+        }
         case 'deadline':
           return {
-            lead: when.time === null ? t('building.weekNotices.due') : tpl('building.weekNotices.untilTime', when.time),
-            leadSub: dayWord(when.day),
-            todayIn: when.day.kind === 'today' ? 'sub' : null,
+            lead: dayWord(when.day),
+            leadSub: when.time === null ? t('building.weekNotices.due') : tpl('building.weekNotices.untilTime', when.time),
+            todayIn: when.day.kind === 'today' ? 'lead' : null,
           };
       }
     };
