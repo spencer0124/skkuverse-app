@@ -1,12 +1,136 @@
 {
-  "_about": "Dummy of the draft GET /v2/notices/places?from=&to= response (a window of up to 7 days; an item carries its occurrences), copied 2026-11-30; its notices are made up, so a detail tap resolves to nothing.",
-  "meta": {
-    "lang": "ko"
-  },
+  "_about": "Copied by `node scripts/sync-server-fixtures.mjs --write`: data from skkuverse-server contracts/produced/fixtures/notices-v2-places.noticePlacesWindow/week.json at 91e0eb9985d8476fd6db36d94f94e3cac0bdbc04. Its own note: Hand-written 2026-11-30 from the week the route test answers (__tests__/nest/notices/notices-v2-places.routes.test.ts, from=2026-12-01&to=2026-12-07), trimmed to four buildings in the order the route serves them (item count, then name): never captured, as the route ships with this fixture. A weekly series with two sessions in the window, an entry whose places stand in two buildings listed under both, two rooms of one building in one entry, a span of days that starts before the window on a facility with no displayNo, and a deadline with no start.",
   "data": {
     "from": "2026-12-01",
     "to": "2026-12-07",
     "buildings": [
+      {
+        "building": {
+          "skkuId": 12,
+          "name": "경영관",
+          "code": "33",
+          "campus": "hssc"
+        },
+        "items": [
+          {
+            "notice": {
+              "sourceId": "skku-notice02",
+              "articleNo": 1005,
+              "title": "[경영대학] 회계원리 보충 실습 안내",
+              "department": "경영대학"
+            },
+            "itemId": "i1",
+            "title": "실습",
+            "status": "scheduled",
+            "places": [
+              {
+                "text": "경영관",
+                "name": "경영관 33",
+                "mapTarget": {
+                  "skkuId": 12,
+                  "spaceCd": null
+                }
+              }
+            ],
+            "occurrences": [
+              {
+                "start": {
+                  "date": "2026-12-01",
+                  "time": "09:00"
+                },
+                "end": {
+                  "date": "2026-12-01",
+                  "time": "10:00"
+                }
+              },
+              {
+                "start": {
+                  "date": "2026-12-03",
+                  "time": "09:00"
+                },
+                "end": {
+                  "date": "2026-12-03",
+                  "time": "10:00"
+                }
+              }
+            ]
+          },
+          {
+            "notice": {
+              "sourceId": "skku-notice02",
+              "articleNo": 1002,
+              "title": "[경영대학] 겨울 진로 캠프 참가자 모집",
+              "department": "경영대학"
+            },
+            "itemId": "i2",
+            "title": "겨울 진로 캠프",
+            "status": "scheduled",
+            "places": [
+              {
+                "text": "경영관 33101호",
+                "name": "경영관 33101",
+                "mapTarget": {
+                  "skkuId": 12,
+                  "spaceCd": "33101"
+                }
+              },
+              {
+                "text": "경영관 33102호",
+                "name": "경영관 33102",
+                "mapTarget": {
+                  "skkuId": 12,
+                  "spaceCd": "33102"
+                }
+              }
+            ],
+            "occurrences": [
+              {
+                "start": {
+                  "date": "2026-12-01",
+                  "time": "10:00"
+                },
+                "end": {
+                  "date": "2026-12-01",
+                  "time": "17:00"
+                }
+              }
+            ]
+          },
+          {
+            "notice": {
+              "sourceId": "skku-notice05",
+              "articleNo": 142201,
+              "title": "채용설명회 안내",
+              "department": "경력개발팀"
+            },
+            "itemId": "i1",
+            "title": "채용설명회",
+            "status": "rescheduled",
+            "places": [
+              {
+                "text": "경영관 33B101호",
+                "name": "경영관 33B101",
+                "mapTarget": {
+                  "skkuId": 12,
+                  "spaceCd": "33B101"
+                }
+              }
+            ],
+            "occurrences": [
+              {
+                "start": {
+                  "date": "2026-12-01",
+                  "time": "14:00"
+                },
+                "end": {
+                  "date": "2026-12-01",
+                  "time": "16:00"
+                }
+              }
+            ]
+          }
+        ]
+      },
       {
         "building": {
           "skkuId": 27,
@@ -19,7 +143,7 @@
             "notice": {
               "sourceId": "skku-notice05",
               "articleNo": 142201,
-              "title": "2026 하반기 삼성전자 채용설명회 안내",
+              "title": "채용설명회 안내",
               "department": "경력개발팀"
             },
             "itemId": "i1",
@@ -28,7 +152,7 @@
             "places": [
               {
                 "text": "자과캠 오디토리움",
-                "name": "48B108호",
+                "name": "삼성학술정보관 48B108",
                 "mapTarget": {
                   "skkuId": 27,
                   "spaceCd": "48B108"
@@ -61,7 +185,7 @@
             "places": [
               {
                 "text": "삼성학술정보관 세미나실",
-                "name": "삼성학술정보관",
+                "name": "삼성학술정보관 48",
                 "mapTarget": {
                   "skkuId": 27,
                   "spaceCd": null
@@ -80,318 +204,33 @@
                 }
               }
             ]
-          },
-          {
-            "notice": {
-              "sourceId": "ice-undergrad",
-              "articleNo": 228950,
-              "title": "[정보통신대학] 기말고사 대비 튜터링 운영 안내",
-              "department": "정보통신대학"
-            },
-            "itemId": "i1",
-            "title": "기말 대비 튜터링",
-            "status": "scheduled",
-            "places": [
-              {
-                "text": "삼성학술정보관 4층 그룹스터디룸",
-                "name": "삼성학술정보관",
-                "mapTarget": {
-                  "skkuId": 27,
-                  "spaceCd": null
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-03",
-                  "time": "19:00"
-                },
-                "end": {
-                  "date": "2026-12-03",
-                  "time": "21:00"
-                }
-              },
-              {
-                "start": {
-                  "date": "2026-12-07",
-                  "time": "19:00"
-                },
-                "end": {
-                  "date": "2026-12-07",
-                  "time": "21:00"
-                }
-              }
-            ]
           }
         ]
       },
       {
         "building": {
-          "skkuId": 12,
-          "name": "경영관",
-          "code": "33",
+          "skkuId": 64,
+          "name": "금잔디광장",
+          "code": null,
           "campus": "hssc"
         },
         "items": [
           {
             "notice": {
-              "sourceId": "biz-undergrad",
-              "articleNo": 228125,
-              "title": "[경영대학] 겨울 진로 캠프 참가자 모집",
-              "department": "경영대학"
-            },
-            "itemId": "i2",
-            "title": "겨울 진로 캠프",
-            "status": "scheduled",
-            "places": [
-              {
-                "text": "경영관 33101호",
-                "name": "33101호",
-                "mapTarget": {
-                  "skkuId": 12,
-                  "spaceCd": "33101"
-                }
-              },
-              {
-                "text": "경영관 33102호",
-                "name": "33102호",
-                "mapTarget": {
-                  "skkuId": 12,
-                  "spaceCd": "33102"
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-01",
-                  "time": "10:00"
-                },
-                "end": {
-                  "date": "2026-12-01",
-                  "time": "17:00"
-                }
-              }
-            ]
-          },
-          {
-            "notice": {
-              "sourceId": "skku-notice05",
-              "articleNo": 142201,
-              "title": "2026 하반기 삼성전자 채용설명회 안내",
-              "department": "경력개발팀"
-            },
-            "itemId": "i1",
-            "title": "채용설명회",
-            "status": "rescheduled",
-            "places": [
-              {
-                "text": "경영관 33203호",
-                "name": "33203호",
-                "mapTarget": {
-                  "skkuId": 12,
-                  "spaceCd": "33203"
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-01",
-                  "time": "14:00"
-                },
-                "end": {
-                  "date": "2026-12-01",
-                  "time": "16:00"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "building": {
-          "skkuId": 3,
-          "name": "법학관",
-          "code": "2",
-          "campus": "hssc"
-        },
-        "items": [
-          {
-            "notice": {
-              "sourceId": "sls-general",
-              "articleNo": 227339,
-              "title": "2026학년도 2학기 학위논문 심사결과 보고서 제출 안내(~12.1.)",
-              "department": "법학전문대학원"
-            },
-            "itemId": "i1",
-            "title": "심사결과 보고서 제출 마감",
-            "status": "scheduled",
-            "places": [
-              {
-                "text": "법학관 1층 법학전문대학원 행정실",
-                "name": "법학관",
-                "mapTarget": {
-                  "skkuId": 3,
-                  "spaceCd": null
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "end": {
-                  "date": "2026-12-01",
-                  "time": "17:00"
-                }
-              }
-            ]
-          },
-          {
-            "notice": {
-              "sourceId": "law-undergrad",
-              "articleNo": 228961,
-              "title": "2027학년도 법학전문대학원 진학 설명회",
-              "department": "법학과"
-            },
-            "itemId": "i1",
-            "title": "로스쿨 진학 설명회",
-            "status": "scheduled",
-            "places": [
-              {
-                "text": "법학관 B101호",
-                "name": "B101호",
-                "mapTarget": {
-                  "skkuId": 3,
-                  "spaceCd": "02B101"
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-02",
-                  "time": "15:00"
-                },
-                "end": {
-                  "date": "2026-12-02",
-                  "time": "17:00"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "building": {
-          "skkuId": 11,
-          "name": "다산경제관",
-          "code": "32",
-          "campus": "hssc"
-        },
-        "items": [
-          {
-            "notice": {
-              "sourceId": "econ-undergrad",
-              "articleNo": 228970,
-              "title": "[경제학과] 연말 동문 초청 특강",
-              "department": "경제학과"
-            },
-            "itemId": "i1",
-            "title": "동문 초청 특강",
-            "status": "scheduled",
-            "places": [
-              {
-                "text": "다산경제관 32503호",
-                "name": "32503호",
-                "mapTarget": {
-                  "skkuId": 11,
-                  "spaceCd": "32503"
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-04",
-                  "time": "16:00"
-                },
-                "end": {
-                  "date": "2026-12-04",
-                  "time": "18:00"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "building": {
-          "skkuId": 51,
-          "name": "대강당",
-          "code": "70",
-          "campus": "nsc"
-        },
-        "items": [
-          {
-            "notice": {
-              "sourceId": "biotech-undergrad",
-              "articleNo": 228777,
-              "title": "제15회 SKKU Biotech Jamboree 본선 안내",
-              "department": "바이오메카트로닉스학과"
-            },
-            "itemId": "i3",
-            "title": "Biotech Jamboree 본선",
-            "status": "cancelled",
-            "places": [
-              {
-                "text": "대강당(의학관 옆)",
-                "name": "대강당",
-                "mapTarget": {
-                  "skkuId": 51,
-                  "spaceCd": null
-                }
-              }
-            ],
-            "occurrences": [
-              {
-                "start": {
-                  "date": "2026-12-01",
-                  "time": "13:00"
-                },
-                "end": {
-                  "date": "2026-12-01",
-                  "time": "18:00"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "building": {
-          "skkuId": 13,
-          "name": "수선관",
-          "code": "61",
-          "campus": "hssc"
-        },
-        "items": [
-          {
-            "notice": {
-              "sourceId": "art-undergrad",
-              "articleNo": 130168958377999,
+              "sourceId": "skku-notice02",
+              "articleNo": 1004,
               "title": "[미술학과] 2026 졸업작품전 개최",
-              "department": "미술학과"
+              "department": null
             },
             "itemId": "i1",
             "title": "졸업작품전",
             "status": "scheduled",
             "places": [
               {
-                "text": "수선관 1층 전시실",
-                "name": "수선관",
+                "text": "금잔디광장",
+                "name": "금잔디광장",
                 "mapTarget": {
-                  "skkuId": 13,
+                  "skkuId": 64,
                   "spaceCd": null
                 }
               }
@@ -411,51 +250,37 @@
       },
       {
         "building": {
-          "skkuId": 31,
-          "name": "의학관",
-          "code": "71",
-          "campus": "nsc"
+          "skkuId": 3,
+          "name": "법학관",
+          "code": "2",
+          "campus": "hssc"
         },
         "items": [
           {
             "notice": {
-              "sourceId": "med-undergrad",
-              "articleNo": 228985,
-              "title": "의과대학 헌혈 캠페인 안내",
-              "department": "의과대학"
+              "sourceId": "skku-notice02",
+              "articleNo": 1003,
+              "title": "학위논문 심사결과 보고서 제출 안내",
+              "department": "법학전문대학원"
             },
             "itemId": "i1",
-            "title": "헌혈 캠페인",
+            "title": "심사결과 보고서 제출 마감",
             "status": "scheduled",
             "places": [
               {
-                "text": "의학관 1층 로비",
-                "name": "의학관",
+                "text": "법학관 1층 행정실",
+                "name": "법학관 2",
                 "mapTarget": {
-                  "skkuId": 31,
+                  "skkuId": 3,
                   "spaceCd": null
                 }
               }
             ],
             "occurrences": [
               {
-                "start": {
-                  "date": "2026-12-05",
-                  "time": "10:00"
-                },
                 "end": {
-                  "date": "2026-12-05",
-                  "time": "16:00"
-                }
-              },
-              {
-                "start": {
-                  "date": "2026-12-06",
-                  "time": "10:00"
-                },
-                "end": {
-                  "date": "2026-12-06",
-                  "time": "16:00"
+                  "date": "2026-12-01",
+                  "time": "17:00"
                 }
               }
             ]

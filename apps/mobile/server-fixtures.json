@@ -99,12 +99,12 @@
     "server": "contracts/produced/fixtures/meals-menus.dailyMeals/nsc.json"
   },
   {
-    "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.json",
-    "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/production.json"
-  },
-  {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.blocks.json",
     "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/blocks.json"
+  },
+  {
+    "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.json",
+    "server": "contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/production.json"
   },
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-detail.schedule.json",
@@ -117,6 +117,10 @@
   {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-tabs.json",
     "server": "contracts/produced/fixtures/notices-tabs.noticeTabs/production-ko.json"
+  },
+  {
+    "local": "apps/mobile/src/features/notices/building-week/__fixtures__/building-week.json",
+    "server": "contracts/produced/fixtures/notices-v2-places.noticePlacesWindow/week.json"
   },
   {
     "local": "apps/mobile/src/features/transit/subway/__fixtures__/hyehwa.json",

@@ -41,6 +41,8 @@ export interface NoticeScheduleEntry extends NoticeScheduleSpan {
   rrule?: NoticeScheduleRrule;
   exdate?: string[];
   place?: NoticeSchedulePlace;
+  /** WHY: every place of the entry, of which `place` is the first, as the server serves them since the places route. */
+  places?: NoticeSchedulePlace[];
   /** WHY: the server's expansion of the series, the first 31; `omittedCount` is the rest, and null for a series with no end. */
   occurrences: NoticeScheduleSpan[];
   omittedCount: number | null;

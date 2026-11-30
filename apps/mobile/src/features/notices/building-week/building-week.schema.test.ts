@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import dummy from './__fixtures__/building-week.json';
+import dummy from './__fixtures__/building-week.dummy.json';
+import live from './__fixtures__/building-week.json';
 import { buildingWeekSchema } from './building-week.schema';
 
 const item = {
@@ -83,6 +84,45 @@ describe('buildingWeekSchema against the server dummy', () => {
 
     // Assert
     expect(ids).toStrictEqual([27, 12]);
+  });
+});
+
+describe('buildingWeekSchema against the server fixture', () => {
+  const parsed = buildingWeekSchema.parse(live.data);
+
+  it('reads the whole window without dropping a building or an item', () => {
+    // Act
+    const raw = live.data.buildings.map((g) => [g.building.skkuId, g.items.length]);
+
+    // Assert
+    expect(parsed.buildings.map((g) => [g.building.skkuId, g.items.length])).toStrictEqual(raw);
+    expect([parsed.from, parsed.to]).toStrictEqual(['2026-12-01', '2026-12-07']);
+  });
+
+  it('keeps a facility with no number as a building with a null code', () => {
+    // Act
+    const facility = parsed.buildings.find((g) => g.building.code === null);
+
+    // Assert
+    expect(facility).toBeDefined();
+  });
+
+  it('keeps a weekly series as occurrences, a deadline with no start, and a range from before the window', () => {
+    // Act
+    const items = parsed.buildings.flatMap((g) => g.items);
+
+    // Assert
+    expect(items.some((i) => i.occurrences.length === 2)).toBe(true);
+    expect(items.some((i) => i.occurrences.some((o) => o.start === undefined && o.end !== undefined))).toBe(true);
+    expect(items.some((i) => i.occurrences.some((o) => o.start !== undefined && o.start.date < parsed.from))).toBe(true);
+  });
+
+  it('keeps a place named as its building and its room code', () => {
+    // Act
+    const names = parsed.buildings.flatMap((g) => g.items.flatMap((i) => i.places.map((p) => p.name)));
+
+    // Assert
+    expect(names).toContain('경영관 33101');
   });
 });
 

@@ -42,10 +42,11 @@ export interface BuildingWeek {
   buildings: BuildingWeekGroup[];
 }
 
-/** WHY: a row names its building, which the item alone does not. */
+/** WHY: a row names its building, which the item alone does not, and the building's name and code are what a place name is read against. */
 export interface BuildingWeekEntry {
   item: BuildingWeekItem;
   buildingName: string;
+  buildingCode: string | null;
 }
 
 export type BuildingWeekPhase = 'ongoing' | 'upcoming' | 'past';

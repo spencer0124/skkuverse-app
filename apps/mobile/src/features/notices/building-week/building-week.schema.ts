@@ -1,4 +1,4 @@
-// WHY: the draft of `GET /v2/notices/places?from=&to=`: `{ from, to, buildings: [{ building, items }] }`, one item per notice, item and building, with `places` that item's places in that building and `occurrences` every occurrence touching the window.
+// CONTRACT(skkuverse-server): skkuverse-server/docs/reference/notices-api.md ("GET /v2/notices/places"): `{ from, to, buildings: [{ building, items }] }`, one item per notice, entry and building, with that building's `places` and every `occurrences` touching the window.
 import { z } from 'zod';
 import { openEnum, optionalText, text, tolerantArray } from '@skkuverse/shared';
 import { SCHEDULE_STATUSES } from '../notice-schedule.constants';

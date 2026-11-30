@@ -90,7 +90,7 @@ export function toBuildingCounts(week: BuildingWeek): ReadonlyMap<string, number
 
 export function toBuildingEntries(week: BuildingWeek, skkuId: number): BuildingWeekEntry[] {
   const found = toMergedBuildings(week).get(skkuId);
-  return found === undefined ? [] : found.items.map((item) => ({ item, buildingName: found.building.name }));
+  return found === undefined ? [] : found.items.map((item) => ({ item, buildingName: found.building.name, buildingCode: found.building.code }));
 }
 
 function isMultiDay({ start, end }: BuildingWeekOccurrence): boolean {
@@ -174,12 +174,20 @@ export function toNearestPicks(entries: readonly BuildingWeekEntry[], now: Date)
   return entries.map((entry) => pick(entry, clock)).sort(compareNearest);
 }
 
-/** WHY: a place named for the building itself says nothing the sheet's header does not; the server keeps it, so the sheet drops it. */
-function toRooms(item: BuildingWeekItem, buildingName: string | null): string | null {
-  const names = item.places
-    .filter((place) => place.name === null || place.name !== buildingName)
-    .map((place) => place.name ?? place.text)
-    .filter((name) => name !== '');
+/**
+ * WHY: the server names a place as its building and then its room code, and the sheet is that building's, so the building's name
+ * is cut off; a name that is the building itself, bare or with its number, says nothing the header does not.
+ */
+function toRoomName(place: BuildingWeekItem['places'][number], entry: BuildingWeekEntry): string | null {
+  if (place.name === null) return place.text === '' ? null : place.text;
+  if (place.name === entry.buildingName) return null;
+  const prefix = `${entry.buildingName} `;
+  const room = place.name.startsWith(prefix) ? place.name.slice(prefix.length) : place.name;
+  return room === '' || room === entry.buildingCode ? null : room;
+}
+
+function toRooms(entry: BuildingWeekEntry): string | null {
+  const names = entry.item.places.map((place) => toRoomName(place, entry)).filter((name) => name !== null);
   const unique = [...new Set(names)];
   return unique.length > 0 ? unique.join(ROOM_SEPARATOR) : null;
 }
@@ -214,7 +222,7 @@ function toRow(pickOf: BuildingWeekPick, clock: Clock): BuildingWeekScreenRow {
     isMuted: MUTED_STATUSES.includes(item.status) || pickOf.phase === 'past',
     isToday: isPickToday(pickOf, clock),
     buildingName,
-    rooms: toRooms(item, buildingName),
+    rooms: toRooms(pickOf.entry),
     when: toWhen(pickOf, clock),
     moreSessions: pickOf.moreSessions,
   };
@@ -234,7 +242,7 @@ export function toCampusBuildings(week: BuildingWeek, campus: Campus, now: Date)
     .map(({ building, items }) => ({
       building,
       picks: toNearestPicks(
-        items.map((item) => ({ item, buildingName: building.name })),
+        items.map((item) => ({ item, buildingName: building.name, buildingCode: building.code })),
         now,
       ),
     }))

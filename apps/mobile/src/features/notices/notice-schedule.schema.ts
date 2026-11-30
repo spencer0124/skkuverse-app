@@ -33,6 +33,7 @@ const entryShape = {
     .optional(),
   exdate: tolerantArray(isoDate, 'notices.detail.schedule.exdate').optional(),
   place: schedulePlaceSchema.optional(),
+  places: tolerantArray(schedulePlaceSchema, 'notices.detail.schedule.places').optional(),
   occurrences: tolerantArray(z.object(span), 'notices.detail.schedule.occurrences'),
   omittedCount: z.number().int().min(0).nullable(),
 };

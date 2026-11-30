@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import dummy from './__fixtures__/building-week.json';
+import dummy from './__fixtures__/building-week.dummy.json';
+import live from './__fixtures__/building-week.json';
 import { buildingWeekSchema } from './building-week.schema';
 import {
   decideBuildingWeekPart,
@@ -28,7 +29,8 @@ function item(id: string, occurrences: BuildingWeekOccurrence[], overrides: Part
   };
 }
 
-const entriesOf = (items: BuildingWeekItem[], buildingName = 'b') => items.map((i) => ({ item: i, buildingName }));
+const entriesOf = (items: BuildingWeekItem[], buildingName = 'b', buildingCode: string | null = null) =>
+  items.map((i) => ({ item: i, buildingName, buildingCode }));
 const keysAt = (items: BuildingWeekItem[], now: Date) => toBuildingWeekRows(entriesOf(items), now).map((r) => r.key);
 
 const timed = (date: string, from: string, to?: string): BuildingWeekOccurrence => ({
@@ -182,7 +184,7 @@ describe('nearest-first order', () => {
 describe('the time column', () => {
   const whenOf = (id: string, now = NOW) => {
     const row = toBuildingWeekRows(
-      WEEK.buildings.flatMap((g) => g.items.map((i) => ({ item: i, buildingName: g.building.name }))),
+      WEEK.buildings.flatMap((g) => g.items.map((i) => ({ item: i, buildingName: g.building.name, buildingCode: g.building.code }))),
       now,
     ).find((r) => r.key.endsWith(id));
     return row?.when;
@@ -385,5 +387,54 @@ describe('the room line: a place named for the building', () => {
 
     // Assert
     expect(row.rooms).toBe('1호, c 별관');
+  });
+});
+
+describe('the room line against the live shape: a place named as its building and its room code', () => {
+  const LIVE = buildingWeekSchema.parse(live.data);
+  const roomsOf = (skkuId: number) => toBuildingWeekRows(toBuildingEntries(LIVE, skkuId), NOW).map((r) => [r.title, r.rooms]);
+
+  it('cuts the building’s name off a room, so the line reads the room code', () => {
+    // Act
+    const rooms = roomsOf(12).map(([, room]) => room);
+
+    // Assert
+    expect(rooms).toContain('33101, 33102');
+    expect(rooms.every((room) => room === null || !room.includes('경영관'))).toBe(true);
+  });
+
+  it('hides a place that is the building itself, by its number or as a facility, and keeps a room beside it', () => {
+    // Act & Assert
+    expect(roomsOf(27).map(([, room]) => room).sort()).toStrictEqual(['48B108', null]);
+    expect(roomsOf(64).map(([, room]) => room)).toStrictEqual([null]);
+    expect(roomsOf(3).map(([, room]) => room)).toStrictEqual([null]);
+  });
+
+  it('reads a live-shaped name by hand: "국제관 9B315" in 국제관 is 9B315, and "국제관 9" is the building', () => {
+    // Arrange
+    const places = [
+      { text: '국제관 지하 3층 9B315', name: '국제관 9B315', mapTarget: null },
+      { text: '국제관', name: '국제관 9', mapTarget: null },
+      { text: '국제관', name: '국제관', mapTarget: null },
+    ];
+    const entry = { item: item('p', [timed('2026-12-01', '14:00')], { places }), buildingName: '국제관', buildingCode: '9' };
+
+    // Act
+    const [row] = toBuildingWeekRows([entry], NOW);
+
+    // Assert
+    expect(row.rooms).toBe('9B315');
+  });
+
+  it('keeps a name that does not begin with the building’s name as it is', () => {
+    // Arrange
+    const places = [{ text: 'x', name: '제2공학관 27동 27101', mapTarget: null }];
+    const entry = { item: item('p', [timed('2026-12-01', '14:00')], { places }), buildingName: '제2공학관27동', buildingCode: '27' };
+
+    // Act
+    const [row] = toBuildingWeekRows([entry], NOW);
+
+    // Assert
+    expect(row.rooms).toBe('제2공학관 27동 27101');
   });
 });
