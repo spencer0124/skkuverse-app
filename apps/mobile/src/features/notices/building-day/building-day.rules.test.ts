@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import dummy from './__fixtures__/building-day.json';
+import { buildingDaySchema } from './building-day.schema';
+import { decideBuildingDayPart, toBuildingCounts, toBuildingDaySections, toBuildingItems } from './building-day.rules';
+import type { BuildingDay, BuildingDayItem } from './building-day.types';
+
+const NOW = new Date('2026-12-01T01:00:00Z');
+const DAY = buildingDaySchema.parse(dummy.data);
+
+function item(overrides: Partial<BuildingDayItem> & { id?: string }): BuildingDayItem {
+  const { id = 'i1', ...rest } = overrides;
+  return {
+    notice: { sourceId: 's', articleNo: 1, title: 'n', department: null },
+    itemId: id,
+    title: `t-${id}`,
+    status: 'scheduled',
+    start: { date: '2026-12-01', time: '10:00' },
+    places: [],
+    ...rest,
+  };
+}
+
+describe('decideBuildingDayPart', () => {
+  it.each([
+    ['an end alone', { start: undefined, end: { date: '2026-12-01', time: '17:00' } }, 'deadline'],
+    ['a date-only start', { start: { date: '2026-12-01' } }, 'allDay'],
+    ['a stretch over days', { start: { date: '2026-11-30', time: '18:00' }, end: { date: '2026-12-01', time: '10:00' } }, 'allDay'],
+    ['a date-only stretch', { start: { date: '2026-11-28' }, end: { date: '2026-12-04' } }, 'allDay'],
+    ['a start with a time', { start: { date: '2026-12-01', time: '09:00' } }, 'timed'],
+    ['a same-day range', { start: { date: '2026-12-01', time: '09:00' }, end: { date: '2026-12-01', time: '10:00' } }, 'timed'],
+  ] as const)('%s is %s', (_, overrides, part) => {
+    // Act & Assert
+    expect(decideBuildingDayPart(item(overrides))).toBe(part);
+  });
+});
+
+describe('toBuildingCounts', () => {
+  it('counts the entries of each building, both campuses together', () => {
+    // Act
+    const counts = toBuildingCounts(DAY);
+
+    // Assert
+    expect(Object.fromEntries(counts)).toStrictEqual({ '12': 2, '3': 1, '13': 1, '27': 2, '51': 1 });
+  });
+
+  it('is empty for an empty day', () => {
+    // Act & Assert
+    expect(toBuildingCounts({ date: '2026-12-01', buildings: [] }).size).toBe(0);
+  });
+
+  it('adds up a building listed twice', () => {
+    // Arrange
+    const first = DAY.buildings[0];
+    const twice: BuildingDay = { date: DAY.date, buildings: [first, first] };
+
+    // Act
+    const counts = toBuildingCounts(twice);
+
+    // Assert
+    expect(counts.get('12')).toBe(4);
+  });
+});
+
+describe('toBuildingItems', () => {
+  it('merges a building listed twice and is empty for one with no entry', () => {
+    // Arrange
+    const first = DAY.buildings[0];
+    const twice: BuildingDay = { date: DAY.date, buildings: [first, first] };
+
+    // Act & Assert
+    expect(toBuildingItems(twice, 12)).toHaveLength(4);
+    expect(toBuildingItems(DAY, 999)).toStrictEqual([]);
+  });
+});
+
+describe('toBuildingDaySections', () => {
+  it('orders all day, deadlines, then timed entries by start, with no filter', () => {
+    // Arrange
+    const items = [
+      item({ id: 'late', start: { date: '2026-12-01', time: '18:00' } }),
+      item({ id: 'dl', start: undefined, end: { date: '2026-12-01', time: '17:00' } }),
+      item({ id: 'early', start: { date: '2026-12-01', time: '09:00' }, status: 'cancelled' }),
+      item({ id: 'all', start: { date: '2026-12-01' } }),
+    ];
+
+    // Act
+    const sections = toBuildingDaySections(items, NOW);
+
+    // Assert
+    expect(sections.map((s) => [s.part, s.rows.map((r) => r.key)])).toStrictEqual([
+      ['allDay', ['s/1/all']],
+      ['deadline', ['s/1/dl']],
+      ['timed', ['s/1/early', 's/1/late']],
+    ]);
+  });
+
+  it('ties on start by the entry key, whatever the input order', () => {
+    // Arrange
+    const a = item({ id: 'a' });
+    const b = item({ id: 'b' });
+
+    // Act
+    const keys = (items: BuildingDayItem[]) => toBuildingDaySections(items, NOW)[0].rows.map((r) => r.key);
+
+    // Assert
+    expect(keys([b, a])).toStrictEqual(keys([a, b]));
+  });
+
+  it('leaves out a part with no entry', () => {
+    // Act & Assert
+    expect(toBuildingDaySections([], NOW)).toStrictEqual([]);
+    expect(toBuildingDaySections([item({})], NOW).map((s) => s.part)).toStrictEqual(['timed']);
+  });
+
+  it('mutes a cancelled or suspended entry and joins every room', () => {
+    // Arrange
+    const rooms = [
+      { text: 'a 1호', name: '1호', mapTarget: null },
+      { text: 'a 2호', name: null, mapTarget: null },
+    ];
+    const items = [
+      item({ id: 'c', status: 'cancelled', places: rooms }),
+      item({ id: 's', status: 'suspended' }),
+      item({ id: 'ok', status: 'rescheduled' }),
+    ];
+
+    // Act
+    const rows = toBuildingDaySections(items, NOW)[0].rows;
+
+    // Assert
+    expect(rows.map((r) => [r.key, r.isMuted])).toStrictEqual([
+      ['s/1/c', true],
+      ['s/1/ok', false],
+      ['s/1/s', true],
+    ]);
+    expect(rows[0].rooms).toBe('1호, a 2호');
+    expect(rows[1].rooms).toBeNull();
+  });
+
+  it('words the time line of each part', () => {
+    // Arrange
+    const items = [
+      item({ id: 'a', start: { date: '2026-12-01' } }),
+      item({ id: 'b', start: { date: '2026-11-28' }, end: { date: '2026-12-04' } }),
+      item({ id: 'c', start: undefined, end: { date: '2026-12-01', time: '17:00' } }),
+      item({ id: 'd', start: undefined, end: { date: '2026-12-01' } }),
+      item({ id: 'e', end: { date: '2026-12-01', time: '12:00' } }),
+    ];
+
+    // Act
+    const whens = Object.fromEntries(toBuildingDaySections(items, NOW).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
+
+    // Assert
+    expect(whens).toStrictEqual({ 's/1/a': 'allDay', 's/1/b': 'schedule', 's/1/c': 'until', 's/1/d': 'schedule', 's/1/e': 'time' });
+  });
+
+  it('shows the time range of a timed entry and the department as the source', () => {
+    // Arrange
+    const withDepartment = item({
+      end: { date: '2026-12-01', time: '12:00' },
+      notice: { sourceId: 's', articleNo: 1, title: 'n', department: '경영대학' },
+    });
+
+    // Act
+    const [row] = toBuildingDaySections([withDepartment], NOW)[0].rows;
+
+    // Assert
+    expect(row.when).toStrictEqual({ kind: 'time', text: '10:00–12:00' });
+    expect(row.department).toBe('경영대학');
+  });
+});

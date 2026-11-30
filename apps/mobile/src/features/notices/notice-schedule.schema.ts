@@ -5,13 +5,19 @@ import { SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from './no
 import type { NoticeScheduleItem } from './notice-schedule.types';
 
 /** WHY: `openEnum` lets an unknown value through as `undefined`, and here an unknown status would show wrongly, so the item is refused and dropped instead. */
-function oneOf<const V extends readonly string[]>(values: V) {
+export function oneOf<const V extends readonly string[]>(values: V) {
   return z.custom<V[number]>((value) => typeof value === 'string' && values.includes(value));
 }
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const point = z.object({ date: isoDate, time: z.string().optional(), latest: isoDate.optional() });
-const span = { start: point.optional(), end: point.optional() };
+export const schedulePointSchema = z.object({ date: isoDate, time: z.string().optional(), latest: isoDate.optional() });
+const span = { start: schedulePointSchema.optional(), end: schedulePointSchema.optional() };
+
+export const schedulePlaceSchema = z.object({
+  text: z.string(),
+  name: z.string().nullable(),
+  mapTarget: z.object({ skkuId: z.number(), spaceCd: z.string().nullable() }).nullable(),
+});
 
 const entryShape = {
   id: z.string(),
@@ -26,13 +32,7 @@ const entryShape = {
     })
     .optional(),
   exdate: tolerantArray(isoDate, 'notices.detail.schedule.exdate').optional(),
-  place: z
-    .object({
-      text: z.string(),
-      name: z.string().nullable(),
-      mapTarget: z.object({ skkuId: z.number(), spaceCd: z.string().nullable() }).nullable(),
-    })
-    .optional(),
+  place: schedulePlaceSchema.optional(),
   occurrences: tolerantArray(z.object(span), 'notices.detail.schedule.occurrences'),
   omittedCount: z.number().int().min(0).nullable(),
 };

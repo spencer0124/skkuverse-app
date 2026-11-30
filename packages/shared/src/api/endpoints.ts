@@ -40,6 +40,7 @@ export const ApiEndpoints = {
   noticesTabs: () => '/notices/tabs',
   noticesBySource: (sourceId: string) => `/v2/notices/source/${sourceId}`,
   noticesMulti: () => '/v2/notices',
+  noticesPlaces: () => '/v2/notices/places',
   noticeDetail: (sourceId: string, articleNo: number) =>
     `/v2/notices/${sourceId}/${articleNo}`,
 } as const;

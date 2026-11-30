@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useT } from '@skkuverse/shared';
 import type { SheetRef } from '@skkuverse/sds';
+import { useBuildingDayCounts } from '@/features/notices/building-day/useBuildingDayCounts';
 import { isGateOpen } from '@/platform/ota';
 import { buildingCountsFor } from './components/canvas/number-circle.rules';
 import { useCameraDriver } from './components/host/useCameraDriver';
@@ -18,7 +19,6 @@ import { useLocationTracking } from './components/useLocationTracking';
 import { useMapStore } from './map.store';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
-import { useThisWeekBuildingCounts } from './this-week/useThisWeekBuildingCounts';
 import { useMapConfig } from './useMapConfig';
 import type { MapCommands, MapWorld } from './map-host.types';
 import type { TabScope } from './layers.rules';
@@ -48,7 +48,8 @@ export function useMapHost({
   const mapConfig = useMapConfig().data ?? null;
 
   const selectedCampus = useMapStore((s) => s.selectedCampus);
-  const thisWeekCounts = useThisWeekBuildingCounts(selectedCampus);
+  const isBuildingCountsOpen = isGateOpen('buildingCounts');
+  const buildingDayCounts = useBuildingDayCounts(isBuildingCountsOpen);
   const overrides = useMapStore((s) => s.overrides);
   const activeTab = useMapStore((s) => s.activeTab);
   const activeTask = useMapStore((s) => s.tasks[s.activeTab]);
@@ -223,7 +224,7 @@ export function useMapHost({
     now,
     canvasOverlays,
     stopShape,
-    buildingCounts: buildingCountsFor(isGateOpen('buildingCounts'), thisWeekCounts),
+    buildingCounts: buildingCountsFor(isBuildingCountsOpen, buildingDayCounts),
     chrome,
     taskHeader,
     onMarkerTap: handleMarkerTap,

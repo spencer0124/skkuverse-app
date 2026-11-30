@@ -29,7 +29,7 @@ const STATUS_BADGE = {
   suspended: { color: 'neutralMuted', backgroundColor: 'neutralWeak' },
 } as const;
 
-function StatusBadge({ status, text }: { status: NoticeScheduleStatus; text: string | null }) {
+export function StatusBadge({ status, text }: { status: NoticeScheduleStatus; text: string | null }) {
   const badge = STATUS_BADGE[status];
   if (badge === null || text === null) return null;
   return (

@@ -291,17 +291,6 @@ export function toSheetFeed(feed: ThisWeekScreenFeed): { feed: ThisWeekScreenFee
   return { feed: { ...feed, sections, rowCount: shown }, hasMore: feed.rowCount > shown, moreCount: feed.rowCount - shown };
 }
 
-export function toBuildingCounts(feed: ThisWeekScreenFeed): ReadonlyMap<string, number> {
-  const counts = new Map<string, number>();
-  if (feed.kind === 'empty') return counts;
-  for (const section of feed.sections) {
-    for (const row of section.rows) {
-      for (const id of row.buildingIds) counts.set(String(id), (counts.get(String(id)) ?? 0) + 1);
-    }
-  }
-  return counts;
-}
-
 function toDayText(day: ThisWeekScreenDay, t: Translate): string {
   switch (day.kind) {
     case 'today':

@@ -1,0 +1,92 @@
+import { toScheduleTimeText, toScheduleWhen } from '../notice-schedule.rules';
+import type { NoticeScheduleStatus } from '../notice-schedule.types';
+import type {
+  BuildingDay,
+  BuildingDayItem,
+  BuildingDayPart,
+  BuildingDayScreenRow,
+  BuildingDayScreenSection,
+  BuildingDayScreenWhen,
+} from './building-day.types';
+
+const PART_ORDER: readonly BuildingDayPart[] = ['allDay', 'deadline', 'timed'];
+const MUTED_STATUSES: readonly NoticeScheduleStatus[] = ['cancelled', 'suspended'];
+const ROOM_SEPARATOR = ', ';
+
+/** WHY: one marker count per entry, and a building listed twice adds up rather than the later one winning. */
+export function toBuildingCounts(day: BuildingDay): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const { building, items } of day.buildings) {
+    const id = String(building.skkuId);
+    counts.set(id, (counts.get(id) ?? 0) + items.length);
+  }
+  return counts;
+}
+
+export function toBuildingItems(day: BuildingDay, skkuId: number): BuildingDayItem[] {
+  return day.buildings.filter(({ building }) => building.skkuId === skkuId).flatMap(({ items }) => items);
+}
+
+function isMultiDay({ start, end }: BuildingDayItem): boolean {
+  return start !== undefined && end !== undefined && end.date > start.date;
+}
+
+/** WHY: an end alone is a deadline; a date-only start, or a stretch over several days, is all day; the rest has a time. */
+export function decideBuildingDayPart(item: BuildingDayItem): BuildingDayPart {
+  if (item.start === undefined) return 'deadline';
+  if (item.start.time === undefined || isMultiDay(item)) return 'allDay';
+  return 'timed';
+}
+
+function itemKey(item: BuildingDayItem): string {
+  return `${item.notice.sourceId}/${item.notice.articleNo}/${item.itemId}`;
+}
+
+function sortKey(item: BuildingDayItem, part: BuildingDayPart): string {
+  if (part === 'deadline') return `${item.end?.date ?? ''} ${item.end?.time ?? ''}`;
+  return `${item.start?.date ?? ''} ${item.start?.time ?? ''}`;
+}
+
+function compareItems(part: BuildingDayPart) {
+  return (a: BuildingDayItem, b: BuildingDayItem): number => {
+    const byTime = sortKey(a, part).localeCompare(sortKey(b, part));
+    return byTime !== 0 ? byTime : itemKey(a).localeCompare(itemKey(b));
+  };
+}
+
+function toRooms(item: BuildingDayItem): string | null {
+  const names = item.places.map((place) => place.name ?? place.text).filter((name) => name !== '');
+  return names.length > 0 ? names.join(ROOM_SEPARATOR) : null;
+}
+
+function toWhen(item: BuildingDayItem, part: BuildingDayPart, now: Date): BuildingDayScreenWhen {
+  if (part === 'timed') return { kind: 'time', text: toScheduleTimeText(item) ?? '' };
+  if (part === 'deadline' && item.end?.time !== undefined) return { kind: 'until', time: item.end.time };
+  const isSingleDay = part === 'allDay' && !isMultiDay(item);
+  return isSingleDay ? { kind: 'allDay' } : { kind: 'schedule', when: toScheduleWhen(item, now) };
+}
+
+function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date): BuildingDayScreenRow {
+  return {
+    key: itemKey(item),
+    sourceId: item.notice.sourceId,
+    articleNo: item.notice.articleNo,
+    title: item.title,
+    department: item.notice.department,
+    status: item.status,
+    isMuted: MUTED_STATUSES.includes(item.status),
+    rooms: toRooms(item),
+    when: toWhen(item, part, now),
+  };
+}
+
+/** WHY: all day, then deadlines, then timed entries by start; no event filter, and a cancelled entry stays in its place. */
+export function toBuildingDaySections(items: readonly BuildingDayItem[], now: Date): BuildingDayScreenSection[] {
+  return PART_ORDER.flatMap((part) => {
+    const rows = items
+      .filter((item) => decideBuildingDayPart(item) === part)
+      .sort(compareItems(part))
+      .map((item) => toRow(item, part, now));
+    return rows.length > 0 ? [{ part, rows }] : [];
+  });
+}

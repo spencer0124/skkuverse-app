@@ -20,7 +20,7 @@ import type {
 } from '../notice-schedule.types';
 import { useNoticeScheduleText } from './useNoticeScheduleText';
 
-const STATUS_KEYS = {
+export const STATUS_KEYS = {
   tentative: 'notices.schedule.status.tentative',
   rescheduled: 'notices.schedule.status.rescheduled',
   cancelled: 'notices.schedule.status.cancelled',

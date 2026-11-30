@@ -17,7 +17,6 @@ import {
   decideWhen,
   isInPool,
   mapRootSheetOf,
-  toBuildingCounts,
   toEmptyLineText,
   toGroupLabelText,
   toNextMonday,
@@ -479,28 +478,6 @@ describe('toSheetFeed: the sheet is the page’s first rows, in the same groups 
     expect(rowsOf(feed)).toHaveLength(5);
     expect(hasMore).toBe(false);
     expect(toSheetFeed(page).moreCount).toBe(0);
-  });
-});
-
-describe('toBuildingCounts: a building’s count is the page’s rows that list it (D8)', () => {
-  it('counts every group, a row with +N once per building it lists', () => {
-    // Arrange
-    const page = toThisWeekFeed(BUSY.items, 'hssc', BUSY.now);
-
-    // Act
-    const counts = toBuildingCounts(page);
-
-    // Assert
-    const rows = rowsOf(page);
-    for (const [id, count] of counts) {
-      expect(rows.filter((r) => r.buildingIds.includes(Number(id)))).toHaveLength(count);
-    }
-    expect(Object.fromEntries(counts)).toStrictEqual({ '12': 5, '9': 4, '11': 2, '13': 1, '5': 1, '2': 1, '72': 1 });
-  });
-
-  it('is empty for an empty feed', () => {
-    // Act & Assert
-    expect(toBuildingCounts({ kind: 'empty' }).size).toBe(0);
   });
 });
 
