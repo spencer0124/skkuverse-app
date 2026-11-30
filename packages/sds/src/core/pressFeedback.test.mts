@@ -6,6 +6,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CARD_PRESS_FILL,
+  CARD_PRESS_FILL_DURATION,
+  CARD_PRESS_SCALE,
+  CARD_PRESS_SCALE_DURATION,
   calculateScaleFeedback,
   pressedBgToken,
   resolvePressFeedback,
@@ -124,5 +128,21 @@ describe('scopeScales', () => {
 
   it('passes an ancestor that scales down the tree', () => {
     assert.equal(scopeScales({ ...context, feedback: 'none', insideScalingPressable: true }), true);
+  });
+});
+
+describe('the card press', () => {
+  it('keeps the motion measured off the reference recording', () => {
+    assert.equal(CARD_PRESS_SCALE, 0.94);
+    assert.equal(CARD_PRESS_SCALE_DURATION, 280);
+    assert.equal(CARD_PRESS_FILL_DURATION, 180);
+  });
+
+  it('fills before it finishes shrinking', () => {
+    assert.ok(CARD_PRESS_FILL_DURATION < CARD_PRESS_SCALE_DURATION);
+  });
+
+  it('fills with a pressed pair, so it darkens on any layer', () => {
+    assert.match(CARD_PRESS_FILL, /Pressed$/);
   });
 });

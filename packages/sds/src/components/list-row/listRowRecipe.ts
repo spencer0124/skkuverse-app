@@ -107,6 +107,13 @@ export function listRowRecipe({ spacing }: RecipeTheme) {
         true: { container: { opacity: 0.5 } },
         false: {},
       },
+      card: {
+        true: {
+          root: { paddingHorizontal: spacing.x2, paddingVertical: spacing.x1 },
+          container: { paddingHorizontal: spacing.x4 },
+        },
+        false: {},
+      },
     },
     defaultVariants: {
       verticalPadding: 'medium',
@@ -114,6 +121,7 @@ export function listRowRecipe({ spacing }: RecipeTheme) {
       leftAlignment: 'center',
       rightAlignment: 'center',
       faded: false,
+      card: false,
     },
   } as const;
 }

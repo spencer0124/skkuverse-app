@@ -15,6 +15,14 @@ export function calculateScaleFeedback(width: number, height: number): number {
   return basis > 0 ? (basis - SCALE_FEEDBACK_DEPTH) / basis : 1;
 }
 
+/** EVIDENCE: measured frame by frame off a 60fps recording of the reference news list, where the inset card and its content shrink as one. */
+export const CARD_PRESS_SCALE = 0.94;
+/** EVIDENCE: that recording fits `SdsCurves.standard` both ways, the fill settling well before the scale. */
+export const CARD_PRESS_SCALE_DURATION = 280;
+export const CARD_PRESS_FILL_DURATION = 180;
+/** EVIDENCE: the recorded fill is nearest grey 300 of the palette; a pressed pair, so it still reads on the dark layer. */
+export const CARD_PRESS_FILL: BgColorName = 'neutralWeakPressed';
+
 export type PressableBgToken = {
   [N in BgColorName]: `${N}Pressed` extends BgColorName ? N : never;
 }[BgColorName];

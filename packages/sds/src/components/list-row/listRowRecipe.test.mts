@@ -94,4 +94,12 @@ describe('LIST_ROW_TEXTS', () => {
     assert.deepEqual(LIST_ROW_LEFT_TEXT, { typography: 't5', fontWeight: 'regular', color: 'neutralSubtle', width: 80 });
     assert.deepEqual(LIST_ROW_ARROW, { size: 18, color: 'placeholder' });
   });
+
+  it('sets a card in 8 from the sides and 4 from its neighbours, and keeps the text 24 from the edge', () => {
+    const styles = resolve({ card: true });
+    assert.equal(styles.root.paddingHorizontal, 8);
+    assert.equal(styles.root.paddingVertical, 4);
+    assert.equal(styles.root.paddingHorizontal + styles.container.paddingHorizontal, 24);
+    assert.equal(resolve().root.paddingHorizontal, undefined);
+  });
 });
