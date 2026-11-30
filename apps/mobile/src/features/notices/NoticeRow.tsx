@@ -1,6 +1,9 @@
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { ListRow, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
+import { buildThumbnailUrl } from './attachment.rules';
 import { useNoticeListDate } from './useNoticeListDate';
 import { HighlightedText } from './components/HighlightedText';
 import type { NoticeListItem } from './notices.types';
@@ -18,6 +21,10 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
   const styles = useStyles();
   const dateText = useNoticeListDate(item.date);
   const hasMeta = dateText.length > 0 || Boolean(board);
+  const thumbnailUrl = useMemo(() => (item.image ? buildThumbnailUrl(item.image) : null), [item.image]);
+  // WHY: the failure is stamped with the URL it was for, so a row that shows another notice starts clean.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const shownUrl = thumbnailUrl !== null && thumbnailUrl !== failedUrl ? thumbnailUrl : null;
 
   return (
     <ListRow
@@ -28,6 +35,17 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
       right={
         <View style={styles.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Tossface size={THUMB_EMOJI_SIZE}>{emoji}</Tossface>
+          {shownUrl !== null ? (
+            <Image
+              source={shownUrl}
+              style={[StyleSheet.absoluteFill, styles.image]}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={`${item.sourceId}/${item.articleNo}`}
+              transition={THUMB_FADE_MS}
+              onError={() => setFailedUrl(shownUrl)}
+            />
+          ) : null}
         </View>
       }
       contents={
@@ -75,6 +93,7 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
 
 const THUMB_SIZE = 72;
 const THUMB_EMOJI_SIZE = 32;
+const THUMB_FADE_MS = 150;
 
 const useStyles = createThemedStyles(({ color }) => ({
   row: {
@@ -91,6 +110,9 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.neutralWeak,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  image: {
+    borderRadius: SdsRadius.r3,
   },
   // EVIDENCE: the reference list's cards are all 96 tall; this gap keeps a two-line title and its meta within the 72pt thumbnail that sets it.
   metaRow: {
