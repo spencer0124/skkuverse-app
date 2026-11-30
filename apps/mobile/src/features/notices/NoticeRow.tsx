@@ -34,7 +34,9 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
       containerStyle={styles.container}
       right={
         <View style={styles.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Tossface size={THUMB_EMOJI_SIZE}>{emoji}</Tossface>
+          <View style={styles.emoji}>
+            <Tossface size={THUMB_EMOJI_SIZE}>{emoji}</Tossface>
+          </View>
           {shownUrl !== null ? (
             <Image
               source={shownUrl}
@@ -110,6 +112,11 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.neutralWeak,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // WHY: the emoji is a stand-in for a missing photo, so it recedes behind the rows that have one.
+  emoji: {
+    filter: [{ grayscale: 1 }],
+    opacity: 0.4,
   },
   image: {
     borderRadius: SdsRadius.r3,
