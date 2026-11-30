@@ -59,11 +59,18 @@ function toRooms(item: BuildingDayItem): string | null {
   return names.length > 0 ? names.join(ROOM_SEPARATOR) : null;
 }
 
+const TIME_RANGE_SEPARATOR = '–';
+
 function toWhen(item: BuildingDayItem, part: BuildingDayPart, now: Date): BuildingDayScreenWhen {
-  if (part === 'timed') return { kind: 'time', text: toScheduleTimeText(item) ?? '' };
-  if (part === 'deadline' && item.end?.time !== undefined) return { kind: 'until', time: item.end.time };
-  const isSingleDay = part === 'allDay' && !isMultiDay(item);
-  return isSingleDay ? { kind: 'allDay' } : { kind: 'schedule', when: toScheduleWhen(item, now) };
+  if (part === 'timed') {
+    const [start = '', end = null] = (toScheduleTimeText(item) ?? '').split(TIME_RANGE_SEPARATOR);
+    return { kind: 'time', start, end };
+  }
+  if (part === 'deadline') {
+    const time = item.end?.time ?? null;
+    return { kind: 'deadline', time, when: time === null ? toScheduleWhen(item, now) : null };
+  }
+  return { kind: 'allDay', when: isMultiDay(item) ? toScheduleWhen(item, now) : null };
 }
 
 function toRow(item: BuildingDayItem, part: BuildingDayPart, now: Date): BuildingDayScreenRow {

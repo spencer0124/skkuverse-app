@@ -20,13 +20,15 @@ export function BuildingDayNotices({ skkuId }: { skkuId: number }) {
       />
       {sections.map((section) => (
         <View key={section.part}>
-          <ListHeader
-            title={
-              <ListHeader.TitleParagraph typography="t4" fontWeight="semiBold" color="neutralSubtle">
-                {section.label}
-              </ListHeader.TitleParagraph>
-            }
-          />
+          {section.label !== null ? (
+            <ListHeader
+              title={
+                <ListHeader.TitleParagraph typography="t4" fontWeight="semiBold" color="neutralSubtle">
+                  {section.label}
+                </ListHeader.TitleParagraph>
+              }
+            />
+          ) : null}
           {section.rows.map((row) => (
             <BuildingDayRow key={row.key} row={row} onOpen={onOpenRow} />
           ))}

@@ -151,7 +151,28 @@ describe('toBuildingDaySections', () => {
     const whens = Object.fromEntries(toBuildingDaySections(items, NOW).flatMap((s) => s.rows.map((r) => [r.key, r.when.kind])));
 
     // Assert
-    expect(whens).toStrictEqual({ 's/1/a': 'allDay', 's/1/b': 'schedule', 's/1/c': 'until', 's/1/d': 'schedule', 's/1/e': 'time' });
+    expect(whens).toStrictEqual({ 's/1/a': 'allDay', 's/1/b': 'allDay', 's/1/c': 'deadline', 's/1/d': 'deadline', 's/1/e': 'time' });
+  });
+
+  it('words only what the time column cannot hold', () => {
+    // Arrange
+    const items = [
+      item({ id: 'a', start: { date: '2026-12-01' } }),
+      item({ id: 'b', start: { date: '2026-11-28' }, end: { date: '2026-12-04' } }),
+      item({ id: 'c', start: undefined, end: { date: '2026-12-01', time: '17:00' } }),
+      item({ id: 'd', start: undefined, end: { date: '2026-12-01' } }),
+      item({ id: 'e', start: { date: '2026-12-01', time: '09:00' }, end: undefined }),
+    ];
+
+    // Act
+    const rows = Object.fromEntries(toBuildingDaySections(items, NOW).flatMap((s) => s.rows.map((r) => [r.key, r.when])));
+
+    // Assert
+    expect(rows['s/1/a']).toStrictEqual({ kind: 'allDay', when: null });
+    expect(rows['s/1/b']).toMatchObject({ kind: 'allDay', when: { kind: 'range' } });
+    expect(rows['s/1/c']).toStrictEqual({ kind: 'deadline', time: '17:00', when: null });
+    expect(rows['s/1/d']).toMatchObject({ kind: 'deadline', time: null, when: { kind: 'deadline' } });
+    expect(rows['s/1/e']).toStrictEqual({ kind: 'time', start: '09:00', end: null });
   });
 
   it('shows the time range of a timed entry and the department as the source', () => {
@@ -165,7 +186,7 @@ describe('toBuildingDaySections', () => {
     const [row] = toBuildingDaySections([withDepartment], NOW)[0].rows;
 
     // Assert
-    expect(row.when).toStrictEqual({ kind: 'time', text: '10:00–12:00' });
+    expect(row.when).toStrictEqual({ kind: 'time', start: '10:00', end: '12:00' });
     expect(row.department).toBe('경영대학');
   });
 });

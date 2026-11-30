@@ -38,11 +38,11 @@ export interface BuildingDay {
 
 export type BuildingDayPart = 'allDay' | 'deadline' | 'timed';
 
+/** WHY: `when` words a stretch or a deadline that the time column cannot hold, and is null where the column says it all. */
 export type BuildingDayScreenWhen =
-  | { kind: 'time'; text: string }
-  | { kind: 'allDay' }
-  | { kind: 'until'; time: string }
-  | { kind: 'schedule'; when: NoticeScheduleWhen };
+  | { kind: 'time'; start: string; end: string | null }
+  | { kind: 'allDay'; when: NoticeScheduleWhen | null }
+  | { kind: 'deadline'; time: string | null; when: NoticeScheduleWhen | null };
 
 export interface BuildingDayScreenRow {
   key: string;

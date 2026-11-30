@@ -11,17 +11,20 @@ import { useBuildingDay } from './useBuildingDay';
 const PART_KEYS = {
   allDay: 'building.dayNotices.allDay',
   deadline: 'building.dayNotices.deadline',
-  timed: 'building.dayNotices.timed',
-} as const satisfies Record<BuildingDayPart, TranslationKey>;
+} as const satisfies Partial<Record<BuildingDayPart, TranslationKey>>;
+
+const DETAIL_SEPARATOR = ' · ';
 
 export interface BuildingDayNoticeRowView extends BuildingDayScreenRow {
-  whenText: string | null;
+  lead: string;
+  leadSub: string | null;
+  detail: string | null;
   statusText: string | null;
 }
 
 export interface BuildingDayNoticeSectionView {
   part: BuildingDayPart;
-  label: string;
+  label: string | null;
   rows: BuildingDayNoticeRowView[];
 }
 
@@ -32,26 +35,35 @@ export function useBuildingDayNotices(skkuId: number) {
 
   const sections = useMemo<BuildingDayNoticeSectionView[]>(() => {
     if (data === undefined) return [];
-    const textOf = (when: BuildingDayScreenWhen): string | null => {
+    const leadOf = (when: BuildingDayScreenWhen): { lead: string; leadSub: string | null; extra: string | null } => {
       switch (when.kind) {
         case 'time':
-          return when.text;
+          return { lead: when.start, leadSub: when.end, extra: null };
         case 'allDay':
-          return null;
-        case 'until':
-          return tpl('notices.schedule.until', when.time);
-        case 'schedule':
-          return whenText(when.when);
+          return { lead: t('building.dayNotices.allDay'), leadSub: null, extra: when.when && whenText(when.when) };
+        case 'deadline':
+          return {
+            lead: when.time === null ? t('building.dayNotices.due') : tpl('building.dayNotices.untilTime', when.time),
+            leadSub: null,
+            extra: when.when && whenText(when.when),
+          };
       }
     };
     return toBuildingDaySections(toBuildingItems(data, skkuId), new Date(now)).map((section) => ({
       part: section.part,
-      label: t(PART_KEYS[section.part]),
-      rows: section.rows.map((row) => ({
-        ...row,
-        whenText: textOf(row.when),
-        statusText: row.status === 'scheduled' ? null : t(STATUS_KEYS[row.status]),
-      })),
+      label: section.part === 'timed' ? null : t(PART_KEYS[section.part]),
+      rows: section.rows.map(({ when, ...row }) => {
+        const { lead, leadSub, extra } = leadOf(when);
+        const detail = [extra, row.rooms, row.department].filter((part) => part !== null && part !== '').join(DETAIL_SEPARATOR);
+        return {
+          ...row,
+          when,
+          lead,
+          leadSub,
+          detail: detail === '' ? null : detail,
+          statusText: row.status === 'scheduled' ? null : t(STATUS_KEYS[row.status]),
+        };
+      }),
     }));
   }, [data, now, skkuId, t, tpl, whenText]);
 
