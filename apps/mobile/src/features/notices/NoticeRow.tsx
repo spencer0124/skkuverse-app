@@ -37,6 +37,7 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
           <View style={styles.emoji}>
             <Tossface size={THUMB_EMOJI_SIZE}>{emoji}</Tossface>
           </View>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.desaturate]} />
           {shownUrl !== null ? (
             <Image
               source={shownUrl}
@@ -115,8 +116,14 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   // WHY: the emoji is a stand-in for a missing photo, so it recedes behind the rows that have one.
   emoji: {
-    filter: [{ grayscale: 1 }],
     opacity: 0.4,
+  },
+  // QUIRK(react-native): iOS draws `filter: grayscale` only behind the off-by-default SwiftUI filters flag, so a
+  // grey layer in saturation blend takes the colour out of the emoji under it on both platforms.
+  desaturate: {
+    borderRadius: SdsRadius.r3,
+    backgroundColor: color.bg.neutralWeak,
+    mixBlendMode: 'saturation',
   },
   image: {
     borderRadius: SdsRadius.r3,
