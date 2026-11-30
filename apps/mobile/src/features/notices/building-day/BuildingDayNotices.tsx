@@ -6,8 +6,8 @@ import { useBuildingDayNotices } from './useBuildingDayNotices';
 
 export function BuildingDayNotices({ skkuId }: { skkuId: number }) {
   const styles = useStyles();
-  const { title, sections, onOpenRow } = useBuildingDayNotices(skkuId);
-  if (sections.length === 0) return null;
+  const { title, rows, onOpenRow } = useBuildingDayNotices(skkuId);
+  if (rows.length === 0) return null;
   return (
     <>
       <View style={styles.divider} />
@@ -18,21 +18,8 @@ export function BuildingDayNotices({ skkuId }: { skkuId: number }) {
           </ListHeader.TitleParagraph>
         }
       />
-      {sections.map((section) => (
-        <View key={section.part}>
-          {section.label !== null ? (
-            <ListHeader
-              title={
-                <ListHeader.TitleParagraph typography="t4" fontWeight="semiBold" color="neutralSubtle">
-                  {section.label}
-                </ListHeader.TitleParagraph>
-              }
-            />
-          ) : null}
-          {section.rows.map((row) => (
-            <BuildingDayRow key={row.key} row={row} onOpen={onOpenRow} />
-          ))}
-        </View>
+      {rows.map((row) => (
+        <BuildingDayRow key={row.key} row={row} onOpen={onOpenRow} />
       ))}
     </>
   );

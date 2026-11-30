@@ -122,7 +122,6 @@ const ko = {
   'building.floorMapDesc': '건물 간 연결통로와 층별 정보',
   'building.dayNotices.title': '오늘 일정',
   'building.dayNotices.allDay': '종일',
-  'building.dayNotices.deadline': '마감',
   'building.dayNotices.untilTime': '~{0}',
   'building.dayNotices.due': '마감',
 
@@ -938,7 +937,6 @@ const en: TranslationMap = {
   'building.floorMapDesc': 'Passageways and floor info between buildings',
   'building.dayNotices.title': 'Today',
   'building.dayNotices.allDay': 'All day',
-  'building.dayNotices.deadline': 'Deadlines',
   'building.dayNotices.untilTime': '~{0}',
   'building.dayNotices.due': 'Due',
 
@@ -1749,7 +1747,6 @@ const zh: TranslationMap = {
   'building.floorMapDesc': '建筑之间的连接通道和楼层信息',
   'building.dayNotices.title': '今天',
   'building.dayNotices.allDay': '全天',
-  'building.dayNotices.deadline': '截止',
   'building.dayNotices.untilTime': '~{0}',
   'building.dayNotices.due': '截止',
 
