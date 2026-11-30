@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { useT } from '@skkuverse/shared';
+import { useSemanticColors } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
-import { openExternalUrl } from '@/platform/handoff';
+import { openExternalUrl, openWebLink } from '@/platform/handoff';
 import { useNoticeBrief } from './useNoticeBrief';
+import { noticeInAppBrowserOptions } from './useNoticeDetailScreen';
 import { toFullBodyMarkdown } from './notice-brief.rules';
 import { toNoticeContacts } from './notice-contacts.rules';
 import { toMailtoHref, toTelHref } from './notice-refs.rules';
@@ -11,6 +13,7 @@ import type { NoticeContact, NoticeContactChoice } from './notice-refs.types';
 
 export function useNoticeBodyScreen(sourceId: string, articleNo: number) {
   const { t } = useT();
+  const color = useSemanticColors();
   const { brief, isLoading, refetch } = useNoticeBrief(sourceId, articleNo);
   const [toastText, setToastText] = useState<string | null>(null);
   const [contact, setContact] = useState<NoticeContact | null>(null);
@@ -27,6 +30,17 @@ export function useNoticeBodyScreen(sourceId: string, articleNo: number) {
       setToastText(t('notices.copied'));
     },
     [t],
+  );
+
+  const onLinkOpen = useCallback(
+    (url: string) => {
+      void openWebLink(url, {
+        ...noticeInAppBrowserOptions,
+        controlsColor: color.fg.brand,
+        toolbarColor: color.bg.layerDefault,
+      });
+    },
+    [color],
   );
 
   const onContactPress = useCallback((pressed: NoticeContact) => {
@@ -66,6 +80,7 @@ export function useNoticeBodyScreen(sourceId: string, articleNo: number) {
     toastText,
     onCopy,
     onContactPress,
+    onLinkOpen,
     onContactChoose,
     onContactSheetDismiss,
     onRetry: refetch,

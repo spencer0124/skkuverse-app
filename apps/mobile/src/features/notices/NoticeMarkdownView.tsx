@@ -21,7 +21,6 @@ import {
 import { SdsRadius, SdsSpacing, SdsTypeScale, SdsTypo, wantedSans, type SemanticColors } from '@skkuverse/shared';
 import { Pressable, useSemanticColors } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
-import { openExternalUrl } from '@/platform/handoff';
 import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rules';
 import { toLinkContact, toTextSegments } from './notice-contacts.rules';
 import type { NoticeContact } from './notice-refs.types';
@@ -35,6 +34,7 @@ interface Props {
   onCopyText?: (text: string) => void;
   contacts?: NoticeContact[];
   onContactPress?: (contact: NoticeContact) => void;
+  onLinkOpen: (url: string) => void;
 }
 
 interface NoticeRendererInputs {
@@ -43,6 +43,7 @@ interface NoticeRendererInputs {
   onCopyText: (text: string) => void;
   contacts: NoticeContact[];
   onContactPress: (contact: NoticeContact) => void;
+  onLinkOpen: (url: string) => void;
   contactStyle: TextStyle | undefined;
 }
 
@@ -52,6 +53,7 @@ class NoticeRenderer extends Renderer implements RendererInterface {
   private readonly onCopyText: (text: string) => void;
   private readonly contacts: NoticeContact[];
   private readonly onContactPress: (contact: NoticeContact) => void;
+  private readonly onLinkOpen: (url: string) => void;
   private readonly contactStyle: TextStyle | undefined;
 
   constructor(inputs: NoticeRendererInputs) {
@@ -61,6 +63,7 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     this.onCopyText = inputs.onCopyText;
     this.contacts = inputs.contacts;
     this.onContactPress = inputs.onContactPress;
+    this.onLinkOpen = inputs.onLinkOpen;
     this.contactStyle = inputs.contactStyle;
   }
 
@@ -159,9 +162,7 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     }
     if (action.kind === 'open') {
       logNoticesContentSelect({ content_type: 'detail_markdown_link', item_id: action.url });
-      // WHY: the external browser, not the in-app shell: this renders inside a sheet, and a router.push
-      // from there lands behind the sheet, so nothing seems to happen.
-      void openExternalUrl(action.url);
+      this.onLinkOpen(action.url);
       return;
     }
     logNoticesContentSelect({ content_type: 'detail_markdown_contact', item_id: action.contact });
@@ -256,7 +257,7 @@ function markdownStylesFor(color: SemanticColors): MarkedStyles {
 
 const NO_CONTACTS: NoticeContact[] = [];
 
-export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, onContactPress }: Props) {
+export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, onContactPress, onLinkOpen }: Props) {
   const { width } = useWindowDimensions();
   // WHY: NoticeBodyScreen pads the body 20 on each side; a wider image overflows it.
   const contentWidth = width - 40;
@@ -272,9 +273,10 @@ export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, 
         onCopyText: onCopyText ?? noop,
         contacts: contacts ?? NO_CONTACTS,
         onContactPress: onContactPress ?? noop,
+        onLinkOpen,
         contactStyle: markdownStyles.link,
       }),
-    [contentWidth, sourceUrl, onCopyText, contacts, onContactPress, noop, markdownStyles],
+    [contentWidth, sourceUrl, onCopyText, contacts, onContactPress, onLinkOpen, noop, markdownStyles],
   );
 
   const elements = useMarkdown(markdown ?? '', { renderer, styles: markdownStyles });

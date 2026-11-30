@@ -37,6 +37,7 @@ export function NoticeBodyScreen({ sourceId, articleNo }: Props) {
               onCopyText={vm.onCopy}
               contacts={vm.contacts}
               onContactPress={vm.onContactPress}
+              onLinkOpen={vm.onLinkOpen}
             />
           </View>
         </ScrollView>

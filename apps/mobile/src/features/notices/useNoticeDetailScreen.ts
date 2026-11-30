@@ -7,7 +7,7 @@ import { useSemanticColors } from '@skkuverse/sds';
 import { logNoticeView, logNoticesContentSelect } from '@/platform/analytics';
 import type { NoticesContentType } from '@/platform/analytics.types';
 import { isPageReturn } from '@/platform/analytics.rules';
-import { openExternalUrl, openInAppBrowser, shareContent } from '@/platform/handoff';
+import { openExternalUrl, openInAppBrowser, openWebLink, shareContent } from '@/platform/handoff';
 import { openMapPlace } from '@/features/web/web.service';
 import { useReviewPrompt } from '@/features/feedback/useReviewPrompt';
 import { THREE_DAYS_MS } from '@/features/feedback/feedback.constants';
@@ -163,9 +163,16 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     [openAttachment],
   );
 
-  const onLinkPress = useCallback((link: NoticeRefLink) => {
-    void openExternalUrl(toLinkHref(link.url));
-  }, []);
+  const onLinkPress = useCallback(
+    (link: NoticeRefLink) => {
+      void openWebLink(toLinkHref(link.url), {
+        ...noticeInAppBrowserOptions,
+        controlsColor: color.fg.brand,
+        toolbarColor: color.bg.layerDefault,
+      });
+    },
+    [color],
+  );
 
   const onPhonePress = useCallback((phone: string) => {
     void openExternalUrl(toTelHref(phone));
