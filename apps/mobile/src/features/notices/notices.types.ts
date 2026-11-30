@@ -13,6 +13,12 @@ export interface NoticeSource {
   hasAuthor: boolean;
 }
 
+export interface NoticeImage {
+  url: string;
+  /** WHY: the notice's page, which the file proxy sends as the Referer to a host that blocks hotlinks. */
+  referer: string;
+}
+
 export interface NoticeListItem {
   sourceId: string;
   articleNo: number;
@@ -20,6 +26,8 @@ export interface NoticeListItem {
   department: string | null;
   date: string;
   views: number;
+  /** WHY: null when the body has no image, and on a bookmark, which stores none. */
+  image: NoticeImage | null;
 }
 
 export interface NoticePage {

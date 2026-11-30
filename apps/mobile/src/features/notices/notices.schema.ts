@@ -23,6 +23,9 @@ function anyObject<S extends z.ZodObject>(shape: S) {
   return shape.catch(() => shape.parse({}));
 }
 
+// WHY: the thumbnail is decoration, so a malformed image reads as none instead of dropping its row.
+const noticeImageSchema = z.object({ url: text, referer: text }).nullable().catch(null);
+
 const listItemSchema = z
   .object({
     sourceId: z.string(),
@@ -31,6 +34,7 @@ const listItemSchema = z
     department: nullableStr,
     date: postingDate,
     views: num(0),
+    image: noticeImageSchema,
   })
   .transform((item): NoticeListItem => item);
 

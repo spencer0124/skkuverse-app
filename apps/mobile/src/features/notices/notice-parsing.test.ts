@@ -7,6 +7,7 @@ import { parseOrThrow } from '@skkuverse/shared';
 import detail from './__fixtures__/notice-detail.json';
 import blocksDetail from './__fixtures__/notice-detail.blocks.json';
 import list from './__fixtures__/notice-list.json';
+import listWithImage from './__fixtures__/notice-list.with-image.json';
 import tabs from './__fixtures__/notice-tabs.json';
 import { noticeDetailSchema, noticePageSchema, noticeTabsSchema } from './notices.schema';
 
@@ -27,6 +28,7 @@ describe('the notice schemas over the server fixtures', () => {
             "articleNo": 140562,
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
+            "image": null,
             "sourceId": "skku-notice06",
             "title": "2027년도 두산연강재단 장학생 선발 안내",
             "views": 2723,
@@ -35,6 +37,7 @@ describe('the notice schemas over the server fixtures', () => {
             "articleNo": 140575,
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
+            "image": null,
             "sourceId": "skku-notice06",
             "title": "(대학원)2026년도 동진장학연구재단 동진장학금 선발 안내",
             "views": 1630,
@@ -42,6 +45,20 @@ describe('the notice schemas over the server fixtures', () => {
         ],
       }
     `);
+  });
+
+  it('reads a notice page whose first item carries an image', () => {
+    // Act
+    const page = parseOrThrow(noticePageSchema, envelope(listWithImage.data).data, 'notices.page');
+
+    // Assert
+    expect(page.notices.map((notice) => notice.image)).toEqual([
+      {
+        url: 'https://www.skku.edu/_attach/image/2026/10/example-poster.png',
+        referer: 'https://www.skku.edu/skku/campus/skk_comm/notice06.do?mode=view&articleNo=140562',
+      },
+      null,
+    ]);
   });
 
   it('reads the tab configuration', () => {

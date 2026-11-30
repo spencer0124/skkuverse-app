@@ -345,7 +345,39 @@ describe('parseNoticePage', () => {
         department: '학사과',
         date: '2026-04-01',
         views: 1200,
+        image: null,
       },
+    ]);
+  });
+
+  it('reads the image with the page it came from', () => {
+    const image = { url: 'https://www.skku.edu/_attach/a.png', referer: 'https://www.skku.edu/n?articleNo=1' };
+    const raw = envelope({
+      notices: [{ sourceId: 'skku-main', articleNo: 1, title: 't', department: null, date: '2026-04-01', views: 3, image }],
+    });
+    expect(parseNoticePage(raw).notices[0].image).toEqual(image);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['a string', 'https://www.skku.edu/_attach/a.png'],
+    ['a list', []],
+    ['without a referer', { url: 'https://www.skku.edu/_attach/a.png' }],
+    ['without a url', { referer: 'https://www.skku.edu/n' }],
+    ['with an empty url', { url: '', referer: 'https://www.skku.edu/n' }],
+    ['with a url that is not a string', { url: 5, referer: 'https://www.skku.edu/n' }],
+  ])('reads the image as null when it is %s, and the list keeps parsing', (_label, image) => {
+    const raw = envelope({
+      notices: [
+        { sourceId: 'skku-main', articleNo: 1, title: 'first', department: null, date: '2026-04-01', views: 3, image },
+        { sourceId: 'skku-main', articleNo: 2, title: 'second', department: null, date: '2026-04-01', views: 4 },
+      ],
+    });
+    const { notices } = parseNoticePage(raw);
+    expect(notices.map((notice) => [notice.title, notice.image])).toEqual([
+      ['first', null],
+      ['second', null],
     ]);
   });
 

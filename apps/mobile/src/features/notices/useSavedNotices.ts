@@ -34,5 +34,6 @@ function bookmarkToListItem(entry: BookmarkEntry): NoticeListItem {
     department: entry.department,
     date: entry.date,
     views: 0,
+    image: null,
   };
 }
