@@ -31,6 +31,7 @@ const listItemSchema = z
     sourceId: z.string(),
     articleNo: z.number(),
     title: z.string(),
+    listTitle: nullableStr,
     department: nullableStr,
     date: postingDate,
     views: num(0),

@@ -23,6 +23,8 @@ export interface NoticeListItem {
   sourceId: string;
   articleNo: number;
   title: string;
+  /** WHY: the title without its board brackets, dates and translation; null when the server stored none, and on a bookmark. */
+  listTitle: string | null;
   department: string | null;
   date: string;
   views: number;

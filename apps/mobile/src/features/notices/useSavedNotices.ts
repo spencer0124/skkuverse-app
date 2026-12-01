@@ -31,6 +31,7 @@ function bookmarkToListItem(entry: BookmarkEntry): NoticeListItem {
     sourceId: entry.sourceId,
     articleNo: entry.articleNo,
     title: entry.title,
+    listTitle: null,
     department: entry.department,
     date: entry.date,
     views: 0,

@@ -1,5 +1,5 @@
 import { FALLBACK_TAB_EMOJI, TAB_EMOJI } from '@/features/notifications/notice-tab.constants';
-import type { NoticeTab, NoticeTabsConfig } from './notices.types';
+import type { NoticeListItem, NoticeTab, NoticeTabsConfig } from './notices.types';
 
 export function showsOnboardingLanding({
   isAnonymous,
@@ -28,6 +28,10 @@ export function toSourceName(config: NoticeTabsConfig | undefined, sourceId: str
 export function toTabEmoji(config: NoticeTabsConfig | undefined, sourceId: string): string {
   const tab = findSource(config, sourceId)?.tab;
   return (tab && TAB_EMOJI[tab.key]) ?? FALLBACK_TAB_EMOJI;
+}
+
+export function toListTitle({ title, listTitle }: Pick<NoticeListItem, 'title' | 'listTitle'>): string {
+  return listTitle?.trim() || title;
 }
 
 export function toBoardName(

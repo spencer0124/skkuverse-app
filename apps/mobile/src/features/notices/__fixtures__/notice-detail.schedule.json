@@ -1,5 +1,5 @@
 {
-  "_about": "Copied by `node scripts/sync-server-fixtures.mjs --write`: data from skkuverse-server contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/schedule.json at 91e0eb9985d8476fd6db36d94f94e3cac0bdbc04. Its own note: Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/schedule.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. Synthetic: production.json's notice with the schedule the server serves for the hand-written v2 stored schedule in __tests__/nest/notices/fixtures/notice-schedule.stored.json (notices-schedule.routes.test.ts), since no crawler run has stored a v2 schedule yet",
+  "_about": "Copied by `node scripts/sync-server-fixtures.mjs --write`: data from skkuverse-server contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/schedule.json at 5afc63fb01d925f1ab49277b5618b5b54c07a4b2. Its own note: Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/schedule.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. Synthetic: production.json's notice with the schedule the server serves for the hand-written v2 stored schedule in __tests__/nest/notices/fixtures/notice-schedule.stored.json (notices-schedule.routes.test.ts), since no crawler run has stored a v2 schedule yet",
   "data": {
     "sourceId": "skku-notice02",
     "articleNo": 140482,
@@ -262,13 +262,13 @@
           "2026-11-25"
         ],
         "place": {
-          "text": "온라인 (Zoom)",
+          "text": "롯데인재개발원 오산캠퍼스",
           "name": null,
           "mapTarget": null
         },
         "places": [
           {
-            "text": "온라인 (Zoom)",
+            "text": "롯데인재개발원 오산캠퍼스",
             "name": null,
             "mapTarget": null
           }
@@ -340,6 +340,7 @@
     ],
     "brief": null,
     "audience": null,
-    "refs": null
+    "refs": null,
+    "alsoPostedOn": []
   }
 }

@@ -8,6 +8,7 @@ import detail from './__fixtures__/notice-detail.json';
 import blocksDetail from './__fixtures__/notice-detail.blocks.json';
 import list from './__fixtures__/notice-list.json';
 import listWithImage from './__fixtures__/notice-list.with-image.json';
+import listWithListTitle from './__fixtures__/notice-list.with-list-title.json';
 import tabs from './__fixtures__/notice-tabs.json';
 import { noticeDetailSchema, noticePageSchema, noticeTabsSchema } from './notices.schema';
 
@@ -29,6 +30,7 @@ describe('the notice schemas over the server fixtures', () => {
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
             "image": null,
+            "listTitle": null,
             "sourceId": "skku-notice06",
             "title": "2027년도 두산연강재단 장학생 선발 안내",
             "views": 2723,
@@ -38,6 +40,7 @@ describe('the notice schemas over the server fixtures', () => {
             "date": "2026-10-14",
             "department": "성균관대_통합(장학)",
             "image": null,
+            "listTitle": null,
             "sourceId": "skku-notice06",
             "title": "(대학원)2026년도 동진장학연구재단 동진장학금 선발 안내",
             "views": 1630,
@@ -247,5 +250,19 @@ describe('the notice schemas over the server fixtures', () => {
         },
       }
     `);
+  });
+
+  it('reads the list title, and null when absent or not a string', () => {
+    // Act
+    const page = parseOrThrow(noticePageSchema, listWithListTitle.data, 'notices.page');
+    const odd = parseOrThrow(
+      noticePageSchema,
+      { notices: [{ ...listWithListTitle.data.notices[0], listTitle: 7 }, { ...listWithListTitle.data.notices[1], listTitle: undefined }] },
+      'notices.page',
+    );
+
+    // Assert
+    expect(page.notices.map((n) => n.listTitle)).toEqual(['2027년도 두산연강재단 장학생 선발', null]);
+    expect(odd.notices.map((n) => n.listTitle)).toEqual([null, null]);
   });
 });

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import tabs from './__fixtures__/notice-tabs.json';
 import { noticeTabsSchema } from './notices.schema';
-import { showsOnboardingLanding, toBoardName, toSourceName, toTabEmoji } from './notices.rules';
+import { showsOnboardingLanding, toBoardName, toListTitle, toSourceName, toTabEmoji } from './notices.rules';
 
 describe('showsOnboardingLanding', () => {
   it.each([
@@ -93,5 +93,22 @@ describe('toTabEmoji', () => {
   it('falls back before the config arrives', () => {
     // Act & Assert
     expect(toTabEmoji(undefined, 'cheme')).toBe('📌');
+  });
+});
+
+describe('toListTitle', () => {
+  const item = { title: '2027년도 장학생 선발 안내' };
+
+  it('shows the list title when the server sent one', () => {
+    expect(toListTitle({ ...item, listTitle: '2027년도 장학생 선발' })).toBe('2027년도 장학생 선발');
+  });
+
+  it('falls back to the title when there is none', () => {
+    expect(toListTitle({ ...item, listTitle: null })).toBe(item.title);
+  });
+
+  it('treats an empty or blank list title as none', () => {
+    expect(toListTitle({ ...item, listTitle: '' })).toBe(item.title);
+    expect(toListTitle({ ...item, listTitle: '   ' })).toBe(item.title);
   });
 });

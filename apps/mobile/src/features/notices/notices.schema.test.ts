@@ -342,6 +342,7 @@ describe('parseNoticePage', () => {
         sourceId: 'skku-main',
         articleNo: 12345,
         title: '2026학년도 1학기 수강신청 안내',
+        listTitle: null,
         department: '학사과',
         date: '2026-04-01',
         views: 1200,

@@ -6,6 +6,7 @@ import { ListRow, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
 import { buildThumbnailUrl } from './attachment.rules';
 import { useNoticeListDate } from './useNoticeListDate';
 import { HighlightedText } from './components/HighlightedText';
+import { toListTitle } from './notices.rules';
 import type { NoticeListItem } from './notices.types';
 
 interface Props {
@@ -59,7 +60,7 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
             color="neutral"
             numberOfLines={2}
             lineBreakStrategyIOS="hangul-word"
-            text={item.title}
+            text={toListTitle(item)}
             query={highlightQuery}
           />
           {hasMeta ? (

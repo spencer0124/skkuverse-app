@@ -1,5 +1,5 @@
 {
-  "_about": "Copied by `node scripts/sync-server-fixtures.mjs --write`: data from skkuverse-server contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/production.json at ac3f6dbed5a29de7f49bfe04d15ebd22489afdcb. Its own note: Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/production.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. GET /notices/skku-notice02/140482 captured from production 2026-10-14 (stage 11 shape snapshot); a public notice, its body and summary text cut to 120 characters, its attachments and edit history to one entry, the office email address in its summary replaced with a synthetic one",
+  "_about": "Copied by `node scripts/sync-server-fixtures.mjs --write`: data from skkuverse-server contracts/produced/fixtures/notices-v2-detail.noticeDetailV2/production.json at 5afc63fb01d925f1ab49277b5618b5b54c07a4b2. Its own note: Derived 2026-11-28 from the released detail fixture notices-detail.noticeDetail/production.json: only the fields of the v2 detail, `isEdited` read from the edit count, attachments as name and url. GET /notices/skku-notice02/140482 captured from production 2026-10-14 (stage 11 shape snapshot); a public notice, its body and summary text cut to 120 characters, its attachments and edit history to one entry, the office email address in its summary replaced with a synthetic one",
   "data": {
     "sourceId": "skku-notice02",
     "articleNo": 140482,
@@ -19,6 +19,7 @@
     "schedule": null,
     "brief": null,
     "audience": null,
-    "refs": null
+    "refs": null,
+    "alsoPostedOn": []
   }
 }

@@ -115,6 +115,10 @@
     "server": "contracts/produced/fixtures/notices-v2-list.noticeListV2/production.json"
   },
   {
+    "local": "apps/mobile/src/features/notices/__fixtures__/notice-list.with-list-title.json",
+    "server": "contracts/produced/fixtures/notices-v2-list.noticeListV2/with-list-title.json"
+  },
+  {
     "local": "apps/mobile/src/features/notices/__fixtures__/notice-tabs.json",
     "server": "contracts/produced/fixtures/notices-tabs.noticeTabs/production-ko.json"
   },
