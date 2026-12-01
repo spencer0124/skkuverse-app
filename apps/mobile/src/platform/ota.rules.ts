@@ -21,7 +21,6 @@ export function isPrerelease(isDevBuild: boolean, channel: string): boolean {
  */
 export const PRERELEASE_GATES = [
   'thisWeekSheet',
-  'thisWeekPage',
   'buildingCounts',
   'directionsChips',
 ] as const;

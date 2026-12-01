@@ -16,7 +16,6 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   '/meals': 'meals',
   '/map/hssc': 'map_hssc_screen',
   '/map/hssc-credit': 'map_hssc_credit_screen',
-  '/this-week': 'this_week_all',
   '/settings': 'settings_root',
   '/settings/account': 'settings_account',
   '/settings/licenses': 'settings_licenses',

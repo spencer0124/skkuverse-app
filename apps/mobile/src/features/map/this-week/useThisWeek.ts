@@ -1,12 +1,9 @@
 import { useCallback } from 'react';
-import { useT } from '@skkuverse/shared';
 import { useMapLayout } from '../useMapLayout';
 import { useMapTask } from '../useMapTask';
 import { useSelectedCampus } from '../useSelectedCampus';
-import { openThisWeekPage } from './this-week.service';
 
 export function useThisWeek() {
-  const { t } = useT();
   const { sheetContentBottom } = useMapLayout();
   const { select } = useMapTask('map');
   const onOpenBuilding = useCallback(
@@ -17,7 +14,5 @@ export function useThisWeek() {
     campus: useSelectedCampus(),
     bottomPadding: sheetContentBottom,
     onOpenBuilding,
-    moreLabel: t('thisWeek.openPage'),
-    onMore: openThisWeekPage,
   };
 }
