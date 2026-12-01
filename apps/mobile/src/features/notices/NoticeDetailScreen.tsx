@@ -74,6 +74,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
           <NoticeBriefHeader
             title={vm.notice.title}
             source={vm.notice.source}
+            sourceCount={vm.notice.sources.length}
             now={now}
             onSourcePress={vm.openSources}
             onTitleLayout={collapsing.onTitleLayout}
@@ -126,7 +127,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
         <NoticeSourcesSheet
           open={vm.sourcesOpen}
           title={vm.notice.title}
-          source={vm.notice.source}
+          sources={vm.notice.sources}
           onRowPress={vm.openSourceFromSources}
           onClose={vm.closeSources}
           onDismiss={vm.onSourcesDismiss}

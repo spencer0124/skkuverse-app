@@ -438,6 +438,33 @@ describe('parseNoticeDetail', () => {
     expect(detail.isEdited).toBe(true);
   });
 
+  it('reads alsoPostedOn in the server order and drops a malformed copy alone', () => {
+    const copy = (sourceId: string, date: string) => ({
+      sourceId,
+      articleNo: 7,
+      sourceName: `${sourceId} board`,
+      date,
+      sourceUrl: `https://x/${sourceId}`,
+    });
+    const raw = envelope({
+      sourceId: 'a',
+      articleNo: 1,
+      title: 't',
+      date: '2026-04-01',
+      sourceUrl: 'https://x',
+      alsoPostedOn: [copy('b', '2026-04-01 09:30'), { sourceId: 'bad' }, copy('c', '2026-04-02')],
+    });
+
+    expect(parseNoticeDetail(raw).alsoPostedOn).toEqual([copy('b', '2026-04-01 09:30'), copy('c', '2026-04-02')]);
+  });
+
+  it('reads a missing or non-list alsoPostedOn as no copies', () => {
+    const base = { sourceId: 'a', articleNo: 1, title: 't', date: '2026-04-01', sourceUrl: 'https://x' };
+
+    expect(parseNoticeDetail(envelope(base)).alsoPostedOn).toEqual([]);
+    expect(parseNoticeDetail(envelope({ ...base, alsoPostedOn: 'x' })).alsoPostedOn).toEqual([]);
+  });
+
   it('keeps only the posting day when a board sends a time with it', () => {
     const raw = envelope({
       sourceId: 'skku-main',

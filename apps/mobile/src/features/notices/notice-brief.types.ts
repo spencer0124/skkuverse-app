@@ -13,6 +13,12 @@ export interface NoticeBriefSource {
   url: string;
 }
 
+export interface NoticeBriefBoard {
+  boardName: string;
+  postedAt: string;
+  url: string;
+}
+
 export interface NoticeBriefAnswer {
   /** WHY: the notice's language, not the reader's, so a screen reader speaks the bullets in it. */
   language: NoticeBriefLanguage | null;
@@ -39,6 +45,8 @@ export interface NoticeBrief {
   id: string;
   title: string;
   source: NoticeBriefSource;
+  /** WHY: the notice's own board first, then every identical copy in the server's order. */
+  sources: NoticeBriefBoard[];
   answer: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   body: NoticeBriefBody;

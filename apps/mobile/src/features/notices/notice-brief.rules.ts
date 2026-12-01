@@ -3,6 +3,7 @@ import { isSmallImage, toMarkdownImages, type MarkdownImage } from './markdown-i
 import { formatDisplayDate, startOfLocalDay } from './notice-date.rules';
 import type {
   NoticeBrief,
+  NoticeBriefBoard,
   NoticeBriefBody,
   NoticeBriefPart,
   NoticeBriefPartSlot,
@@ -111,6 +112,17 @@ export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown'
   });
 }
 
+export function toNoticeBriefSources({ notice, boardName }: ToNoticeBriefInputs): NoticeBriefBoard[] {
+  return [
+    { boardName: boardName ?? notice.department ?? '', postedAt: notice.date, url: notice.sourceUrl },
+    ...notice.alsoPostedOn.map((copy) => ({
+      boardName: copy.sourceName,
+      postedAt: copy.date.slice(0, 10),
+      url: copy.sourceUrl,
+    })),
+  ];
+}
+
 export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): NoticeBrief {
   return {
     id: `${notice.sourceId}-${notice.articleNo}`,
@@ -121,6 +133,7 @@ export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): Notic
       isEdited: notice.isEdited,
       url: notice.sourceUrl,
     },
+    sources: toNoticeBriefSources({ notice, boardName }),
     answer: toAnswer(notice.brief),
     audience: notice.audience,
     body: { markdown: notice.contentMarkdown },

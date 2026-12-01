@@ -51,7 +51,7 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
   const [toastText, setToastText] = useState<string | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
-  const sourceAfterDismiss = useRef(false);
+  const sourceAfterDismiss = useRef<string | null>(null);
 
   const review = useReviewPrompt({
     reason: 'second_bookmark',
@@ -131,22 +131,23 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
 
   const openSources = useCallback(() => setSourcesOpen(true), []);
   const closeSources = useCallback(() => setSourcesOpen(false), []);
-  const openSourceFromSources = useCallback(() => {
-    sourceAfterDismiss.current = true;
+  const openSourceFromSources = useCallback((url: string) => {
+    sourceAfterDismiss.current = url;
     setSourcesOpen(false);
   }, []);
   // QUIRK(gorhom-bottom-sheet): a modal presented over the open sheet stacks under it, so the source opens only once the sheet has dismissed.
   const onSourcesDismiss = useCallback(() => {
     setSourcesOpen(false);
-    if (!sourceAfterDismiss.current || !sourceUrl) return;
-    sourceAfterDismiss.current = false;
+    const url = sourceAfterDismiss.current;
+    if (!url) return;
+    sourceAfterDismiss.current = null;
     logNoticesContentSelect({ content_type: 'detail_source_original', item_id: itemId });
-    void openInAppBrowser(sourceUrl, {
+    void openInAppBrowser(url, {
       ...noticeInAppBrowserOptions,
       controlsColor: color.fg.brand,
       toolbarColor: color.bg.layerDefault,
     });
-  }, [sourceUrl, itemId, color]);
+  }, [itemId, color]);
 
   const onAttachmentPress = useCallback(
     (a: NoticeBriefAttachment) => {

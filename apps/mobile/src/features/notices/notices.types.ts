@@ -87,6 +87,15 @@ export interface NoticeTabsConfig {
   tabs: NoticeTab[];
 }
 
+/** WHY: `date` keeps the board's own format, so it may carry a time. */
+export interface NoticeCopy {
+  sourceId: string;
+  articleNo: number;
+  sourceName: string;
+  date: string;
+  sourceUrl: string;
+}
+
 export interface NoticeDetail {
   sourceId: string;
   articleNo: number;
@@ -101,4 +110,5 @@ export interface NoticeDetail {
   brief: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   refs: NoticeRefs | null;
+  alsoPostedOn: NoticeCopy[];
 }

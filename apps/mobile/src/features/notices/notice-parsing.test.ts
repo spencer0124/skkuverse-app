@@ -162,6 +162,7 @@ describe('the notice schemas over the server fixtures', () => {
     // Assert
     expect(notice).toMatchInlineSnapshot(`
       {
+        "alsoPostedOn": [],
         "articleNo": 140482,
         "attachments": [
           {

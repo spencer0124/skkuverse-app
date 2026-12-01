@@ -6,7 +6,7 @@ import { noticeAudienceSchema } from './notice-audience.schema';
 import { noticeBriefSchema } from './notice-brief.schema';
 import { noticeRefsSchema } from './notice-refs.schema';
 import { noticeScheduleSchema } from './notice-schedule.schema';
-import type { NoticeAttachment, NoticeDetail, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
+import type { NoticeAttachment, NoticeCopy, NoticeDetail, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
 
 const str = (fallback = '') => z.string().catch(fallback);
 const nullableStr = z.string().nullable().catch(null);
@@ -58,6 +58,17 @@ const attachmentSchema = anyObject(z.object({ name: str(), url: str() })).transf
   (attachment): NoticeAttachment => attachment,
 );
 
+// WHY: a copy without a board name or a url has nothing to show or open, so it drops alone.
+const alsoPostedOnSchema = z
+  .object({
+    sourceId: z.string(),
+    articleNo: z.number(),
+    sourceName: z.string(),
+    date: z.string(),
+    sourceUrl: z.string(),
+  })
+  .transform((copy): NoticeCopy => copy);
+
 export const noticeDetailSchema = z
   .object({
     sourceId: z.string(),
@@ -73,6 +84,7 @@ export const noticeDetailSchema = z
     brief: noticeBriefSchema,
     audience: noticeAudienceSchema,
     refs: noticeRefsSchema,
+    alsoPostedOn: listOrEmpty.pipe(tolerantArray(alsoPostedOnSchema, 'notices.detail.alsoPostedOn')),
   })
   .transform((detail): NoticeDetail => detail);
 

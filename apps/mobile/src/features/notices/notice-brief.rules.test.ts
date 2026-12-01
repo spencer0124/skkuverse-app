@@ -10,6 +10,7 @@ import {
   toFullBodyMarkdown,
   toNoticeBrief,
   toNoticeBriefParts,
+  toNoticeBriefSources,
   toPostedDateLabel,
   toPostedMonthDay,
 } from './notice-brief.rules';
@@ -289,5 +290,42 @@ describe('the dummy notices', () => {
     expect(all.some((d) => d.refs?.links.some((l) => !/^https?:/.test(l.url)))).toBe(true);
     expect(briefs.some((b) => hasNoticeBriefRefs(b) && b.refs.phones.length >= 2)).toBe(true);
     expect(all.some((d) => d.title.length >= 60)).toBe(true);
+  });
+});
+
+describe('toNoticeBriefSources', () => {
+  const copy = (sourceId: string, sourceName: string, date: string) => ({
+    sourceId,
+    articleNo: 9,
+    sourceName,
+    date,
+    sourceUrl: `https://x/${sourceId}`,
+  });
+
+  it('lists the notice itself alone when nothing else carries it', () => {
+    const sources = toNoticeBriefSources({ notice: { ...notice, alsoPostedOn: [] }, boardName: 'Own' });
+
+    expect(sources).toEqual([{ boardName: 'Own', postedAt: notice.date, url: notice.sourceUrl }]);
+  });
+
+  it('puts the notice first, then each copy in the server order with its own name, day and url', () => {
+    const alsoPostedOn = [copy('b', '둘째 게시판', '2026-11-26 14:55'), copy('a', '첫째 게시판', '2026-11-25')];
+
+    const sources = toNoticeBriefSources({ notice: { ...notice, alsoPostedOn }, boardName: 'Own' });
+
+    expect(sources).toEqual([
+      { boardName: 'Own', postedAt: notice.date, url: notice.sourceUrl },
+      { boardName: '둘째 게시판', postedAt: '2026-11-26', url: 'https://x/b' },
+      { boardName: '첫째 게시판', postedAt: '2026-11-25', url: 'https://x/a' },
+    ]);
+  });
+
+  it('is what toNoticeBrief carries as sources', () => {
+    const alsoPostedOn = [copy('b', 'B', '2026-11-26')];
+
+    const brief = toNoticeBrief({ notice: { ...notice, alsoPostedOn }, boardName: null });
+
+    expect(brief.sources).toHaveLength(2);
+    expect(brief.sources[0]?.url).toBe(brief.source.url);
   });
 });

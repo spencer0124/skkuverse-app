@@ -6,22 +6,22 @@ import type { NoticeBriefSource } from '../notice-brief.types';
 
 const EMBLEM = require('../../../../assets/images/skku-emblem.png');
 const EMBLEM_SIZE = 20;
-const SOURCE_COUNT = 1;
 
 interface Props {
   title: string;
   source: NoticeBriefSource;
+  sourceCount: number;
   now: Date;
   onSourcePress: () => void;
   onTitleLayout: (event: LayoutChangeEvent) => void;
 }
 
-export function NoticeBriefHeader({ title, source, now, onSourcePress, onTitleLayout }: Props) {
+export function NoticeBriefHeader({ title, source, sourceCount, now, onSourcePress, onTitleLayout }: Props) {
   const styles = useStyles();
   const { t, tpl } = useT();
   const posted = toPostedDateLabel(source.postedAt, now);
   const meta = [
-    tpl('notices.brief.sourceCount', SOURCE_COUNT),
+    tpl('notices.brief.sourceCount', sourceCount),
     posted ? formatPostedDate(posted, tpl) : null,
     source.isEdited ? t('notices.edited') : null,
   ]
