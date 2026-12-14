@@ -32,6 +32,7 @@ import {
   setPreferredCampus,
   syncNotificationPermission,
 } from '@/platform/analytics';
+import { isInFirstLaunchWindow } from '@/platform/analytics.rules';
 import { setupAppCheck } from '@/platform/app-check';
 import { setLogLevel } from '@react-native-firebase/firestore';
 import { setupNotificationChannels } from '@/bootstrap/notifications/notifications.service';
@@ -106,8 +107,8 @@ export function useAppInit() {
 
     async function init() {
       try {
-        // WHY: read before the stamp, so the launch events can say whether this is the install's first process.
-        markFirstLaunch(useEngagementStore.getState().firstLaunchAt === 0);
+        // WHY: read before the stamp, so the launch events can say whether this is the install's first launch.
+        markFirstLaunch(isInFirstLaunchWindow(useEngagementStore.getState().firstLaunchAt, Date.now()));
         useEngagementStore.getState().initFirstLaunchIfNeeded();
 
         await disableAnalyticsInDev();
