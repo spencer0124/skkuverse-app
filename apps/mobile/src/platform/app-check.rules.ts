@@ -192,7 +192,11 @@ export type AppCheckProbe = AppCheckProbeAnswer | { ok: false; kind: 'bounded'; 
  */
 export type ProbeMode = 'spaced' | 'immediate';
 
-export const PROBE_TIMEOUT_MS = 3_000;
+/**
+ * EVIDENCE: GA4, new installs 2026-11-16..12-13: of the late answers a 3 s bound left, 12 of 13 came within 5 s,
+ * and an ok probe's iOS p99 was 4.5 s. It stays under the 8 s anonymous-session bound, with room for sign-in.
+ */
+export const PROBE_TIMEOUT_MS = 5_000;
 
 /**
  * EVIDENCE: a request with no valid token attests, and Play Integrity caps attestations per app instance
