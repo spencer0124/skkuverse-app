@@ -98,11 +98,11 @@ function logEvent(name: string, params: Params) {
   }
 }
 
-/**
- * WHY: module scope, so the clock starts as the bundle evaluates, after the native start-up.
- * SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it")
- */
-export const firstTransitTapMs = firstSinceLaunch(Date.now());
+/** WHY: module scope, so the clock starts as the bundle evaluates, after the native start-up. */
+export const jsStartedAt = Date.now();
+
+/** SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it") */
+export const firstTransitTapMs = firstSinceLaunch(jsStartedAt);
 
 export function track<K extends keyof EventMap>(name: K, params: EventMap[K]) {
   logEvent(name, params);

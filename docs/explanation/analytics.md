@@ -3,7 +3,7 @@ title: Analytics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-14
 audience: internal
 ---
 
@@ -25,6 +25,7 @@ Everything leaves through `apps/mobile/src/platform/analytics.ts`, the only file
 | User properties | `app_channel`, `notif_perm`, `auth_state`, `preferred_campus` and `app_language`, set at launch by `apps/mobile/src/bootstrap/useAppInit.ts` (`auth_state` from its auth listener). After launch, `apps/mobile/src/bootstrap/useForegroundSync.ts` keeps `notif_perm`, `app_language` and `preferred_campus` current: on a return to the foreground, after a permission answer and on a change of campus |
 | User id | The Firebase uid, from the same auth listener, cleared on sign-out |
 | Screen views | From the pathname, by `SCREEN_NAMES` and `decideScreenView` (`apps/mobile/src/bootstrap/screen-names.rules.ts`), logged by `ScreenViewTracker` in `InitGate`. `screen-names.rules.test.mts` fails on a route with no name |
+| Start-up | `app_ready`, once per JS runtime as the splash lifts in `apps/mobile/src/bootstrap/InitGate.tsx`. `ms` runs from the bundle's evaluation, and `boot_check_ms` times the force-update check, its token wait included. An update applied at first launch reloads into a second runtime, so that launch sends two, told apart by `ota_id` |
 | Returns | `app_foreground`, from `useForegroundSync.ts`, with `bg_ms` and, when the app itself sent the user away a moment before, `handoff`. An app-made hand-off goes through the wrappers in `apps/mobile/src/platform/handoff.ts` |
 | Breadcrumbs | Every event, as a Crashlytics log line `ev:<name> <id>` |
 | Crash keys | `ota_id` and `app_channel`, the default params' names and values, set by `initCrashlytics` first thing in `apps/mobile/index.ts` |

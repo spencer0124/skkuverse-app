@@ -53,6 +53,7 @@ export interface EventMap {
   schedule_attachment_action: { kind: RunAttachmentKind; id: string; run_key: string };
   map_chip: { chip_id: string; source: ChipSource; op: 'select' | 'clear'; tab?: MapTabId; ran_in?: MapTabId };
   app_foreground: { bg_ms: number; handoff?: HandoffKind };
+  app_ready: { ms: number; boot_check_ms?: number; signed_in: boolean; first_launch: boolean };
   push_sub: {
     miniapp_id: string;
     op: 'on' | 'off' | 'reapply';

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
+import { getAuth } from '@react-native-firebase/auth';
 import {
   SdsSpacing,
   useAuthStore,
@@ -9,9 +10,11 @@ import {
 } from '@skkuverse/shared';
 import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
+import { isFirstLaunch, jsStartedAt, track } from '@/platform/analytics';
 import { openExternalUrl } from '@/platform/handoff';
 import { reload } from '@/platform/ota';
 import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
+import { createAppReadyReport } from './app-ready.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { ScreenViewTracker } from './ScreenViewTracker';
@@ -23,6 +26,8 @@ const BACKGROUND_THRESHOLD_MS = 5 * 60 * 1000;
 
 type Phase = 'ota' | 'init' | 'forceUpdate' | 'ready' | 'error';
 
+const reportAppReady = createAppReadyReport(jsStartedAt);
+
 export function InitGate({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const { isReady, error } = useAppInit();
@@ -33,8 +38,17 @@ export function InitGate({ children }: { children: ReactNode }) {
   // WHY: adjusted during render, not in an effect, so the error screen is the very next paint.
   if (phase === 'init' && error) setPhase('error');
   const [showSplash, setShowSplash] = useState(true);
+  const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {
     useLaunchStore.getState().setSplashUp(showSplash);
+    if (showSplash) return;
+    const appReady = reportAppReady({
+      now: Date.now(),
+      bootCheckMs: bootCheckMs.current,
+      signedIn: getAuth().currentUser !== null,
+      firstLaunch: isFirstLaunch(),
+    });
+    if (appReady) track('app_ready', appReady);
   }, [showSplash]);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
   const backgroundAt = useRef<number>(0);
@@ -106,7 +120,9 @@ export function InitGate({ children }: { children: ReactNode }) {
 
     isChecking.current = true;
     (async () => {
+      const checkStartedAt = Date.now();
       const { required, updateUrl } = await checkForceUpdate();
+      bootCheckMs.current = Date.now() - checkStartedAt;
       if (required) {
         setForceUpdateUrl(updateUrl);
         setPhase('forceUpdate');

@@ -1,0 +1,27 @@
+import { firstSinceLaunch } from '@/platform/analytics.rules';
+import type { EventMap } from '@/platform/analytics.types';
+
+export interface SplashLift {
+  now: number;
+  bootCheckMs: number | null;
+  signedIn: boolean;
+  firstLaunch: boolean;
+}
+
+/**
+ * WHY: one report per instance, so the instance lives at module scope: an update applied at launch reloads
+ * into a new JS runtime, which reports its own lift, while a splash shown again later reports nothing.
+ */
+export function createAppReadyReport(jsStartedAt: number): (lift: SplashLift) => EventMap['app_ready'] | null {
+  const sinceJsStart = firstSinceLaunch(jsStartedAt);
+  return (lift) => {
+    const ms = sinceJsStart(lift.now);
+    if (ms === undefined) return null;
+    return {
+      ms,
+      ...(lift.bootCheckMs !== null && { boot_check_ms: lift.bootCheckMs }),
+      signed_in: lift.signedIn,
+      first_launch: lift.firstLaunch,
+    };
+  };
+}
