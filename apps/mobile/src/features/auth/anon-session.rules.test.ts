@@ -537,22 +537,26 @@ describe('the ladders', () => {
     expect(h.timers[0]?.ms).toBeGreaterThanOrEqual(LADDERS.backoff.floor);
   });
 
-  test('rejected and unsupported arm no timer, and resume arms none either', async () => {
+  test('a rejected or unsupported device retries on the unavailable ladder and signs in once the refusal clears', async () => {
     for (const kind of ['rejected', 'unsupported'] as const) {
       // Arrange
       const h = harness();
-      h.probes.push(probeFailed(kind));
-      h.outcomes.push({ reject: withCode('auth/internal-error') });
+      h.probes.push(probeFailed(kind), probeFailed(kind), probeFailed(kind));
+      h.outcomes.push({ reject: withCode('auth/internal-error') }, { reject: withCode('auth/internal-error') }, 'ok');
       // Act
       expect(await h.session.ensure(), kind).toBe(false);
       await flush();
       // Assert
-      expect(h.signInCalls, kind).toBe(1);
       expect(h.reports[0], kind).toMatchObject({ result: 'app_check', acKind: kind });
-      expect(h.timers.length, `${kind}: no timer`).toBe(0);
-      await h.session.pause();
-      h.session.resume();
-      expect(h.timers.length, `${kind}: resume arms nothing`).toBe(0);
+      expect(h.timers.map((t) => t.ms), `${kind}: the first step`).toEqual([LADDERS.unavailable.steps[0]]);
+      h.fire();
+      await flush();
+      expect(h.timers.map((t) => t.ms), `${kind}: the next step`).toEqual([LADDERS.unavailable.steps[1]]);
+      h.fire();
+      await flush();
+      expect(h.signInCalls, kind).toBe(3);
+      expect(h.reports[2], kind).toMatchObject({ trigger: 'retry', result: 'ok', acKind: kind });
+      expect(h.timers.length, `${kind}: signed in, nothing left to retry`).toBe(0);
     }
   });
 
@@ -576,25 +580,21 @@ describe('the ladders', () => {
     expect(h.signInCalls).toBe(1);
   });
 
-  test('a rejected or unsupported device never retries on a foreground, only for the user', async () => {
+  test('a rejected or unsupported device retries at once on a foreground, and still reads as unavailable', async () => {
     for (const kind of ['rejected', 'unsupported'] as const) {
       // Arrange
       const h = harness();
       h.probes.push(probeFailed(kind), probeFailed(kind));
-      h.outcomes.push({ reject: withCode('auth/internal-error') }, 'ok');
+      h.outcomes.push({ reject: withCode('auth/internal-error') }, { reject: withCode('auth/internal-error') });
       await h.session.ensure();
       await flush();
-      h.advance(3_600_000);
       // Act
       h.session.onForeground();
       await flush();
       // Assert
-      expect(h.probeCalls, `${kind}: a foreground attests nothing`).toBe(1);
+      expect(h.probeCalls, `${kind}: a foreground attempts`).toBe(2);
+      expect(h.reports[1], kind).toMatchObject({ trigger: 'foreground', result: 'app_check', acKind: kind });
       expect(h.session.retryNow(), kind).toBe('unavailable');
-      await flush();
-      expect(h.probeCalls, `${kind}: a manual retry attempts`).toBe(2);
-      expect(h.signInCalls, kind).toBe(2);
-      expect(h.reports[1]?.trigger, kind).toBe('manual');
     }
   });
 
@@ -708,7 +708,9 @@ describe('retryNow', () => {
     expect(h.probeCalls).toBe(2);
     expect(h.signInCalls).toBe(2);
     expect(h.reports[1]?.trigger).toBe('manual');
-    expect(h.timers.length).toBe(0);
+    expect(h.timers.map((t) => t.ms), 'the manual retry replaced the timer, then re-armed it').toEqual([
+      LADDERS.unavailable.steps[0],
+    ]);
   });
 
   test('before the first ensure, or signed in, it only reports', async () => {
@@ -747,6 +749,7 @@ describe('retryDelay', () => {
     expect(retryDelay(10, () => 0.5, 'throttled')).toBe(LADDERS.throttled.steady);
     expect(retryDelay(10, () => 0.5, 'backoff')).toBe(LADDERS.backoff.steady);
     expect(retryDelay(10, () => 0.5, 'quota')).toBe(LADDERS.quota.steady);
+    expect(retryDelay(10, () => 0.5, 'unavailable')).toBe(LADDERS.unavailable.steady);
   });
 });
 
@@ -755,8 +758,8 @@ describe('ladderFor', () => {
     expect(ladderFor({ cls: 'quota' })).toBe('quota');
     expect(ladderFor({ cls: 'app_check', acKind: 'throttled' })).toBe('throttled');
     expect(ladderFor({ cls: 'app_check', acKind: 'backoff' })).toBe('backoff');
-    expect(ladderFor({ cls: 'app_check', acKind: 'rejected' })).toBe('none');
-    expect(ladderFor({ cls: 'app_check', acKind: 'unsupported' })).toBe('none');
+    expect(ladderFor({ cls: 'app_check', acKind: 'rejected' })).toBe('unavailable');
+    expect(ladderFor({ cls: 'app_check', acKind: 'unsupported' })).toBe('unavailable');
     // app_check.other, and a refused token with an ok probe, retry as a transient failure.
     expect(ladderFor({ cls: 'app_check', acKind: 'other' })).toBe('transient');
     expect(ladderFor({ cls: 'app_check' })).toBe('transient');

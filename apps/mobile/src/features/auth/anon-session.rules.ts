@@ -5,10 +5,10 @@ export type AnonTrigger = 'cold' | 'foreground' | 'retry' | 'signout' | 'delete'
 
 export type EnsureTrigger = Extract<AnonTrigger, 'cold' | 'signout' | 'delete'>;
 
-/** WHY: `unavailable` is a last answer no timer will change: a rejected or unsupported device. */
+/** WHY: `unavailable` is a device App Check rejected or does not support, which an update fixes, not waiting. */
 export type SessionReason = 'connecting' | 'unavailable';
 
-export type RetryLadder = 'transient' | 'throttled' | 'backoff' | 'quota' | 'none';
+export type RetryLadder = 'transient' | 'throttled' | 'backoff' | 'quota' | 'unavailable';
 
 interface Ladder {
   steps: readonly number[];
@@ -17,11 +17,14 @@ interface Ladder {
   floor: number;
 }
 
-export const LADDERS: Record<Exclude<RetryLadder, 'none'>, Ladder> = {
+export const LADDERS: Record<RetryLadder, Ladder> = {
   transient: { steps: [5_000, 30_000, 120_000, 300_000], steady: 600_000, floor: 0 },
   throttled: { steps: [60_000, 300_000, 900_000], steady: 1_800_000, floor: 60_000 },
   backoff: { steps: [900_000], steady: 1_800_000, floor: 900_000 },
   quota: { steps: [120_000, 600_000], steady: 1_800_000, floor: 0 },
+  // WHY: each try attests, and Play Integrity allows an app 10,000 classic requests a day across all installs.
+  // No floor: a return from that update is when it clears, and the probe already spaces attestations.
+  unavailable: { steps: [60_000, 300_000, 900_000], steady: 1_800_000, floor: 0 },
 };
 
 export const RETRY_DELAYS_MS = LADDERS.transient.steps;
@@ -82,7 +85,7 @@ export interface AnonymousSession {
 export function retryDelay(
   retryIndex: number,
   random: () => number,
-  ladder: Exclude<RetryLadder, 'none'> = 'transient',
+  ladder: RetryLadder = 'transient',
 ): number {
   const { steps, steady, floor } = LADDERS[ladder];
   const base = steps[retryIndex] ?? steady;
@@ -99,7 +102,7 @@ export function ladderFor(failure: AnonFailure): RetryLadder {
       return 'backoff';
     case 'rejected':
     case 'unsupported':
-      return 'none';
+      return 'unavailable';
     default:
       return 'transient';
   }
@@ -130,7 +133,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
   function schedule() {
     // WHY: an attempt in flight schedules at its own end, on the ladder its failure picks; a timer
     // armed under it by a resume would outlive that.
-    if (pauseDepth > 0 || inFlight !== null || timer !== null || ladder === 'none' || deps.hasUser()) return;
+    if (pauseDepth > 0 || inFlight !== null || timer !== null || deps.hasUser()) return;
     timer = deps.setTimer(
       () => {
         // WHY: advanced on firing, not arming: a timer cancelled by pause() or onForeground() must not
@@ -149,7 +152,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     // minute, not its half hour.
     if (next !== ladder) retryIndex = 0;
     ladder = next;
-    notBefore = next === 'none' ? 0 : deps.now() + LADDERS[next].floor;
+    notBefore = deps.now() + LADDERS[next].floor;
   }
 
   function recordSuccess() {
@@ -259,8 +262,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     },
 
     onForeground() {
-      // WHY: a device the last answer ruled out attests again only for the user.
-      if (ladder === 'none' || !mayRetryNow()) return;
+      if (!mayRetryNow()) return;
       cancelTimer();
       void attempt('foreground');
     },
@@ -270,7 +272,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
         cancelTimer();
         void attempt('manual');
       }
-      return ladder === 'none' ? 'unavailable' : 'connecting';
+      return ladder === 'unavailable' ? 'unavailable' : 'connecting';
     },
 
     async pause() {
