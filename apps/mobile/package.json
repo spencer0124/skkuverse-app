@@ -90,7 +90,7 @@
     "eslint-config-expo": "~57.0.2",
     "hot-updater": "1.0.0-rc.31",
     "typescript": "~6.0.3",
-    "vitest": "4.1.4"
+    "vitest": "4.1.12"
   },
   "expo": {
     "install": {
