@@ -18,12 +18,15 @@ An update replaces the JS bundle only. Each of these needs a native rebuild and 
 - a change to the plugins, `ios` or `android` sections of `app.config.ts`;
 - adding or removing a native module, or upgrading the Expo SDK or hot-updater;
 - a change to the key the binary verifies updates with;
-- a change to `version` in `app.config.ts`, which is the app version an update targets.
+- a change to `version` in `app.config.ts`, which is the app version a beta update targets.
 
-`version` moves with every native release, so an update built for a new binary never reaches an
-old one. An update whose `version` matches no installed build reaches no device, and nothing
-reports an error. [hot-updater](https://github.com/gronxb/hot-updater) is pinned exact in
-`apps/mobile/package.json` and moves only together with its server side.
+`version` moves with every native release, so a beta update built for a new binary never reaches
+an old one. A production update targets the store versions the maintainers list outside this
+repository, so one update reaches every listed binary. When the target matches no installed
+build, the update reaches no device and nothing reports an error.
+[hot-updater](https://github.com/gronxb/hot-updater) is pinned exact in `apps/mobile/package.json`.
+The client may run ahead of its server only within the protocol generation that the
+`OTA_BASE_URL` comment in `apps/mobile/config/constants.js` names.
 
 ## Channels
 

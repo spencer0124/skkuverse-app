@@ -125,9 +125,9 @@ exports.OTA_BASE_URL = 'https://ota-g1.skkuverse.com';
  * hot-updater client API key, sent as `x-api-key` on update checks.
  *
  * Safe in a public repo: it is in every shipped bundle by design and only
- * lets a client read the release catalog. Publishing needs the Cloudflare
- * credentials in CI, and an update installs only if it carries a signature
- * from the Cloud KMS key.
+ * lets a client read the release catalog. Publishing needs credentials kept
+ * outside this repository, and an update installs only if it carries a
+ * signature from the Cloud KMS key.
  *
  * @type {string}
  */
