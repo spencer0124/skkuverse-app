@@ -47,6 +47,13 @@ signed.
 downloads and `HotUpdater.reload()` restarts into it. A check that outlasts `OTA_TIMEOUT_MS` lets
 the app in on the bundle it has. Every return from the background checks and downloads too.
 
+On the install's first launch, `src/bootstrap/useAppInit.ts` sets up App Check and signs in only
+once that check can no longer restart the app: when it answers with nothing to apply, or when
+`OTA_TIMEOUT_MS` passes. App Check's first token request attests the device, so a fresh install
+attests in the runtime that stays rather than in one an update replaces. Later launches set up App
+Check at once. A first launch always runs the bundle embedded in the store build, so this reaches
+fresh installs only with a store build.
+
 Each request of a check waits up to the `requestTimeout` in `src/platform/ota-init.ts`. It is
 longer than `OTA_TIMEOUT_MS`, so a check on a slow link keeps going after the splash lifts, and its
 bundle waits for a safe reload. hot-updater's own default cut checks off on slow links. The timeout

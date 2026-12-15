@@ -18,6 +18,7 @@ import { reload, stageUpdate } from '@/platform/ota';
 import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
 import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
+import { createOtaDecision } from './ota-decision.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { ScreenViewTracker } from './ScreenViewTracker';
@@ -30,13 +31,18 @@ const reportAppReady = createAppReadyReport(jsStartedAt);
 
 export function InitGate({ children }: { children: ReactNode }) {
   const styles = useStyles();
-  const { isReady, error } = useAppInit();
+  const [otaDecision] = useState(createOtaDecision);
+  const { isReady, error } = useAppInit(otaDecision.decided);
   const { t } = useT();
   const ota = useOTAUpdate();
 
   const [phase, setPhase] = useState<Phase>('ota');
   // WHY: adjusted during render, not in an effect, so the error screen is the very next paint.
   if (phase === 'init' && error) setPhase('error');
+  // WHY: the launch phase ends only in a runtime that goes on, by `OTA_TIMEOUT_MS` at the latest, so its end is the decision.
+  useEffect(() => {
+    if (phase !== 'ota') otaDecision.decide();
+  }, [phase, otaDecision]);
   const [showSplash, setShowSplash] = useState(true);
   const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {

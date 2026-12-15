@@ -37,6 +37,7 @@ import { setupAppCheck } from '@/platform/app-check';
 import { setLogLevel } from '@react-native-firebase/firestore';
 import { setupNotificationChannels } from '@/bootstrap/notifications/notifications.service';
 import { createRetryingListener } from '@/bootstrap/listener-retry.rules';
+import { isInstallFirstRun } from '@/bootstrap/ota-decision.rules';
 import { resolveAppLanguage, toNotificationLocale } from '@/bootstrap/language.rules';
 import { useForegroundSync } from '@/bootstrap/useForegroundSync';
 import { checkPermission, onTokenRefresh } from '@/platform/messaging';
@@ -74,7 +75,7 @@ if (__DEV__) {
   }
 }
 
-export function useAppInit() {
+export function useAppInit(otaDecided: Promise<void>) {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,13 +108,18 @@ export function useAppInit() {
 
     async function init() {
       try {
-        // WHY: read before the stamp, so the launch events can say whether this is the install's first launch.
-        markFirstLaunch(isInFirstLaunchWindow(useEngagementStore.getState().firstLaunchAt, Date.now()));
+        // WHY: read before the stamp, so the launch events and the wait below can tell the install's first launch.
+        const { firstLaunchAt } = useEngagementStore.getState();
+        markFirstLaunch(isInFirstLaunchWindow(firstLaunchAt, Date.now()));
         useEngagementStore.getState().initFirstLaunchIfNeeded();
 
         await disableAnalyticsInDev();
         setAnalyticsContext();
         void checkPermission().then(syncNotificationPermission);
+
+        // WHY: App Check's first token request attests, so a fresh install attests and signs in only in the runtime
+        // that stays after the launch update. SEE: docs/explanation/ota-updates.md
+        if (isInstallFirstRun(firstLaunchAt)) await otaDecided;
 
         // WHY: App Check first, before any Firebase service call, or that call goes out without a token.
         await setupAppCheck();
@@ -266,7 +272,7 @@ export function useAppInit() {
       unsubPrefs?.();
       unsubBookmarks?.();
     };
-  }, []);
+  }, [otaDecided]);
 
   useForegroundSync();
 
