@@ -3,7 +3,7 @@ title: OTA Updates
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-15
 audience: internal
 ---
 
@@ -42,9 +42,17 @@ signed.
 
 `src/bootstrap/InitGate.tsx` checks behind the custom splash on a cold start, and a found update
 downloads and `HotUpdater.reload()` restarts into it. A check that outlasts `OTA_TIMEOUT_MS` lets
-the app in on the bundle it has, and the update applies next time. Every return from the
-background checks and downloads too, but only a return after at least `BACKGROUND_THRESHOLD_MS`
-shows the splash and reloads. If a bundle crashes before its first render, hot-updater starts the
-previous bundle next time and blocks the one that crashed. A failure inside an error boundary is
-not a crash, so a new bundle fixes it. An update that lands before its games are listed in the
+the app in on the bundle it has. Every return from the background checks and downloads too.
+
+A reload interrupts no task in two places only: behind the launch splash, and at a return after at
+least `BACKGROUND_THRESHOLD_MS`. A bundle that stages anywhere else waits in the runtime for the next
+such return, which shows the splash and reloads at once, with no check. A check cannot find that
+bundle again, because hot-updater counts a staged bundle as the active one and answers no update.
+A long return with nothing staged checks, and it reloads only when its bundle stages within
+`OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the background.
+`src/platform/ota.rules.ts` holds these decisions.
+
+If a bundle crashes before its first render, hot-updater starts the previous bundle next time and
+blocks the one that crashed. A failure inside an error boundary is not a crash, so a new bundle
+fixes it. An update that lands before its games are listed in the
 games registry hides them ([in-app-games.md](in-app-games.md)).

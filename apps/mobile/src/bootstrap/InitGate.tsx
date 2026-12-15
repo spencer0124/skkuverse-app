@@ -11,8 +11,10 @@ import {
 import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
 import { isFirstLaunch, jsStartedAt, track } from '@/platform/analytics';
+import { readNow } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
-import { reload } from '@/platform/ota';
+import { reload, stageUpdate } from '@/platform/ota';
+import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
 import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
@@ -20,9 +22,6 @@ import { SKKUverseSplash } from './SKKUverseSplash';
 import { ScreenViewTracker } from './ScreenViewTracker';
 import { ForceUpdateScreen } from './ForceUpdateScreen';
 import { ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
-
-const OTA_TIMEOUT_MS = 10_000;
-const BACKGROUND_THRESHOLD_MS = 5 * 60 * 1000;
 
 type Phase = 'ota' | 'init' | 'forceUpdate' | 'ready' | 'error';
 
@@ -51,7 +50,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     if (appReady) track('app_ready', appReady);
   }, [showSplash]);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
-  const backgroundAt = useRef<number>(0);
+  const otaSession = useRef(OTA_SESSION_START);
   const otaDone = useRef(false);
   const isChecking = useRef(false);
 
@@ -59,6 +58,19 @@ export function InitGate({ children }: { children: ReactNode }) {
   const isAnonymous = useAuthStore((s) => s.isAnonymous);
   const seenIntro = useSettingsStore((s) => s.seen.intro === true);
   const [showIntro, setShowIntro] = useState<boolean | null>(null);
+
+  const dispatchOta = async (event: OtaEvent): Promise<void> => {
+    const step = stepOtaSession(otaSession.current, event);
+    otaSession.current = step.session;
+    if (step.effect === 'reload') {
+      setShowSplash(true);
+      setPhase('ota');
+      await ota.applyUpdate();
+    } else if (step.effect === 'check') {
+      await ota.checkAndDownload();
+      await dispatchOta({ kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
+    }
+  };
 
   useEffect(() => {
     if (otaDone.current) return;
@@ -71,15 +83,9 @@ export function InitGate({ children }: { children: ReactNode }) {
     }, OTA_TIMEOUT_MS);
 
     (async () => {
-      const hasUpdate = await ota.checkAndDownload();
-
+      await dispatchOta({ kind: 'launch', at: readNow() });
       if (timedOut) return;
       clearTimeout(timeout);
-
-      if (hasUpdate) {
-        await ota.applyUpdate();
-      }
-
       setPhase('init');
     })();
 
@@ -89,24 +95,10 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
-        backgroundAt.current = Date.now();
+        void dispatchOta({ kind: 'leave', at: readNow() });
       }
-
-      if (state === 'active' && backgroundAt.current > 0) {
-        const elapsed = Date.now() - backgroundAt.current;
-        backgroundAt.current = 0;
-        const longBackground = elapsed >= BACKGROUND_THRESHOLD_MS;
-
-        (async () => {
-          const hasUpdate = await ota.checkAndDownload();
-          if (!hasUpdate) return;
-
-          if (longBackground) {
-            setShowSplash(true);
-            setPhase('ota');
-            await ota.applyUpdate();
-          }
-        })();
+      if (state === 'active') {
+        void dispatchOta({ kind: 'return', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
       }
     });
 
