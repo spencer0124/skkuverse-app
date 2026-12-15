@@ -124,6 +124,15 @@ export function noticeDetailQueryOptions(sourceId: string | null, articleNo: num
   });
 }
 
+/** WHY: throws the `AppFailure`, so the opener can tell a code that names no notice from one it could not reach. */
+export async function fetchNoticeByShareCode(shareCode: string): Promise<NoticeDetail> {
+  const result = await safeGet(ApiEndpoints.noticeByShareCode(shareCode), (envelope) =>
+    parseOrThrow(noticeDetailSchema, envelope.data, 'GET /v2/notices/share/:code'),
+  );
+  if (result.ok) return result.data;
+  throw result.failure;
+}
+
 /** WHY: the server does not send the next detail wire yet, so a debug build opens these dummies by their notice path. */
 export function dummyNoticeDetail(sourceId: string, articleNo: number): NoticeDetail | null {
   if (!__DEV__) return null;

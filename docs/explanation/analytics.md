@@ -70,6 +70,11 @@ A server `route` action given a source carries it as a `source` query param (`wi
 the screen it opens can read it. A deep link's campaign tag, `?src=<slug>`, reaches `link_open.src`
 on any path: put one on a QR code or a post to tell it apart in the data.
 
+A notice link opened by its share code sends its `link_open` once the code is looked up, as kind
+`notice`. Its `item_id` is the notice's `<sourceId>/<articleNo>`, the same as an article link's, so
+both count against one notice. It is absent when the lookup fails. The code never reaches
+analytics.
+
 ## Game runs
 
 A run's `game_start`, `game_end` and `game_submit` share its `play_id`, and `game_action` names it

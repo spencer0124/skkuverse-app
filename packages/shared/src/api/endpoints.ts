@@ -43,4 +43,5 @@ export const ApiEndpoints = {
   noticesPlaces: () => '/v2/notices/places',
   noticeDetail: (sourceId: string, articleNo: number) =>
     `/v2/notices/${sourceId}/${articleNo}`,
+  noticeByShareCode: (shareCode: string) => `/v2/notices/share/${encodeURIComponent(shareCode)}`,
 } as const;

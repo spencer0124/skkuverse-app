@@ -26,6 +26,7 @@ import { PendingProfileSetupConsumer } from '@/bootstrap/deep-links/PendingProfi
 import { PendingMiniAppLinkConsumer } from '@/bootstrap/deep-links/PendingMiniAppLinkConsumer';
 import { PendingSduiActionConsumer } from '@/bootstrap/deep-links/PendingSduiActionConsumer';
 import { UnopenableGameToast } from '@/features/web/UnopenableGameToast';
+import { SharedNoticeLinkToast } from '@/features/notices/share-link/SharedNoticeLinkToast';
 
 // WHY: registered at module load so the first SDUI `map` action already reaches map; web cannot import map.
 // Shared map opens a place as a sheet over the map; the native tabs have no map, so a station is a screen.
@@ -200,6 +201,7 @@ export default function RootLayout() {
               <PendingMiniAppLinkConsumer />
               <PendingSduiActionConsumer />
               <UnopenableGameToast />
+              <SharedNoticeLinkToast />
               {/* WHY: a dev-host banner would belong here, after <Stack> and inside SafeAreaProvider; inside a tab's RNSScreen it becomes subviews[0] and kills iOS 26 NativeTabs minimize and contentInset. */}
               </BottomSheetModalProvider>
             </InitGate>

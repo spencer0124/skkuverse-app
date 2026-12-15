@@ -12,6 +12,10 @@ export const TAB_PATHS: Record<string, string> = {
 // link's free text out of the detail route it opens.
 export const NOTICE_PATH_RE = /^\/notices\/([a-z0-9-]+)\/(\d+)$/;
 
+// WHY: the share code's own alphabet and length, case kept, since a lowercase slug pattern refuses
+// most real codes. SEE: docs/reference/deep-link.md ("Notice share codes are looked up after mount")
+export const SHARED_NOTICE_PATH_RE = /^\/notices\/([A-Za-z0-9_-]{8})$/;
+
 // SEE: docs/reference/deep-link.md ("Mini app links are looked up after mount")
 export const MINIAPP_PATH_RE = /^\/m\/(.+)$/;
 
