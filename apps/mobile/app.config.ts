@@ -191,11 +191,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // default_notification_* meta-data that RNFB's library manifest already
     // declares, and the expo plugin writes them without tools:replace.
     "expo-notifications",
-    // OTA from runtime 3.6.2: hot-updater replaces expo-updates. `version`
-    // above is the app version deploys target (`-t 3.6.2`, updateStrategy
-    // appVersion in hot-updater.config.ts), so bump it with every native
-    // release. The public key's private half exists only in Cloud KMS; CI
-    // signs every bundle with it and the binary rejects anything else.
+    // OTA from runtime 3.6.2: hot-updater replaces expo-updates, with
+    // updateStrategy appVersion (hot-updater.config.ts). A beta update targets
+    // `version` above, so bump it with every native release. A production
+    // update targets the store versions the maintainers list outside this
+    // repository. The public key's private half exists only in Cloud KMS.
+    // Every bundle is signed with it, and the binary rejects anything else.
     // Binaries up to 3.6.0 still run expo-updates against ota.skkuverse.com.
     [
       "@hot-updater/expo",
