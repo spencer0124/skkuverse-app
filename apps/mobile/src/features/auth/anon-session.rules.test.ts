@@ -657,6 +657,36 @@ describe('the ladders', () => {
   });
 });
 
+describe('lastFailure', () => {
+  test('names the last failed attempt while signed out, and a success clears it', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push(probeFailed('unsupported', '-14'), probeOk);
+    h.outcomes.push({ reject: withCode('auth/internal-error') }, 'ok');
+    expect(h.session.lastFailure(), 'no attempt yet').toBeNull();
+    // Act
+    await h.session.ensure();
+    await flush();
+    // Assert
+    expect(h.session.lastFailure()).toEqual({ cls: 'app_check', acKind: 'unsupported', code: '-14' });
+    h.fire();
+    await flush();
+    expect(h.signInCalls).toBe(2);
+    expect(h.session.lastFailure(), 'signed in').toBeNull();
+  });
+
+  test('stays null while the first attempt is still running', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push('hang');
+    // Act
+    void h.session.ensure();
+    await flush();
+    // Assert
+    expect(h.session.lastFailure()).toBeNull();
+  });
+});
+
 describe('retryNow', () => {
   test('retries like a foreground, and says connecting while a ladder still runs', async () => {
     // Arrange

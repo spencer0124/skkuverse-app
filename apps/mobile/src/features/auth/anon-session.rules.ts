@@ -77,6 +77,7 @@ export interface AnonymousSession {
   /** WHY: a no-op until the first `ensure()`, which runs after App Check is initialized. */
   onForeground: () => void;
   retryNow: () => SessionReason;
+  lastFailure: () => AnonFailure | null;
   /** WHY: waits for a `signIn` already issued, never a pending probe, so the Google sheet never waits on one. Nests. */
   pause: () => Promise<void>;
   resume: () => void;
@@ -122,6 +123,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
   let pauseDepth = 0;
   let started = false;
   let attempts = 0;
+  let lastFailure: AnonFailure | null = null;
 
   function cancelTimer() {
     if (timer !== null) {
@@ -153,12 +155,14 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     if (next !== ladder) retryIndex = 0;
     ladder = next;
     notBefore = deps.now() + LADDERS[next].floor;
+    lastFailure = failure;
   }
 
   function recordSuccess() {
     retryIndex = 0;
     ladder = 'transient';
     notBefore = 0;
+    lastFailure = null;
   }
 
   function mayRetryNow(): boolean {
@@ -274,6 +278,8 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
       }
       return ladder === 'unavailable' ? 'unavailable' : 'connecting';
     },
+
+    lastFailure: () => lastFailure,
 
     async pause() {
       pauseDepth++;
