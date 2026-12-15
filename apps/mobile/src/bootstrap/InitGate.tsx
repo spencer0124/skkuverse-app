@@ -10,6 +10,7 @@ import {
 } from '@skkuverse/shared';
 import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
+import { anonymousSession } from '@/features/auth/auth.service';
 import { isFirstLaunch, jsStartedAt, track } from '@/platform/analytics';
 import { readNow } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
@@ -45,6 +46,7 @@ export function InitGate({ children }: { children: ReactNode }) {
       now: Date.now(),
       bootCheckMs: bootCheckMs.current,
       signedIn: getAuth().currentUser !== null,
+      anonFailure: anonymousSession.lastFailure(),
       firstLaunch: isFirstLaunch(),
     });
     if (appReady) track('app_ready', appReady);

@@ -6,7 +6,7 @@ export interface SplashLift {
   now: number;
   bootCheckMs: number | null;
   signedIn: boolean;
-  anonFailure?: AnonFailure | null;
+  anonFailure: AnonFailure | null;
   firstLaunch: boolean;
 }
 
