@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getAuth, getIdToken, onAuthStateChanged } from '@react-native-firebase/auth';
+import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
 import { getLocales } from 'expo-localization';
 import {
   setAuthTokenProvider,
@@ -19,6 +19,7 @@ import { setCrashlyticsUserId, logHandledError, logSchemaDrop } from '@/platform
 import {
   anonymousSession,
   configureGoogleSignIn,
+  readApiIdToken,
   requireSession,
   syncProfileFromProviderData,
 } from '@/features/auth/auth.service';
@@ -120,11 +121,7 @@ export function useAppInit() {
 
         configureGoogleSignIn();
 
-        setAuthTokenProvider(async (forceRefresh) => {
-          const user = getAuth().currentUser;
-          if (!user) return null;
-          return getIdToken(user, forceRefresh);
-        });
+        setAuthTokenProvider(readApiIdToken);
 
         // WHY: never blocks launch; a failure (the per-IP quota behind a shared NAT, offline, a refused App Check
         // token) leaves the app signed out and retries in the background. SEE: docs/explanation/app-check.md

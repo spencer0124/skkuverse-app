@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { getApp } from '@react-native-firebase/app';
 import {
   getAuth,
+  getIdToken,
   GoogleAuthProvider,
   signInWithCredential,
   linkWithCredential,
@@ -113,6 +114,13 @@ const DEVICE_OS = Platform.OS === 'android' ? 'android' : 'ios';
 
 export function signInErrorMessageKey(code: GoogleSignInErrorCode) {
   return signInErrorMessageKeyOn(code, DEVICE_OS);
+}
+
+/** WHY: a forced call follows a 401, so signed out it signs in for the client's one resend; null keeps the 401. */
+export async function readApiIdToken(forceRefresh = false): Promise<string | null> {
+  const signedInNow = getAuth().currentUser === null && forceRefresh && (await anonymousSession.signInForRequest());
+  const user = getAuth().currentUser;
+  return user ? getIdToken(user, forceRefresh && !signedInNow) : null;
 }
 
 /** WHY: for a tap only, never an effect: asking retries at once, and an effect would retry every render. */
