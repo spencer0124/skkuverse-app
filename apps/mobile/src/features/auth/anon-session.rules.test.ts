@@ -755,6 +755,134 @@ describe('retryNow', () => {
   });
 });
 
+describe('signInForRequest', () => {
+  test('signed in: resolves true and never signs in', async () => {
+    // Arrange
+    const h = harness({ user: true });
+    await h.session.ensure();
+
+    // Act / Assert
+    expect(await h.session.signInForRequest()).toBe(true);
+    expect(h.signInCalls).toBe(0);
+  });
+
+  test('signed out after a failed launch: signs in once, reported as a request, and replaces the pending retry', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail', 'ok');
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(true);
+    expect(h.signInCalls).toBe(2);
+    expect(h.reports[1]?.trigger).toBe('request');
+    expect(h.timers.length, 'the pending retry was replaced and the bound cleared').toBe(0);
+  });
+
+  test('a failed sign-in resolves false without rejecting, and the background retry is re-armed', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail', 'fail');
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+    await flush();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.signInCalls).toBe(2);
+    expect(h.timers.map((t) => t.ms), 'the cancelled retry never fired, so the ladder did not advance').toEqual([
+      RETRY_DELAYS_MS[0],
+    ]);
+  });
+
+  test('joins the attempt already running and starts no second one', async () => {
+    // Arrange
+    const h = harness();
+    const launch = h.session.ensure();
+    await flush();
+
+    // Act
+    const request = h.session.signInForRequest();
+    await flush();
+    h.pending[0]?.resolve();
+
+    // Assert
+    expect(await request).toBe(true);
+    expect(await launch).toBe(true);
+    expect(h.signInCalls).toBe(1);
+  });
+
+  test('inside a floor, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push(probeFailed('throttled', '-8'));
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    h.advance(LADDERS.throttled.floor - 1);
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.probeCalls).toBe(1);
+    expect(h.signInCalls).toBe(0);
+  });
+
+  test('while a Google sign-in holds the session paused, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail');
+    await h.session.ensure();
+    await flush();
+    await h.session.pause();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.signInCalls).toBe(1);
+  });
+
+  test('before the launch attempt, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+
+    // Act / Assert
+    expect(await h.session.signInForRequest()).toBe(false);
+    expect(h.probeCalls).toBe(0);
+  });
+
+  test('resolves by the bound while the attempt keeps running, and the attempt still lands', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail');
+    await h.session.ensure();
+    await flush();
+    const request = h.session.signInForRequest();
+    await flush();
+
+    // Act
+    const bound = h.timers.find((t) => t.ms === 8_000);
+    expect(bound, 'the request is bounded like a launch').toBeTruthy();
+    bound!.fn();
+
+    // Assert
+    expect(await request).toBe(false);
+    h.pending[0]?.resolve();
+    await flush();
+    expect(h.reports.at(-1)).toMatchObject({ trigger: 'request', result: 'ok' });
+  });
+});
+
 describe('retryDelay', () => {
   test('jitter spans 0.5x to 1.5x of the base', () => {
     expect(retryDelay(0, () => 0)).toBe(RETRY_DELAYS_MS[0] * 0.5);

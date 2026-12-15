@@ -1,7 +1,7 @@
 import type { AppCheckFailureKind, AppCheckProbe } from '@/platform/app-check.rules';
 import type { AnonFailure, AnonFailureClass } from './sign-in-errors.rules';
 
-export type AnonTrigger = 'cold' | 'foreground' | 'retry' | 'signout' | 'delete' | 'manual';
+export type AnonTrigger = 'cold' | 'foreground' | 'retry' | 'signout' | 'delete' | 'manual' | 'request';
 
 export type EnsureTrigger = Extract<AnonTrigger, 'cold' | 'signout' | 'delete'>;
 
@@ -77,6 +77,11 @@ export interface AnonymousSession {
   /** WHY: a no-op until the first `ensure()`, which runs after App Check is initialized. */
   onForeground: () => void;
   retryNow: () => SessionReason;
+  /**
+   * WHY: for a request answered 401 while signed out. Joins an attempt in flight, keeps a manual retry's gates
+   * and resolves by `timeoutMs`; never rejects.
+   */
+  signInForRequest: () => Promise<boolean>;
   lastFailure: () => AnonFailure | null;
   /** WHY: waits for a `signIn` already issued, never a pending probe, so the Google sheet never waits on one. Nests. */
   pause: () => Promise<void>;
@@ -252,17 +257,28 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     return inFlight;
   }
 
+  function bounded(run: () => Promise<boolean>): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      const handle = deps.setTimer(() => resolve(deps.hasUser()), deps.timeoutMs);
+      void run().then((ok) => {
+        deps.clearTimer(handle);
+        resolve(ok);
+      });
+    });
+  }
+
   return {
     ensure(trigger: EnsureTrigger = 'cold') {
       started = true;
       cancelTimer();
-      return new Promise<boolean>((resolve) => {
-        const handle = deps.setTimer(() => resolve(deps.hasUser()), deps.timeoutMs);
-        void attempt(trigger).then((ok) => {
-          deps.clearTimer(handle);
-          resolve(ok);
-        });
-      });
+      return bounded(() => attempt(trigger));
+    },
+
+    signInForRequest() {
+      if (deps.hasUser()) return Promise.resolve(true);
+      if (inFlight === null && !mayRetryNow()) return Promise.resolve(false);
+      cancelTimer();
+      return bounded(() => attempt('request'));
     },
 
     onForeground() {
