@@ -78,6 +78,13 @@ jobs:
       # server-fixtures.lock.json pins; the log names the fix. Reads raw.githubusercontent.com.
       - name: Server fixtures match the pinned server commit
         run: node scripts/sync-server-fixtures.mjs --check
+      # Warns, never fails, about each first-launch file (the list lives in the
+      # script) changed since the commit store-baseline.json records: a change
+      # there reaches a fresh install's first launch only with a store build.
+      # Red means the record is missing or names no commit in this history, or
+      # a listed path matches no file. Needs the full clone above.
+      - name: First-launch changes since the store build
+        run: node scripts/store-baseline.mjs
       - run: yarn typecheck
       - run: yarn lint
       # `yarn lint` runs the ratchet against HEAD, which here is the commit
