@@ -44,12 +44,17 @@ signed.
 downloads and `HotUpdater.reload()` restarts into it. A check that outlasts `OTA_TIMEOUT_MS` lets
 the app in on the bundle it has. Every return from the background checks and downloads too.
 
+Each request of a check waits up to the `requestTimeout` in `src/platform/ota-init.ts`. It is
+longer than `OTA_TIMEOUT_MS`, so a check on a slow link keeps going after the splash lifts, and its
+bundle waits for a safe reload. hot-updater's own default cut checks off on slow links. The timeout
+bounds the JSON requests only. The native bundle download has its own timeouts.
+
 A reload interrupts no task in two places only: behind the launch splash, and at a return after at
-least `BACKGROUND_THRESHOLD_MS`. A bundle that stages anywhere else waits in the runtime for the next
-such return, which shows the splash and reloads at once, with no check. A check cannot find that
-bundle again, because hot-updater counts a staged bundle as the active one and answers no update.
-A long return with nothing staged checks, and it reloads only when its bundle stages within
-`OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the background.
+least `BACKGROUND_THRESHOLD_MS`. Any bundle that stages elsewhere waits in the runtime for the next
+such return, which shows the splash and reloads at once, with no check. Checking again cannot find
+that bundle, because hot-updater counts a staged bundle as the active one and answers no update.
+When a long return finds nothing staged, it checks, and it reloads only when its bundle stages
+within `OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the background.
 `src/platform/ota.rules.ts` holds these decisions.
 
 If a bundle crashes before its first render, hot-updater starts the previous bundle next time and
