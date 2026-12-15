@@ -10,6 +10,7 @@ import { redirectSystemPath as routeRedirect } from '../../../app/+native-intent
 
 const pending = vi.hoisted(() => ({
   notice: vi.fn(),
+  sharedNotice: vi.fn(),
   miniApp: vi.fn(),
   mapPlace: vi.fn(),
   mapChip: vi.fn(),
@@ -19,6 +20,9 @@ const pending = vi.hoisted(() => ({
 
 vi.mock('@/features/notices/notices.service', () => ({
   pendingExternalNoticeLink: { set: pending.notice },
+}));
+vi.mock('@/features/notices/share-link/share-link.service', () => ({
+  pendingSharedNoticeLink: { set: pending.sharedNotice },
 }));
 vi.mock('@/features/web/web.service', () => ({ pendingMiniAppLink: { set: pending.miniApp } }));
 vi.mock('@/features/map/map.service', () => ({
@@ -118,6 +122,73 @@ describe('redirectSystemPath', () => {
     expect(cold('skkuverse:///p/notices/cse/1')).toBe('/(tabs)/notices');
     expect(warm('/p/notices/cse/1')).toBe('/(tabs)/notices');
     expect(pending.notice).toHaveBeenCalledTimes(2);
+  });
+
+  // Share codes are 8 random characters of A-Z, a-z, 0-9, _ and -, so most real ones hold a
+  // capital, an underscore or a hyphen; a lowercase-slug pattern would refuse them.
+  it.each(['Hb3kQ9xA', 'a_B-9zZ0', '--______', 'ABCDEFGH', '12345678', 'cse-dept'])(
+    'leaves the share code %s for the notices consumer, case kept, and logs nothing yet',
+    (code) => {
+      // Act / Assert
+      expect(warm(`/notices/${code}`)).toBe('/(tabs)/notices');
+      expect(cold(`/notices/${code}`)).toBe('/(tabs)/notices');
+      expect(pending.sharedNotice).toHaveBeenNthCalledWith(1, { shareCode: code });
+      expect(pending.sharedNotice).toHaveBeenNthCalledWith(2, { shareCode: code });
+      expect(pending.notice).not.toHaveBeenCalled();
+      expect(pending.track).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['https://skkuverse.com/p/notices/Hb3kQ9xA', 'Hb3kQ9xA'],
+    ['skkuverse://notices/a_B-9zZ0', 'a_B-9zZ0'],
+    ['skkuverse:///notices/a_B-9zZ0', 'a_B-9zZ0'],
+  ])('reads the share code from the full cold URL %s', (url, code) => {
+    // Act / Assert
+    expect(cold(url)).toBe('/(tabs)/notices');
+    expect(pending.sharedNotice).toHaveBeenCalledWith({ shareCode: code });
+  });
+
+  it('strips the shared-link prefix from a warm share-code path and carries its campaign tag', () => {
+    // Act
+    const route = warm('/p/notices/Hb3kQ9xA?src=poster_a');
+
+    // Assert
+    expect(route).toBe('/(tabs)/notices');
+    expect(pending.sharedNotice).toHaveBeenCalledWith({ shareCode: 'Hb3kQ9xA', src: 'poster_a' });
+  });
+
+  it.each(['/notices/abcdefgh/12345678', '/notices/cse-dept/5847'])(
+    'reads %s as a notice by article, never as a share code',
+    (path) => {
+      // Act
+      const route = warm(path);
+
+      // Assert
+      expect(route).toBe('/(tabs)/notices');
+      expect(pending.notice).toHaveBeenCalledTimes(1);
+      expect(pending.sharedNotice).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['/notices/Hb3kQ9x', '/notices/Hb3kQ9x'],
+    ['/notices/Hb3kQ9xAb', '/notices/Hb3kQ9xAb'],
+    ['/notices/Hb3k.9xA', '/notices/Hb3k.9xA'],
+    ['/notices/Hb3kQ9xA/', '/notices/Hb3kQ9xA/'],
+    ['/notices/Hb3k%209xA', '/notices/Hb3k%209xA'],
+    ['/notices/Hb3kQ9xA/extra', '/notices/Hb3kQ9xA/extra'],
+  ])('sends the malformed share-code path %s home as blocked', (path, logged) => {
+    // Act / Assert
+    expect(warm(path)).toBe('/(tabs)/home');
+    expect(cold(path)).toBe('/(tabs)/home');
+    expect(pending.sharedNotice).not.toHaveBeenCalled();
+    expect(pending.track).toHaveBeenLastCalledWith('link_open', {
+      kind: 'blocked',
+      via: 'deeplink',
+      item_id: logged,
+      src: undefined,
+    });
   });
 
   it('intercepts a mini app by shape and leaves its target for the consumer', () => {
