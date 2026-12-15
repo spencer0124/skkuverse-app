@@ -46,15 +46,15 @@ export interface StageableUpdate {
 export interface UpdateStager {
   (update: StageableUpdate): Promise<boolean>;
   /**
-   * QUIRK(hot-updater): rc.31 counts a staged bundle as the active selection (`checkForUpdate.ts` 226-307), so
+   * QUIRK(hot-updater): rc.35 counts a staged bundle as the active selection (`checkForUpdate.ts` 220-301), so
    * a later check in this runtime answers one adoption, then no update; only this record knows a reload is owed.
    */
   hasStaged(): boolean;
 }
 
 /**
- * QUIRK(hot-updater): `updateBundle()` resolves true for an `ADOPT_RELEASE` (rc.31 `checkForUpdate.ts`
- * 322-372), which downloads nothing and only records the selection. Reloading on it alone restarts the
+ * QUIRK(hot-updater): `updateBundle()` resolves true for an `ADOPT_RELEASE` (rc.35 `checkForUpdate.ts`
+ * 316-366), which downloads nothing and only records the selection. Reloading on it alone restarts the
  * JS for nothing, so only a real update staged in this runtime makes a reload worth it.
  */
 export function createUpdateStager(): UpdateStager {

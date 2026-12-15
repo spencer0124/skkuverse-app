@@ -1367,6 +1367,8 @@
   version "1.9.1"
   resolved "https://registry.yarnpkg.com/@emnapi/runtime/-/runtime-1.9.1.tgz#115ff2a0d589865be6bd8e9d701e499c473f2a8d"
   integrity sha512-VYi5+ZVLhpgK4hQ0TAjiQiZ6ol0oe4mBx7mVv7IflsiEp0OWoVsp/+f9Vc1hOhE0TtkORVrI1GvzyreqpgWtkA==
+  dependencies:
+    tslib "^2.4.0"
 
 "@emnapi/wasi-threads@1.2.0":
   version "1.2.0"
@@ -2562,18 +2564,30 @@
   dependencies:
     "@hot-updater/protocol" "1.0.0-rc.28"
 
+"@hot-updater/plugin-insights@1.0.0-rc.35":
+  version "1.0.0-rc.35"
+  resolved "https://registry.yarnpkg.com/@hot-updater/plugin-insights/-/plugin-insights-1.0.0-rc.35.tgz#407e8ab67bcc2421b1eeb5e3380cb271a1e52a13"
+  integrity sha512-m6pjZis6+R1ZkF/p2rUh6Ovm9nOf8QPpcwBg4rz9fUhkhwtUDdPKwuQC7xFDEuOgwmK0TIf8+kH46dvUfM7EhA==
+  dependencies:
+    "@hot-updater/protocol" "1.0.0-rc.35"
+
 "@hot-updater/protocol@1.0.0-rc.28":
   version "1.0.0-rc.28"
   resolved "https://registry.yarnpkg.com/@hot-updater/protocol/-/protocol-1.0.0-rc.28.tgz#563cf0483af01efb31ef8319ddbdbbba2cd4bf66"
   integrity sha512-x+/7YvPPCXRzrlLvNEBtnRTmv7vTo7FIsNvyeWQnSZPbkxfjtchBV9WTKolY0Pc5sxByir8sRND7eI4iANpSXA==
 
-"@hot-updater/react-native@1.0.0-rc.31":
-  version "1.0.0-rc.31"
-  resolved "https://registry.yarnpkg.com/@hot-updater/react-native/-/react-native-1.0.0-rc.31.tgz#9e3d45e6273a6c104f0850c02944b73311750ecb"
-  integrity sha512-1v8HNxP6e7z/4RlAPM98zfbSlSRghWQEtO4Kwr8AxCJcn5zDVVHW5kuiVtgm0E2oxDmMPCNjDwNAfzuZ2PoWhg==
+"@hot-updater/protocol@1.0.0-rc.35":
+  version "1.0.0-rc.35"
+  resolved "https://registry.yarnpkg.com/@hot-updater/protocol/-/protocol-1.0.0-rc.35.tgz#ae7d0dae7dd8c0de6fea9953b207288b71b167f0"
+  integrity sha512-xFEZ8ZkoGcLnxYpnIEhOtQRJIylwwoT6PQBqunnSMMrmUhHfuxYOt9ZsnRAsnP3q+aUhHyrTt+4OTUqCZPj8Xg==
+
+"@hot-updater/react-native@1.0.0-rc.35":
+  version "1.0.0-rc.35"
+  resolved "https://registry.yarnpkg.com/@hot-updater/react-native/-/react-native-1.0.0-rc.35.tgz#e7353cc47e4ad02ccea92fb96349929dcd5baf84"
+  integrity sha512-1DwX5ykEssqhaO8ONY6SB8A+FK1ixXRpe5bEup9AnXfK35OvqNdwfE4X96K3Atd7fkQ6roLjW97JCpojFqpG2w==
   dependencies:
-    "@hot-updater/plugin-insights" "1.0.0-rc.31"
-    "@hot-updater/protocol" "1.0.0-rc.28"
+    "@hot-updater/plugin-insights" "1.0.0-rc.35"
+    "@hot-updater/protocol" "1.0.0-rc.35"
     use-sync-external-store "1.5.0"
 
 "@hot-updater/server@1.0.0-rc.31":
@@ -8511,6 +8525,10 @@ jsonfile@^6.0.1:
   version "6.2.0"
   resolved "https://registry.yarnpkg.com/jsonfile/-/jsonfile-6.2.0.tgz#7c265bd1b65de6977478300087c99f1c84383f62"
   integrity sha512-FGuPw30AdOIUTRMC2OMRtQV+jkVj2cfPqSeWXv1NEAJ1qZ5zb1X6z1mFhbfOB/iy3ssJCD+3KuZ8r8C3uVFlAg==
+  dependencies:
+    universalify "^2.0.0"
+  optionalDependencies:
+    graceful-fs "^4.1.6"
 
 jsonify@^0.0.1:
   version "0.0.1"

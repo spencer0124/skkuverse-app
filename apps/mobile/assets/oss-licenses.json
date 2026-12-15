@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-24T04:57:20.284Z",
-  "count": 654,
+  "generatedAt": "2026-12-15T09:06:07.689Z",
+  "count": 653,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -1244,7 +1244,7 @@
     },
     {
       "name": "@hot-updater/plugin-insights",
-      "version": "1.0.0-rc.31",
+      "version": "1.0.0-rc.35",
       "license": "MIT",
       "homepage": "https://github.com/gronxb/hot-updater#readme",
       "repository": "https://github.com/gronxb/hot-updater",
@@ -1260,7 +1260,7 @@
     },
     {
       "name": "@hot-updater/react-native",
-      "version": "1.0.0-rc.31",
+      "version": "1.0.0-rc.35",
       "license": "MIT",
       "homepage": "https://github.com/gronxb/hot-updater#readme",
       "repository": "https://github.com/gronxb/hot-updater",
@@ -1388,7 +1388,7 @@
     },
     {
       "name": "@protobufjs/codegen",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1396,7 +1396,7 @@
     },
     {
       "name": "@protobufjs/eventemitter",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1404,7 +1404,7 @@
     },
     {
       "name": "@protobufjs/fetch",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1413,14 +1413,6 @@
     {
       "name": "@protobufjs/float",
       "version": "1.0.2",
-      "license": "BSD-3-Clause",
-      "homepage": null,
-      "repository": "https://github.com/dcodeIO/protobuf.js",
-      "author": "Daniel Wirtz <dcode+protobufjs@dcode.io>"
-    },
-    {
-      "name": "@protobufjs/inquire",
-      "version": "1.1.0",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1444,10 +1436,10 @@
     },
     {
       "name": "@protobufjs/utf8",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "license": "BSD-3-Clause",
       "homepage": null,
-      "repository": "https://github.com/dcodeIO/protobuf.js",
+      "repository": "https://github.com/protobufjs/protobuf.js",
       "author": "Daniel Wirtz <dcode+protobufjs@dcode.io>"
     },
     {
@@ -2404,7 +2396,7 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "homepage": "https://github.com/moxystudio/node-cross-spawn",
       "repository": "git@github.com:moxystudio/node-cross-spawn",
@@ -3860,7 +3852,7 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.0",
+      "version": "1.4.5",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "homepage": "https://github.com/digitalbazaar/forge",
       "repository": "https://github.com/digitalbazaar/forge",
@@ -4108,7 +4100,7 @@
     },
     {
       "name": "protobufjs",
-      "version": "7.5.4",
+      "version": "7.6.6",
       "license": "BSD-3-Clause",
       "homepage": "https://protobufjs.github.io/protobuf.js/",
       "repository": "protobufjs/protobuf.js",
@@ -4828,7 +4820,7 @@
     },
     {
       "name": "terser",
-      "version": "5.46.1",
+      "version": "5.51.4",
       "license": "BSD-2-Clause",
       "homepage": "https://terser.org",
       "repository": "https://github.com/terser/terser",
@@ -5100,7 +5092,7 @@
     },
     {
       "name": "websocket-driver",
-      "version": "0.7.4",
+      "version": "0.8.3",
       "license": "Apache-2.0",
       "homepage": "https://github.com/faye/websocket-driver-node",
       "repository": "https://github.com/faye/websocket-driver-node",
@@ -5108,7 +5100,7 @@
     },
     {
       "name": "websocket-extensions",
-      "version": "0.1.4",
+      "version": "0.3.0",
       "license": "Apache-2.0",
       "homepage": "http://github.com/faye/websocket-extensions-node",
       "repository": "https://github.com/faye/websocket-extensions-node",
@@ -5156,7 +5148,7 @@
     },
     {
       "name": "ws",
-      "version": "7.5.10",
+      "version": "7.5.15",
       "license": "MIT",
       "homepage": "https://github.com/websockets/ws",
       "repository": "websockets/ws",

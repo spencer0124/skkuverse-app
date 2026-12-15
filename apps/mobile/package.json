@@ -16,7 +16,7 @@
     "@bacons/apple-targets": "5.0.0",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "5.2.9",
-    "@hot-updater/react-native": "1.0.0-rc.31",
+    "@hot-updater/react-native": "1.0.0-rc.35",
     "@mj-studio/react-native-naver-map": "2.9.0",
     "@react-native-firebase/analytics": "26.4.0",
     "@react-native-firebase/app": "26.4.0",

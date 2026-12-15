@@ -108,9 +108,10 @@ exports.GOOGLE_WEB_CLIENT_ID =
  * hot-updater OTA endpoint for runtime 3.6.2+ — passed to `HotUpdater.init()`
  * in `src/platform/ota-init.ts`.
  *
- * One host per hot-updater generation: this one runs 1.0.0-rc.31 (Worker +
- * D1). A later hot-updater line gets a new host and a new native build, so
- * binaries built against this one keep working unchanged.
+ * One host per hot-updater protocol generation: clients 1.0.0-rc.31 to rc.35
+ * read the same catalog schema and artifact protocol from it. A client that
+ * needs a newer one gets a new host and a new native build, so binaries built
+ * against this one keep working unchanged.
  *
  * Safe in a public repo: it is an address, in every shipped bundle. Updates
  * are trusted because the binary verifies each one against a Cloud KMS key,
