@@ -3,7 +3,7 @@ title: Android Build
 type: how-to
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-16
 audience: internal
 ---
 
@@ -64,8 +64,8 @@ error: resource drawable/splashscreen_logo (aka com.zoyoong.skkubus:drawable/spl
 
 The `expo-splash-screen` plugin always references `@drawable/splashscreen_logo` in `styles.xml`,
 and the drawable is generated only from an `image` in its config. Keep the `image` field in
-`app.config.ts`. A plain background with no icon points it at
-`./assets/images/transparent_1x1.png`.
+`app.config.ts`, and the one under its `android` key, which is the logo the JS splash draws. A
+plain background with no icon points it at `./assets/images/transparent_1x1.png`.
 
 ### An image asset fails AAPT with "file failed to compile"
 

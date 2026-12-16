@@ -3,7 +3,7 @@ title: OTA Updates
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-15
+last-updated: 2026-12-16
 audience: internal
 ---
 
@@ -68,7 +68,9 @@ within `OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the b
 `src/platform/ota.rules.ts` holds these decisions.
 
 If a bundle crashes before its first render, hot-updater starts the previous bundle next time and
-blocks the one that crashed. A failure inside an error boundary is not a crash, so a new bundle
+blocks the one that crashed. The app therefore mounts behind the splash in React's first commit.
+Drawing the splash alone first would show a frame sooner, but a bundle that crashes
+natively while its screens mount would already count as healthy. A failure inside an error boundary is not a crash, so a new bundle
 fixes it. An update that lands before its games are listed in the
 games registry hides them ([in-app-games.md](in-app-games.md)).
 

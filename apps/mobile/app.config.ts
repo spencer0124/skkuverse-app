@@ -270,6 +270,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         backgroundColor: "#ffffff",
         image: "./assets/images/transparent_1x1.png",
+        // WHY: the same logo at the same size as SKKUverseSplash, so Android hands over with no blank or changed frame.
+        android: { image: "./assets/images/splash-icon.png", imageWidth: 160 },
       },
     ],
     [

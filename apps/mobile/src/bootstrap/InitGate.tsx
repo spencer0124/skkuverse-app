@@ -16,6 +16,7 @@ import { readNow } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
 import { reload, stageUpdate } from '@/platform/ota';
 import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
+import { hideNativeSplash } from '@/platform/splash';
 import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
 import { createOtaDecision } from './ota-decision.rules';
@@ -44,6 +45,8 @@ export function InitGate({ children }: { children: ReactNode }) {
     if (phase !== 'ota') otaDecision.decide();
   }, [phase, otaDecision]);
   const [showSplash, setShowSplash] = useState(true);
+  // WHY: at every step, not once, so a hide the system dropped recovers at the next one, on the error and force-update screens too.
+  useEffect(hideNativeSplash, [phase, showSplash]);
   const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {
     useLaunchStore.getState().setSplashUp(showSplash);
@@ -106,6 +109,7 @@ export function InitGate({ children }: { children: ReactNode }) {
         void dispatchOta({ kind: 'leave', at: readNow() });
       }
       if (state === 'active') {
+        hideNativeSplash();
         void dispatchOta({ kind: 'return', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
       }
     });
