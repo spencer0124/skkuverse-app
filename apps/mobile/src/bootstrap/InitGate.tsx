@@ -17,7 +17,7 @@ import { openExternalUrl } from '@/platform/handoff';
 import { reload, stageUpdate } from '@/platform/ota';
 import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
 import { hideNativeSplash } from '@/platform/splash';
-import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
+import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
 import { createOtaDecision } from './ota-decision.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
@@ -86,6 +86,7 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (otaDone.current) return;
     otaDone.current = true;
+    void launchForceUpdateCheck();
 
     let timedOut = false;
     const timeout = setTimeout(() => {
@@ -125,7 +126,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     isChecking.current = true;
     (async () => {
       const checkStartedAt = Date.now();
-      const { required, updateUrl } = await checkForceUpdate();
+      const { required, updateUrl } = await launchForceUpdateCheck();
       bootCheckMs.current = Date.now() - checkStartedAt;
       if (required) {
         setForceUpdateUrl(updateUrl);

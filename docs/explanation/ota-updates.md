@@ -69,10 +69,10 @@ within `OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the b
 
 If a bundle crashes before its first render, hot-updater starts the previous bundle next time and
 blocks the one that crashed. The app therefore mounts behind the splash in React's first commit.
-Drawing the splash alone first would show a frame sooner, but a bundle that crashes
-natively while its screens mount would already count as healthy. A failure inside an error boundary is not a crash, so a new bundle
-fixes it. An update that lands before its games are listed in the
-games registry hides them ([in-app-games.md](in-app-games.md)).
+Drawing the splash alone first would show a frame sooner, but a bundle that crashes natively while
+its screens mount would already count as healthy. A failure inside an error boundary is not a crash,
+so a new bundle fixes it. An update that lands before its games are listed in the games registry
+hides them ([in-app-games.md](in-app-games.md)).
 
 ## First-launch code needs a store build
 

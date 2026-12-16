@@ -51,3 +51,11 @@ export async function checkForceUpdate(): Promise<ForceUpdateResult> {
     updateUrl: config.updateUrl,
   };
 }
+
+let launchCheck: Promise<ForceUpdateResult> | null = null;
+
+/** WHY: one request per launch, started at mount, so it runs beside the update check and init rather than after them. */
+export function launchForceUpdateCheck(): Promise<ForceUpdateResult> {
+  launchCheck ??= checkForceUpdate();
+  return launchCheck;
+}
