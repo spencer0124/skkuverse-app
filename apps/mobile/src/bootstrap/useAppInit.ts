@@ -35,6 +35,7 @@ import {
 } from '@/platform/analytics';
 import { isInFirstLaunchWindow } from '@/platform/analytics.rules';
 import { setupAppCheck } from '@/platform/app-check';
+import { startDiagnostics } from '@/platform/diagnostics';
 import { setLogLevel } from '@react-native-firebase/firestore';
 import { setupNotificationChannels } from '@/bootstrap/notifications/notifications.service';
 import { createRetryingListener } from '@/bootstrap/listener-retry.rules';
@@ -116,6 +117,7 @@ export function useAppInit(otaDecided: Promise<void>) {
 
         await disableAnalyticsInDev();
         setAnalyticsContext();
+        startDiagnostics();
         void checkPermission().then(syncNotificationPermission);
 
         // WHY: App Check's first token request attests, so a fresh install attests and signs in only in the runtime

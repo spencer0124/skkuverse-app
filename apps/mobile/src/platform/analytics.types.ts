@@ -13,6 +13,8 @@ import type { AnonFailureClass, AuthFailureClass } from '@/features/auth/sign-in
 import type { ServiceSource } from '@/features/transit/schedule/schedule-config.rules';
 import type { TransitItemKind } from '@/features/transit/transit.types';
 import type { PromoParams } from '@/features/promo/promo.types';
+import type { ReleaseAttribution } from './diagnostics.types';
+import type { ExitParams } from './diagnostics-system.types';
 
 /**
  * WHY: every new event goes here and through `track()`, never a new wrapper: a closed set keeps the
@@ -85,6 +87,8 @@ export interface EventMap {
     ms: number;
     first_launch: boolean;
   };
+  exit_report: ReleaseAttribution & ExitParams;
+  hang_report: ReleaseAttribution & { ms: number; stack_id: string; frame: string };
 }
 
 export type AppCheckProvider = 'debug' | 'playIntegrity' | 'appAttestWithDeviceCheckFallback';

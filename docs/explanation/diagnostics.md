@@ -1,0 +1,117 @@
+---
+title: Diagnostics
+type: explanation
+status: accepted
+owner: team@skkuverse.com
+last-updated: 2026-12-16
+audience: internal
+---
+
+# Diagnostics
+
+> How the app's diagnostics module collects what the system knows about it, what each report turns into, and how to read the result without being misled. Read it before you change a source or draw a conclusion from its events.
+
+The module answers questions that a crash reporter cannot, such as why iOS ended the app in the
+background. Why it is the app's own is [ADR 0027](../decisions/0027-own-a-diagnostics-module.md).
+
+## The pieces
+
+| Piece | Role |
+| --- | --- |
+| `apps/mobile/modules/diagnostics/` | The native module, iOS only. It passes each MetricKit payload to JavaScript unread |
+| `apps/mobile/src/platform/diagnostics.ts` | The list of sources and the runner they share |
+| `diagnostics-system*.ts` beside it | The iOS system reports: exits, memory and hangs |
+
+`startDiagnostics` is called once, from `apps/mobile/src/bootstrap/useAppInit.ts`.
+
+## Nothing runs during the launch
+
+At launch the runner only notes which release started. Every source waits for the splash to lift, and
+the native module does not touch MetricKit until JavaScript listens.
+
+Waiting loses nothing. The system holds a report until an app subscribes, and hands over every
+undelivered one then. MetricKit's own timing decides when the first data comes:
+
+- **It begins to count for an app when the app first uses it.** The first run of a build with the
+  module starts the record, and the first daily report follows about a day later.
+- **It delivers at most once a day for exits, and soon after the event for a hang.** A device that is
+  not opened for days sends several daily reports at once.
+
+## Which release a report belongs to
+
+A daily report covers a window of time, and an update can land inside it. The runner keeps a
+short history of which release ran from when. `releaseDuring` compares the window with it:
+
+- **One release ran through the window:** the report carries its `ota_id`, `app_channel` and
+  `app_version`.
+- **An update landed inside the window:** each field the releases disagree on is `mixed`. MetricKit
+  adds the counts up over the day, so they cannot be divided between the two.
+- **The window starts before the history does:** the fields are `unknown`. This is the first day after
+  an install, or after the update that brought the module.
+
+These fields replace the default `ota_id` and `app_channel` on the event. The defaults name the
+release that is running now, which is often not the one the report is about.
+
+## What an exit report says
+
+An `exit_report` is one device-day, so the number of rows is the denominator of any rate. Each row has
+the window, the counts by cause and the memory figures. `systemReportsFrom`
+(`diagnostics-system.rules.ts`) maps Apple's counters to the names, `bg_` for an exit in the
+background and `fg_` for one in the foreground.
+
+Read the causes with care:
+
+- **`bg_normal` is not a problem.** It is iOS taking back an app it had suspended in good order.
+- **`bg_memory_pressure` means the device needed memory**, and the app was in the way. A smaller
+  suspended footprint (`suspended_memory_mb`) makes it less likely.
+- **`bg_memory_limit` means the app itself used too much.** That one is the app's fault.
+- **`bg_locked_file` is an app suspended while it held a lock** on a file or a database.
+- **`bg_task_timeout` and `bg_completion_timeout` are background work that did not say it was done**,
+  such as a background task or the handler of a silent push.
+- **`bg_crash` and `fg_crash` repeat what Crashlytics has**, so look there for the stack.
+- **`bg_other` and `fg_other` are causes this build has no name for.** Anything but 0 means that iOS
+  added a counter.
+- **A row with no counts at all** is a day whose report had no exit section. Apple does not say
+  whether that means zero, so the event does not claim it.
+
+## What a hang report says
+
+iOS samples the main thread while it is stuck and merges the samples into one tree. The module follows
+the heaviest branch, since that is where the time went.
+
+- **GA4 gets a `hang_report`** with the duration, the innermost frame in the app's own code, and a
+  `stack_id` that is the same on every device for the same app frames. It shows how common a hang is.
+- **Crashlytics gets a non-fatal** titled `hang <frame>` with the stack. Each frame is
+  `<image>+<offset>` with the image's UUID as its file, the form that `atos` needs. A deep stack keeps
+  its innermost frames and the app's own. The message names the release that hung, because the
+  session's own keys name the release that reports it.
+
+The stack has no function names, since the symbols stay off the device.
+[Check iOS diagnostics](../how-to/check-ios-diagnostics.md) turns it into names.
+
+A run sends only a few of these non-fatals. Crashlytics keeps a small number per session, and a real
+error must not be pushed out. The GA4 events go on past that.
+
+## Sent once, and bounded
+
+MetricKit can deliver a window again, and a JavaScript reload asks for the same reports twice. So a
+report carries a `dedupeKey` made from its window, and the keys already sent are kept on the device.
+The key is stored before the send, so a crash in between loses one report instead of counting it
+twice. Each source also has a cap per run.
+
+## Adding a source
+
+1. Write `diagnostics-<name>.rules.ts`: a pure function from what you collect to a
+   `DiagnosticReport`. Give the report a `dedupeKey` only when its origin can deliver it again.
+2. Write `diagnostics-<name>.ts`: a `DiagnosticSource` whose `start` begins collecting and calls
+   `emit`. Answer `unavailable` when this platform or binary cannot supply it.
+3. Add it to `SOURCES` in `diagnostics.ts`, and its event to `EventMap` and `DiagnosticEventName`.
+
+Send ids, counts, durations and memory figures. Never send an email, a name, a location or a full URL
+([Analytics](analytics.md#adding-an-event)).
+
+## Related
+
+- [ADR 0027](../decisions/0027-own-a-diagnostics-module.md): the decision and the alternatives
+- [Check iOS diagnostics](../how-to/check-ios-diagnostics.md): simulate a report, read a hang stack
+- [Analytics](analytics.md): the events' rules and how to watch one arrive
