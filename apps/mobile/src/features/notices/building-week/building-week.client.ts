@@ -17,11 +17,10 @@ export async function fetchBuildingWeek(from: string, to: string): Promise<Build
 }
 
 /** WHY: the route sends `Cache-Control: private, max-age=300`, and both bounds are always passed, since it refuses one alone. */
-export function buildingWeekQueryOptions(from: string, to: string, enabled: boolean) {
+export function buildingWeekQueryOptions(from: string, to: string) {
   return queryOptions<BuildingWeek>({
     queryKey: [...BUILDING_WEEK_KEY, from, to],
     queryFn: () => fetchBuildingWeek(from, to),
-    enabled,
     staleTime: 5 * 60_000,
   });
 }

@@ -63,7 +63,7 @@ test('the gates are exactly the features a store build leaves out', () => {
   // Act
   const gates = [...PRERELEASE_GATES].sort();
   // Assert
-  expect(gates).toStrictEqual(['buildingCounts', 'directionsChips', 'thisWeekSheet']);
+  expect(gates).toStrictEqual(['directionsChips']);
 });
 
 // Runs one JS runtime's events from launch and returns the effect of each.

@@ -18,7 +18,7 @@ export interface CampusWeekBuildingView {
 
 export function useCampusWeekNotices(campus: Campus) {
   const { t, tpl } = useT();
-  const { data, now, isError } = useBuildingWeek(true);
+  const { data, now, isError } = useBuildingWeek();
   const toView = useBuildingWeekRowView();
   const buildings = useMemo<CampusWeekBuildingView[]>(
     () =>

@@ -1,7 +1,7 @@
-/** The building number circle with and without a count, and the release gate. */
+/** The building number circle with and without a count. */
 
 import { describe, expect, it } from 'vitest';
-import { buildingCountsFor, numberCircleLook, toBadgeKey } from './number-circle.rules';
+import { numberCircleLook, toBadgeKey } from './number-circle.rules';
 
 describe('numberCircleLook', () => {
   it('is the plain circle, exactly as before counts existed, with no count', () => {
@@ -23,24 +23,5 @@ describe('numberCircleLook', () => {
   it('spells counts to nine, then 9+', () => {
     // Act & Assert
     expect([1, 9, 10, 42].map(toBadgeKey)).toStrictEqual(['1', '9', '9p', '9p']);
-  });
-});
-
-describe('buildingCountsFor: the release gate', () => {
-  const counts = new Map([['12', 2]]);
-
-  it('hands the layer nothing when the feed is not shown, whatever was published', () => {
-    // Act
-    const shown = buildingCountsFor(false, counts);
-
-    // Assert
-    expect(shown.size).toBe(0);
-    expect(buildingCountsFor(false, new Map())).toBe(shown);
-  });
-
-  it('hands the layer the published counts when the feed is shown', () => {
-    // Act & Assert
-    expect(buildingCountsFor(true, counts)).toBe(counts);
-    expect(buildingCountsFor(true, new Map()).size).toBe(0);
   });
 });

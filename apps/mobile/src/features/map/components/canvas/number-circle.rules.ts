@@ -28,10 +28,3 @@ export function numberCircleLook(size: number, count: number | undefined): Numbe
   const bottom = (BADGED_CIRCLE.canvas + BADGED_CIRCLE.circle) / 2 / BADGED_CIRCLE.canvas;
   return { width: canvas, height: canvas, anchor: { x: 0.5, y: bottom }, badge: toBadgeKey(count) };
 }
-
-const NO_COUNTS: ReadonlyMap<string, number> = new Map();
-
-/** WHY: none where the gate is closed, so a store build's circles cannot change. */
-export function buildingCountsFor(open: boolean, counts: ReadonlyMap<string, number>): ReadonlyMap<string, number> {
-  return open && counts.size > 0 ? counts : NO_COUNTS;
-}

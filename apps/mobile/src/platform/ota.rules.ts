@@ -20,8 +20,6 @@ export function isPrerelease(isDevBuild: boolean, channel: string): boolean {
  * in its place; releasing one deletes its name here, and the compiler names every site to clean up.
  */
 export const PRERELEASE_GATES = [
-  'thisWeekSheet',
-  'buildingCounts',
   'directionsChips',
 ] as const;
 
