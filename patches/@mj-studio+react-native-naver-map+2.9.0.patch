@@ -1,0 +1,13 @@
+diff --git a/node_modules/@mj-studio/react-native-naver-map/android/src/main/java/com/mjstudio/reactnativenavermap/mapview/RNCNaverMapViewManager.kt b/node_modules/@mj-studio/react-native-naver-map/android/src/main/java/com/mjstudio/reactnativenavermap/mapview/RNCNaverMapViewManager.kt
+index c92093f..3f63b69 100644
+--- a/node_modules/@mj-studio/react-native-naver-map/android/src/main/java/com/mjstudio/reactnativenavermap/mapview/RNCNaverMapViewManager.kt
++++ b/node_modules/@mj-studio/react-native-naver-map/android/src/main/java/com/mjstudio/reactnativenavermap/mapview/RNCNaverMapViewManager.kt
+@@ -156,7 +156,7 @@ class RNCNaverMapViewManager(
+   override fun getChildAt(
+     parent: RNCNaverMapViewWrapper,
+     index: Int,
+-  ): View? = parent.mapView?.overlays?.get(index)
++  ): View? = parent.mapView?.overlays?.getOrNull(index)
+ 
+   override fun removeViewAt(
+     parent: RNCNaverMapViewWrapper,
