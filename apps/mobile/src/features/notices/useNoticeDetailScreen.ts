@@ -15,6 +15,7 @@ import { useBookmark } from './useBookmark';
 import { useNoticeBrief } from './useNoticeBrief';
 import { buildAttachmentUrl, canPreview } from './attachment.rules';
 import { decideNoticeDetailState } from './notice-detail.rules';
+import { toNoticeShare } from './notice-share.rules';
 import { toFullBodyMarkdown } from './notice-brief.rules';
 import { toListedRefs } from './notice-contacts.rules';
 import { toLinkHref, toMailtoHref, toTelHref } from './notice-refs.rules';
@@ -218,18 +219,9 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
   const onShare = useCallback(() => {
     const current = dataRef.current;
     if (!current) return;
-    logNoticesContentSelect({
-      content_type: 'detail_share',
-      item_id: `${current.sourceId}/${current.articleNo}`,
-    });
-    // QUIRK(ios): the share sheet appends `url` to a Messages text itself, so `message` carries only the title.
-    // QUIRK(android): ACTION_SEND ignores `url`, so the URL goes inside `message`.
-    const noticeUrl = `https://skkuverse.com/p/notices/${current.sourceId}/${current.articleNo}`;
-    void shareContent(
-      Platform.OS === 'ios'
-        ? { url: noticeUrl, message: current.title }
-        : { message: `${current.title}\n${noticeUrl}` },
-    );
+    const share = toNoticeShare(current, Platform.OS === 'ios' ? 'ios' : 'android');
+    logNoticesContentSelect({ content_type: 'detail_share', item_id: share.itemId });
+    void shareContent(share.content);
   }, []);
 
   return {
