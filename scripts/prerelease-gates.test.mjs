@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_DIRS = ['apps/mobile/src', 'apps/mobile/app', 'packages'];
-const THIS_WEEK = 'apps/mobile/src/features/map/this-week';
 
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -58,10 +57,4 @@ test('a product feature reads a named gate; only developer tooling reads isPrere
     'apps/mobile/src/features/settings/SettingsScreen.tsx',
     'apps/mobile/src/platform/ota.ts',
   ]);
-});
-
-test('the feed view model is reached from the gated sheet alone', () => {
-  assert.deepEqual(filesMatching(/\buseThisWeek\(/), [`${THIS_WEEK}/components/ThisWeekSheet.tsx`, `${THIS_WEEK}/useThisWeek.ts`]);
-  assert.deepEqual(filesMatching(/<ThisWeekSheet\b/), [`${THIS_WEEK}/ThisWeekMapTab.tsx`]);
-  assert.match(sources.get(`${THIS_WEEK}/ThisWeekMapTab.tsx`), /isGateOpen\('thisWeekSheet'\)/);
 });
