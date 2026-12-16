@@ -1,5 +1,5 @@
 /**
- * A notice or mini-app push opens its tab by popping back to the root's one `(tabs)` entry. expo-router's
+ * A notice, mini-app or map push opens its tab by popping back to the root's one `(tabs)` entry. expo-router's
  * `navigate` reuses that entry only while it is in front, so a tap with a pushed page in front stacked a
  * second tab shell under the destination. Only the router, the queues, the log and the native wrappers are doubles.
  */
@@ -59,6 +59,16 @@ describe('a push that opens a tab', () => {
     expect(spies.dismissTo.mock.calls).toEqual([['/(tabs)/home']]);
     expect(spies.navigate).not.toHaveBeenCalled();
     expect(spies.miniApp).toHaveBeenCalledWith({ id: 'hssc', via: 'push' });
+  });
+
+  it.each([{ chipId: 'eskara_food' }, { placeId: 'event:booth-1' }])('pops back to the tabs entry for a map push with %j', (destination) => {
+    // Act
+    const handled = navigateFromNotification({ type: 'miniapp', miniAppId: 'eskara-2026', actionType: 'route', actionValue: '/campus', ...destination });
+
+    // Assert
+    expect(handled).toBe(true);
+    expect(spies.dismissTo.mock.calls).toEqual([['/(tabs)/campus']]);
+    expect(spies.navigate).not.toHaveBeenCalled();
   });
 
   it('opens no tab for a push it cannot route', () => {

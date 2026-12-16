@@ -95,7 +95,7 @@ export function navigateFromNotification(data: NotificationData | undefined): bo
   // WHY: a map tap stashes before navigating, so a map tab already mounted takes the chip and place on this tap.
   if (tap?.kind === 'map') {
     const handled = applyTap(tap);
-    router.navigate('/(tabs)/campus');
+    router.dismissTo('/(tabs)/campus');
     return handled;
   }
 
