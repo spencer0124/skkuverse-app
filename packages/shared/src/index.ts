@@ -60,6 +60,7 @@ export {
   safeGetConditional,
   firePost,
 } from './api/safe-request';
+export { setRequestObserver, type RequestOutcome, type RequestTiming } from './api/request-timing';
 
 export { setAuthTokenProvider } from './api/interceptors/auth';
 

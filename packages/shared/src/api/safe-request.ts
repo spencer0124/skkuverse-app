@@ -13,6 +13,7 @@ import type {
 } from './types';
 import { Failure, ResultHelper } from './types';
 import { getApiClient } from './client';
+import { timed } from './request-timing';
 import { API_TIMEOUT_MS } from './timeouts';
 
 function parseServerError(error: AxiosError): AppFailure {
@@ -76,7 +77,7 @@ export async function safeGet<T>(
 ): Promise<Result<T>> {
   const { client, ...axiosConfig } = options ?? {};
   try {
-    const response = await (client ?? getApiClient()).get(path, withReadTimeout(axiosConfig));
+    const response = await timed(path, () => (client ?? getApiClient()).get(path, withReadTimeout(axiosConfig)));
     const raw = response.data;
     if (!isValidEnvelope(raw)) {
       return ResultHelper.error(Failure.parse('Invalid v2 envelope'));
@@ -94,7 +95,7 @@ export async function safePost<T>(
 ): Promise<Result<T>> {
   const { client, ...axiosConfig } = options ?? {};
   try {
-    const response = await (client ?? getApiClient()).post(path, axiosConfig.data, axiosConfig);
+    const response = await timed(path, () => (client ?? getApiClient()).post(path, axiosConfig.data, axiosConfig));
     const raw = response.data;
     if (!isValidEnvelope(raw)) {
       return ResultHelper.error(Failure.parse('Invalid v2 envelope'));
@@ -111,7 +112,7 @@ export async function safeGetRaw(
 ): Promise<Result<Record<string, unknown>>> {
   const { client, ...axiosConfig } = options ?? {};
   try {
-    const response = await (client ?? getApiClient()).get(path, withReadTimeout(axiosConfig));
+    const response = await timed(path, () => (client ?? getApiClient()).get(path, withReadTimeout(axiosConfig)));
     const raw = response.data;
     if (typeof raw !== 'object' || raw === null) {
       return ResultHelper.error(Failure.parse('Expected JSON object'));
@@ -132,14 +133,16 @@ export async function safeGetConditional<T>(
 ): Promise<Result<ConditionalResult<T>>> {
   const { client, ifNoneMatch, ...axiosConfig } = options ?? {};
   try {
-    const response = await (client ?? getApiClient()).get(path, {
-      ...withReadTimeout(axiosConfig),
-      headers: {
-        ...axiosConfig.headers,
-        ...(ifNoneMatch && { 'If-None-Match': ifNoneMatch }),
-      },
-      validateStatus: (s) => s === 200 || s === 304,
-    });
+    const response = await timed(path, () =>
+      (client ?? getApiClient()).get(path, {
+        ...withReadTimeout(axiosConfig),
+        headers: {
+          ...axiosConfig.headers,
+          ...(ifNoneMatch && { 'If-None-Match': ifNoneMatch }),
+        },
+        validateStatus: (s) => s === 200 || s === 304,
+      }),
+    );
 
     if (response.status === 304) {
       return ResultHelper.ok({
@@ -170,7 +173,7 @@ export async function firePost(
 ): Promise<void> {
   const { client, ...axiosConfig } = options ?? {};
   try {
-    await (client ?? getApiClient()).post(path, axiosConfig.data, axiosConfig);
+    await timed(path, () => (client ?? getApiClient()).post(path, axiosConfig.data, axiosConfig));
   } catch (error) {
     if (__DEV__) {
       console.debug(`[api] firePost ${path} failed:`, error);

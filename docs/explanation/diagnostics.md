@@ -21,6 +21,7 @@ background. Why it is the app's own is [ADR 0027](../decisions/0027-own-a-diagno
 | `apps/mobile/modules/diagnostics/` | The native module, iOS only. It passes each MetricKit payload to JavaScript unread |
 | `apps/mobile/src/platform/diagnostics.ts` | The list of sources and the runner they share |
 | `diagnostics-system*.ts` beside it | The iOS system reports: exits, memory and hangs |
+| `diagnostics-requests*.ts` beside it | The slow API calls, on both platforms. `packages/shared/src/api/request-timing.ts` times every call and knows nothing of analytics |
 
 `startDiagnostics` is called once, from `apps/mobile/src/bootstrap/useAppInit.ts`.
 
@@ -91,6 +92,21 @@ The stack has no function names, since the symbols stay off the device.
 
 A run sends only a few of these non-fatals. Crashlytics keeps a small number per session, and a real
 error must not be pushed out. The GA4 events go on past that.
+
+## What a slow request says
+
+A `slow_request` is one API call that kept the app waiting for `SLOW_REQUEST_MS` or more. Its comment in
+`diagnostics-requests.rules.ts` holds the measurement behind the value.
+
+- **`ms` is the caller's whole wait**: the token, each attempt, the pause before the retry and the
+  download. It is not the server's own time.
+- **`route` is a template** such as `/building/:id`. The id and the query never leave the app.
+- **`outcome` is the last attempt's**, so a slow success, a timeout and a server error stay apart.
+- **A call the app was suspended in is left out**, because the clock ran on while the request did not.
+- **There is no denominator.** The event says which routes are slow and how, and `app_ready` already
+  measures the launch's own request on every launch.
+
+A slow call during the launch is kept and sent once the splash has lifted.
 
 ## Sent once, and bounded
 

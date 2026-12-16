@@ -4,13 +4,14 @@ import type { z } from 'zod';
 import { useLaunchStore } from '@skkuverse/shared';
 import { jsStartedAt, track } from './analytics';
 import { logBreadcrumb, logHandledError } from './crashlytics';
+import { slowRequests } from './diagnostics-requests';
 import { systemReports } from './diagnostics-system';
 import { MAX_NON_FATALS_PER_RUN, releaseDuring, sameRelease, withReleaseStart, withSentKey } from './diagnostics.rules';
 import { releaseStartsSchema, sentKeysSchema } from './diagnostics.schema';
 import type { DiagnosticReport, DiagnosticSource, ReleaseStart } from './diagnostics.types';
 import { releaseContext } from './ota';
 
-const SOURCES: readonly DiagnosticSource[] = [systemReports];
+const SOURCES: readonly DiagnosticSource[] = [systemReports, slowRequests];
 
 const mmkv = createMMKV({ id: 'diagnostics' });
 const RELEASES_KEY = 'releases';

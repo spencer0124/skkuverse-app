@@ -14,6 +14,7 @@ import type { ServiceSource } from '@/features/transit/schedule/schedule-config.
 import type { TransitItemKind } from '@/features/transit/transit.types';
 import type { PromoParams } from '@/features/promo/promo.types';
 import type { ReleaseAttribution } from './diagnostics.types';
+import type { SlowRequestParams } from './diagnostics-requests.rules';
 import type { ExitParams } from './diagnostics-system.types';
 
 /**
@@ -89,6 +90,7 @@ export interface EventMap {
   };
   exit_report: ReleaseAttribution & ExitParams;
   hang_report: ReleaseAttribution & { ms: number; stack_id: string; frame: string };
+  slow_request: SlowRequestParams;
 }
 
 export type AppCheckProvider = 'debug' | 'playIntegrity' | 'appAttestWithDeviceCheckFallback';

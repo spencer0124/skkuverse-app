@@ -10,7 +10,7 @@ export type ReleaseAttribution = { [K in keyof ReleaseContext | 'app_version']: 
 
 export type ReleaseStart = ReleaseAttribution & { startedAt: number };
 
-export type DiagnosticEventName = 'exit_report' | 'hang_report';
+export type DiagnosticEventName = 'exit_report' | 'hang_report' | 'slow_request';
 
 /** WHY: `nonFatal` carries what GA4's 100-character values cannot hold. */
 export type DiagnosticReport = {
