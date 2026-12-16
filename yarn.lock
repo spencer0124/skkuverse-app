@@ -3261,55 +3261,55 @@
     prompts "^2.4.2"
     tinyexec "^1.1.2"
 
-"@react-native-firebase/analytics@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/analytics/-/analytics-26.4.0.tgz#b0e8a5a77786590cfe299b005c276c3f60f7b5d8"
-  integrity sha512-moClYdlCnHTlgJzsK3VJENzhIga6vubK/SqE5NgzlCsjTC60Cs2jcm3phuZXgRL+LggMzz7lu+WirFNpQLk4Hg==
+"@react-native-firebase/analytics@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/analytics/-/analytics-26.4.1.tgz#613b7c3c75fdcb008527fa7b804f214f8be368f5"
+  integrity sha512-CRtnycBqVnPBpTbUROX0sZaD8D4OyUZwp3UkmlCECyalAnmGVlYJOA21Vuj0SN9KYf4Q2NiIwJV25nWW6oSSjg==
   dependencies:
     superstruct "^2.0.2"
 
-"@react-native-firebase/app-check@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/app-check/-/app-check-26.4.0.tgz#19936a7bef569018ca4070082e77c9791ae2a7f6"
-  integrity sha512-Yk5YwNvHJZqA22D4FqeycysYIWimyhOsOFMZR6oiZ4thfBX+VBpr6YtTCKBty3GFButJuF70wXT1W8fH3wqLvQ==
+"@react-native-firebase/app-check@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/app-check/-/app-check-26.4.1.tgz#5a67891317b6b3490729d77260572030b73c64e2"
+  integrity sha512-G0qPFn95oOPSMfm3Vhx3xSpP0rQttkRO4ZKcxbUCkf9qhatFn6nXikOg4ve+DK9gTVQI2DCPOXAD1bNif50LjQ==
 
-"@react-native-firebase/app@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/app/-/app-26.4.0.tgz#6a87a29dc64272821801ef556d351ac184a31422"
-  integrity sha512-lqs9vgPcniEw5a+NPRjGNXCQKwuGdVJoSB0iW0HvExR7aGEON/VZYOtSfElBCj3zTwQSiN732zREmqmKrW7Ixw==
+"@react-native-firebase/app@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/app/-/app-26.4.1.tgz#0eb0b790f7eda25184768d8123d4fecfe527f8db"
+  integrity sha512-j9mMAldt0BpFhMCh4T8SB+n8qmpkNHHNuuIlIiFEPzCrADGZQsamMMwEq1GSFk17/F85D8jR64dpTzeLt9GW7A==
   dependencies:
     firebase "12.17.1"
 
-"@react-native-firebase/auth@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/auth/-/auth-26.4.0.tgz#6164b61379891e6432fad7d53fa260e22ab74a2c"
-  integrity sha512-uNOI7UpR2jzrLQMRwRiIM/mgVkj18j0DQiP/jy8ZiryPJanYS1qmIOk3q2glFvJ8mlYfLCGZgBkIOpV9hwFLWQ==
+"@react-native-firebase/auth@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/auth/-/auth-26.4.1.tgz#ba446b87b1e866401abff7f88a478409f753f038"
+  integrity sha512-FEkc+TQErT5A3TkIcGe9FXjCvqHppPh80GeRDdUXjubHdycxbsmS/xnznbqwMUJmeH0Ux4BPNjYI6MWVhwRagA==
   dependencies:
     "@expo/plist" "^0.8.1"
 
-"@react-native-firebase/crashlytics@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/crashlytics/-/crashlytics-26.4.0.tgz#72a7d248a940396a9d6c74f80d3955f11ab876d4"
-  integrity sha512-cFozLrFP4YGzlotWJ0pYpatoCIqu1qga9Hog2wNtn25H3hCwM5Ncx44pMSC/nCLceZB6z5P4sJH/v/uwyeGISg==
+"@react-native-firebase/crashlytics@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/crashlytics/-/crashlytics-26.4.1.tgz#c4f68e7ecb0283244e00dcd8b5c92d7653f524a9"
+  integrity sha512-Fra60wK+ERDVoRZroyL0zD+nz+/QRsL1GwvkeIB+mu6VusyAuzPmShKavmjkl3y0Jk5SwXUaGPwK66jcumfOhg==
   dependencies:
     stacktrace-js "^2.0.2"
 
-"@react-native-firebase/firestore@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/firestore/-/firestore-26.4.0.tgz#89d7b2c3842eb0547aea91c5e069d4e180161d87"
-  integrity sha512-OdHSSk1iH/HcWPAr/THunf4FvQqiN9uVh4cyY2KJSYrPXKFT20Ia9Ls92wo/NXY3K5R45p4K3TGjfFiwZGDSRQ==
+"@react-native-firebase/firestore@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/firestore/-/firestore-26.4.1.tgz#3f8a81b2c3da3f0d916a954a281f6be99754f092"
+  integrity sha512-1cJRaUaqxHXaKyAi9R55BGu344YTCuPdTlzmwPVGnjoz7SlzmAqZsNsFWNsASH6bjIdWCt46qT43ar8TwFCYww==
   dependencies:
     react-native-url-polyfill "4.0.0"
 
-"@react-native-firebase/functions@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/functions/-/functions-26.4.0.tgz#c7bc6ad0c81627d750fbea77660268fa24576c80"
-  integrity sha512-9+y+0nDUqjCsAjmIAfRIKsce4V9Q7rl458nxLe41PVBwJVUtsVE29ska29qGwsVp4Sww3EHm387u9IMUrT6RHw==
+"@react-native-firebase/functions@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/functions/-/functions-26.4.1.tgz#7fc2a976c8feedf4ecd668df2d4025f0476744af"
+  integrity sha512-F1A6HZNJ2sxFQnkmJWnmHfQJm+HoICgOI9d3TExCExe8syf8pUMiCLhFiWrnuu5QW5CeSSaKglDyKqA94YLImw==
 
-"@react-native-firebase/messaging@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@react-native-firebase/messaging/-/messaging-26.4.0.tgz#b9e566014debe3b7a57783089f9b943f9a36a7bb"
-  integrity sha512-OmUyc/C6urbzBbOlUQP2sob71gn2irbbWQQtK8VPCh/rwdCTw1YMhVA+CR7NroKTHKnU+iOyGYVohbxFQlGVLA==
+"@react-native-firebase/messaging@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/messaging/-/messaging-26.4.1.tgz#66f6b4d18f8f7effaf6678e074d2ceed75e10631"
+  integrity sha512-gzLhsFGtnr0gNDKjZvgqfV0MWtnk1gHlGZWsERJ/e3KYJXfnOBJTbiKhzVRSgRSQrLkcOIB4lcznPU1zRd1zhQ==
 
 "@react-native-google-signin/google-signin@^16.1.5":
   version "16.1.5"

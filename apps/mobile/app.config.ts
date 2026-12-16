@@ -182,8 +182,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     ["expo-screen-orientation", { initialOrientation: "DEFAULT" }],
     // RNFB 26 links Firebase through SPM by default, which refuses the static
-    // frameworks below; CocoaPods also lets the Podfile pin the SDK version
-    // (plugins/withFirebaseModularHeaders).
+    // frameworks below.
     ["@react-native-firebase/app", { ios: { disableSPM: true } }],
     "@react-native-firebase/auth",
     "@react-native-firebase/crashlytics",

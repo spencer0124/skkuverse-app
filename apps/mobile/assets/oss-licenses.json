@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T09:06:07.689Z",
-  "count": 653,
+  "generatedAt": "2026-12-16T04:16:26.370Z",
+  "count": 655,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -20,7 +20,7 @@
     },
     {
       "name": "@babel/core",
-      "version": "7.29.0",
+      "version": "7.29.7",
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-core",
       "repository": "https://github.com/babel/babel",
@@ -100,7 +100,7 @@
     },
     {
       "name": "@babel/helper-module-transforms",
-      "version": "7.28.6",
+      "version": "7.29.7",
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helper-module-transforms",
       "repository": "https://github.com/babel/babel",
@@ -1228,7 +1228,7 @@
     },
     {
       "name": "@grpc/grpc-js",
-      "version": "1.9.15",
+      "version": "1.13.6",
       "license": "Apache-2.0",
       "homepage": "https://grpc.io/",
       "repository": "https://github.com/grpc/grpc-node/tree/master/packages/grpc-js",
@@ -1345,6 +1345,14 @@
       "homepage": "https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping",
       "repository": "https://github.com/jridgewell/sourcemaps",
       "author": "Justin Ridgewell <justin@ridgewell.name>"
+    },
+    {
+      "name": "@js-sdsl/ordered-map",
+      "version": "4.4.2",
+      "license": "MIT",
+      "homepage": "https://js-sdsl.org",
+      "repository": "https://github.com/js-sdsl/js-sdsl",
+      "author": "ZLY201"
     },
     {
       "name": "@jsamr/counter-style",
@@ -1612,7 +1620,7 @@
     },
     {
       "name": "@react-native-firebase/analytics",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1620,7 +1628,7 @@
     },
     {
       "name": "@react-native-firebase/app",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1628,7 +1636,7 @@
     },
     {
       "name": "@react-native-firebase/app-check",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1636,7 +1644,7 @@
     },
     {
       "name": "@react-native-firebase/auth",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1644,7 +1652,7 @@
     },
     {
       "name": "@react-native-firebase/crashlytics",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1652,7 +1660,7 @@
     },
     {
       "name": "@react-native-firebase/firestore",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1660,7 +1668,7 @@
     },
     {
       "name": "@react-native-firebase/functions",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1668,7 +1676,7 @@
     },
     {
       "name": "@react-native-firebase/messaging",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1892,7 +1900,7 @@
     },
     {
       "name": "@xmldom/xmldom",
-      "version": "0.8.12",
+      "version": "0.8.15",
       "license": "MIT",
       "homepage": "https://github.com/xmldom/xmldom",
       "repository": "https://github.com/xmldom/xmldom",
@@ -2108,7 +2116,7 @@
     },
     {
       "name": "baseline-browser-mapping",
-      "version": "2.10.12",
+      "version": "2.11.27",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "https://github.com/web-platform-dx/baseline-browser-mapping",
@@ -2148,7 +2156,7 @@
     },
     {
       "name": "brace-expansion",
-      "version": "1.1.13",
+      "version": "1.1.22",
       "license": "MIT",
       "homepage": "https://github.com/juliangruber/brace-expansion",
       "repository": "https://github.com/juliangruber/brace-expansion",
@@ -2164,11 +2172,11 @@
     },
     {
       "name": "browserslist",
-      "version": "4.28.1",
+      "version": "4.29.3",
       "license": "MIT",
       "homepage": null,
       "repository": "browserslist/browserslist",
-      "author": "Andrey Sitnik <andrey@sitnik.ru>"
+      "author": "Andrey Sitnik <andrey@sitnik.es>"
     },
     {
       "name": "bser",
@@ -2212,7 +2220,7 @@
     },
     {
       "name": "caniuse-lite",
-      "version": "1.0.30001782",
+      "version": "1.0.30001814",
       "license": "CC-BY-4.0",
       "homepage": null,
       "repository": "browserslist/caniuse-lite",
@@ -2348,7 +2356,7 @@
     },
     {
       "name": "compression",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "license": "MIT",
       "homepage": null,
       "repository": "expressjs/compression",
@@ -2428,7 +2436,7 @@
     },
     {
       "name": "css-what",
-      "version": "6.2.2",
+      "version": "8.1.0",
       "license": "BSD-2-Clause",
       "homepage": null,
       "repository": "https://github.com/fb55/css-what",
@@ -2452,7 +2460,7 @@
     },
     {
       "name": "decode-uri-component",
-      "version": "0.2.2",
+      "version": "0.5.1",
       "license": "MIT",
       "homepage": null,
       "repository": "SamVerschueren/decode-uri-component",
@@ -2580,7 +2588,7 @@
     },
     {
       "name": "electron-to-chromium",
-      "version": "1.5.328",
+      "version": "1.5.444",
       "license": "ISC",
       "homepage": null,
       "repository": "https://github.com/Kilian/electron-to-chromium",
@@ -3068,7 +3076,7 @@
     },
     {
       "name": "follow-redirects",
-      "version": "1.16.1",
+      "version": "1.16.3",
       "license": "MIT",
       "homepage": "https://github.com/follow-redirects/follow-redirects",
       "repository": "https://github.com/follow-redirects/follow-redirects",
@@ -3092,7 +3100,7 @@
     },
     {
       "name": "fresh",
-      "version": "2.0.0",
+      "version": "0.5.2",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/fresh",
@@ -3164,7 +3172,7 @@
     },
     {
       "name": "glob",
-      "version": "13.0.6",
+      "version": "14.0.6",
       "license": "BlueOak-1.0.0",
       "homepage": null,
       "repository": "git@github.com:isaacs/node-glob",
@@ -3444,7 +3452,7 @@
     },
     {
       "name": "js-yaml",
-      "version": "4.1.1",
+      "version": "4.3.2",
       "license": "MIT",
       "homepage": null,
       "repository": "nodeca/js-yaml",
@@ -3572,7 +3580,7 @@
     },
     {
       "name": "lru-cache",
-      "version": "10.4.3",
+      "version": "5.1.1",
       "license": "ISC",
       "homepage": null,
       "repository": "https://github.com/isaacs/node-lru-cache",
@@ -3828,7 +3836,7 @@
     },
     {
       "name": "nanoid",
-      "version": "3.3.11",
+      "version": "3.3.20",
       "license": "MIT",
       "homepage": null,
       "repository": "ai/nanoid",
@@ -3868,7 +3876,7 @@
     },
     {
       "name": "node-releases",
-      "version": "2.0.36",
+      "version": "2.0.57",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/chicoxyzzy/node-releases",
@@ -3924,7 +3932,7 @@
     },
     {
       "name": "on-finished",
-      "version": "2.4.1",
+      "version": "2.3.0",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/on-finished",
@@ -3996,7 +4004,7 @@
     },
     {
       "name": "path-scurry",
-      "version": "2.0.2",
+      "version": "3.0.3",
       "license": "BlueOak-1.0.0",
       "homepage": null,
       "repository": "https://github.com/isaacs/path-scurry",
@@ -4124,7 +4132,7 @@
     },
     {
       "name": "range-parser",
-      "version": "1.3.0",
+      "version": "1.2.1",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/range-parser",
@@ -4132,10 +4140,10 @@
     },
     {
       "name": "re2js",
-      "version": "2.8.6",
+      "version": "2.8.7",
       "license": "MIT",
       "homepage": "https://github.com/le0pard/re2js#readme",
-      "repository": "github:le0pard/re2js",
+      "repository": "https://github.com/le0pard/re2js",
       "author": "Oleksii Vasyliev"
     },
     {
@@ -4588,7 +4596,7 @@
     },
     {
       "name": "shell-quote",
-      "version": "1.8.3",
+      "version": "1.12.0",
       "license": "MIT",
       "homepage": "https://github.com/ljharb/shell-quote",
       "repository": "http://github.com/ljharb/shell-quote",
@@ -4644,7 +4652,7 @@
     },
     {
       "name": "source-map-js",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "license": "BSD-3-Clause",
       "homepage": "https://github.com/7rulnik/source-map-js",
       "repository": "7rulnik/source-map-js",
@@ -4748,7 +4756,7 @@
     },
     {
       "name": "strip-ansi",
-      "version": "7.2.0",
+      "version": "6.0.1",
       "license": "MIT",
       "homepage": null,
       "repository": "chalk/strip-ansi",
@@ -4956,11 +4964,11 @@
     },
     {
       "name": "update-browserslist-db",
-      "version": "1.2.3",
+      "version": "1.3.3",
       "license": "MIT",
       "homepage": null,
       "repository": "browserslist/update-db",
-      "author": "Andrey Sitnik <andrey@sitnik.ru>"
+      "author": "Andrey Sitnik <andrey@sitnik.es>"
     },
     {
       "name": "use-callback-ref",
@@ -5012,7 +5020,7 @@
     },
     {
       "name": "uuid",
-      "version": "7.0.3",
+      "version": "11.1.1",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/uuidjs/uuid",
@@ -5187,6 +5195,14 @@
       "author": "Ben Coe <bencoe@gmail.com>"
     },
     {
+      "name": "yallist",
+      "version": "3.1.1",
+      "license": "ISC",
+      "homepage": null,
+      "repository": "https://github.com/isaacs/yallist",
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)"
+    },
+    {
       "name": "yaml",
       "version": "2.8.3",
       "license": "ISC",
@@ -5212,7 +5228,7 @@
     },
     {
       "name": "zod",
-      "version": "4.6.5",
+      "version": "4.6.6",
       "license": "MIT",
       "homepage": "https://zod.dev",
       "repository": "https://github.com/colinhacks/zod",
