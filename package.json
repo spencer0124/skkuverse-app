@@ -40,6 +40,7 @@
     "**/markdownlint-cli2/markdown-it": "14.3.3",
     "**/markdownlint-cli2/smol-toml": "1.9.0",
     "**/micromark-extension-math/katex": "0.18.2",
-    "**/@expo/cli/zod": "4.6.6"
+    "**/@expo/cli/zod": "4.6.6",
+    "**/@bacons/xcode/@expo/plist/@xmldom/xmldom": "0.8.15"
   }
 }
