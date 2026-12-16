@@ -85,11 +85,12 @@ export function applyTap(tap: NotificationTap): boolean {
 export function navigateFromNotification(data: NotificationData | undefined): boolean {
   const tap = resolveTap(data);
 
-  // WHY: navigate, not push, which would stack a second (tabs) entry when the user is already on that tab.
+  // QUIRK(expo-router): navigate reuses the (tabs) entry only while it is in front (expo/expo#35212) and stacks
+  // a second tab shell under a pushed page; dismissTo pops back to the one entry.
   if (tap?.kind === 'notice') {
-    router.navigate('/(tabs)/notices');
+    router.dismissTo('/(tabs)/notices');
   } else if (tap?.kind === 'miniapp') {
-    router.navigate('/(tabs)/home');
+    router.dismissTo('/(tabs)/home');
   }
   // WHY: a map tap stashes before navigating, so a map tab already mounted takes the chip and place on this tap.
   if (tap?.kind === 'map') {
