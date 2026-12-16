@@ -3,7 +3,7 @@ title: Mini App Notification Payload
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-16
 audience: internal
 ---
 
@@ -42,11 +42,13 @@ channel, FCM files the notification under its fallback channel, with no heads-up
 `resolveNotificationTap` in `apps/mobile/src/bootstrap/notifications/notification-tap.rules.ts` is
 the only code that resolves a tap, the same for a quit-state launch, a warm tap and an Android foreground tap.
 
-- **`route`, `webview` and `external`** run through `handleSduiAction`, as a sheet button does. A
-  `route` is exactly one of `ALLOWED_PATHS` (`bootstrap/deep-links/deep-links.rules.ts`) or the
-  sender's own feed (`toFeedRoute` in `apps/mobile/src/features/web/feed/feed.constants.ts`), with no
-  query. A `webview` or `external` value is `https://` with no whitespace, passes `toBrowserUrl`, and
-  names no game origin (`gameIdForUrl`), both in `packages/shared/src/utils/web-url.rules.ts`.
+- **`route`, `webview` and `external`** run through `handleSduiAction`, as a sheet button does,
+  except that a `route` to a tab pops back to that tab (`openPushedAction` in
+  `apps/mobile/src/bootstrap/notifications/notifications.service.ts`). A `route` is exactly one of
+  `ALLOWED_PATHS` (`bootstrap/deep-links/deep-links.rules.ts`) or the sender's own feed
+  (`toFeedRoute` in `apps/mobile/src/features/web/feed/feed.constants.ts`), with no query. A
+  `webview` or `external` value is `https://` with no whitespace, passes `toBrowserUrl`, and names
+  no game origin (`gameIdForUrl`), both in `packages/shared/src/utils/web-url.rules.ts`.
 - **`miniapp`** opens a page of a registered mini app in its shell. The value is
   `<miniAppId>[<root-relative path>]` (`parseMiniAppTarget`), the path stays on that mini app's
   origin (`resolveMiniAppUrl`), and a game id other than the sender's is refused. Prefer it over

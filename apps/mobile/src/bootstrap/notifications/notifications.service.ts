@@ -17,13 +17,16 @@ import {
   type NotificationTap,
   type NotificationTapData,
 } from './notification-tap.rules';
+import { TAB_PATHS } from '../deep-links/deep-links.rules';
 import { pendingMapChipLink, pendingMapPlaceLink } from '@/features/map/map.service';
 import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
-import { pendingMiniAppLink, pendingSduiAction } from '@/features/web/web.service';
+import { handleSduiAction, pendingMiniAppLink, pendingSduiAction } from '@/features/web/web.service';
 import { track } from '@/platform/analytics';
 import { devLog } from '@/platform/dev-log';
 
 export type NotificationData = NotificationTapData;
+
+type PushedAction = Omit<Extract<NotificationTap, { kind: 'sdui-action' }>, 'kind'>;
 
 // WHY: a breadcrumb, since a quit-state launch has no Metro console.
 export function resolveTap(data: NotificationData | undefined): NotificationTap {
@@ -100,6 +103,16 @@ export function navigateFromNotification(data: NotificationData | undefined): bo
   }
 
   return applyTap(tap);
+}
+
+// WHY: a tab is no screen to push; like the taps above, a route to one pops back to the one (tabs) entry.
+export function openPushedAction({ actionType, actionValue }: PushedAction): void {
+  const tabPath = actionType === 'route' ? TAB_PATHS[actionValue] : undefined;
+  if (tabPath) {
+    router.dismissTo(tabPath as never);
+    return;
+  }
+  handleSduiAction({ actionType, actionValue, source: 'push' });
 }
 
 const HANDLED_KEY = 'handled_ids';
