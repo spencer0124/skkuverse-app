@@ -4,7 +4,7 @@
  * second tab shell under the destination. Only the router, the queues, the log and the native wrappers are doubles.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { navigateFromNotification } from './notifications.service';
+import { navigateFromNotification, openPushedAction } from './notifications.service';
 
 const spies = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -12,6 +12,7 @@ const spies = vi.hoisted(() => ({
   push: vi.fn(),
   notice: vi.fn(),
   miniApp: vi.fn(),
+  action: vi.fn(),
 }));
 
 vi.mock('expo-router', () => ({
@@ -21,7 +22,11 @@ vi.mock('@/features/map/map.service', () => ({
   pendingMapChipLink: { set: vi.fn() },
   pendingMapPlaceLink: { set: vi.fn() },
 }));
-vi.mock('@/features/web/web.service', () => ({ pendingMiniAppLink: { set: spies.miniApp }, pendingSduiAction: { set: vi.fn() } }));
+vi.mock('@/features/web/web.service', () => ({
+  pendingMiniAppLink: { set: spies.miniApp },
+  pendingSduiAction: { set: vi.fn() },
+  handleSduiAction: spies.action,
+}));
 vi.mock('@/features/notices/notices.service', () => ({ pendingExternalNoticeLink: { set: spies.notice } }));
 vi.mock('@/platform/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/platform/dev-log', () => ({ devLog: vi.fn() }));
@@ -79,5 +84,32 @@ describe('a push that opens a tab', () => {
     expect(handled).toBe(false);
     expect(spies.dismissTo).not.toHaveBeenCalled();
     expect(spies.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a pushed action', () => {
+  it.each([
+    ['/home', '/(tabs)/home'],
+    ['/campus', '/(tabs)/campus'],
+    ['/transit', '/(tabs)/transit'],
+  ])('pops back to the tabs entry for the route %s', (actionValue, tab) => {
+    // Act
+    openPushedAction({ actionType: 'route', actionValue });
+
+    // Assert
+    expect(spies.dismissTo.mock.calls).toEqual([[tab]]);
+    expect(spies.action).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['route', '/search'],
+    ['webview', 'https://skkuverse.com/campus'],
+  ] as const)('opens the %s %s over the page in front, logged as a push', (actionType, actionValue) => {
+    // Act
+    openPushedAction({ actionType, actionValue });
+
+    // Assert
+    expect(spies.action.mock.calls).toEqual([[{ actionType, actionValue, source: 'push' }]]);
+    expect(spies.dismissTo).not.toHaveBeenCalled();
   });
 });
