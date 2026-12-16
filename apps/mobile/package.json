@@ -65,7 +65,7 @@
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
-    "react-native-google-mobile-ads": "16.3.4",
+    "react-native-google-mobile-ads": "17.5.0",
     "react-native-keyboard-controller": "1.21.14",
     "react-native-marked": "^8.3.2",
     "react-native-mmkv": "^4.3.2",

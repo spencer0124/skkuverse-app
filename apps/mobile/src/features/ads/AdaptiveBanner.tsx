@@ -1,25 +1,18 @@
 import { useRef, useState, useCallback } from 'react';
-import { Animated, Platform, View, useWindowDimensions } from 'react-native';
+import { Animated, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BannerAd,
   BannerAdSize,
   useForeground,
 } from 'react-native-google-mobile-ads';
-
-/** QUIRK(google-mobile-ads): Google's anchored adaptive sizing, reserved before load so nothing pops in. */
-function estimateBannerHeight(screenWidth: number): number {
-  if (screenWidth <= 400) return 50;
-  if (screenWidth <= 728) return 60;
-  return 90;
-}
+import { useBannerSlotHeight } from './useBannerSlotHeight';
 
 // eslint-disable-next-line sds/no-handbuilt-part -- an AdMob banner ad, not a callout
 export function AdaptiveBanner({ unitId }: { unitId: string }) {
   const bannerRef = useRef<BannerAd>(null);
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
-  const [bannerHeight, setBannerHeight] = useState(estimateBannerHeight(screenWidth));
+  const [bannerHeight, setBannerHeight] = useState(useBannerSlotHeight());
   const [opacity] = useState(() => new Animated.Value(0));
 
   // QUIRK(ios): the banner's WKWebView can suspend in the background, so a foreground reloads it.
@@ -29,9 +22,9 @@ export function AdaptiveBanner({ unitId }: { unitId: string }) {
 
   const handleAdLoaded = useCallback(
     (dimensions: { width: number; height: number }) => {
-      if (dimensions.height && dimensions.height !== bannerHeight) {
-        setBannerHeight(dimensions.height);
-      }
+      // QUIRK(google-mobile-ads): Android converts whole pixels back to dp, so a 61 dp banner can report 60.95.
+      const height = Math.round(dimensions.height);
+      if (height && height !== bannerHeight) setBannerHeight(height);
       Animated.timing(opacity, {
         toValue: 1,
         duration: 350,

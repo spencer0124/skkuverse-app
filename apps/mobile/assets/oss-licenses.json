@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T06:48:28.686Z",
+  "generatedAt": "2026-12-16T08:24:55.833Z",
   "count": 653,
   "packages": [
     {
@@ -4204,7 +4204,7 @@
     },
     {
       "name": "react-native-google-mobile-ads",
-      "version": "16.3.4",
+      "version": "17.5.0",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "https://github.com/invertase/react-native-google-mobile-ads",
