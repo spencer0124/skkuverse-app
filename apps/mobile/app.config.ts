@@ -210,7 +210,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     "@react-native-google-signin/google-signin",
     "expo-router",
-    "expo-secure-store",
+    // WHY: nothing asks for Face ID, and the plugin's default writes a generic English usage string.
+    ["expo-secure-store", { faceIDPermission: false }],
     [
       "expo-build-properties",
       {
