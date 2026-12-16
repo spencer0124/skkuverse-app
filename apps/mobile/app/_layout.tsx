@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 // WHY: at module load, outside every error boundary, so hot-updater sees each launch to decide a rollback.
 import '@/platform/ota-init';
+// WHY: at module load too, before expo-router's first commit could hide the native splash on its own.
+import '@/platform/splash-init';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

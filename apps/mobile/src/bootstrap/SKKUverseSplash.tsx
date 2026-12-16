@@ -5,9 +5,10 @@ import { createThemedStyles } from '@skkuverse/sds';
 interface Props {
   isReady?: boolean;
   onDismiss?: () => void;
+  onLogoShown?: () => void;
 }
 
-export function SKKUverseSplash({ isReady = false, onDismiss }: Props) {
+export function SKKUverseSplash({ isReady = false, onDismiss, onLogoShown }: Props) {
   const s = useS();
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function SKKUverseSplash({ isReady = false, onDismiss }: Props) {
         source={require('../../assets/images/splash-icon.png')}
         style={s.icon}
         resizeMode="contain"
+        onLoadEnd={onLogoShown}
       />
     </View>
   );

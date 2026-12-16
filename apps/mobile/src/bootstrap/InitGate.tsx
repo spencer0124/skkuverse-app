@@ -20,13 +20,12 @@ import { hideNativeSplash } from '@/platform/splash';
 import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
 import { createOtaDecision } from './ota-decision.rules';
+import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { ScreenViewTracker } from './ScreenViewTracker';
 import { ForceUpdateScreen } from './ForceUpdateScreen';
 import { ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
-
-type Phase = 'ota' | 'init' | 'forceUpdate' | 'ready' | 'error';
 
 const reportAppReady = createAppReadyReport(jsStartedAt);
 
@@ -37,7 +36,7 @@ export function InitGate({ children }: { children: ReactNode }) {
   const { t } = useT();
   const ota = useOTAUpdate();
 
-  const [phase, setPhase] = useState<Phase>('ota');
+  const [phase, setPhase] = useState<LaunchPhase>('ota');
   // WHY: adjusted during render, not in an effect, so the error screen is the very next paint.
   if (phase === 'init' && error) setPhase('error');
   // WHY: the launch phase ends only in a runtime that goes on, by `OTA_TIMEOUT_MS` at the latest, so its end is the decision.
@@ -45,8 +44,11 @@ export function InitGate({ children }: { children: ReactNode }) {
     if (phase !== 'ota') otaDecision.decide();
   }, [phase, otaDecision]);
   const [showSplash, setShowSplash] = useState(true);
-  // WHY: at every step, not once, so a hide the system dropped recovers at the next one, on the error and force-update screens too.
-  useEffect(hideNativeSplash, [phase, showSplash]);
+  // WHY: also when the splash lifts, so a hide the system dropped at the logo recovers there.
+  const waitsForLogo = waitsForSplashLogo(phase, showSplash);
+  useEffect(() => {
+    if (!waitsForLogo) hideNativeSplash();
+  }, [waitsForLogo]);
   const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {
     useLaunchStore.getState().setSplashUp(showSplash);
@@ -110,7 +112,6 @@ export function InitGate({ children }: { children: ReactNode }) {
         void dispatchOta({ kind: 'leave', at: readNow() });
       }
       if (state === 'active') {
-        hideNativeSplash();
         void dispatchOta({ kind: 'return', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
       }
     });
@@ -194,6 +195,7 @@ export function InitGate({ children }: { children: ReactNode }) {
         <SKKUverseSplash
           isReady={phase === 'ready'}
           onDismiss={() => setShowSplash(false)}
+          onLogoShown={hideNativeSplash}
         />
       )}
     </>
