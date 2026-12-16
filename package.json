@@ -52,6 +52,7 @@
     "**/@expo/fingerprint/minimatch": "11.0.10",
     "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10",
     "**/@hot-updater/cloudflare/hono": "4.13.16",
-    "**/@hot-updater/apple-helper/fast-xml-parser": "5.12.1"
+    "**/@hot-updater/apple-helper/fast-xml-parser": "5.12.1",
+    "**/@hot-updater/expo/@babel/core": "7.29.7"
   }
 }
