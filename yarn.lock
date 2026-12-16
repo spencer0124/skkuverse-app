@@ -6807,11 +6807,6 @@ expo-screen-orientation@~57.0.3:
   resolved "https://registry.yarnpkg.com/expo-screen-orientation/-/expo-screen-orientation-57.0.3.tgz#8562cd9b1edc263cafc5404dd45099630e8889f8"
   integrity sha512-hKtTKAoinahalc5nzMmGfVtj1NfVj4pFJycJGy/HUzrBlu+1rOnHdGUKgaSKkMhr5Mr9GxAxcuLvuM+oyFNFLA==
 
-expo-secure-store@~57.0.4:
-  version "57.0.4"
-  resolved "https://registry.yarnpkg.com/expo-secure-store/-/expo-secure-store-57.0.4.tgz#a5eefc7490d1de26fd62e83bc5fdceacd94f5342"
-  integrity sha512-7zBA1RThURTXdP4w65kBzZNbcSsfArqVd+p+ETAnPRWXO8J296Qd0YaCVyRpJ0HSwlCnGdvOnqO+NgSreHsOhA==
-
 expo-server@^57.0.3:
   version "57.0.3"
   resolved "https://registry.yarnpkg.com/expo-server/-/expo-server-57.0.3.tgz#02e038a85453f1f4eb00024256b4b3cab949cace"

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T04:54:09.179Z",
-  "count": 654,
+  "generatedAt": "2026-12-16T06:48:28.686Z",
+  "count": 653,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -2887,14 +2887,6 @@
       "version": "57.0.3",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/screen-orientation/",
-      "repository": "https://github.com/expo/expo",
-      "author": "650 Industries, Inc."
-    },
-    {
-      "name": "expo-secure-store",
-      "version": "57.0.4",
-      "license": "MIT",
-      "homepage": "https://docs.expo.dev/versions/latest/sdk/securestore/",
       "repository": "https://github.com/expo/expo",
       "author": "650 Industries, Inc."
     },

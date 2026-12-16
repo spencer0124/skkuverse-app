@@ -152,6 +152,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.zoyoong.skkubus",
+    // WHY: a restore or a reinstall starts fresh. plugins/withNoDeviceTransfer.js
+    allowBackup: false,
     googleServicesFile: "./google-services.json",
     adaptiveIcon: {
       foregroundImage: "./assets/images/android-icon-foreground.png",
@@ -209,8 +211,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     "@react-native-google-signin/google-signin",
     "expo-router",
-    // WHY: nothing asks for Face ID, and the plugin's default writes a generic English usage string.
-    ["expo-secure-store", { faceIDPermission: false }],
+    "./plugins/withNoDeviceTransfer",
     [
       "expo-build-properties",
       {
