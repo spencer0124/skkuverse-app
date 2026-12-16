@@ -113,4 +113,5 @@ export interface NoticeDetail {
   audience: NoticeAudience | null;
   refs: NoticeRefs | null;
   alsoPostedOn: NoticeCopy[];
+  shareUrl: string | null;
 }

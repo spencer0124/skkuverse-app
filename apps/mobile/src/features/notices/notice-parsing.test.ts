@@ -184,6 +184,7 @@ describe('the notice schemas over the server fixtures', () => {
         "isEdited": true,
         "refs": null,
         "schedule": null,
+        "shareUrl": null,
         "sourceId": "skku-notice02",
         "sourceUrl": "https://www.skku.edu/skku/campus/skk_comm/notice02.do?mode=view&articleNo=140482&article.offset=0&articleLimit=10",
         "title": "[인공지능혁신융합대학사업] 2026학년도 인공지능혁신융합대학사업 겨울 계절학기 학점교류 수강 안내 (상시 업데이트)",

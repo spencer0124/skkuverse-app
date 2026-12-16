@@ -6,6 +6,7 @@ import { noticeAudienceSchema } from './notice-audience.schema';
 import { noticeBriefSchema } from './notice-brief.schema';
 import { noticeRefsSchema } from './notice-refs.schema';
 import { noticeScheduleSchema } from './notice-schedule.schema';
+import { isNoticeShareUrl } from './notice-share.rules';
 import type { NoticeAttachment, NoticeCopy, NoticeDetail, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
 
 const str = (fallback = '') => z.string().catch(fallback);
@@ -86,6 +87,7 @@ export const noticeDetailSchema = z
     audience: noticeAudienceSchema,
     refs: noticeRefsSchema,
     alsoPostedOn: listOrEmpty.pipe(tolerantArray(alsoPostedOnSchema, 'notices.detail.alsoPostedOn')),
+    shareUrl: z.string().refine(isNoticeShareUrl).nullable().catch(null),
   })
   .transform((detail): NoticeDetail => detail);
 
