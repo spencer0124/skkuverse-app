@@ -16,6 +16,9 @@ const LOCAL_HOST_MARKERS = ["localhost", "127.0.0.1", "10.0.2.2", "http://"];
 // carries, both stay on the developer's own device and are exempt below.
 const SHIPPING_PROFILES = ["beta", "production"];
 
+// WHY: Android tints a notification's icon with it, so a push wears the launcher icon's green.
+const ICON_BACKGROUND = "#1f3d2e";
+
 // WHY: only expo-constants' build script writes `extra` into the binary, from Xcode's script phase
 // or Gradle's createExpoConfig on every native build. Metro evaluates this file in its own process
 // and serves `extra` to whoever reaches it, so the caller decides, not an env var Metro could inherit.
@@ -157,7 +160,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     googleServicesFile: "./google-services.json",
     adaptiveIcon: {
       foregroundImage: "./assets/images/android-icon-foreground.png",
-      backgroundColor: "#1f3d2e",
+      backgroundColor: ICON_BACKGROUND,
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     // WHY: the Expo template declares it for React Native's debug overlay, and a release build never draws over other apps.
@@ -189,11 +192,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "@react-native-firebase/auth",
     "@react-native-firebase/crashlytics",
     "@react-native-firebase/app-check",
+    // QUIRK(react-native-firebase): its library manifest declares default_notification_color too, and only its own
+    // plugin writes the tools:replace that lets this color win. Mods run last plugin first, so it stays listed after
+    // this one. `defaultChannel` has no such escape and would fail the merge.
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/notification-icon.png",
+        color: ICON_BACKGROUND,
+      },
+    ],
     "@react-native-firebase/messaging",
-    // No props on purpose. `color` and `defaultChannel` become
-    // default_notification_* meta-data that RNFB's library manifest already
-    // declares, and the expo plugin writes them without tools:replace.
-    "expo-notifications",
     // OTA from runtime 3.6.2: hot-updater replaces expo-updates, with
     // updateStrategy appVersion (hot-updater.config.ts). A beta update targets
     // `version` above, so bump it with every native release. A production
