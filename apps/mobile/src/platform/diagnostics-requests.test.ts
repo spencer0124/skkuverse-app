@@ -45,7 +45,7 @@ async function startApp() {
   vi.resetModules();
   const { startDiagnostics } = await import('./diagnostics');
   const { safeGet, useLaunchStore } = await import('@skkuverse/shared');
-  startDiagnostics();
+  startDiagnostics({ ota_id: 'bundle-a', app_channel: 'production' });
   return {
     liftSplash: () => {
       useLaunchStore.getState().setSplashUp(false);

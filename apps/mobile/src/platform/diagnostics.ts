@@ -9,7 +9,7 @@ import { systemReports } from './diagnostics-system';
 import { MAX_NON_FATALS_PER_RUN, releaseDuring, sameRelease, withReleaseStart, withSentKey } from './diagnostics.rules';
 import { releaseStartsSchema, sentKeysSchema } from './diagnostics.schema';
 import type { DiagnosticReport, DiagnosticSource, ReleaseStart } from './diagnostics.types';
-import { releaseContext } from './ota';
+import type { ReleaseContext } from './ota';
 
 const SOURCES: readonly DiagnosticSource[] = [systemReports, slowRequests];
 
@@ -23,10 +23,10 @@ let nonFatalsLeft = MAX_NON_FATALS_PER_RUN;
  * WHY: the release is recorded at once, so a bundle that dies before the first screen still owns its
  * exits; every source waits for the splash, so diagnosing costs the launch nothing.
  */
-export function startDiagnostics(): void {
+export function startDiagnostics(release: ReleaseContext): void {
   let releases: readonly ReleaseStart[] = [];
   guarded('release', () => {
-    releases = recordReleaseStart();
+    releases = recordReleaseStart(release);
   });
   afterLaunch(() => {
     for (const source of SOURCES) guarded(source.name, () => run(source, releases));
@@ -62,11 +62,11 @@ function send({ dedupeKey, name, params, nonFatal }: DiagnosticReport): void {
   logHandledError(nonFatal.label, nonFatal.error);
 }
 
-function recordReleaseStart(): readonly ReleaseStart[] {
+function recordReleaseStart(release: ReleaseContext): readonly ReleaseStart[] {
   const history = stored(RELEASES_KEY, releaseStartsSchema);
   const current = {
     startedAt: jsStartedAt,
-    ...releaseContext(),
+    ...release,
     app_version: Application.nativeApplicationVersion ?? 'unknown',
   };
   if (sameRelease(history.at(-1), current)) return history;

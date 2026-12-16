@@ -54,7 +54,7 @@ async function launch(at: string, { splashLifts = true } = {}) {
   phone.listeners = [];
   const { startDiagnostics } = await import('./diagnostics');
   const { useLaunchStore } = await import('@skkuverse/shared');
-  startDiagnostics();
+  startDiagnostics(phone.release);
   if (!splashLifts) return;
   useLaunchStore.getState().setSplashUp(false);
   vi.runAllTimers();

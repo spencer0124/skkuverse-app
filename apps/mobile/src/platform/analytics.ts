@@ -30,7 +30,7 @@ import type {
   LogSettingsActionInputs, MealsContentType, NoticesContentType, SduiContentType, SearchContentType,
   SettingsContentType, ViewOpenExtra,
 } from './analytics.types';
-import { releaseContext } from './ota';
+import { releaseContext, type ReleaseContext } from './ota';
 
 const DEBUG = __DEV__ && process.env.EXPO_PUBLIC_ANALYTICS_DEBUG === '1';
 const SEND = !__DEV__ || DEBUG;
@@ -41,11 +41,16 @@ export async function disableAnalyticsInDev() {
   await setAnalyticsCollectionEnabled(getAnalytics(), DEBUG);
 }
 
-export function setAnalyticsContext() {
-  if (!SEND) return;
+/**
+ * EVIDENCE: one `releaseContext()` took 4 to 17 ms in a debug build on an Android emulator (2026-12-16),
+ * so the launch reads it here once and hands it on.
+ */
+export function setAnalyticsContext(): ReleaseContext {
   const context = releaseContext();
+  if (!SEND) return context;
   setDefaultEventParameters(getAnalytics(), { ...context }).catch(() => {});
   setUserProperty(getAnalytics(), 'app_channel', context.app_channel).catch(() => {});
+  return context;
 }
 
 let firstLaunch = false;

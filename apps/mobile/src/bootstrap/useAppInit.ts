@@ -117,8 +117,8 @@ export function useAppInit(otaDecided: Promise<void>) {
         useEngagementStore.getState().initFirstLaunchIfNeeded();
 
         await disableAnalyticsInDev();
-        setAnalyticsContext();
-        startDiagnostics();
+        const release = setAnalyticsContext();
+        startDiagnostics(release);
         void checkPermission().then(syncNotificationPermission);
 
         // WHY: App Check's first token request attests, so a fresh install attests and signs in only in the runtime
