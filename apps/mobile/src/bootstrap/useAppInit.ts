@@ -33,6 +33,7 @@ import {
   setPreferredCampus,
   syncNotificationPermission,
 } from '@/platform/analytics';
+import { logInstallSource } from '@/platform/analytics-install';
 import { isInFirstLaunchWindow } from '@/platform/analytics.rules';
 import { setupAppCheck } from '@/platform/app-check';
 import { startDiagnostics } from '@/platform/diagnostics';
@@ -251,6 +252,7 @@ export function useAppInit(otaDecided: Promise<void>) {
         setIsReady(true);
         launchReady = true;
         void retryPendingMiniAppOptIns();
+        logInstallSource().catch((err) => logHandledError('analytics/install-source', err));
         // WHY: after `setIsReady`, since neither the permission nor the token request has a time bound.
         registerPushAtLaunch(deviceId, toNotificationLocale(lang)).catch((err) =>
           logHandledError('notifications/init', err),
