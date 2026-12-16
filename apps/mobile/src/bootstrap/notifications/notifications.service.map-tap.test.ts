@@ -1,7 +1,7 @@
 /**
  * A push naming a map chip or place beside the route `/campus` (ADR 0022 d7),
  * from the tap to what the map tab is left: the chip and the place are stashed
- * with source `push` before the campus tab is navigated to, so a mounted map
+ * with source `push` before the campus tab opens, so a mounted map
  * tab takes them on the same tap. Only the router, the queues, the log and
  * the native wrappers are doubles.
  */
@@ -9,14 +9,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigateFromNotification } from './notifications.service';
 
 const spies = vi.hoisted(() => ({
-  navigate: vi.fn(),
+  dismissTo: vi.fn(),
   chip: vi.fn(),
   place: vi.fn(),
   sdui: vi.fn(),
   track: vi.fn(),
 }));
 
-vi.mock('expo-router', () => ({ router: { navigate: spies.navigate } }));
+vi.mock('expo-router', () => ({ router: { dismissTo: spies.dismissTo } }));
 vi.mock('@/features/map/map.service', () => ({
   pendingMapChipLink: { set: spies.chip },
   pendingMapPlaceLink: { set: spies.place },
@@ -49,9 +49,8 @@ describe('a push naming a map chip or place', () => {
     expect(handled).toBe(true);
     expect(spies.chip).toHaveBeenCalledWith({ chipId: 'eskara_food', source: 'push' });
     expect(spies.place).toHaveBeenCalledWith({ kind: 'event', placeId: 'booth-1', source: 'push', tab: 'map' });
-    expect(spies.navigate).toHaveBeenCalledWith('/(tabs)/campus');
     expect(spies.chip.mock.invocationCallOrder[0]).toBeLessThan(spies.place.mock.invocationCallOrder[0] ?? 0);
-    expect(spies.place.mock.invocationCallOrder[0]).toBeLessThan(spies.navigate.mock.invocationCallOrder[0] ?? 0);
+    expect(spies.place.mock.invocationCallOrder[0]).toBeLessThan(spies.dismissTo.mock.invocationCallOrder[0] ?? 0);
     expect(spies.sdui).not.toHaveBeenCalled();
     expect(spies.track).toHaveBeenCalledWith('link_open', { kind: 'map_place', via: 'push', item_id: 'event:booth-1' });
   });
