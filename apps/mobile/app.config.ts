@@ -158,6 +158,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: "#1f3d2e",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
+    // WHY: the Expo template declares it for React Native's debug overlay, and a release build never draws over other apps.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     intentFilters: [
       {
         action: "VIEW",
