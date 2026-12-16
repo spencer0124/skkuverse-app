@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T04:16:26.370Z",
-  "count": 655,
+  "generatedAt": "2026-12-16T04:54:09.179Z",
+  "count": 654,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -588,7 +588,7 @@
     },
     {
       "name": "@expo/cli",
-      "version": "57.0.31",
+      "version": "57.0.35",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/cli",
       "repository": "https://github.com/expo/expo",
@@ -604,7 +604,7 @@
     },
     {
       "name": "@expo/config",
-      "version": "57.0.10",
+      "version": "57.0.12",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/config#readme",
       "repository": "https://github.com/expo/expo",
@@ -612,7 +612,7 @@
     },
     {
       "name": "@expo/config-plugins",
-      "version": "57.0.10",
+      "version": "57.0.13",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/guides/config-plugins/",
       "repository": "https://github.com/expo/expo",
@@ -652,7 +652,7 @@
     },
     {
       "name": "@expo/env",
-      "version": "2.4.3",
+      "version": "2.4.4",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/env#readme",
       "repository": "https://github.com/expo/expo",
@@ -668,7 +668,7 @@
     },
     {
       "name": "@expo/fingerprint",
-      "version": "0.20.14",
+      "version": "0.20.17",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/fingerprint#readme",
       "repository": "https://github.com/expo/expo",
@@ -676,7 +676,7 @@
     },
     {
       "name": "@expo/image-utils",
-      "version": "0.11.6",
+      "version": "0.11.7",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/%40expo/image-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -684,7 +684,7 @@
     },
     {
       "name": "@expo/inline-modules",
-      "version": "0.1.8",
+      "version": "0.1.10",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/expo/expo",
@@ -700,7 +700,7 @@
     },
     {
       "name": "@expo/local-build-cache-provider",
-      "version": "57.0.9",
+      "version": "57.0.10",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/local-build-cache-provider#readme",
       "repository": "https://github.com/expo/expo",
@@ -708,7 +708,7 @@
     },
     {
       "name": "@expo/log-box",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/log-box",
       "repository": null,
@@ -724,7 +724,7 @@
     },
     {
       "name": "@expo/metro-config",
-      "version": "57.0.13",
+      "version": "57.0.14",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-config#readme",
       "repository": "https://github.com/expo/expo",
@@ -732,7 +732,7 @@
     },
     {
       "name": "@expo/metro-file-map",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-file-map#readme",
       "repository": "https://github.com/expo/expo",
@@ -740,7 +740,7 @@
     },
     {
       "name": "@expo/metro-runtime",
-      "version": "57.0.17",
+      "version": "57.0.19",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-runtime",
       "repository": "https://github.com/expo/expo",
@@ -764,7 +764,7 @@
     },
     {
       "name": "@expo/plist",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/plist#readme",
       "repository": "https://github.com/expo/expo",
@@ -772,7 +772,7 @@
     },
     {
       "name": "@expo/prebuild-config",
-      "version": "57.0.19",
+      "version": "57.0.21",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/prebuild-config#readme",
       "repository": "https://github.com/expo/expo",
@@ -780,7 +780,7 @@
     },
     {
       "name": "@expo/require-utils",
-      "version": "57.0.6",
+      "version": "57.0.7",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/require-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -788,7 +788,7 @@
     },
     {
       "name": "@expo/router-server",
-      "version": "57.0.13",
+      "version": "57.0.16",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "repository": "https://github.com/expo/expo",
@@ -796,7 +796,7 @@
     },
     {
       "name": "@expo/schema-utils",
-      "version": "57.0.2",
+      "version": "57.0.3",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/schema-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -828,7 +828,7 @@
     },
     {
       "name": "@expo/ui",
-      "version": "57.0.25",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/ui/",
       "repository": "https://github.com/expo/expo",
@@ -1940,7 +1940,7 @@
     },
     {
       "name": "agent-cli-detector",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "license": "MIT",
       "homepage": "https://github.com/expo/agent-cli-detector#readme",
       "repository": "https://github.com/expo/agent-cli-detector",
@@ -2084,7 +2084,7 @@
     },
     {
       "name": "babel-preset-expo",
-      "version": "57.0.16",
+      "version": "57.0.17",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/babel-preset-expo#readme",
       "repository": "https://github.com/expo/expo",
@@ -2467,14 +2467,6 @@
       "author": "Sam Verschueren"
     },
     {
-      "name": "deepmerge",
-      "version": "4.3.1",
-      "license": "MIT",
-      "homepage": "https://github.com/TehShrike/deepmerge",
-      "repository": "https://github.com/TehShrike/deepmerge",
-      "author": null
-    },
-    {
       "name": "defaults",
       "version": "1.0.4",
       "license": "MIT",
@@ -2708,7 +2700,7 @@
     },
     {
       "name": "expo",
-      "version": "57.0.30",
+      "version": "57.0.34",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo",
       "repository": "https://github.com/expo/expo",
@@ -2724,7 +2716,7 @@
     },
     {
       "name": "expo-asset",
-      "version": "57.0.20",
+      "version": "57.0.22",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/asset/",
       "repository": "https://github.com/expo/expo",
@@ -2740,7 +2732,7 @@
     },
     {
       "name": "expo-build-properties",
-      "version": "57.0.22",
+      "version": "57.0.24",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/build-properties",
       "repository": "https://github.com/expo/expo",
@@ -2756,7 +2748,7 @@
     },
     {
       "name": "expo-constants",
-      "version": "57.0.22",
+      "version": "57.0.25",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/constants/",
       "repository": "https://github.com/expo/expo",
@@ -2780,7 +2772,7 @@
     },
     {
       "name": "expo-glass-effect",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/glass-effect/",
       "repository": "https://github.com/expo/expo",
@@ -2828,7 +2820,7 @@
     },
     {
       "name": "expo-linking",
-      "version": "57.0.13",
+      "version": "57.0.14",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/linking",
       "repository": "https://github.com/expo/expo",
@@ -2844,7 +2836,7 @@
     },
     {
       "name": "expo-location",
-      "version": "57.0.21",
+      "version": "57.0.24",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/location/",
       "repository": "https://github.com/expo/expo",
@@ -2852,7 +2844,7 @@
     },
     {
       "name": "expo-modules-autolinking",
-      "version": "57.0.16",
+      "version": "57.0.18",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-autolinking#readme",
       "repository": "https://github.com/expo/expo",
@@ -2860,7 +2852,7 @@
     },
     {
       "name": "expo-modules-core",
-      "version": "57.0.23",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-core",
       "repository": "https://github.com/expo/expo",
@@ -2868,7 +2860,7 @@
     },
     {
       "name": "expo-modules-jsi",
-      "version": "57.1.2",
+      "version": "57.1.3",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-jsi",
       "repository": "https://github.com/expo/expo",
@@ -2876,7 +2868,7 @@
     },
     {
       "name": "expo-notifications",
-      "version": "57.0.23",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/notifications/",
       "repository": "https://github.com/expo/expo",
@@ -2884,7 +2876,7 @@
     },
     {
       "name": "expo-router",
-      "version": "57.0.28",
+      "version": "57.0.32",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "repository": "https://github.com/expo/expo",
@@ -2916,7 +2908,7 @@
     },
     {
       "name": "expo-splash-screen",
-      "version": "57.0.10",
+      "version": "57.0.12",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/splash-screen/",
       "repository": "https://github.com/expo/expo",
@@ -4204,7 +4196,7 @@
     },
     {
       "name": "react-native-drawer-layout",
-      "version": "4.2.11",
+      "version": "4.2.14",
       "license": "MIT",
       "homepage": "https://reactnavigation.org/docs/drawer-layout/",
       "repository": "https://github.com/react-navigation/react-navigation",
@@ -5164,7 +5156,7 @@
     },
     {
       "name": "xcode",
-      "version": "3.0.1",
+      "version": "4.0.0",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "github:apache/cordova-node-xcode",
