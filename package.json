@@ -50,6 +50,7 @@
     "**/@expo/fingerprint/glob": "14.0.6",
     "**/@expo/metro-config/glob": "14.0.6",
     "**/@expo/fingerprint/minimatch": "11.0.10",
-    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10"
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10",
+    "**/@hot-updater/cloudflare/hono": "4.13.16"
   }
 }
