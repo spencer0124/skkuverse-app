@@ -100,6 +100,7 @@ UI code builds from SDS components first and reads colors as roles only. The tok
 - **A library that holds React context or global state is installed once** (`scripts/check-singletons.mjs`, in CI and before every OTA build); when it fails, align the ranges so yarn hoists one copy.
 - **Every patch in `patches/` must be in effect** (`scripts/check-patches.mjs`, `--fix` re-applies): yarn v1 skips the root `postinstall` on a `yarn add` or `yarn remove` inside a workspace and on a root `yarn remove`. A patch file is named for its package's version in `apps/mobile/package.json`, so a bump regenerates or drops it in the same change.
 - **`useLegacyPackaging: true` in `app.config.ts` stays:** without it an x86_64 emulator with ARM translation crashes on launch.
+- **Android release builds run R8** (`apps/mobile/plugins/withR8.js`), and R8 runs out of memory below the 4 GB Gradle heap it sets. At the SDK 58 or AGP 9 move, add keep rules for WorkManager's `RoomDatabase` and `InputMerger` constructors (expo/expo#52173), and drive the map once: the Naver SDK jar ships classes without stack-map frames, which R8 only warns about today.
 
 ## Build (local builds)
 

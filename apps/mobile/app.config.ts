@@ -237,9 +237,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // package manager installed, so an x86_64 emulator with ARM translation dies in MainApplication.onCreate
           // (facebook/react-native#55562). Dropping the x86 ABIs misses the reverse case. Costs on-device size.
           useLegacyPackaging: true,
+          // WHY: Play requires at least 25% R8 obfuscation, optimization and shrinking from 2027-02-15;
+          // plugins/withR8 sets the rest.
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          // QUIRK(hot-updater): its in-process reload fallback sets this field by reflection, and R8 drops it.
+          extraProguardRules:
+            "-keepclassmembers class expo.modules.ExpoReactHostFactory$ExpoReactHostDelegate { private ** _jsBundleLoader; }",
         },
       },
     ],
+    "./plugins/withR8",
     "./plugins/withFirebaseModularHeaders",
     "./plugins/withCrashlyticsNativeSymbols",
     "./plugins/withPushNotificationsCapability",
