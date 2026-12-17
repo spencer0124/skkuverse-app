@@ -1,14 +1,14 @@
 import type { AppCheckFailureKind, AppCheckProbe } from '@/platform/app-check.rules';
 import type { AnonFailure, AnonFailureClass } from './sign-in-errors.rules';
 
-export type AnonTrigger = 'cold' | 'foreground' | 'retry' | 'signout' | 'delete' | 'manual';
+export type AnonTrigger = 'cold' | 'foreground' | 'retry' | 'signout' | 'delete' | 'manual' | 'request';
 
 export type EnsureTrigger = Extract<AnonTrigger, 'cold' | 'signout' | 'delete'>;
 
-/** WHY: `unavailable` is a last answer no timer will change: a rejected or unsupported device. */
+/** WHY: `unavailable` is a device App Check rejected or does not support, which an update fixes, not waiting. */
 export type SessionReason = 'connecting' | 'unavailable';
 
-export type RetryLadder = 'transient' | 'throttled' | 'backoff' | 'quota' | 'none';
+export type RetryLadder = 'transient' | 'throttled' | 'backoff' | 'quota' | 'unavailable';
 
 interface Ladder {
   steps: readonly number[];
@@ -17,11 +17,14 @@ interface Ladder {
   floor: number;
 }
 
-export const LADDERS: Record<Exclude<RetryLadder, 'none'>, Ladder> = {
+export const LADDERS: Record<RetryLadder, Ladder> = {
   transient: { steps: [5_000, 30_000, 120_000, 300_000], steady: 600_000, floor: 0 },
   throttled: { steps: [60_000, 300_000, 900_000], steady: 1_800_000, floor: 60_000 },
   backoff: { steps: [900_000], steady: 1_800_000, floor: 900_000 },
   quota: { steps: [120_000, 600_000], steady: 1_800_000, floor: 0 },
+  // WHY: each try attests, and Play Integrity allows an app 10,000 classic requests a day across all installs.
+  // No floor: a return from that update is when it clears, and the probe already spaces attestations.
+  unavailable: { steps: [60_000, 300_000, 900_000], steady: 1_800_000, floor: 0 },
 };
 
 export const RETRY_DELAYS_MS = LADDERS.transient.steps;
@@ -74,6 +77,12 @@ export interface AnonymousSession {
   /** WHY: a no-op until the first `ensure()`, which runs after App Check is initialized. */
   onForeground: () => void;
   retryNow: () => SessionReason;
+  /**
+   * WHY: for a request answered 401 while signed out. Joins an attempt in flight, keeps a manual retry's gates
+   * and resolves by `timeoutMs`; never rejects.
+   */
+  signInForRequest: () => Promise<boolean>;
+  lastFailure: () => AnonFailure | null;
   /** WHY: waits for a `signIn` already issued, never a pending probe, so the Google sheet never waits on one. Nests. */
   pause: () => Promise<void>;
   resume: () => void;
@@ -82,7 +91,7 @@ export interface AnonymousSession {
 export function retryDelay(
   retryIndex: number,
   random: () => number,
-  ladder: Exclude<RetryLadder, 'none'> = 'transient',
+  ladder: RetryLadder = 'transient',
 ): number {
   const { steps, steady, floor } = LADDERS[ladder];
   const base = steps[retryIndex] ?? steady;
@@ -99,7 +108,7 @@ export function ladderFor(failure: AnonFailure): RetryLadder {
       return 'backoff';
     case 'rejected':
     case 'unsupported':
-      return 'none';
+      return 'unavailable';
     default:
       return 'transient';
   }
@@ -119,6 +128,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
   let pauseDepth = 0;
   let started = false;
   let attempts = 0;
+  let lastFailure: AnonFailure | null = null;
 
   function cancelTimer() {
     if (timer !== null) {
@@ -130,7 +140,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
   function schedule() {
     // WHY: an attempt in flight schedules at its own end, on the ladder its failure picks; a timer
     // armed under it by a resume would outlive that.
-    if (pauseDepth > 0 || inFlight !== null || timer !== null || ladder === 'none' || deps.hasUser()) return;
+    if (pauseDepth > 0 || inFlight !== null || timer !== null || deps.hasUser()) return;
     timer = deps.setTimer(
       () => {
         // WHY: advanced on firing, not arming: a timer cancelled by pause() or onForeground() must not
@@ -149,13 +159,15 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     // minute, not its half hour.
     if (next !== ladder) retryIndex = 0;
     ladder = next;
-    notBefore = next === 'none' ? 0 : deps.now() + LADDERS[next].floor;
+    notBefore = deps.now() + LADDERS[next].floor;
+    lastFailure = failure;
   }
 
   function recordSuccess() {
     retryIndex = 0;
     ladder = 'transient';
     notBefore = 0;
+    lastFailure = null;
   }
 
   function mayRetryNow(): boolean {
@@ -245,22 +257,32 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     return inFlight;
   }
 
+  function bounded(run: () => Promise<boolean>): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      const handle = deps.setTimer(() => resolve(deps.hasUser()), deps.timeoutMs);
+      void run().then((ok) => {
+        deps.clearTimer(handle);
+        resolve(ok);
+      });
+    });
+  }
+
   return {
     ensure(trigger: EnsureTrigger = 'cold') {
       started = true;
       cancelTimer();
-      return new Promise<boolean>((resolve) => {
-        const handle = deps.setTimer(() => resolve(deps.hasUser()), deps.timeoutMs);
-        void attempt(trigger).then((ok) => {
-          deps.clearTimer(handle);
-          resolve(ok);
-        });
-      });
+      return bounded(() => attempt(trigger));
+    },
+
+    signInForRequest() {
+      if (deps.hasUser()) return Promise.resolve(true);
+      if (inFlight === null && !mayRetryNow()) return Promise.resolve(false);
+      cancelTimer();
+      return bounded(() => attempt('request'));
     },
 
     onForeground() {
-      // WHY: a device the last answer ruled out attests again only for the user.
-      if (ladder === 'none' || !mayRetryNow()) return;
+      if (!mayRetryNow()) return;
       cancelTimer();
       void attempt('foreground');
     },
@@ -270,8 +292,10 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
         cancelTimer();
         void attempt('manual');
       }
-      return ladder === 'none' ? 'unavailable' : 'connecting';
+      return ladder === 'unavailable' ? 'unavailable' : 'connecting';
     },
+
+    lastFailure: () => lastFailure,
 
     async pause() {
       pauseDepth++;

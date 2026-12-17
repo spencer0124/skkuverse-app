@@ -26,6 +26,11 @@
       },
       "android": {
         "gradleCommand": ":app:bundleRelease :app:uploadCrashlyticsSymbolFileRelease"
+      },
+      "ios": {
+        "env": {
+          "SOURCEMAP_FILE": "ios-store.jsbundle.map"
+        }
       }
     },
     "production": {
@@ -38,6 +43,11 @@
       },
       "android": {
         "gradleCommand": ":app:bundleRelease :app:uploadCrashlyticsSymbolFileRelease"
+      },
+      "ios": {
+        "env": {
+          "SOURCEMAP_FILE": "ios-store.jsbundle.map"
+        }
       }
     }
   }

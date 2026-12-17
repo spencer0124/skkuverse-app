@@ -6,6 +6,7 @@ import {
   useSettingsStore,
 } from '@skkuverse/shared';
 import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
+import { pendingSharedNoticeLink } from '@/features/notices/share-link/share-link.service';
 import { pendingMapChipLink, pendingMapPlaceLink } from '@/features/map/map.service';
 import { pendingTransitSheet } from '@/features/transit/transit.service';
 import { pendingMiniAppLink } from '@/features/web/web.service';
@@ -18,6 +19,7 @@ import {
   MAP_PATH_RE,
   MINIAPP_PATH_RE,
   NOTICE_PATH_RE,
+  SHARED_NOTICE_PATH_RE,
   TAB_PATHS,
   TRANSIT_PATH_RE,
 } from './deep-links.rules';
@@ -48,6 +50,13 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
         source: 'universal_link',
       });
       logLink('notice', `${noticeMatch[1]}/${noticeMatch[2]}`);
+      return '/(tabs)/notices';
+    }
+
+    // WHY: logged by the consumer once the code resolves, so the log names the notice and never the code.
+    const sharedNoticeMatch = pathname.match(SHARED_NOTICE_PATH_RE);
+    if (sharedNoticeMatch) {
+      pendingSharedNoticeLink.set({ shareCode: sharedNoticeMatch[1], src });
       return '/(tabs)/notices';
     }
 

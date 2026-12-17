@@ -1,0 +1,153 @@
+{
+  "_about": "What MetricKit's own jsonRepresentation() writes. daily, quietDay and hang were serialized by the framework on macOS 26.5 from objects built with chosen values; simulatedHang is the hang Xcode's Debug > Simulate MetricKit Payloads delivers, cut to the fields the app reads. A quiet day writes empty exit objects, and a frame can lack binaryName.",
+  "daily": {
+    "memoryMetrics": {
+      "peakMemoryUsage": "412336 kB",
+      "averageSuspendedMemory": {
+        "averageValue": "98304 kB",
+        "standardDeviation": 0,
+        "sampleCount": 12
+      }
+    },
+    "timeStampEnd": "2026-12-12 23:39:00",
+    "applicationExitMetrics": {
+      "backgroundExitData": {
+        "cumulativeSuspendedWithLockedFileExitCount": 1,
+        "cumulativeNormalAppExitCount": 2,
+        "cumulativeMemoryPressureExitCount": 3
+      },
+      "foregroundExitData": {
+        "cumulativeNormalAppExitCount": 1
+      }
+    },
+    "appVersion": "3.6.3",
+    "timeStampBegin": "2026-12-11 23:40:00",
+    "metaData": {
+      "appBuildVersion": "1234",
+      "pid": 77,
+      "regionFormat": "KR",
+      "isTestFlightApp": false,
+      "osVersion": "iPhone OS 26.5 (23F77)",
+      "deviceType": "iPhone17,1",
+      "bundleIdentifier": "com.example.app",
+      "platformArchitecture": "arm64e",
+      "lowPowerModeEnabled": false
+    }
+  },
+  "quietDay": {
+    "applicationExitMetrics": {
+      "backgroundExitData": {},
+      "foregroundExitData": {}
+    },
+    "timeStampEnd": "2026-12-12 23:39:00",
+    "multipleAppVersions": "1",
+    "appVersion": "3.6.3",
+    "timeStampBegin": "2026-12-11 23:40:00",
+    "metaData": {
+      "appBuildVersion": "1234",
+      "pid": 77,
+      "regionFormat": "KR",
+      "isTestFlightApp": false,
+      "osVersion": "iPhone OS 26.5 (23F77)",
+      "deviceType": "iPhone17,1",
+      "bundleIdentifier": "com.example.app",
+      "platformArchitecture": "arm64e",
+      "lowPowerModeEnabled": false
+    }
+  },
+  "hang": {
+    "timeStampEnd": "2026-12-12 23:39:00",
+    "timeStampBegin": "2026-12-11 23:40:00",
+    "hangDiagnostics": [
+      {
+        "callStackTree": {
+          "callStacks": [
+            {
+              "threadAttributed": true,
+              "callStackRootFrames": [
+                {
+                  "binaryUUID": "199941A5-95EE-3054-8E54-AE6387A9FA9A",
+                  "offsetIntoBinaryTextSegment": 82755,
+                  "sampleCount": 196,
+                  "subFrames": [
+                    {
+                      "binaryUUID": "0F0F0F0F-1111-3222-8333-444444444444",
+                      "offsetIntoBinaryTextSegment": 4660,
+                      "sampleCount": 196,
+                      "subFrames": [
+                        {
+                          "binaryUUID": "FDCBB917-BA80-3ADC-BD0A-7D0BCE002CED",
+                          "offsetIntoBinaryTextSegment": 3403355,
+                          "sampleCount": 150,
+                          "address": 7251160667
+                        },
+                        {
+                          "binaryUUID": "80C5E425-965A-3B97-B329-1B6D5299D2C3",
+                          "offsetIntoBinaryTextSegment": 10414239,
+                          "sampleCount": 46,
+                          "binaryName": "UIKitCore",
+                          "address": 7526607007
+                        }
+                      ],
+                      "binaryName": "app",
+                      "address": 4294971956
+                    }
+                  ],
+                  "binaryName": "dyld",
+                  "address": 6979404611
+                }
+              ]
+            }
+          ],
+          "callStackPerThread": true
+        },
+        "diagnosticMetaData": {
+          "appBuildVersion": "1234",
+          "isTestFlightApp": false,
+          "regionFormat": "KR",
+          "appVersion": "3.6.3",
+          "osVersion": "iPhone OS 26.5 (23F77)",
+          "deviceType": "iPhone17,1",
+          "bundleIdentifier": "com.example.app",
+          "pid": 77,
+          "hangDuration": "2345 ms",
+          "platformArchitecture": "arm64e",
+          "lowPowerModeEnabled": false
+        },
+        "hangType": "Main Runloop Hang",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "simulatedHang": {
+    "timeStampBegin": "2022-09-28 10:59:30",
+    "timeStampEnd": "2022-09-28 10:59:30",
+    "hangDiagnostics": [
+      {
+        "version": "1.0.0",
+        "callStackTree": {
+          "callStacks": [
+            {
+              "threadAttributed": true,
+              "callStackRootFrames": [
+                {
+                  "binaryUUID": "2B063BFD-1034-4DF1-A195-30DBC462B747",
+                  "offsetIntoBinaryTextSegment": 123,
+                  "sampleCount": 20,
+                  "binaryName": "testBinaryName",
+                  "address": 74565
+                }
+              ]
+            }
+          ],
+          "callStackPerThread": true
+        },
+        "diagnosticMetaData": {
+          "appBuildVersion": "",
+          "appVersion": "",
+          "hangDuration": "20 sec"
+        }
+      }
+    ]
+  }
+}

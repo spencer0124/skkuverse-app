@@ -60,6 +60,7 @@ export {
   safeGetConditional,
   firePost,
 } from './api/safe-request';
+export { setRequestObserver, type RequestOutcome, type RequestTiming } from './api/request-timing';
 
 export { setAuthTokenProvider } from './api/interceptors/auth';
 
@@ -88,7 +89,7 @@ export type {
 export { useBookmarkStore, bookmarkStore } from './store/bookmarks';
 export type { BookmarkStore } from './store/bookmarks';
 
-export type { BookmarkEntry, BookmarkSummaryType } from './store/bookmarks.types';
+export type { BookmarkEntry } from './store/bookmarks.types';
 export { bookmarkKey, parseBookmarkKey } from './store/bookmarks.types';
 
 export {
@@ -113,7 +114,7 @@ export type { I18nText } from './utils/i18n-text.rules';
 
 export { type LocalizedText, getLocalizedText } from './utils/localized-text.rules';
 export { floorBadge } from './utils/floor-badge.rules';
-export { handsOffToOs, instagramDestination, isInstagramUrl } from './utils/instagram-url.rules';
+export { instagramDestination } from './utils/instagram-url.rules';
 export { gameIdForUrl, toBrowserUrl } from './utils/web-url.rules';
 export { withAlpha } from './utils/with-alpha.rules';
 export { withRetry } from './utils/with-retry';

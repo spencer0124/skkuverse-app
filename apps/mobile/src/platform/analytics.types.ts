@@ -6,15 +6,21 @@ import type { MiniAppBridgeParams, MiniAppLoadParams } from '@/features/web/shel
 import type { SubwayViewSource } from '@/features/transit/subway/subway.rules';
 import type { RunAttachmentKind } from '@/features/transit/schedule/run-attachments.rules';
 import type { EntrySource, ItemAction, LinkKind, ViewName } from './analytics.rules';
+import type { InstallCampaign } from './analytics-install.rules';
+import type { InstallArrival } from './diagnostics-install-move.rules';
 import type { AppCheckFailureKind } from './app-check.rules';
 import type { HandoffKind } from './handoff.rules';
 import type { AnonTrigger } from '@/features/auth/anon-session.rules';
 import type { AnonFailureClass, AuthFailureClass } from '@/features/auth/sign-in-errors.rules';
-import type { NoticeSummaryType } from '@/features/notices/notices.types';
-import type { OverviewOutcome } from '@/features/notices/overview/overview.rules';
 import type { ServiceSource } from '@/features/transit/schedule/schedule-config.rules';
 import type { TransitItemKind } from '@/features/transit/transit.types';
 import type { PromoParams } from '@/features/promo/promo.types';
+import type { ReleaseAttribution } from './diagnostics.types';
+import type { SlowRequestParams } from './diagnostics-requests.rules';
+import type { ExitParams } from './diagnostics-system.types';
+import type { LaunchGateMs } from '@/bootstrap/launch-gates.rules';
+
+export type TrackingStatus = 'undetermined' | 'granted' | 'denied';
 
 /**
  * WHY: every new event goes here and through `track()`, never a new wrapper: a closed set keeps the
@@ -53,16 +59,22 @@ export interface EventMap {
   transit_load_error: { surface: TransitLoadSurface; item_id?: string; op: 'error' | 'retry' };
   schedule_attachment_view: { kind: RunAttachmentKind; id: string; run_key: string };
   schedule_attachment_action: { kind: RunAttachmentKind; id: string; run_key: string };
-  // WHY: never the query, which is free text the user typed.
-  notice_overview: {
-    result: OverviewOutcome;
-    ms: number;
-    scope: number;
-    cached?: 'true' | 'false';
-    sources?: number;
-  };
   map_chip: { chip_id: string; source: ChipSource; op: 'select' | 'clear'; tab?: MapTabId; ran_in?: MapTabId };
   app_foreground: { bg_ms: number; handoff?: HandoffKind };
+  app_ready: LaunchGateMs & {
+    ms: number;
+    boot_check_ms?: number;
+    signed_in: boolean;
+    anon_result?: AnonFailureClass;
+    ac_kind?: AppCheckFailureKind | 'bounded';
+    first_launch: boolean;
+  };
+  launch_stuck: LaunchGateMs & {
+    ms: number;
+    phase: 'ota' | 'init' | 'ready';
+    pending: string;
+    first_launch: boolean;
+  };
   push_sub: {
     miniapp_id: string;
     op: 'on' | 'off' | 'reapply';
@@ -87,6 +99,11 @@ export interface EventMap {
     ms: number;
     first_launch: boolean;
   };
+  install_source: InstallCampaign & { first_launch: boolean };
+  install_moved: InstallArrival;
+  exit_report: ReleaseAttribution & ExitParams;
+  hang_report: ReleaseAttribution & { ms: number; stack_id: string; frame: string };
+  slow_request: SlowRequestParams;
 }
 
 export type AppCheckProvider = 'debug' | 'playIntegrity' | 'appAttestWithDeviceCheckFallback';
@@ -148,10 +165,9 @@ export type NoticesContentType =
   | 'picker_chip_remove'
   | 'picker_unsupported'
   | 'search_back'
-  | 'overview_source'
   | 'detail_share'
-  | 'detail_open_original'
   | 'detail_view_source'
+  | 'detail_source_original'
   | 'detail_sibling_prev'
   | 'detail_sibling_next'
   | 'detail_attachment_preview'
@@ -159,6 +175,9 @@ export type NoticesContentType =
   | 'detail_markdown_link'
   | 'detail_markdown_contact'
   | 'detail_line_map'
+  | 'detail_schedule_map'
+  | 'detail_schedule_past'
+  | 'detail_schedule_more'
   | 'detail_line_search'
   | 'detail_line_call'
   | 'detail_line_email'
@@ -328,20 +347,6 @@ export interface LogNoticeViewInputs {
   sourceId: string;
   articleNo: number;
   tabKey?: string;
-  hasSummary: boolean;
-  hasScreen: boolean;
-  summaryType?: NoticeSummaryType;
-}
-
-export interface LogAiSummaryViewInputs {
-  sourceId: string;
-  articleNo: number;
-  summaryType: NoticeSummaryType;
-  hasOneLiner: boolean;
-  hasPeriods: boolean;
-  hasLocations: boolean;
-  hasDetails: boolean;
-  model?: string | null;
 }
 
 export interface LogHomeContentSelectInputs {

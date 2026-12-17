@@ -38,6 +38,7 @@ audience: internal
 | A page-wide banner | Nothing yet: see [Missing components](#missing-components) | |
 | An empty, error or success state | `ResultSection` | A hand-built state |
 | A row of information | `ListRow` under a `ListHeader` | A hand-built card |
+| A feed row with a thumbnail, such as an article list | `ListRow card` | A hand-built card with its own press |
 | A divider | `Border` | A one-pixel `View` |
 | Content still loading | `Skeleton` for structure, `Loader` for a wait an action caused | `ActivityIndicator` |
 | Transient feedback | `Toast` | A `Callout` that disappears |
@@ -149,6 +150,7 @@ The mechanism is [ADR 0014](../decisions/0014-give-press-feedback-by-surface-col
 - <a id="press-12"></a>**PRESS-12** · Keep scaling a selected element. Give a loading or disabled one no feedback. Enforced by `pressFeedback.test.mts`.
 - <a id="press-13"></a>**PRESS-13** · Under Reduce Motion, drop the scale and keep the color. Enforced by `pressFeedback.test.mts`.
 - <a id="press-14"></a>**PRESS-14** · A disabled element shows no other interaction state.
+- <a id="press-15"></a>**PRESS-15** · Press a feed row with a thumbnail as an inset card (`ListRow card`). It is the one exception to PRESS-07 and PRESS-10: the card and its content shrink together by a ratio, on the timings `CARD_PRESS_*` in `packages/sds/src/core/pressFeedback.ts` holds. Never give another element that motion.
 
 ### Icons
 

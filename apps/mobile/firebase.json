@@ -8,6 +8,7 @@
     "crashlytics_javascript_exception_handler_chaining_enabled": false,
     "messaging_auto_init_enabled": true,
     "messaging_ios_auto_register_for_remote_messages": false,
-    "messaging_android_notification_delivery_metrics_export_enabled": true
+    "messaging_android_notification_delivery_metrics_export_enabled": true,
+    "messaging_max_stored_notifications": 30
   }
 }

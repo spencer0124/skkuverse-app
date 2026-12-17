@@ -16,6 +16,18 @@ const LOCAL_HOST_MARKERS = ["localhost", "127.0.0.1", "10.0.2.2", "http://"];
 // carries, both stay on the developer's own device and are exempt below.
 const SHIPPING_PROFILES = ["beta", "production"];
 
+// WHY: Android tints a notification's icon with it, so a push wears the launcher icon's green.
+const ICON_BACKGROUND = "#1f3d2e";
+
+// Product copy shown verbatim in the iOS App Tracking Transparency dialog. Korean is the base
+// Info.plist value, and plugins/withLocalizedAppName writes all three into InfoPlist.strings.
+const TRACKING_PURPOSE = {
+  // conventions:allow-korean
+  ko: "광고 식별자로 나에게 맞는 광고를 보여 드려요. 광고 수익으로 앱을 무료로 운영하고 있어요. 허용하지 않아도 모든 기능을 똑같이 쓸 수 있어요.",
+  en: "Your advertising identifier is used to show you ads that fit you. Ad revenue keeps the app free. You can use every feature whether or not you allow it.",
+  zh: "我们使用广告标识符为你展示更合适的广告，广告收入让应用保持免费。无论是否允许，你都可以使用全部功能。", // conventions:allow-korean
+};
+
 // WHY: only expo-constants' build script writes `extra` into the binary, from Xcode's script phase
 // or Gradle's createExpoConfig on every native build. Metro evaluates this file in its own process
 // and serves `extra` to whoever reaches it, so the caller decides, not an env var Metro could inherit.
@@ -152,12 +164,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.zoyoong.skkubus",
+    // WHY: a restore or a reinstall starts fresh. plugins/withNoDeviceTransfer.js
+    allowBackup: false,
     googleServicesFile: "./google-services.json",
     adaptiveIcon: {
       foregroundImage: "./assets/images/android-icon-foreground.png",
-      backgroundColor: "#1f3d2e",
+      backgroundColor: ICON_BACKGROUND,
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
+    // WHY: the Expo template declares it for React Native's debug overlay, and a release build never draws over other apps.
+    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
     intentFilters: [
       {
         action: "VIEW",
@@ -180,22 +196,28 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     ["expo-screen-orientation", { initialOrientation: "DEFAULT" }],
     // RNFB 26 links Firebase through SPM by default, which refuses the static
-    // frameworks below; CocoaPods also lets the Podfile pin the SDK version
-    // (plugins/withFirebaseModularHeaders).
+    // frameworks below.
     ["@react-native-firebase/app", { ios: { disableSPM: true } }],
     "@react-native-firebase/auth",
     "@react-native-firebase/crashlytics",
     "@react-native-firebase/app-check",
+    // QUIRK(react-native-firebase): its library manifest declares default_notification_color too, and only its own
+    // plugin writes the tools:replace that lets this color win. Mods run last plugin first, so it stays listed after
+    // this one. `defaultChannel` has no such escape and would fail the merge.
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/notification-icon.png",
+        color: ICON_BACKGROUND,
+      },
+    ],
     "@react-native-firebase/messaging",
-    // No props on purpose. `color` and `defaultChannel` become
-    // default_notification_* meta-data that RNFB's library manifest already
-    // declares, and the expo plugin writes them without tools:replace.
-    "expo-notifications",
-    // OTA from runtime 3.6.2: hot-updater replaces expo-updates. `version`
-    // above is the app version deploys target (`-t 3.6.2`, updateStrategy
-    // appVersion in hot-updater.config.ts), so bump it with every native
-    // release. The public key's private half exists only in Cloud KMS; CI
-    // signs every bundle with it and the binary rejects anything else.
+    // OTA from runtime 3.6.2: hot-updater replaces expo-updates, with
+    // updateStrategy appVersion (hot-updater.config.ts). A beta update targets
+    // `version` above, so bump it with every native release. A production
+    // update targets the store versions the maintainers list outside this
+    // repository. The public key's private half exists only in Cloud KMS.
+    // Every bundle is signed with it, and the binary rejects anything else.
     // Binaries up to 3.6.0 still run expo-updates against ota.skkuverse.com.
     [
       "@hot-updater/expo",
@@ -207,7 +229,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     "@react-native-google-signin/google-signin",
     "expo-router",
-    "expo-secure-store",
+    "./plugins/withNoDeviceTransfer",
     [
       "expo-build-properties",
       {
@@ -216,15 +238,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // Expo SDK 56+ floor (React Native 0.85+). Below it expo-build-properties
           // refuses to evaluate the config at all.
           deploymentTarget: "16.4",
-          extraPods: [
-            { name: "GoogleMobileAdsMediationFacebook" },
-          ],
         },
         android: {
           extraMavenRepos: ["https://repository.map.naver.com/archive/maven"],
-          dependencies: [
-            "com.google.ads.mediation:facebook:6.21.0.1",
-          ],
           // Android 11+ package visibility: the iOS schemes' counterpart, from
           // the same list (config/external-apps.js). Appended to the template's
           // https VIEW query, which stays.
@@ -233,9 +249,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // package manager installed, so an x86_64 emulator with ARM translation dies in MainApplication.onCreate
           // (facebook/react-native#55562). Dropping the x86 ABIs misses the reverse case. Costs on-device size.
           useLegacyPackaging: true,
+          // WHY: Play requires at least 25% R8 obfuscation, optimization and shrinking from 2027-02-15;
+          // plugins/withR8 sets the rest.
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          // QUIRK(hot-updater): its in-process reload fallback sets this field by reflection, and R8 drops it.
+          extraProguardRules:
+            "-keepclassmembers class expo.modules.ExpoReactHostFactory$ExpoReactHostDelegate { private ** _jsBundleLoader; }",
         },
       },
     ],
+    "./plugins/withR8",
     "./plugins/withFirebaseModularHeaders",
     "./plugins/withCrashlyticsNativeSymbols",
     "./plugins/withPushNotificationsCapability",
@@ -243,12 +267,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // is the Notification Service Extension that reports iOS push delivery to
     // BigQuery (targets/NotificationService).
     "@bacons/apple-targets",
-    "./plugins/withLocalizedAppName",
+    ["./plugins/withLocalizedAppName", { userTrackingUsageDescription: TRACKING_PURPOSE }],
     [
       "expo-splash-screen",
       {
         backgroundColor: "#ffffff",
         image: "./assets/images/transparent_1x1.png",
+        // WHY: the same logo at the same size as SKKUverseSplash, so Android hands over with no blank or changed frame.
+        android: { image: "./assets/images/splash-icon.png", imageWidth: 160 },
       },
     ],
     [
@@ -289,6 +315,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "현위치를 지도에 표시하고 캠퍼스 내 위치를 안내하는 데 사용합니다.",
       },
     ],
+    ["expo-tracking-transparency", { userTrackingPermission: TRACKING_PURPOSE.ko }],
     [
       "@mj-studio/react-native-naver-map",
       {

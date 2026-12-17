@@ -1,13 +1,9 @@
-// The release gates are where the one list says, no product feature reads the
-// prerelease rule around it, and a store build has no way into the 이번 주
-// 캠퍼스 더보기 page.
+// The release gates are where the one list says, and no product feature reads
+// the prerelease rule around it.
 //
 // `PRERELEASE_GATES` (apps/mobile/src/platform/ota.rules.ts) names what a store
 // build leaves out, and every site reads `isGateOpen('<gate>')`, so a gate with
-// no site is a list that lies. The 더보기 page's route redirects home on a store
-// build, but that is a guard; the rule is that nothing a store build mounts
-// links to it. Its only link is `openThisWeekPage`, reached from the feed's
-// view model alone, whose sheet mounts only behind the `thisWeekSheet` gate.
+// no site is a list that lies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -16,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_DIRS = ['apps/mobile/src', 'apps/mobile/app', 'packages'];
-const THIS_WEEK = 'apps/mobile/src/features/map/this-week';
 
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -62,22 +57,4 @@ test('a product feature reads a named gate; only developer tooling reads isPrere
     'apps/mobile/src/features/settings/SettingsScreen.tsx',
     'apps/mobile/src/platform/ota.ts',
   ]);
-});
-
-test('only the 더보기 opener names the /this-week route, beside the analytics screen-name table', () => {
-  assert.deepEqual(filesMatching(/['"`]\/this-week['"`?]/), [
-    'apps/mobile/src/bootstrap/screen-names.rules.ts',
-    `${THIS_WEEK}/this-week.service.ts`,
-  ]);
-});
-
-test('the opener is reached from the feed view model alone, which only the gated sheet mounts', () => {
-  assert.deepEqual(filesMatching(/\bopenThisWeekPage\b/), [`${THIS_WEEK}/this-week.service.ts`, `${THIS_WEEK}/useThisWeek.ts`]);
-  assert.deepEqual(filesMatching(/\buseThisWeek\(/), [`${THIS_WEEK}/components/ThisWeekSheet.tsx`, `${THIS_WEEK}/useThisWeek.ts`]);
-  assert.deepEqual(filesMatching(/<ThisWeekSheet\b/), [`${THIS_WEEK}/ThisWeekMapTab.tsx`]);
-  assert.match(sources.get(`${THIS_WEEK}/ThisWeekMapTab.tsx`), /isGateOpen\('thisWeekSheet'\)/);
-});
-
-test('the 더보기 route reads its own gate, so a link from the server lands on home', () => {
-  assert.match(sources.get('apps/mobile/app/this-week.tsx'), /isGateOpen\('thisWeekPage'\)/);
 });

@@ -16,7 +16,6 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   '/meals': 'meals',
   '/map/hssc': 'map_hssc_screen',
   '/map/hssc-credit': 'map_hssc_credit_screen',
-  '/this-week': 'this_week_all',
   '/settings': 'settings_root',
   '/settings/account': 'settings_account',
   '/settings/licenses': 'settings_licenses',
@@ -84,6 +83,7 @@ export function resolveScreenName(pathname: string, params: Params): string | nu
   if (segments[0] === 'routes' && segments.length === 2) return 'campus_route';
   if (segments[0] === 'notices') {
     if (segments.length === 3) return 'notice_detail';
+    if (segments.length === 4 && segments[3] === 'body') return 'notice_body';
     if (segments.length === 2 && !['picker', 'search', 'saved'].includes(segments[1] ?? '')) {
       return 'notices_list';
     }

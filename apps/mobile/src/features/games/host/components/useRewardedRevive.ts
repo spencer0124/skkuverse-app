@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
+import { useAdsReady } from '@/features/ads/useAdsReady';
 import { logHandledError } from '@/platform/crashlytics';
 import { markHandoff } from '@/platform/handoff';
 
@@ -19,11 +20,14 @@ export function useRewardedRevive(unitId: string, enabled: boolean) {
   const mountedRef = useRef(true);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<RewardedStatus>(enabled ? 'loading' : 'off');
+  // WHY: the request waits for the App Tracking Transparency answer, and `loading` holds until it comes, as it
+  // does for a slow load.
+  const canLoad = useAdsReady(enabled) && enabled;
 
   const load = useCallback(
     (firstAttempt = 0) => {
-      if (!enabled) return;
-      // WHY: the recursion stays in this closure, so a retry runs with the same unit and `enabled` as the load that
+      if (!canLoad) return;
+      // WHY: the recursion stays in this closure, so a retry runs with the same unit and `canLoad` as the load that
       // failed.
       const attemptLoad = (attempt: number) => {
         detachRef.current();
@@ -50,7 +54,7 @@ export function useRewardedRevive(unitId: string, enabled: boolean) {
       };
       attemptLoad(firstAttempt);
     },
-    [unitId, enabled],
+    [unitId, canLoad],
   );
 
   useEffect(() => {

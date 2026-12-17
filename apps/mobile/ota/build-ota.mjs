@@ -9,7 +9,12 @@
 //
 //   RELEASE_CHANNEL=<beta|production> node ota/build-ota.mjs <ios|android>
 //
-// Prints the build directory on the last line of stdout.
+// Prints the build directory on the last line of stdout. The source map is
+// written beside it, at dist-ota/<platform>.map, never inside it: everything
+// in the build directory is signed and shipped to devices. Storing the map is
+// the publish step's job, outside this repository.
+import { rename, rm } from 'node:fs/promises';
+import path from 'node:path';
 import { expo } from '@hot-updater/expo';
 
 const platform = process.argv[2];
@@ -24,6 +29,16 @@ if (process.env.RELEASE_CHANNEL !== 'beta' && process.env.RELEASE_CHANNEL !== 'p
   process.exit(2);
 }
 
-const adapter = expo({ outDir: `dist-ota/${platform}`, sourcemap: false })({ cwd: process.cwd() });
+const mapPath = path.resolve(`dist-ota/${platform}.map`);
+await rm(mapPath, { force: true });
+const adapter = expo({ outDir: `dist-ota/${platform}`, sourcemap: true })({ cwd: process.cwd() });
 const { buildPath } = await adapter.build({ platform });
+
+// With sourcemap on, the adapter's Hermes step composes Metro's map with the
+// compiler's into <bundle>.hbc.map, which resolves bytecode offsets, the form a
+// Hermes stack frame takes. Metro's own map covers only the JS the device never runs.
+const bundle = path.join(buildPath, `index.${platform}.bundle`);
+await rename(`${bundle}.hbc.map`, mapPath);
+await rm(`${bundle}.map`);
+console.error(`source map: ${mapPath}`);
 console.log(buildPath);

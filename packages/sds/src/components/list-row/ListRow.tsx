@@ -28,6 +28,8 @@ export interface ListRowProps extends AccessibilityProps {
   rightAlignment?: 'top' | 'center';
   horizontalPadding?: 0;
   verticalPadding?: 'xsmall' | 8 | 'small' | 16 | 'medium' | 24 | 'large' | 32;
+  /** WHY: a row with a thumbnail sits in a card set in from the screen's edges, which the press draws; the text keeps the 24pt line. */
+  card?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
@@ -57,6 +59,7 @@ const ListRowInner = forwardRef<ListRowRef, ListRowProps>(function ListRow(
     rightAlignment = 'center',
     horizontalPadding,
     verticalPadding,
+    card = false,
     containerStyle,
     style,
     onPress,
@@ -71,6 +74,7 @@ const ListRowInner = forwardRef<ListRowRef, ListRowProps>(function ListRow(
     leftAlignment,
     rightAlignment,
     faded: disabled,
+    card,
   });
 
   const content = (
@@ -88,7 +92,7 @@ const ListRowInner = forwardRef<ListRowRef, ListRowProps>(function ListRow(
 
   if (onPress && !disabled) {
     return (
-      <RowPressable onPress={onPress} style={[styles.root, style]} {...a11yProps}>
+      <RowPressable card={card} onPress={onPress} style={[styles.root, style]} {...a11yProps}>
         {content}
       </RowPressable>
     );

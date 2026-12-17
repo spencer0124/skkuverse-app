@@ -1,21 +1,15 @@
 import { useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LottieView from 'lottie-react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { SdsShadows, SdsRadius } from '@skkuverse/shared';
 import { Pressable, glassFloatShadow } from '@skkuverse/sds';
+import { useBannerSlotHeight } from '@/features/ads/useBannerSlotHeight';
 import { logBusContentSelect } from '@/platform/analytics';
 import type { BusContentType } from '@/platform/analytics.types';
 
 const GLASS_AVAILABLE = isLiquidGlassAvailable();
-
-// WHY: must match AdaptiveBanner's height steps, or the button sits over or under the banner.
-function estimateBannerHeight(screenWidth: number): number {
-  if (screenWidth <= 400) return 50;
-  if (screenWidth <= 728) return 60;
-  return 90;
-}
 
 const FAB_SIZE = 52;
 const FAB_GAP = 16;
@@ -31,9 +25,9 @@ interface RefreshFabProps {
 }
 
 export function RefreshFab({ color, onPress, analytics, bottomInset }: RefreshFabProps) {
-  const { width } = useWindowDimensions();
+  const bannerHeight = useBannerSlotHeight();
   const insets = useSafeAreaInsets();
-  const bottomOffset = (bottomInset ?? estimateBannerHeight(width) + insets.bottom) + FAB_GAP;
+  const bottomOffset = (bottomInset ?? bannerHeight + insets.bottom) + FAB_GAP;
   const lottieRef = useRef<LottieView>(null);
 
   const handlePress = () => {

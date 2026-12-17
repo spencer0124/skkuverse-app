@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useT } from '@skkuverse/shared';
 import type { SheetRef } from '@skkuverse/sds';
-import { isGateOpen } from '@/platform/ota';
-import { buildingCountsFor } from './components/canvas/number-circle.rules';
+import { useBuildingWeekCounts } from '@/features/notices/building-week/useBuildingWeekCounts';
 import { useCameraDriver } from './components/host/useCameraDriver';
 import { useCanvasOverlays } from './components/host/useCanvasOverlays';
 import { useCampusReconciliation } from './components/host/useCampusReconciliation';
+import { useCanvasPresence } from './components/host/useCanvasPresence';
 import { useEventPlaces } from './components/host/useEventPlaces';
 import { useHostLayout } from './components/host/useHostLayout';
 import { useHostRegistries } from './components/host/useHostRegistries';
@@ -18,7 +18,6 @@ import { useLocationTracking } from './components/useLocationTracking';
 import { useMapStore } from './map.store';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
-import { useThisWeekBuildingCounts } from './this-week/useThisWeekBuildingCounts';
 import { useMapConfig } from './useMapConfig';
 import type { MapCommands, MapWorld } from './map-host.types';
 import type { TabScope } from './layers.rules';
@@ -48,7 +47,7 @@ export function useMapHost({
   const mapConfig = useMapConfig().data ?? null;
 
   const selectedCampus = useMapStore((s) => s.selectedCampus);
-  const thisWeekCounts = useThisWeekBuildingCounts(selectedCampus);
+  const buildingCounts = useBuildingWeekCounts();
   const overrides = useMapStore((s) => s.overrides);
   const activeTab = useMapStore((s) => s.activeTab);
   const activeTask = useMapStore((s) => s.tasks[s.activeTab]);
@@ -108,6 +107,8 @@ export function useMapHost({
     permissionGranted,
     requestPermission,
     handleOptionChanged,
+    handleMapInitialized,
+    holdTrackingMode,
     cycleMode,
     showUserLocation,
   } = useLocationTracking(mapRef);
@@ -125,7 +126,9 @@ export function useMapHost({
     applyCameraRequest,
     moveTo,
     fitBounds,
+    holdCamera,
   } = useCameraDriver({ mapRef, mapConfig, activeTab, dispatchTask, mapTouchHandlers, fitSpace });
+  const canvasLive = useCanvasPresence(holdCamera, holdTrackingMode);
 
   const {
     focusCampus,
@@ -223,14 +226,16 @@ export function useMapHost({
     now,
     canvasOverlays,
     stopShape,
-    buildingCounts: buildingCountsFor(isGateOpen('buildingCounts'), thisWeekCounts),
+    buildingCounts,
     chrome,
     taskHeader,
     onMarkerTap: handleMarkerTap,
     handleOptionChanged,
+    handleMapInitialized,
     handleCameraChanged,
     handleCameraIdle,
     cameraCommand,
+    canvasLive,
     scrollLocked,
     mapTouchHandlers: touchHandlers,
     handleRootLayout,

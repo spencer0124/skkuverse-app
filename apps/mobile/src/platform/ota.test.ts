@@ -83,6 +83,40 @@ describe('stageUpdate', () => {
   });
 });
 
+// A check after a staged bundle answers no update, so the reload decision
+// reads this record instead of the check's answer.
+describe('stageUpdate.hasStaged', () => {
+  test('nothing staged yet, or only an adoption: no bundle is owed', async () => {
+    // Arrange
+    const stage = createUpdateStager();
+    const before = stage.hasStaged();
+    // Act
+    await stage(fakeUpdate('ADOPT_RELEASE').update);
+    // Assert
+    expect([before, stage.hasStaged()]).toEqual([false, false]);
+  });
+
+  test('a real update staged in this runtime stays owed through later adoptions', async () => {
+    // Arrange
+    const stage = createUpdateStager();
+    // Act
+    await stage(fakeUpdate('INSTALL').update);
+    await stage(fakeUpdate('ADOPT_RELEASE').update);
+    // Assert
+    expect(stage.hasStaged()).toBe(true);
+  });
+
+  test('a download that fails or answers false stages nothing', async () => {
+    // Arrange
+    const stage = createUpdateStager();
+    // Act
+    await stage(fakeUpdate('INSTALL', { result: false }).update);
+    await stage(fakeUpdate('INSTALL', { error: new Error('download failed') }).update).catch(() => {});
+    // Assert
+    expect(stage.hasStaged()).toBe(false);
+  });
+});
+
 // vitest builds with __DEV__ false, so these are release builds, told apart by
 // the channel the binary was built for.
 describe('isPrereleaseBuild in a release build', () => {

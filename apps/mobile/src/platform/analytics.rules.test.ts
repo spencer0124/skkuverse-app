@@ -4,8 +4,10 @@ import {
   isPageReturn,
   campaignSrc,
   DEFAULT_PARAM_COUNT,
+  FIRST_LAUNCH_WINDOW_MS,
   firstSinceLaunch,
   foreignParams,
+  isInFirstLaunchWindow,
   MAX_PARAMS,
   notifPermValue,
   sanitizeParams,
@@ -131,6 +133,21 @@ describe('tabSwitchCause: what the app said would switch the tab', () => {
     expect(tabSwitchCause(null, 'transit', 1_000)).toBeUndefined();
     expect(tabSwitchCause(MARK, 'home', 1_100)).toBeUndefined();
     expect(tabSwitchCause(MARK, 'transit', 1_001 + TAB_SWITCH_MARK_MS)).toBeUndefined();
+  });
+});
+
+describe('isInFirstLaunchWindow: a runtime that starts soon after the install stamp is still its first launch', () => {
+  const NOW = Date.parse('2026-12-14T03:00:00.000Z');
+
+  test.each([
+    ['no stamp yet', 0, true],
+    ['stamped 20 s ago, as by the runtime an update at first launch reloads from', NOW - 20_000, true],
+    ['stamped just inside the window', NOW - FIRST_LAUNCH_WINDOW_MS + 1, true],
+    ['stamped exactly the window ago', NOW - FIRST_LAUNCH_WINDOW_MS, false],
+    ['stamped a day ago', NOW - 24 * 60 * 60_000, false],
+  ])('%s', (_case, firstLaunchAt, expected) => {
+    // Act / Assert
+    expect(isInFirstLaunchWindow(firstLaunchAt, NOW)).toBe(expected);
   });
 });
 

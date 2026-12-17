@@ -3,7 +3,7 @@ title: iOS Build
 type: how-to
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-01
 audience: internal
 ---
 
@@ -29,6 +29,16 @@ nothing is maintained by hand. `buildNumber` in `app.config.ts` is ignored. To r
 ```bash
 eas build:version:get -p ios --non-interactive --json
 ```
+
+## The JavaScript source map
+
+The beta and production profiles set `SOURCEMAP_FILE` in their `ios.env`, so the "Bundle React
+Native code and images" phase composes Metro's map with the Hermes compiler's into
+`apps/mobile/ios-store.jsbundle.map` of the build's working copy, as the Android Gradle plugin does
+in every release build. With a map requested, Hermes keeps no line table in the bytecode, so a
+JavaScript frame in Crashlytics reads `address at <bundle>:1:<offset>`, and only this map
+turns the offset back into a file and line. EAS deletes the working copy after the build; keeping
+the map is done outside this repository.
 
 ## Troubleshooting
 

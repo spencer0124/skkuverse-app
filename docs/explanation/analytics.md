@@ -3,7 +3,7 @@ title: Analytics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-17
 audience: internal
 ---
 
@@ -22,10 +22,14 @@ Everything leaves through `apps/mobile/src/platform/analytics.ts`, the only file
 | --- | --- |
 | Events | `track(name, params)`, typed by `EventMap` in `apps/mobile/src/platform/analytics.types.ts` and held to GA4's param limits by `sanitizeParams` in `analytics.rules.ts`. The `log*` wrappers beside `track` stay; a new event never adds one |
 | Default params | `app_channel` and `ota_id` on every event, from `releaseContext` (`apps/mobile/src/platform/ota.ts`), so a behaviour can be pinned to a build and an OTA update |
-| User properties | `app_channel`, `notif_perm`, `auth_state`, `preferred_campus` and `app_language`, set at launch by `apps/mobile/src/bootstrap/useAppInit.ts` (`auth_state` from its auth listener). After launch, `apps/mobile/src/bootstrap/useForegroundSync.ts` keeps `notif_perm`, `app_language` and `preferred_campus` current: on a return to the foreground, after a permission answer and on a change of campus |
+| User properties | `app_channel`, `notif_perm`, `auth_state`, `preferred_campus` and `app_language`, set at launch by `apps/mobile/src/bootstrap/useAppInit.ts` (`auth_state` from its auth listener). After launch, `apps/mobile/src/bootstrap/useForegroundSync.ts` keeps `notif_perm`, `app_language` and `preferred_campus` current: on a return to the foreground, after a permission answer and on a change of campus. `att_status` (`granted`, `denied` or `undetermined`) is iOS only and comes from `apps/mobile/src/platform/tracking.ts` each time an ad slot asks for the answer, a banner or a game's rewarded ad alike, so ad revenue can be sliced by the App Tracking Transparency answer |
 | User id | The Firebase uid, from the same auth listener, cleared on sign-out |
 | Screen views | From the pathname, by `SCREEN_NAMES` and `decideScreenView` (`apps/mobile/src/bootstrap/screen-names.rules.ts`), logged by `ScreenViewTracker` in `InitGate`. `screen-names.rules.test.mts` fails on a route with no name |
+| Start-up | `app_ready`, once per JS runtime as the splash lifts in `apps/mobile/src/bootstrap/InitGate.tsx`. `ms` runs from the bundle's evaluation, and `boot_check_ms` is how long the launch still waits for the force-update check once the update check and init are done. The check starts at mount, so it is near 0 when the answer is already back. One `<gate>_ms` per entry of `LAUNCH_GATES` (`apps/mobile/src/bootstrap/launch-gates.rules.ts`) says how long that gate ran, from its start to its end, so the gate the splash waited on is the longest of `ota_check_ms`, `init_ms` and `app_config_ms`, which all start at mount, after the bundle's evaluation that `ms` counts from, so `ms` minus that longest gate is mostly the time before mount. `ota_check` is the update check and its download, `init` is `useAppInit` up to its ready flag, `anon_sign_in` is the bounded wait for the cold-start anonymous sign-in inside `init`, and `app_config` is the whole force-update request, of which `boot_check_ms` is the part still running after the other two ended. App Check has no gate: `setupAppCheck` returns at once, and its token wait is the sign-in's probe, inside `anon_sign_in_ms`. On an install's first run `init` waits for `ota_check` before it signs in, so `init_ms` includes it. `signed_in` says whether a session exists then. When none does, `anon_result` and `ac_kind` name the anonymous sign-in's last failure, and are absent while its first attempt is still running, so signed-out launches can be counted by cause. An update found at launch reloads before the splash lifts, so a launch sends one. A return after 5 minutes in the background that applies an update reloads into a new runtime, which sends its own, told apart by `ota_id` |
+| Start-up stall | `launch_stuck`, once per JS runtime, from `apps/mobile/src/bootstrap/useLaunchStuck.ts`, when the splash is still up after `LAUNCH_STUCK_AFTER_MS` of the launch spent in the foreground. The clock starts at the bundle's evaluation like `app_ready.ms` and stops while the app is in the background, so a launch left in the background sends nothing until it has had that long in front of the user. `phase` is `ota`, `init` or `ready`. `pending` lists the gates that have not ended, comma-joined in `LAUNCH_GATES` order, or `none`, and a gate that never started is pending too. `<gate>_ms` is how long each started gate has run so far, and `ms` is the time since the bundle's evaluation on the wall clock, background included. Filter on `first_launch` first, since an install's first run checks for an update and then signs in one after the other, and can pass the limit with nothing wrong. The force-update and error screens replace the splash, so a launch on either sends nothing. A launch that lifts after sending still sends `app_ready`, so the pair gives how long it was stuck |
+| Install source | `install_source`, Android only, once per install, from `apps/mobile/src/platform/analytics-install.ts`. It carries the `utm_*` fields of the Google Play link that led to the install, so put them on a poster or a post to tell it apart. An install older than the event sends its own on its next launch, with `first_launch` false, while Google Play still remembers it |
 | Returns | `app_foreground`, from `useForegroundSync.ts`, with `bg_ms` and, when the app itself sent the user away a moment before, `handoff`. An app-made hand-off goes through the wrappers in `apps/mobile/src/platform/handoff.ts` |
+| Diagnostics | `exit_report` and `hang_report`, what iOS itself recorded about the app, `slow_request`, and `install_moved`, once when the app's data arrives on another phone, from `apps/mobile/src/platform/diagnostics.ts`. The first two carry the `ota_id` and `app_channel` of the release the report is about, which can be `mixed` or `unknown` ([Diagnostics](diagnostics.md)) |
 | Breadcrumbs | Every event, as a Crashlytics log line `ev:<name> <id>` |
 | Crash keys | `ota_id` and `app_channel`, the default params' names and values, set by `initCrashlytics` first thing in `apps/mobile/index.ts` |
 
@@ -68,6 +72,11 @@ as a route param and is read back with `asEntrySource`, which turns anything unk
 A server `route` action given a source carries it as a `source` query param (`withEntrySource`), so
 the screen it opens can read it. A deep link's campaign tag, `?src=<slug>`, reaches `link_open.src`
 on any path: put one on a QR code or a post to tell it apart in the data.
+
+A notice link opened by its share code sends its `link_open` once the code is looked up, as kind
+`notice`. Its `item_id` is the notice's `<sourceId>/<articleNo>`, the same as an article link's, so
+both count against one notice. It is absent when the lookup fails. The code never reaches
+analytics.
 
 ## Game runs
 

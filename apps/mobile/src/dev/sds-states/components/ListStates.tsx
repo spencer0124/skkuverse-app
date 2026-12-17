@@ -86,6 +86,20 @@ export function ListStates() {
         </View>
       </Group>
 
+      <Group label="ListRow — card (press to see the inset card)">
+        <View style={styles.frame}>
+          {listRowVariantMap.card.map((card) => (
+            <ListRow
+              key={String(card)}
+              card={card}
+              contents={<ListRow.Texts layout="2RowTypeE" top={`card={${card}}`} bottom="A caption line" />}
+              right={<Badge size="small">Thumb</Badge>}
+              onPress={noop}
+            />
+          ))}
+        </View>
+      </Group>
+
       <Group label="ListHeader — upper · right text · right arrow · lower">
         <ListHeader
           upper={<ListHeader.DescriptionParagraph>Upper description</ListHeader.DescriptionParagraph>}

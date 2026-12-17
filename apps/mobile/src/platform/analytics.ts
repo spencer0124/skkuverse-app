@@ -24,13 +24,13 @@ import {
   type ViewName,
 } from './analytics.rules';
 import type {
-  BusContentType, CampusContentType, EventMap, LogAiSummaryViewInputs, LogAuthEventInputs, LogBuildingViewInputs,
+  BusContentType, CampusContentType, EventMap, LogAuthEventInputs, LogBuildingViewInputs,
   LogBusRouteOpenInputs, LogHomeContentSelectInputs, LogIntroStepInputs, LogNoticeViewInputs,
   LogNotificationTabToggleInputs, LogOnboardingStepInputs, LogSearchPerformInputs, LogSearchResultTapInputs,
   LogSettingsActionInputs, MealsContentType, NoticesContentType, SduiContentType, SearchContentType,
-  SettingsContentType, ViewOpenExtra,
+  SettingsContentType, TrackingStatus, ViewOpenExtra,
 } from './analytics.types';
-import { releaseContext } from './ota';
+import { releaseContext, type ReleaseContext } from './ota';
 
 const DEBUG = __DEV__ && process.env.EXPO_PUBLIC_ANALYTICS_DEBUG === '1';
 const SEND = !__DEV__ || DEBUG;
@@ -41,11 +41,16 @@ export async function disableAnalyticsInDev() {
   await setAnalyticsCollectionEnabled(getAnalytics(), DEBUG);
 }
 
-export function setAnalyticsContext() {
-  if (!SEND) return;
+/**
+ * EVIDENCE: one `releaseContext()` took 4 to 17 ms in a debug build on an Android emulator (2026-12-16),
+ * so the launch reads it here once and hands it on.
+ */
+export function setAnalyticsContext(): ReleaseContext {
   const context = releaseContext();
+  if (!SEND) return context;
   setDefaultEventParameters(getAnalytics(), { ...context }).catch(() => {});
   setUserProperty(getAnalytics(), 'app_channel', context.app_channel).catch(() => {});
+  return context;
 }
 
 let firstLaunch = false;
@@ -76,6 +81,15 @@ export function syncNotificationPermission(status: Parameters<typeof notifPermVa
   setUserProperty(getAnalytics(), 'notif_perm', value).catch(() => {});
 }
 
+let sentTrackingStatus: TrackingStatus | undefined;
+
+/** WHY: a user property, so GA4 and BigQuery slice every event, ad revenue included, by the answer. */
+export function syncTrackingStatus(status: TrackingStatus) {
+  if (!SEND || status === sentTrackingStatus) return;
+  sentTrackingStatus = status;
+  setUserProperty(getAnalytics(), 'att_status', status).catch(() => {});
+}
+
 function truncate(s: string, maxLen = 100): string {
   return s.length > maxLen ? s.substring(0, maxLen) : s;
 }
@@ -98,11 +112,11 @@ function logEvent(name: string, params: Params) {
   }
 }
 
-/**
- * WHY: module scope, so the clock starts as the bundle evaluates, after the native start-up.
- * SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it")
- */
-export const firstTransitTapMs = firstSinceLaunch(Date.now());
+/** WHY: module scope, so the clock starts as the bundle evaluates, after the native start-up. */
+export const jsStartedAt = Date.now();
+
+/** SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it") */
+export const firstTransitTapMs = firstSinceLaunch(jsStartedAt);
 
 export function track<K extends keyof EventMap>(name: K, params: EventMap[K]) {
   logEvent(name, params);
@@ -255,23 +269,7 @@ export function logNoticeView(params: LogNoticeViewInputs) {
   logEvent('notice_view', {
     source_id: params.sourceId,
     article_no: params.articleNo,
-    has_summary: params.hasSummary ? 'true' : 'false',
-    has_screen: params.hasScreen ? 'true' : 'false',
     ...(params.tabKey && { tab_key: params.tabKey }),
-    ...(params.summaryType && { summary_type: params.summaryType }),
-  });
-}
-
-export function logAiSummaryView(params: LogAiSummaryViewInputs) {
-  logEvent('notice_ai_summary_view', {
-    source_id: params.sourceId,
-    article_no: params.articleNo,
-    summary_type: params.summaryType,
-    has_one_liner: params.hasOneLiner ? 'true' : 'false',
-    has_periods: params.hasPeriods ? 'true' : 'false',
-    has_locations: params.hasLocations ? 'true' : 'false',
-    has_details: params.hasDetails ? 'true' : 'false',
-    ...(params.model && { model: truncate(params.model) }),
   });
 }
 

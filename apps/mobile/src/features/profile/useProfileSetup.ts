@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert, BackHandler } from 'react-native';
 import { useRouter } from 'expo-router';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import {
   useAuthStore,
   useSettingsStore,
@@ -45,6 +46,11 @@ export function useProfileSetup(requireNickname: boolean) {
   const router = useRouter();
   const uid = useAuthStore((s) => s.uid);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+
+  // WHY: at mount, while the loader shows, so the preload's hidden field cannot take focus from the autofocused nickname field.
+  useEffect(() => {
+    KeyboardController.preload();
+  }, []);
 
   useEffect(() => {
     if (!uid) {

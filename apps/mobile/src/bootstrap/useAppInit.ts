@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getAuth, getIdToken, onAuthStateChanged } from '@react-native-firebase/auth';
+import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
 import { getLocales } from 'expo-localization';
 import {
   setAuthTokenProvider,
@@ -19,6 +19,7 @@ import { setCrashlyticsUserId, logHandledError, logSchemaDrop } from '@/platform
 import {
   anonymousSession,
   configureGoogleSignIn,
+  readApiIdToken,
   requireSession,
   syncProfileFromProviderData,
 } from '@/features/auth/auth.service';
@@ -32,10 +33,15 @@ import {
   setPreferredCampus,
   syncNotificationPermission,
 } from '@/platform/analytics';
+import { logInstallSource } from '@/platform/analytics-install';
+import { isInFirstLaunchWindow } from '@/platform/analytics.rules';
 import { setupAppCheck } from '@/platform/app-check';
+import { startDiagnostics } from '@/platform/diagnostics';
 import { setLogLevel } from '@react-native-firebase/firestore';
 import { setupNotificationChannels } from '@/bootstrap/notifications/notifications.service';
 import { createRetryingListener } from '@/bootstrap/listener-retry.rules';
+import { isInstallFirstRun } from '@/bootstrap/ota-decision.rules';
+import { launchGates } from '@/bootstrap/launch-gates.service';
 import { resolveAppLanguage, toNotificationLocale } from '@/bootstrap/language.rules';
 import { useForegroundSync } from '@/bootstrap/useForegroundSync';
 import { checkPermission, onTokenRefresh } from '@/platform/messaging';
@@ -73,7 +79,7 @@ if (__DEV__) {
   }
 }
 
-export function useAppInit() {
+export function useAppInit(otaDecided: Promise<void>) {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,28 +112,30 @@ export function useAppInit() {
 
     async function init() {
       try {
-        // WHY: read before the stamp, so the launch events can say whether this is the install's first process.
-        markFirstLaunch(useEngagementStore.getState().firstLaunchAt === 0);
+        // WHY: read before the stamp, so the launch events and the wait below can tell the install's first launch.
+        const { firstLaunchAt } = useEngagementStore.getState();
+        markFirstLaunch(isInFirstLaunchWindow(firstLaunchAt, Date.now()));
         useEngagementStore.getState().initFirstLaunchIfNeeded();
 
         await disableAnalyticsInDev();
-        setAnalyticsContext();
+        const release = setAnalyticsContext();
+        startDiagnostics(release);
         void checkPermission().then(syncNotificationPermission);
+
+        // WHY: App Check's first token request attests, so a fresh install attests and signs in only in the runtime
+        // that stays after the launch update. SEE: docs/explanation/ota-updates.md
+        if (isInstallFirstRun(firstLaunchAt)) await otaDecided;
 
         // WHY: App Check first, before any Firebase service call, or that call goes out without a token.
         await setupAppCheck();
 
         configureGoogleSignIn();
 
-        setAuthTokenProvider(async (forceRefresh) => {
-          const user = getAuth().currentUser;
-          if (!user) return null;
-          return getIdToken(user, forceRefresh);
-        });
+        setAuthTokenProvider(readApiIdToken);
 
         // WHY: never blocks launch; a failure (the per-IP quota behind a shared NAT, offline, a refused App Check
         // token) leaves the app signed out and retries in the background. SEE: docs/explanation/app-check.md
-        await anonymousSession.ensure('cold');
+        await launchGates.time('anon_sign_in', anonymousSession.ensure('cold'));
 
         getApiClient();
 
@@ -245,6 +253,7 @@ export function useAppInit() {
         setIsReady(true);
         launchReady = true;
         void retryPendingMiniAppOptIns();
+        logInstallSource().catch((err) => logHandledError('analytics/install-source', err));
         // WHY: after `setIsReady`, since neither the permission nor the token request has a time bound.
         registerPushAtLaunch(deviceId, toNotificationLocale(lang)).catch((err) =>
           logHandledError('notifications/init', err),
@@ -265,7 +274,7 @@ export function useAppInit() {
       unsubPrefs?.();
       unsubBookmarks?.();
     };
-  }, []);
+  }, [otaDecided]);
 
   useForegroundSync();
 

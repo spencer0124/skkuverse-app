@@ -3,7 +3,7 @@ title: Deep Link Reference
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-15
 audience: internal
 ---
 
@@ -17,7 +17,7 @@ audience: internal
 
 | Kind | Entry | Paths |
 | --- | --- | --- |
-| Shared link | `skkuverse://…` and `https://skkuverse.com/p/…` | Notices (`/notices/<sourceId>/<articleNo>`) and mini apps (`/m/<target>`) |
+| Shared link | `skkuverse://…` and `https://skkuverse.com/p/…` | Notices (`/notices/<shareCode>` and `/notices/<sourceId>/<articleNo>`) and mini apps (`/m/<target>`) |
 | Navigation shortcut | `skkuverse://…` only | Every other path the filter lets through |
 
 A path gets `/p/` and an AASA entry only when a web landing page exists for it, so a person without
@@ -63,6 +63,24 @@ outside the React tree: a lookup there would miss the shell's `QueryClient` cach
 an offline cold start would draw nothing until it timed out. An unknown slug still ends on home and
 cannot reach an internal route; the redirect home happens after the intercept instead of before.
 
+## Notice share codes are looked up after mount
+
+`/notices/<shareCode>` opens a shared notice by its code, eight characters of `A-Z`, `a-z`, `0-9`,
+`_` and `-`. The redirect checks the shape alone and opens the notices tab, for the same reason a
+mini-app link waits. After mount, `openPendingSharedNoticeLink`
+(`apps/mobile/src/features/notices/share-link/share-link.service.ts`) asks the server which notice
+the code names, then opens that notice's detail over the tab with the answer already in its cache,
+as a `/notices/<sourceId>/<articleNo>` link opens it.
+
+| The lookup | What the user sees |
+| --- | --- |
+| Answers the notice | Its detail, over the notices tab |
+| 404 or 400 | The notices tab, with a toast that the notice was deleted or does not exist |
+| Fails otherwise (offline, a timeout, a server error) | The notices tab, with a toast to open the link again in a moment |
+| Settles after the user left the notices tab | Nothing: the result is dropped |
+
+An article link has two segments and a code has one, so no path matches both notice routes.
+
 ## The authority fold: `skkuverse:` is a non-special scheme
 
 The WHATWG URL special schemes are http, https, ws, wss, ftp and file. In any other scheme the parser
@@ -86,5 +104,7 @@ it parses the absolute form first, since a relative link's base host is not the 
   spelling and the universal links keep working.
 - **`/map/hssc` still opens the floor map.** Without the `$` in `MAP_PATH_RE` the map intercept
   swallows it, and the result looks like the campus tab opening, which does not read as a bug.
+- **Test share codes with capitals, `_` and `-`.** A lowercase slug pattern such as the article
+  link's `sourceId` refuses about 98.8 % of real codes, which the redirect then sends home as `blocked`.
 - **A notice that fails to load still routed.** A nonexistent `articleNo` pushes the detail screen,
   which then says the notice could not be loaded; for the link, that is a pass.

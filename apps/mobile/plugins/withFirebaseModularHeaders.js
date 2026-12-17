@@ -8,12 +8,6 @@
  *
  * Applied in the Podfile post_install hook because errors originate in
  * CocoaPods targets which have their own build configurations.
- *
- * Also pins the Firebase iOS SDK ($FirebaseSDKVersion, read by every RNFB
- * podspec) above the 12.18.0 that RNFB 26.4.0 ships with: 12.18.0 no longer
- * calls the FCM token delegate at launch (firebase-ios-sdk#16581), fixed in
- * 12.19.0. Delete the pin once the installed RNFB ships 12.19.0 or later
- * (`sdkVersions.ios.firebase` in @react-native-firebase/app's package.json).
  */
 const { withDangerousMod } = require("expo/config-plugins");
 const fs = require("fs");
@@ -38,16 +32,7 @@ module.exports = function withFirebaseModularHeaders(config) {
         );
       }
 
-      // 2. Pin the Firebase iOS SDK (see the header)
-      const sdkVersionSnippet = `$FirebaseSDKVersion = '12.19.0'\n`;
-      if (!podfile.includes("$FirebaseSDKVersion")) {
-        podfile = podfile.replace(
-          /platform :ios/,
-          `${sdkVersionSnippet}platform :ios`,
-        );
-      }
-
-      // 3. Inject into post_install hook
+      // 2. Inject into post_install hook
       const snippet = `
     # [withFirebaseModularHeaders] Fix Firebase + New Architecture modular header issues
     installer.pods_project.build_configurations.each do |config|

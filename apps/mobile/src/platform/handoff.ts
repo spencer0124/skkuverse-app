@@ -2,6 +2,7 @@ import { Linking, Platform, Share, type ShareContent, type ShareOptions } from '
 import * as Application from 'expo-application';
 import * as WebBrowser from 'expo-web-browser';
 import { logHandledError } from './crashlytics';
+import { isAppLinkUrl } from './app-link.rules';
 import { handoffFor, type HandoffKind, type HandoffMark } from './handoff.rules';
 
 // WHY: the root ESLint config allows these APIs only here, so each marks the hand-off first and the
@@ -31,6 +32,10 @@ export function openInAppBrowser(
 ): Promise<WebBrowser.WebBrowserResult> {
   markHandoff('browser');
   return WebBrowser.openBrowserAsync(url, options);
+}
+
+export function openWebLink(url: string, options?: WebBrowser.WebBrowserOpenOptions): Promise<unknown> {
+  return isAppLinkUrl(url) ? openExternalUrl(url) : openInAppBrowser(url, options);
 }
 
 export function shareContent(content: ShareContent, options?: ShareOptions) {

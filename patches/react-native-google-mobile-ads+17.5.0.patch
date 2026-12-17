@@ -1,0 +1,34 @@
+diff --git a/node_modules/react-native-google-mobile-ads/android/src/classic/java/io/invertase/googlemobileads/ReactNativeGoogleMobileAdsCommon.java b/node_modules/react-native-google-mobile-ads/android/src/classic/java/io/invertase/googlemobileads/ReactNativeGoogleMobileAdsCommon.java
+index 3704077..67e30f3 100644
+--- a/node_modules/react-native-google-mobile-ads/android/src/classic/java/io/invertase/googlemobileads/ReactNativeGoogleMobileAdsCommon.java
++++ b/node_modules/react-native-google-mobile-ads/android/src/classic/java/io/invertase/googlemobileads/ReactNativeGoogleMobileAdsCommon.java
+@@ -63,11 +63,11 @@ public class ReactNativeGoogleMobileAdsCommon {
+         return AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(
+             reactViewGroup.getContext(), adWidth);
+       }
+-      // Intentional alias: both ANCHORED_ADAPTIVE_BANNER and LARGE_ANCHORED_ADAPTIVE_BANNER
+-      // resolve via LargeAnchored. play-services-ads-api 25.4.0 deprecates the 50dp-capped
+-      // getCurrentOrientationAnchoredAdaptiveBannerAdSize (and portrait/landscape variants);
+-      // only getLargeAnchored* remain. Matches TS @deprecated ANCHORED → LARGE.
+-      return AdSize.getLargeAnchoredAdaptiveBannerAdSize(reactViewGroup.getContext(), adWidth);
++      if ("LARGE_ANCHORED_ADAPTIVE_BANNER".equals(preDefinedAdSize)) {
++        return AdSize.getLargeAnchoredAdaptiveBannerAdSize(reactViewGroup.getContext(), adWidth);
++      }
++      return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
++          reactViewGroup.getContext(), adWidth);
+     } catch (Exception e) {
+       return AdSize.BANNER;
+     }
+diff --git a/node_modules/react-native-google-mobile-ads/package.json b/node_modules/react-native-google-mobile-ads/package.json
+index 50aead4..0f1456b 100644
+--- a/node_modules/react-native-google-mobile-ads/package.json
++++ b/node_modules/react-native-google-mobile-ads/package.json
+@@ -73,7 +73,7 @@
+       "targetSdk": 36,
+       "compileSdk": 36,
+       "buildTools": "36.0.0",
+-      "googleMobileAds": "25.5.0",
++      "googleMobileAds": "25.6.0",
+       "googleMobileAdsNextGen": "1.7.0",
+       "googleUmp": "4.0.0"
+     }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-24T04:57:20.284Z",
-  "count": 654,
+  "generatedAt": "2026-12-17T05:07:00.598Z",
+  "count": 656,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -20,7 +20,7 @@
     },
     {
       "name": "@babel/core",
-      "version": "7.29.0",
+      "version": "7.29.7",
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-core",
       "repository": "https://github.com/babel/babel",
@@ -100,7 +100,7 @@
     },
     {
       "name": "@babel/helper-module-transforms",
-      "version": "7.28.6",
+      "version": "7.29.7",
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helper-module-transforms",
       "repository": "https://github.com/babel/babel",
@@ -588,7 +588,7 @@
     },
     {
       "name": "@expo/cli",
-      "version": "57.0.31",
+      "version": "57.0.35",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/cli",
       "repository": "https://github.com/expo/expo",
@@ -604,7 +604,7 @@
     },
     {
       "name": "@expo/config",
-      "version": "57.0.10",
+      "version": "57.0.12",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/config#readme",
       "repository": "https://github.com/expo/expo",
@@ -612,7 +612,7 @@
     },
     {
       "name": "@expo/config-plugins",
-      "version": "57.0.10",
+      "version": "57.0.13",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/guides/config-plugins/",
       "repository": "https://github.com/expo/expo",
@@ -652,7 +652,7 @@
     },
     {
       "name": "@expo/env",
-      "version": "2.4.3",
+      "version": "2.4.4",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/env#readme",
       "repository": "https://github.com/expo/expo",
@@ -668,7 +668,7 @@
     },
     {
       "name": "@expo/fingerprint",
-      "version": "0.20.14",
+      "version": "0.20.17",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/fingerprint#readme",
       "repository": "https://github.com/expo/expo",
@@ -676,7 +676,7 @@
     },
     {
       "name": "@expo/image-utils",
-      "version": "0.11.6",
+      "version": "0.11.7",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/%40expo/image-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -684,7 +684,7 @@
     },
     {
       "name": "@expo/inline-modules",
-      "version": "0.1.8",
+      "version": "0.1.10",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/expo/expo",
@@ -700,7 +700,7 @@
     },
     {
       "name": "@expo/local-build-cache-provider",
-      "version": "57.0.9",
+      "version": "57.0.10",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/local-build-cache-provider#readme",
       "repository": "https://github.com/expo/expo",
@@ -708,7 +708,7 @@
     },
     {
       "name": "@expo/log-box",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/log-box",
       "repository": null,
@@ -724,7 +724,7 @@
     },
     {
       "name": "@expo/metro-config",
-      "version": "57.0.13",
+      "version": "57.0.14",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-config#readme",
       "repository": "https://github.com/expo/expo",
@@ -732,7 +732,7 @@
     },
     {
       "name": "@expo/metro-file-map",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-file-map#readme",
       "repository": "https://github.com/expo/expo",
@@ -740,7 +740,7 @@
     },
     {
       "name": "@expo/metro-runtime",
-      "version": "57.0.17",
+      "version": "57.0.19",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/metro-runtime",
       "repository": "https://github.com/expo/expo",
@@ -764,7 +764,7 @@
     },
     {
       "name": "@expo/plist",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/plist#readme",
       "repository": "https://github.com/expo/expo",
@@ -772,7 +772,7 @@
     },
     {
       "name": "@expo/prebuild-config",
-      "version": "57.0.19",
+      "version": "57.0.21",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/prebuild-config#readme",
       "repository": "https://github.com/expo/expo",
@@ -780,7 +780,7 @@
     },
     {
       "name": "@expo/require-utils",
-      "version": "57.0.6",
+      "version": "57.0.7",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/require-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -788,7 +788,7 @@
     },
     {
       "name": "@expo/router-server",
-      "version": "57.0.13",
+      "version": "57.0.16",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "repository": "https://github.com/expo/expo",
@@ -796,7 +796,7 @@
     },
     {
       "name": "@expo/schema-utils",
-      "version": "57.0.2",
+      "version": "57.0.3",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/@expo/schema-utils#readme",
       "repository": "https://github.com/expo/expo",
@@ -828,7 +828,7 @@
     },
     {
       "name": "@expo/ui",
-      "version": "57.0.25",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/ui/",
       "repository": "https://github.com/expo/expo",
@@ -1228,7 +1228,7 @@
     },
     {
       "name": "@grpc/grpc-js",
-      "version": "1.9.15",
+      "version": "1.13.6",
       "license": "Apache-2.0",
       "homepage": "https://grpc.io/",
       "repository": "https://github.com/grpc/grpc-node/tree/master/packages/grpc-js",
@@ -1244,7 +1244,7 @@
     },
     {
       "name": "@hot-updater/plugin-insights",
-      "version": "1.0.0-rc.31",
+      "version": "1.0.0-rc.35",
       "license": "MIT",
       "homepage": "https://github.com/gronxb/hot-updater#readme",
       "repository": "https://github.com/gronxb/hot-updater",
@@ -1260,7 +1260,7 @@
     },
     {
       "name": "@hot-updater/react-native",
-      "version": "1.0.0-rc.31",
+      "version": "1.0.0-rc.35",
       "license": "MIT",
       "homepage": "https://github.com/gronxb/hot-updater#readme",
       "repository": "https://github.com/gronxb/hot-updater",
@@ -1347,6 +1347,14 @@
       "author": "Justin Ridgewell <justin@ridgewell.name>"
     },
     {
+      "name": "@js-sdsl/ordered-map",
+      "version": "4.4.2",
+      "license": "MIT",
+      "homepage": "https://js-sdsl.org",
+      "repository": "https://github.com/js-sdsl/js-sdsl",
+      "author": "ZLY201"
+    },
+    {
       "name": "@jsamr/counter-style",
       "version": "2.0.2",
       "license": "MIT",
@@ -1388,7 +1396,7 @@
     },
     {
       "name": "@protobufjs/codegen",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1396,7 +1404,7 @@
     },
     {
       "name": "@protobufjs/eventemitter",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1404,7 +1412,7 @@
     },
     {
       "name": "@protobufjs/fetch",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1413,14 +1421,6 @@
     {
       "name": "@protobufjs/float",
       "version": "1.0.2",
-      "license": "BSD-3-Clause",
-      "homepage": null,
-      "repository": "https://github.com/dcodeIO/protobuf.js",
-      "author": "Daniel Wirtz <dcode+protobufjs@dcode.io>"
-    },
-    {
-      "name": "@protobufjs/inquire",
-      "version": "1.1.0",
       "license": "BSD-3-Clause",
       "homepage": null,
       "repository": "https://github.com/dcodeIO/protobuf.js",
@@ -1444,10 +1444,10 @@
     },
     {
       "name": "@protobufjs/utf8",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "license": "BSD-3-Clause",
       "homepage": null,
-      "repository": "https://github.com/dcodeIO/protobuf.js",
+      "repository": "https://github.com/protobufjs/protobuf.js",
       "author": "Daniel Wirtz <dcode+protobufjs@dcode.io>"
     },
     {
@@ -1620,7 +1620,7 @@
     },
     {
       "name": "@react-native-firebase/analytics",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1628,7 +1628,7 @@
     },
     {
       "name": "@react-native-firebase/app",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1636,7 +1636,7 @@
     },
     {
       "name": "@react-native-firebase/app-check",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1644,7 +1644,7 @@
     },
     {
       "name": "@react-native-firebase/auth",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1652,7 +1652,7 @@
     },
     {
       "name": "@react-native-firebase/crashlytics",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1660,7 +1660,7 @@
     },
     {
       "name": "@react-native-firebase/firestore",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1668,7 +1668,7 @@
     },
     {
       "name": "@react-native-firebase/functions",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
@@ -1676,10 +1676,18 @@
     },
     {
       "name": "@react-native-firebase/messaging",
-      "version": "26.4.0",
+      "version": "26.4.1",
       "license": "Apache-2.0",
       "homepage": "https://rnfirebase.io",
       "repository": "https://github.com/invertase/react-native-firebase",
+      "author": "Invertase <oss@invertase.io> (http://invertase.io)"
+    },
+    {
+      "name": "@react-native-google-mobile-ads/facebook",
+      "version": "17.5.0",
+      "license": "Apache-2.0",
+      "homepage": null,
+      "repository": "https://github.com/invertase/react-native-google-mobile-ads",
       "author": "Invertase <oss@invertase.io> (http://invertase.io)"
     },
     {
@@ -1900,7 +1908,7 @@
     },
     {
       "name": "@xmldom/xmldom",
-      "version": "0.8.12",
+      "version": "0.8.15",
       "license": "MIT",
       "homepage": "https://github.com/xmldom/xmldom",
       "repository": "https://github.com/xmldom/xmldom",
@@ -1940,7 +1948,7 @@
     },
     {
       "name": "agent-cli-detector",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "license": "MIT",
       "homepage": "https://github.com/expo/agent-cli-detector#readme",
       "repository": "https://github.com/expo/agent-cli-detector",
@@ -2084,7 +2092,7 @@
     },
     {
       "name": "babel-preset-expo",
-      "version": "57.0.16",
+      "version": "57.0.17",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/babel-preset-expo#readme",
       "repository": "https://github.com/expo/expo",
@@ -2116,7 +2124,7 @@
     },
     {
       "name": "baseline-browser-mapping",
-      "version": "2.10.12",
+      "version": "2.11.27",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "https://github.com/web-platform-dx/baseline-browser-mapping",
@@ -2156,7 +2164,7 @@
     },
     {
       "name": "brace-expansion",
-      "version": "1.1.13",
+      "version": "1.1.22",
       "license": "MIT",
       "homepage": "https://github.com/juliangruber/brace-expansion",
       "repository": "https://github.com/juliangruber/brace-expansion",
@@ -2172,11 +2180,11 @@
     },
     {
       "name": "browserslist",
-      "version": "4.28.1",
+      "version": "4.29.3",
       "license": "MIT",
       "homepage": null,
       "repository": "browserslist/browserslist",
-      "author": "Andrey Sitnik <andrey@sitnik.ru>"
+      "author": "Andrey Sitnik <andrey@sitnik.es>"
     },
     {
       "name": "bser",
@@ -2220,7 +2228,7 @@
     },
     {
       "name": "caniuse-lite",
-      "version": "1.0.30001782",
+      "version": "1.0.30001814",
       "license": "CC-BY-4.0",
       "homepage": null,
       "repository": "browserslist/caniuse-lite",
@@ -2356,7 +2364,7 @@
     },
     {
       "name": "compression",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "license": "MIT",
       "homepage": null,
       "repository": "expressjs/compression",
@@ -2404,7 +2412,7 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "homepage": "https://github.com/moxystudio/node-cross-spawn",
       "repository": "git@github.com:moxystudio/node-cross-spawn",
@@ -2436,7 +2444,7 @@
     },
     {
       "name": "css-what",
-      "version": "6.2.2",
+      "version": "8.1.0",
       "license": "BSD-2-Clause",
       "homepage": null,
       "repository": "https://github.com/fb55/css-what",
@@ -2460,19 +2468,11 @@
     },
     {
       "name": "decode-uri-component",
-      "version": "0.2.2",
+      "version": "0.5.1",
       "license": "MIT",
       "homepage": null,
       "repository": "SamVerschueren/decode-uri-component",
       "author": "Sam Verschueren"
-    },
-    {
-      "name": "deepmerge",
-      "version": "4.3.1",
-      "license": "MIT",
-      "homepage": "https://github.com/TehShrike/deepmerge",
-      "repository": "https://github.com/TehShrike/deepmerge",
-      "author": null
     },
     {
       "name": "defaults",
@@ -2588,7 +2588,7 @@
     },
     {
       "name": "electron-to-chromium",
-      "version": "1.5.328",
+      "version": "1.5.444",
       "license": "ISC",
       "homepage": null,
       "repository": "https://github.com/Kilian/electron-to-chromium",
@@ -2708,7 +2708,7 @@
     },
     {
       "name": "expo",
-      "version": "57.0.30",
+      "version": "57.0.34",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo",
       "repository": "https://github.com/expo/expo",
@@ -2724,7 +2724,7 @@
     },
     {
       "name": "expo-asset",
-      "version": "57.0.20",
+      "version": "57.0.22",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/asset/",
       "repository": "https://github.com/expo/expo",
@@ -2740,7 +2740,7 @@
     },
     {
       "name": "expo-build-properties",
-      "version": "57.0.22",
+      "version": "57.0.24",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/build-properties",
       "repository": "https://github.com/expo/expo",
@@ -2756,9 +2756,17 @@
     },
     {
       "name": "expo-constants",
-      "version": "57.0.22",
+      "version": "57.0.25",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/constants/",
+      "repository": "https://github.com/expo/expo",
+      "author": "650 Industries, Inc."
+    },
+    {
+      "name": "expo-device",
+      "version": "57.0.2",
+      "license": "MIT",
+      "homepage": "https://docs.expo.dev/versions/latest/sdk/device/",
       "repository": "https://github.com/expo/expo",
       "author": "650 Industries, Inc."
     },
@@ -2780,7 +2788,7 @@
     },
     {
       "name": "expo-glass-effect",
-      "version": "57.0.4",
+      "version": "57.0.5",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/glass-effect/",
       "repository": "https://github.com/expo/expo",
@@ -2828,7 +2836,7 @@
     },
     {
       "name": "expo-linking",
-      "version": "57.0.13",
+      "version": "57.0.14",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/linking",
       "repository": "https://github.com/expo/expo",
@@ -2844,7 +2852,7 @@
     },
     {
       "name": "expo-location",
-      "version": "57.0.21",
+      "version": "57.0.24",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/location/",
       "repository": "https://github.com/expo/expo",
@@ -2852,7 +2860,7 @@
     },
     {
       "name": "expo-modules-autolinking",
-      "version": "57.0.16",
+      "version": "57.0.18",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-autolinking#readme",
       "repository": "https://github.com/expo/expo",
@@ -2860,7 +2868,7 @@
     },
     {
       "name": "expo-modules-core",
-      "version": "57.0.23",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-core",
       "repository": "https://github.com/expo/expo",
@@ -2868,7 +2876,7 @@
     },
     {
       "name": "expo-modules-jsi",
-      "version": "57.1.2",
+      "version": "57.1.3",
       "license": "MIT",
       "homepage": "https://github.com/expo/expo/tree/main/packages/expo-modules-jsi",
       "repository": "https://github.com/expo/expo",
@@ -2876,7 +2884,7 @@
     },
     {
       "name": "expo-notifications",
-      "version": "57.0.23",
+      "version": "57.0.26",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/notifications/",
       "repository": "https://github.com/expo/expo",
@@ -2884,7 +2892,7 @@
     },
     {
       "name": "expo-router",
-      "version": "57.0.28",
+      "version": "57.0.32",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/routing/introduction/",
       "repository": "https://github.com/expo/expo",
@@ -2899,14 +2907,6 @@
       "author": "650 Industries, Inc."
     },
     {
-      "name": "expo-secure-store",
-      "version": "57.0.4",
-      "license": "MIT",
-      "homepage": "https://docs.expo.dev/versions/latest/sdk/securestore/",
-      "repository": "https://github.com/expo/expo",
-      "author": "650 Industries, Inc."
-    },
-    {
       "name": "expo-server",
       "version": "57.0.3",
       "license": "MIT",
@@ -2916,7 +2916,7 @@
     },
     {
       "name": "expo-splash-screen",
-      "version": "57.0.10",
+      "version": "57.0.12",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/splash-screen/",
       "repository": "https://github.com/expo/expo",
@@ -2951,6 +2951,14 @@
       "version": "57.0.4",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/system-ui",
+      "repository": "https://github.com/expo/expo",
+      "author": "650 Industries, Inc."
+    },
+    {
+      "name": "expo-tracking-transparency",
+      "version": "57.0.2",
+      "license": "MIT",
+      "homepage": "https://docs.expo.dev/versions/latest/sdk/tracking-transparency",
       "repository": "https://github.com/expo/expo",
       "author": "650 Industries, Inc."
     },
@@ -3076,7 +3084,7 @@
     },
     {
       "name": "follow-redirects",
-      "version": "1.16.1",
+      "version": "1.16.3",
       "license": "MIT",
       "homepage": "https://github.com/follow-redirects/follow-redirects",
       "repository": "https://github.com/follow-redirects/follow-redirects",
@@ -3100,7 +3108,7 @@
     },
     {
       "name": "fresh",
-      "version": "2.0.0",
+      "version": "0.5.2",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/fresh",
@@ -3172,7 +3180,7 @@
     },
     {
       "name": "glob",
-      "version": "13.0.6",
+      "version": "14.0.6",
       "license": "BlueOak-1.0.0",
       "homepage": null,
       "repository": "git@github.com:isaacs/node-glob",
@@ -3452,7 +3460,7 @@
     },
     {
       "name": "js-yaml",
-      "version": "4.1.1",
+      "version": "4.3.2",
       "license": "MIT",
       "homepage": null,
       "repository": "nodeca/js-yaml",
@@ -3580,7 +3588,7 @@
     },
     {
       "name": "lru-cache",
-      "version": "10.4.3",
+      "version": "5.1.1",
       "license": "ISC",
       "homepage": null,
       "repository": "https://github.com/isaacs/node-lru-cache",
@@ -3836,7 +3844,7 @@
     },
     {
       "name": "nanoid",
-      "version": "3.3.11",
+      "version": "3.3.20",
       "license": "MIT",
       "homepage": null,
       "repository": "ai/nanoid",
@@ -3860,7 +3868,7 @@
     },
     {
       "name": "node-forge",
-      "version": "1.4.0",
+      "version": "1.4.5",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "homepage": "https://github.com/digitalbazaar/forge",
       "repository": "https://github.com/digitalbazaar/forge",
@@ -3876,7 +3884,7 @@
     },
     {
       "name": "node-releases",
-      "version": "2.0.36",
+      "version": "2.0.57",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/chicoxyzzy/node-releases",
@@ -3932,7 +3940,7 @@
     },
     {
       "name": "on-finished",
-      "version": "2.4.1",
+      "version": "2.3.0",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/on-finished",
@@ -4004,7 +4012,7 @@
     },
     {
       "name": "path-scurry",
-      "version": "2.0.2",
+      "version": "3.0.3",
       "license": "BlueOak-1.0.0",
       "homepage": null,
       "repository": "https://github.com/isaacs/path-scurry",
@@ -4108,7 +4116,7 @@
     },
     {
       "name": "protobufjs",
-      "version": "7.5.4",
+      "version": "7.6.6",
       "license": "BSD-3-Clause",
       "homepage": "https://protobufjs.github.io/protobuf.js/",
       "repository": "protobufjs/protobuf.js",
@@ -4132,7 +4140,7 @@
     },
     {
       "name": "range-parser",
-      "version": "1.3.0",
+      "version": "1.2.1",
       "license": "MIT",
       "homepage": null,
       "repository": "jshttp/range-parser",
@@ -4140,10 +4148,10 @@
     },
     {
       "name": "re2js",
-      "version": "2.8.6",
+      "version": "2.8.7",
       "license": "MIT",
       "homepage": "https://github.com/le0pard/re2js#readme",
-      "repository": "github:le0pard/re2js",
+      "repository": "https://github.com/le0pard/re2js",
       "author": "Oleksii Vasyliev"
     },
     {
@@ -4204,7 +4212,7 @@
     },
     {
       "name": "react-native-drawer-layout",
-      "version": "4.2.11",
+      "version": "4.2.14",
       "license": "MIT",
       "homepage": "https://reactnavigation.org/docs/drawer-layout/",
       "repository": "https://github.com/react-navigation/react-navigation",
@@ -4220,7 +4228,7 @@
     },
     {
       "name": "react-native-google-mobile-ads",
-      "version": "16.3.4",
+      "version": "17.5.0",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "https://github.com/invertase/react-native-google-mobile-ads",
@@ -4596,7 +4604,7 @@
     },
     {
       "name": "shell-quote",
-      "version": "1.8.3",
+      "version": "1.12.0",
       "license": "MIT",
       "homepage": "https://github.com/ljharb/shell-quote",
       "repository": "http://github.com/ljharb/shell-quote",
@@ -4652,7 +4660,7 @@
     },
     {
       "name": "source-map-js",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "license": "BSD-3-Clause",
       "homepage": "https://github.com/7rulnik/source-map-js",
       "repository": "7rulnik/source-map-js",
@@ -4756,7 +4764,7 @@
     },
     {
       "name": "strip-ansi",
-      "version": "7.2.0",
+      "version": "6.0.1",
       "license": "MIT",
       "homepage": null,
       "repository": "chalk/strip-ansi",
@@ -4828,7 +4836,7 @@
     },
     {
       "name": "terser",
-      "version": "5.46.1",
+      "version": "5.51.4",
       "license": "BSD-2-Clause",
       "homepage": "https://terser.org",
       "repository": "https://github.com/terser/terser",
@@ -4908,7 +4916,7 @@
     },
     {
       "name": "ua-parser-js",
-      "version": "1.0.41",
+      "version": "0.7.42",
       "license": "MIT",
       "homepage": "https://uaparser.dev",
       "repository": "https://github.com/faisalman/ua-parser-js",
@@ -4964,11 +4972,11 @@
     },
     {
       "name": "update-browserslist-db",
-      "version": "1.2.3",
+      "version": "1.3.3",
       "license": "MIT",
       "homepage": null,
       "repository": "browserslist/update-db",
-      "author": "Andrey Sitnik <andrey@sitnik.ru>"
+      "author": "Andrey Sitnik <andrey@sitnik.es>"
     },
     {
       "name": "use-callback-ref",
@@ -5020,7 +5028,7 @@
     },
     {
       "name": "uuid",
-      "version": "7.0.3",
+      "version": "11.1.1",
       "license": "MIT",
       "homepage": null,
       "repository": "https://github.com/uuidjs/uuid",
@@ -5100,7 +5108,7 @@
     },
     {
       "name": "websocket-driver",
-      "version": "0.7.4",
+      "version": "0.8.3",
       "license": "Apache-2.0",
       "homepage": "https://github.com/faye/websocket-driver-node",
       "repository": "https://github.com/faye/websocket-driver-node",
@@ -5108,7 +5116,7 @@
     },
     {
       "name": "websocket-extensions",
-      "version": "0.1.4",
+      "version": "0.3.0",
       "license": "Apache-2.0",
       "homepage": "http://github.com/faye/websocket-extensions-node",
       "repository": "https://github.com/faye/websocket-extensions-node",
@@ -5156,7 +5164,7 @@
     },
     {
       "name": "ws",
-      "version": "7.5.10",
+      "version": "7.5.15",
       "license": "MIT",
       "homepage": "https://github.com/websockets/ws",
       "repository": "websockets/ws",
@@ -5164,7 +5172,7 @@
     },
     {
       "name": "xcode",
-      "version": "3.0.1",
+      "version": "4.0.0",
       "license": "Apache-2.0",
       "homepage": null,
       "repository": "github:apache/cordova-node-xcode",
@@ -5195,6 +5203,14 @@
       "author": "Ben Coe <bencoe@gmail.com>"
     },
     {
+      "name": "yallist",
+      "version": "3.1.1",
+      "license": "ISC",
+      "homepage": null,
+      "repository": "https://github.com/isaacs/yallist",
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)"
+    },
+    {
       "name": "yaml",
       "version": "2.8.3",
       "license": "ISC",
@@ -5220,7 +5236,7 @@
     },
     {
       "name": "zod",
-      "version": "4.6.5",
+      "version": "4.6.6",
       "license": "MIT",
       "homepage": "https://zod.dev",
       "repository": "https://github.com/colinhacks/zod",

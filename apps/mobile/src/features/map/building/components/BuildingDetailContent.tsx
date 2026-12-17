@@ -24,6 +24,7 @@ import { ConnectionsSection } from './ConnectionsSection';
 import { FloorGuide } from './FloorGuide';
 import { floorIndexOfSpace } from './floor-guide.rules';
 import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
+import { BuildingWeekNotices } from '@/features/notices/building-week/BuildingWeekNotices';
 import { logBuildingView, logConnectionMapOpen } from '@/platform/analytics';
 import type { BuildingDetailSource } from '@/platform/analytics.types';
 import { useBuildingDetail } from '../useBuildingDetail';
@@ -126,6 +127,8 @@ export function BuildingDetailContent({
         {data && (
           <>
             <BuildingHeader building={data.building} />
+
+            <BuildingWeekNotices skkuId={skkuId} />
 
             {description && (
               <DetailSection title={t('building.buildingInfo')}>

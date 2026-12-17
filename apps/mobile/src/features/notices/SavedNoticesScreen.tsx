@@ -1,10 +1,12 @@
 import { FlatList, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { bookmarkKey } from '@skkuverse/shared';
 import { createThemedStyles } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { NoticeRow } from './NoticeRow';
 import { NoticeEmptyState } from './NoticeEmptyState';
 import { NoticeLoginGate } from './components/NoticeLoginGate';
+import { toBoardName, toTabEmoji } from './notices.rules';
 import { useSavedNotices } from './useSavedNotices';
 
 /**
@@ -13,7 +15,7 @@ import { useSavedNotices } from './useSavedNotices';
  */
 export function SavedNoticesScreen() {
   const styles = useStyles();
-  const { t, router, isAnonymous, items } = useSavedNotices();
+  const { t, router, isAnonymous, items, tabsConfig } = useSavedNotices();
 
   if (isAnonymous) {
     return (
@@ -33,7 +35,7 @@ export function SavedNoticesScreen() {
       <FlatList
         style={styles.list}
         data={items}
-        keyExtractor={(n) => n.id}
+        keyExtractor={(n) => bookmarkKey(n.sourceId, n.articleNo)}
         renderItem={({ item }) => (
           <NoticeRow
             item={item}
@@ -44,7 +46,8 @@ export function SavedNoticesScreen() {
               });
               router.push(`/notices/${n.sourceId}/${n.articleNo}` as never);
             }}
-            showDepartment
+            board={toBoardName(tabsConfig, item)}
+            emoji={toTabEmoji(tabsConfig, item.sourceId)}
           />
         )}
         contentContainerStyle={styles.contentContainer}

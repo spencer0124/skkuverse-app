@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { Image } from 'expo-image';
 import { getLocales } from 'expo-localization';
 import { useNotificationStore, useSettingsStore } from '@skkuverse/shared';
 import { anonymousSession } from '@/features/auth/auth.service';
@@ -22,6 +23,8 @@ export function useForegroundSync(): void {
         if (state === 'background') {
           backgroundedAt = Date.now();
           handoff = takeHandoff(backgroundedAt) ?? handoff;
+          // WHY: iOS ends a suspended app by its footprint; a view on screen keeps its own image, so nothing redraws.
+          void Image.clearMemoryCache();
         }
         if (state === 'active') {
           if (backgroundedAt > 0) {

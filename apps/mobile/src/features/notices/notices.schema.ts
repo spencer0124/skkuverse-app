@@ -1,63 +1,44 @@
 // CONTRACT(skkuverse-server): skkuverse-server/src/notices/ writes these shapes; only a field the screen
 // cannot render without is required, and every other field keeps its default.
 import { z } from 'zod';
-import { openEnum, openUnionArray, text, tolerantArray } from '@skkuverse/shared';
-import { listOrEmpty, noticeListRowSchema, noticeScreenSchema, nullOr } from './notice-facts.schema';
-import type { NoticeAttachment, NoticeDetail, NoticeDetailSummary, NoticeEditInfo, NoticeEndAt, NoticeListItem, NoticeListItemSummary, NoticeLocation, NoticePage, NoticePeriod, NoticeStartAt, NoticeSummaryDetails, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
+import { openUnionArray, parsedBy, text, tolerantArray } from '@skkuverse/shared';
+import { noticeAudienceSchema } from './notice-audience.schema';
+import { noticeBriefSchema } from './notice-brief.schema';
+import { noticeRefsSchema } from './notice-refs.schema';
+import { noticeScheduleSchema } from './notice-schedule.schema';
+import { isNoticeShareUrl } from './notice-share.rules';
+import type { NoticeAttachment, NoticeCopy, NoticeDetail, NoticeListItem, NoticePage, NoticeTab, NoticeTabsConfig, PickerTabConfig, TabSource } from './notices.types';
 
 const str = (fallback = '') => z.string().catch(fallback);
 const nullableStr = z.string().nullable().catch(null);
 const num = (fallback: number) => z.number().catch(fallback);
 const bool = (fallback: boolean) => z.boolean().catch(fallback);
 
-const summaryType = openEnum(['action_required', 'event', 'informational'] as const, 'informational');
+// WHY: some sources send "YYYY-MM-DD HH:MM"; the first ten characters are the contract's date.
+const postingDate = str().transform((date) => date.slice(0, 10));
+
+// WHY: a missing or non-list field reads as an empty list.
+const listOrEmpty = parsedBy((raw) => (Array.isArray(raw) ? raw : []));
 
 function anyObject<S extends z.ZodObject>(shape: S) {
   return shape.catch(() => shape.parse({}));
 }
 
-const startAtSchema = anyObject(z.object({ date: nullableStr, time: nullableStr })).transform(
-  ({ date, time }): NoticeStartAt | null => (date === null && time === null ? null : { date, time }),
-);
-
-const endAtSchema = anyObject(z.object({ date: nullableStr, time: nullableStr, label: nullableStr })).transform(
-  ({ date, time, label }): NoticeEndAt | null =>
-    date === null && time === null && label === null ? null : { date, time, label },
-);
-
-const listItemSummarySchema = nullOr(
-  anyObject(
-    z.object({ oneLiner: nullableStr, type: summaryType, startAt: startAtSchema, endAt: endAtSchema }),
-  ).transform((summary): NoticeListItemSummary => summary),
-);
+// WHY: the thumbnail is decoration, so a malformed image reads as none instead of dropping its row.
+const noticeImageSchema = z.object({ url: text, referer: text }).nullable().catch(null);
 
 const listItemSchema = z
   .object({
-    id: str(),
     sourceId: z.string(),
     articleNo: z.number(),
     title: z.string(),
-    category: nullableStr,
-    author: nullableStr,
+    listTitle: nullableStr,
     department: nullableStr,
-    // WHY: some sources send "YYYY-MM-DD HH:MM"; the first ten characters are the contract's date.
-    date: str().transform((date) => date.slice(0, 10)),
+    date: postingDate,
     views: num(0),
-    sourceUrl: str(),
-    contentHash: z.unknown().optional(),
-    hasAttachments: bool(false),
-    editCount: num(0),
-    summary: listItemSummarySchema,
-    row: noticeListRowSchema,
+    image: noticeImageSchema,
   })
-  .transform(
-    ({ contentHash, editCount, ...item }): NoticeListItem => ({
-      ...item,
-      // WHY: read from contentHash, though the server also sends hasContent; switching is a separate change.
-      hasContent: contentHash !== null && contentHash !== undefined && contentHash !== '',
-      isEdited: editCount > 0,
-    }),
-  );
+  .transform((item): NoticeListItem => item);
 
 function noticePageSchemaFor(where: string) {
   return z
@@ -79,65 +60,34 @@ const attachmentSchema = anyObject(z.object({ name: str(), url: str() })).transf
   (attachment): NoticeAttachment => attachment,
 );
 
-const editInfoSchema = nullOr(
-  anyObject(z.object({ count: num(0), history: listOrEmpty })).transform((info): NoticeEditInfo => info),
-);
-
-const periodSchema = anyObject(
-  z.object({
-    label: nullableStr,
-    startDate: nullableStr,
-    startTime: nullableStr,
-    endDate: nullableStr,
-    endTime: nullableStr,
-  }),
-).transform((period): NoticePeriod => period);
-
-const locationSchema = anyObject(z.object({ label: nullableStr, detail: str().transform((d) => d.trim()) }));
-
-const summaryDetailsSchema = nullOr(
-  anyObject(z.object({ target: nullableStr, action: nullableStr, host: nullableStr, impact: nullableStr })).transform(
-    (details): NoticeSummaryDetails => details,
-  ),
-);
-
-const detailSummarySchema = nullOr(
-  anyObject(
-    z.object({
-      text: nullableStr,
-      oneLiner: nullableStr,
-      type: summaryType,
-      periods: listOrEmpty.pipe(tolerantArray(periodSchema, 'notices.detail.periods')),
-      // WHY: a location with a blank detail has nothing to show, so it is left out silently.
-      locations: listOrEmpty
-        .pipe(tolerantArray(locationSchema, 'notices.detail.locations'))
-        .transform((locations): NoticeLocation[] => locations.filter((location) => location.detail !== '')),
-      details: summaryDetailsSchema,
-      model: nullableStr,
-      generatedAt: str(),
-    }),
-  ).transform((summary): NoticeDetailSummary => summary),
-);
+// WHY: a copy without a board name or a url has nothing to show or open, so it drops alone.
+const alsoPostedOnSchema = z
+  .object({
+    sourceId: z.string(),
+    articleNo: z.number(),
+    sourceName: z.string(),
+    date: z.string(),
+    sourceUrl: z.string(),
+  })
+  .transform((copy): NoticeCopy => copy);
 
 export const noticeDetailSchema = z
   .object({
-    id: str(),
     sourceId: z.string(),
     articleNo: z.number(),
     title: str(),
-    category: nullableStr,
-    author: nullableStr,
     department: nullableStr,
-    date: str(),
-    views: num(0),
+    date: postingDate,
+    sourceUrl: str(),
+    isEdited: bool(false),
     contentMarkdown: nullableStr,
     attachments: listOrEmpty.pipe(tolerantArray(attachmentSchema, 'notices.detail.attachments')),
-    sourceUrl: str(),
-    lastModified: nullableStr,
-    crawledAt: str(),
-    editInfo: editInfoSchema,
-    summary: detailSummarySchema,
-    screen: noticeScreenSchema,
+    schedule: noticeScheduleSchema,
+    brief: noticeBriefSchema,
+    audience: noticeAudienceSchema,
+    refs: noticeRefsSchema,
+    alsoPostedOn: listOrEmpty.pipe(tolerantArray(alsoPostedOnSchema, 'notices.detail.alsoPostedOn')),
+    shareUrl: z.string().refine(isNoticeShareUrl).nullable().catch(null),
   })
   .transform((detail): NoticeDetail => detail);
 

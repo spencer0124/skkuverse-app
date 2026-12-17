@@ -1,27 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import { useT } from '@skkuverse/shared';
-import { useSemanticColors, type SheetRef } from '@skkuverse/sds';
+import { useSemanticColors } from '@skkuverse/sds';
 import { logNoticeView, logNoticesContentSelect } from '@/platform/analytics';
+import type { NoticesContentType } from '@/platform/analytics.types';
 import { isPageReturn } from '@/platform/analytics.rules';
-import { openExternalUrl, openInAppBrowser, shareContent } from '@/platform/handoff';
-import { isGateOpen } from '@/platform/ota';
+import { openExternalUrl, openInAppBrowser, openWebLink, shareContent } from '@/platform/handoff';
+import { openMapPlace } from '@/features/web/web.service';
 import { useReviewPrompt } from '@/features/feedback/useReviewPrompt';
 import { THREE_DAYS_MS } from '@/features/feedback/feedback.constants';
 import { useBookmark } from './useBookmark';
-import { useNoticeDetail } from './useNoticeDetail';
-import { useNoticeTabs } from './useNoticeTabs';
-import { useNoticeScreenActions } from './components/useNoticeScreenActions';
-import { toSourceName } from './notices.rules';
-import { extractContentRefs } from './content-refs.rules';
+import { useNoticeBrief } from './useNoticeBrief';
 import { buildAttachmentUrl, canPreview } from './attachment.rules';
 import { decideNoticeDetailState } from './notice-detail.rules';
-import type { NoticeAttachment } from './notices.types';
+import { toNoticeShare } from './notice-share.rules';
+import { toFullBodyMarkdown } from './notice-brief.rules';
+import { toListedRefs } from './notice-contacts.rules';
+import { toLinkHref, toMailtoHref, toTelHref } from './notice-refs.rules';
+import type { NoticeBriefAttachment } from './notice-brief.types';
+import type { NoticeRefLink } from './notice-refs.types';
+import type { NoticeScheduleFold } from './notice-schedule.types';
+import type { NoticeScheduleMapTarget } from './components/useNoticeScheduleSection';
 
-const inAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
+const SCHEDULE_FOLD_CONTENT = {
+  past: 'detail_schedule_past',
+  more: 'detail_schedule_more',
+} as const satisfies Record<NoticeScheduleFold, NoticesContentType>;
+
+export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
   presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
   dismissButtonStyle: 'close',
   showTitle: true,
@@ -40,11 +48,11 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
   const { t } = useT();
   const color = useSemanticColors();
   const router = useRouter();
-  const { data, isLoading, isError, error, refetch } = useNoticeDetail(sourceId, articleNo);
-  const { data: tabsConfig } = useNoticeTabs();
+  const { data, isLoading, isError, error, refetch, brief } = useNoticeBrief(sourceId, articleNo);
   const [toastText, setToastText] = useState<string | null>(null);
-  const [sheetQuote, setSheetQuote] = useState<{ quote: string | null; tapId: number }>({ quote: null, tapId: 0 });
   const [isRemoving, setIsRemoving] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const sourceAfterDismiss = useRef<string | null>(null);
 
   const review = useReviewPrompt({
     reason: 'second_bookmark',
@@ -59,14 +67,9 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     entry: bookmarkEntry,
     toggle: toggleBookmark,
     unsave: unsaveBookmark,
-    refreshSummaryIfNewlyAvailable,
   } = useBookmark(sourceId, articleNo, {
     onReviewEligible: review.triggerIfEligible,
   });
-
-  const state = decideNoticeDetailState({ isLoading, isError, error, data, bookmark: bookmarkEntry });
-  const screen = data && isGateOpen('noticeFacts') ? data.screen : null;
-  const boardName = data ? (toSourceName(tabsConfig, data.sourceId) ?? data.department) : null;
 
   const onRemoveBookmark = useCallback(() => {
     setIsRemoving(true);
@@ -83,22 +86,12 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     });
   }, [unsaveBookmark, router, t]);
 
-  // WHY: heals a bookmark saved before the server summarized the notice; a no-op otherwise.
+  // WHY: keyed on whether the notice has loaded, so a background refetch does not log a second view.
+  const isLoaded = data !== undefined;
   useEffect(() => {
-    if (data) void refreshSummaryIfNewlyAvailable(data);
-  }, [data, refreshSummaryIfNewlyAvailable]);
-
-  // WHY: keyed on (id, summary type), so a background refetch does not log a second view.
-  useEffect(() => {
-    if (!data || isPageReturn(source)) return;
-    logNoticeView({
-      sourceId,
-      articleNo,
-      hasSummary: data.summary != null,
-      hasScreen: screen !== null,
-      summaryType: data.summary?.type,
-    });
-  }, [sourceId, articleNo, data?.summary?.type]); // eslint-disable-line react-hooks/exhaustive-deps -- one view per notice and summary type, not per refetch (comment above)
+    if (!isLoaded || isPageReturn(source)) return;
+    logNoticeView({ sourceId, articleNo });
+  }, [isLoaded, source, sourceId, articleNo]);
 
   // QUIRK(ios): a new `data` reference would rebuild the header options, and react-native-screens
   // re-applying the bar items is the window in which UIBarButtonItem flashes its title. Read at call time.
@@ -107,64 +100,29 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     dataRef.current = data;
   }, [data]);
 
-  const onCopy = useCallback((text: string) => {
-    void Clipboard.setStringAsync(text);
-    setToastText(t('notices.copied'));
-  }, [t]);
-
-  const contentRefs = useMemo(
-    () =>
-      extractContentRefs(
-        data?.contentMarkdown,
-        data?.attachments.map((a) => a.url) ?? [],
-      ),
-    [data?.contentMarkdown, data?.attachments],
+  const listedBrief = useMemo(
+    () => (brief ? { ...brief, refs: toListedRefs(brief.refs, brief.body.markdown) } : undefined),
+    [brief],
   );
+  const state = decideNoticeDetailState({ isLoading, isError, error, data: listedBrief, bookmark: bookmarkEntry });
+  const fullBody = useMemo(() => (brief ? toFullBodyMarkdown(brief.body) : null), [brief]);
+  const itemId = `${sourceId}/${articleNo}`;
 
-  const sourceSheetRef = useRef<SheetRef>(null);
-  const openSourceSheet = useCallback(() => {
-    const current = dataRef.current;
-    if (current) {
-      logNoticesContentSelect({
-        content_type: 'detail_view_source',
-        item_id: `${current.sourceId}/${current.articleNo}`,
-      });
-    }
-    setSheetQuote((previous) => ({ quote: null, tapId: previous.tapId + 1 }));
-    sourceSheetRef.current?.present?.();
-  }, []);
+  const openFullBody = useCallback(() => {
+    logNoticesContentSelect({ content_type: 'detail_view_source', item_id: itemId });
+    router.push({
+      pathname: '/notices/[sourceId]/[articleNo]/body',
+      params: { sourceId, articleNo: String(articleNo) },
+    });
+  }, [itemId, router, sourceId, articleNo]);
 
-  const openQuote = useCallback((quote: string | null) => {
-    setSheetQuote((previous) => ({ quote, tapId: previous.tapId + 1 }));
-    sourceSheetRef.current?.present?.();
-  }, []);
-
-  const closeSourceSheet = useCallback(() => {
-    sourceSheetRef.current?.dismiss?.();
-  }, []);
-
-  const screenActions = useNoticeScreenActions({ sourceId, articleNo, onCopy, openQuote });
-
-  // WHY: the external browser, not the in-app shell: this opens from inside the source sheet, and a
-  // router.push from there lands behind the sheet, so nothing seems to happen.
-  const sourceUrl = data?.sourceUrl;
-  const openOriginal = useCallback(() => {
-    const current = dataRef.current;
-    if (current) {
-      logNoticesContentSelect({
-        content_type: 'detail_open_original',
-        item_id: `${current.sourceId}/${current.articleNo}`,
-      });
-    }
-    if (!sourceUrl) return;
-    void openExternalUrl(sourceUrl);
-  }, [sourceUrl]);
+  const sourceUrl = brief?.source.url;
 
   const openAttachment = useCallback(
     (url: string, mode: 'inline' | 'download', name?: string) => {
       const proxyUrl = buildAttachmentUrl(url, sourceUrl ?? '', mode, name);
       void openInAppBrowser(proxyUrl, {
-        ...inAppBrowserOptions,
+        ...noticeInAppBrowserOptions,
         controlsColor: color.fg.brand,
         toolbarColor: color.bg.layerDefault,
       });
@@ -172,8 +130,28 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     [sourceUrl, color],
   );
 
-  const onAttachmentPreview = useCallback(
-    (a: NoticeAttachment) => {
+  const openSources = useCallback(() => setSourcesOpen(true), []);
+  const closeSources = useCallback(() => setSourcesOpen(false), []);
+  const openSourceFromSources = useCallback((url: string) => {
+    sourceAfterDismiss.current = url;
+    setSourcesOpen(false);
+  }, []);
+  // QUIRK(gorhom-bottom-sheet): a modal presented over the open sheet stacks under it, so the source opens only once the sheet has dismissed.
+  const onSourcesDismiss = useCallback(() => {
+    setSourcesOpen(false);
+    const url = sourceAfterDismiss.current;
+    if (!url) return;
+    sourceAfterDismiss.current = null;
+    logNoticesContentSelect({ content_type: 'detail_source_original', item_id: itemId });
+    void openInAppBrowser(url, {
+      ...noticeInAppBrowserOptions,
+      controlsColor: color.fg.brand,
+      toolbarColor: color.bg.layerDefault,
+    });
+  }, [itemId, color]);
+
+  const onAttachmentPress = useCallback(
+    (a: NoticeBriefAttachment) => {
       const previewable = canPreview(a.name);
       logNoticesContentSelect({
         content_type: previewable
@@ -187,16 +165,43 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     [openAttachment],
   );
 
-  const onAttachmentDownload = useCallback(
-    (a: NoticeAttachment) => {
-      logNoticesContentSelect({
-        content_type: 'detail_attachment_download',
-        item_id: a.name,
+  const onLinkPress = useCallback(
+    (link: NoticeRefLink) => {
+      void openWebLink(toLinkHref(link.url), {
+        ...noticeInAppBrowserOptions,
+        controlsColor: color.fg.brand,
+        toolbarColor: color.bg.layerDefault,
       });
-      openAttachment(a.url, 'download', a.name);
     },
-    [openAttachment],
+    [color],
   );
+
+  const onPhonePress = useCallback((phone: string) => {
+    void openExternalUrl(toTelHref(phone));
+  }, []);
+
+  const onScheduleMapPress = useCallback(
+    (target: NoticeScheduleMapTarget) => {
+      logNoticesContentSelect({ content_type: 'detail_schedule_map', item_id: itemId });
+      const place = { kind: 'skku_building', placeId: String(target.skkuId) } as const;
+      openMapPlace(target.spaceCd === null ? place : { ...place, highlightSpaceCd: target.spaceCd }, 'notice', {
+        href: '/notices/[sourceId]/[articleNo]',
+        params: { sourceId, articleNo: String(articleNo) },
+      });
+    },
+    [itemId, sourceId, articleNo],
+  );
+
+  const onScheduleFoldExpand = useCallback(
+    (fold: NoticeScheduleFold) => {
+      logNoticesContentSelect({ content_type: SCHEDULE_FOLD_CONTENT[fold], item_id: itemId });
+    },
+    [itemId],
+  );
+
+  const onEmailPress = useCallback((email: string) => {
+    void openExternalUrl(toMailtoHref(email));
+  }, []);
 
   const onSave = useCallback(() => {
     const current = dataRef.current;
@@ -214,44 +219,34 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
   const onShare = useCallback(() => {
     const current = dataRef.current;
     if (!current) return;
-    logNoticesContentSelect({
-      content_type: 'detail_share',
-      item_id: `${current.sourceId}/${current.articleNo}`,
-    });
-    // QUIRK(ios): the share sheet appends `url` to a Messages text itself, so `message` carries only the title.
-    // QUIRK(android): ACTION_SEND ignores `url`, so the URL goes inside `message`.
-    const noticeUrl = `https://skkuverse.com/p/notices/${current.sourceId}/${current.articleNo}`;
-    void shareContent(
-      Platform.OS === 'ios'
-        ? { url: noticeUrl, message: current.title }
-        : { message: `${current.title}\n${noticeUrl}` },
-    );
+    const share = toNoticeShare(current, Platform.OS === 'ios' ? 'ios' : 'android');
+    logNoticesContentSelect({ content_type: 'detail_share', item_id: share.itemId });
+    void shareContent(share.content);
   }, []);
 
   return {
     ...state,
-    ...screenActions,
-    screen,
-    boardName,
     saved,
     isRemoving,
-    contentRefs,
-    sourceMarkdown: data?.contentMarkdown ?? null,
-    sheetQuote,
-    sourceUrl,
-    sourceSheetRef,
+    hasFullBody: fullBody !== null,
+    sourcesOpen,
     toastText,
     reviewHost: review.host,
     onRetry: refetch,
     onRemoveBookmark,
     onSave,
     onShare,
-    onCopy,
-    openSourceSheet,
-    closeSourceSheet,
-    openOriginal,
-    onAttachmentPreview,
-    onAttachmentDownload,
+    openFullBody,
+    openSources,
+    closeSources,
+    openSourceFromSources,
+    onSourcesDismiss,
+    onAttachmentPress,
+    onLinkPress,
+    onPhonePress,
+    onEmailPress,
+    onScheduleMapPress,
+    onScheduleFoldExpand,
     onToastClose: () => setToastText(null),
   };
 }

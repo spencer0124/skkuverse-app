@@ -4,6 +4,7 @@ import { SdsSpacing, t as translate, useSettingsStore } from '@skkuverse/shared'
 import { ColorSchemeProvider, ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
 import { recordError } from '@/platform/crashlytics';
 import { checkForUpdate, reload, stageUpdate } from '@/platform/ota';
+import { hideNativeSplash } from '@/platform/splash';
 
 interface Props {
   children: ReactNode;
@@ -31,6 +32,8 @@ export class ErrorBoundary extends Component<Props, State> {
       console.error('[ErrorBoundary]', error, errorInfo.componentStack);
     }
     recordError(error, errorInfo.componentStack);
+    // WHY: the fallback replaces InitGate, which would otherwise hide the native splash.
+    hideNativeSplash();
     void this.selfHeal();
   }
 

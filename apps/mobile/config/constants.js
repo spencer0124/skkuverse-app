@@ -108,9 +108,10 @@ exports.GOOGLE_WEB_CLIENT_ID =
  * hot-updater OTA endpoint for runtime 3.6.2+ — passed to `HotUpdater.init()`
  * in `src/platform/ota-init.ts`.
  *
- * One host per hot-updater generation: this one runs 1.0.0-rc.31 (Worker +
- * D1). A later hot-updater line gets a new host and a new native build, so
- * binaries built against this one keep working unchanged.
+ * One host per hot-updater protocol generation: clients 1.0.0-rc.31 to rc.35
+ * read the same catalog schema and artifact protocol from it. A client that
+ * needs a newer one gets a new host and a new native build, so binaries built
+ * against this one keep working unchanged.
  *
  * Safe in a public repo: it is an address, in every shipped bundle. Updates
  * are trusted because the binary verifies each one against a Cloud KMS key,
@@ -124,9 +125,9 @@ exports.OTA_BASE_URL = 'https://ota-g1.skkuverse.com';
  * hot-updater client API key, sent as `x-api-key` on update checks.
  *
  * Safe in a public repo: it is in every shipped bundle by design and only
- * lets a client read the release catalog. Publishing needs the Cloudflare
- * credentials in CI, and an update installs only if it carries a signature
- * from the Cloud KMS key.
+ * lets a client read the release catalog. Publishing needs credentials kept
+ * outside this repository, and an update installs only if it carries a
+ * signature from the Cloud KMS key.
  *
  * @type {string}
  */

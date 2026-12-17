@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { handsOffToOs, instagramDestination, isInstagramUrl } from '../instagram-url.rules';
+import { instagramDestination, isInstagramUrl } from '../instagram-url.rules';
 
 test('recognises https Instagram addresses on every Instagram host', () => {
   expect(isInstagramUrl('https://www.instagram.com/p/AbCd_12/')).toBe(true);
@@ -14,21 +14,6 @@ test('leaves other addresses to the caller', () => {
   expect(isInstagramUrl('https://instagram.com.example.com/p/AbCd_12/')).toBe(false);
   expect(isInstagramUrl('https://www.skkuverse.com/')).toBe(false);
   expect(isInstagramUrl('not a url')).toBe(false);
-});
-
-test('hands a top-frame Instagram load to the OS', () => {
-  expect(handsOffToOs({ url: 'https://www.instagram.com/p/AbCd_12/', isTopFrame: true })).toBe(true);
-  // Android reports top frames only and leaves the flag unset.
-  expect(handsOffToOs({ url: 'https://www.instagram.com/p/AbCd_12/' })).toBe(true);
-});
-
-test('keeps an Instagram embed loading in its iframe', () => {
-  expect(handsOffToOs({ url: 'https://www.instagram.com/p/AbCd_12/embed/', isTopFrame: false })).toBe(false);
-});
-
-test('lets every other load through', () => {
-  expect(handsOffToOs({ url: 'https://eskara.miniapp.skkuverse.com/', isTopFrame: true })).toBe(false);
-  expect(handsOffToOs({ url: 'about:blank' })).toBe(false);
 });
 
 test('opens a valid post or reel', () => {

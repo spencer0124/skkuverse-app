@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.cpp b/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.cpp
-index 239e03a3da..3e32c09248 100644
+index 239e03a..3e32c09 100644
 --- a/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.cpp
 +++ b/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.cpp
 @@ -2,6 +2,7 @@
@@ -76,7 +76,7 @@ index 239e03a3da..3e32c09248 100644
  }
  
 diff --git a/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.h b/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.h
-index c4dbb12537..4361c9336e 100644
+index c4dbb12..4361c93 100644
 --- a/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.h
 +++ b/node_modules/react-native-screens/android/src/main/cpp/NativeProxy.h
 @@ -4,6 +4,7 @@
@@ -109,7 +109,7 @@ index c4dbb12537..4361c9336e 100644
  
    void nativeAddMutationsListener(
 diff --git a/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.cpp b/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.cpp
-index 50dee1e180..13b854549e 100644
+index 50dee1e..13b8545 100644
 --- a/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.cpp
 +++ b/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.cpp
 @@ -1,12 +1,42 @@
@@ -165,7 +165,7 @@ index 50dee1e180..13b854549e 100644
    }
  
 diff --git a/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.h b/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.h
-index 5bf6629581..f1868a3433 100644
+index 5bf6629..f1868a3 100644
 --- a/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.h
 +++ b/node_modules/react-native-screens/cpp/RNSScreenRemovalListener.h
 @@ -4,12 +4,22 @@
@@ -204,3 +204,108 @@ index 5bf6629581..f1868a3433 100644
 +  std::function<void(int)> listenerFunction_;
 +  uint64_t currentToken_{0};
  };
+diff --git a/node_modules/react-native-screens/ios/RNSScreenStack.mm b/node_modules/react-native-screens/ios/RNSScreenStack.mm
+index 192f5d2..99e0447 100644
+--- a/node_modules/react-native-screens/ios/RNSScreenStack.mm
++++ b/node_modules/react-native-screens/ios/RNSScreenStack.mm
+@@ -175,6 +175,10 @@ namespace react = facebook::react;
+   RNSPercentDrivenInteractiveTransition *_interactionController;
+   __weak RNSScreenStackManager *_manager;
+   BOOL _updateScheduled;
++  // A pushed controller that UIKit has not added to `viewControllers` yet.
++  __weak UIViewController *_heldPushController;
++  // An update was skipped while that push was held.
++  BOOL _updateSkippedForHeldPush;
+ }
+ 
+ - (instancetype)initWithFrame:(CGRect)frame
+@@ -244,6 +248,10 @@ namespace react = facebook::react;
+       willShowViewController:(UIViewController *)viewController
+                     animated:(BOOL)animated
+ {
++  // The held push is running, stop waiting.
++  if (viewController == _heldPushController) {
++    [self finishWaitingForHeldPush];
++  }
+   if (![viewController.view isKindOfClass:[RNSScreenView class]]) {
+     // if the current view is a snapshot, config was already removed so we don't trigger the method
+     return;
+@@ -576,6 +584,18 @@ RNS_IGNORE_SUPER_CALL_END
+ 
+ - (void)setPushViewControllers:(NSArray<UIViewController *> *)controllers
+ {
++  // UIKit can hold an animated push until the next CA commit (seen on iOS 16 and 17). Until then the controller is
++  // not in `viewControllers` and `transitionCoordinator` is nil, so another update would push it twice and crash.
++  // This runs before the "no change" check: while the push is held, `viewControllers` still equals the stack from
++  // before the push, and an update that removes the pushed screen must be replayed.
++  if (_heldPushController != nil && ![_controller.viewControllers containsObject:_heldPushController]) {
++    _updateSkippedForHeldPush = YES;
++    return;
++  }
++  // Nothing is held (the push was applied or its controller was freed); this update covers any skipped one.
++  _heldPushController = nil;
++  _updateSkippedForHeldPush = NO;
++
+   // when there is no change we return immediately
+   if ([_controller.viewControllers isEqualToArray:controllers]) {
+     return;
+@@ -661,6 +681,10 @@ RNS_IGNORE_SUPER_CALL_END
+ 
+       [_controller setViewControllers:newControllers animated:NO];
+       [_controller pushViewController:top animated:YES];
++      if (![_controller.viewControllers containsObject:top]) {
++        // UIKit held the push.
++        _heldPushController = top;
++      }
+     } else {
+       // don't really know what this case could be, but may need to handle it
+       // somehow
+@@ -672,6 +696,20 @@ RNS_IGNORE_SUPER_CALL_END
+   }
+ }
+ 
++- (void)finishWaitingForHeldPush
++{
++  _heldPushController = nil;
++  if (!_updateSkippedForHeldPush) {
++    return;
++  }
++  _updateSkippedForHeldPush = NO;
++  __weak RNSScreenStackView *weakSelf = self;
++  // Run outside the UIKit callback.
++  dispatch_async(dispatch_get_main_queue(), ^{
++    [weakSelf updateContainer];
++  });
++}
++
+ - (void)updateContainer
+ {
+   NSMutableArray<UIViewController *> *pushControllers = [NSMutableArray new];
+@@ -986,6 +1024,10 @@ RNS_IGNORE_SUPER_CALL_END
+        didShowViewController:(UIViewController *)viewController
+                     animated:(BOOL)animated
+ {
++  // Check the controller: the `setViewControllers:` right before the push reports `didShow` for its own top first.
++  if (viewController == _heldPushController) {
++    [self finishWaitingForHeldPush];
++  }
+   [self emitOnFinishTransitioningEvent];
+   [RNSScreenWindowTraits updateWindowTraits];
+   // Because of the bug that caused view to have incorrect dimensions while changing the orientation,
+@@ -1379,6 +1421,16 @@ RNS_IGNORE_SUPER_CALL_END
+   [_presentedModals removeAllObjects];
+   [_controller willMoveToParentViewController:nil];
+   [_controller removeFromParentViewController];
++  if (_heldPushController != nil) {
++    // UIKit still holds a push for the old stack, and resetting the controller may not cancel it.
++    // Leave it to the old navigation controller, so it cannot land in the recycled stack.
++    [_controller.view removeFromSuperview];
++    _controller.delegate = nil;
++    _controller = [RNSNavigationController new];
++    _controller.delegate = self;
++  }
++  _heldPushController = nil;
++  _updateSkippedForHeldPush = NO;
+   [_controller setViewControllers:@[ [UIViewController new] ]];
+ }
+ 

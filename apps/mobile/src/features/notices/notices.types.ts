@@ -1,10 +1,8 @@
 /** CONTRACT(skkuverse-server): skkuverse-server/docs/reference/notices-api.md */
-import type { NoticeListRow, NoticeScreen } from './notice-facts.types';
-
-export type NoticeSummaryType =
-  | 'action_required'
-  | 'event'
-  | 'informational';
+import type { NoticeAudience } from './notice-audience.types';
+import type { NoticeBriefAnswer } from './notice-brief.types';
+import type { NoticeRefs } from './notice-refs.types';
+import type { NoticeScheduleItem } from './notice-schedule.types';
 
 export interface NoticeSource {
   id: string;
@@ -15,40 +13,23 @@ export interface NoticeSource {
   hasAuthor: boolean;
 }
 
-export interface NoticeStartAt {
-  date: string | null;
-  time: string | null;
-}
-
-export interface NoticeEndAt {
-  date: string | null;
-  time: string | null;
-  label: string | null;
-}
-
-export interface NoticeListItemSummary {
-  oneLiner: string | null;
-  type: NoticeSummaryType;
-  startAt: NoticeStartAt | null;
-  endAt: NoticeEndAt | null;
+export interface NoticeImage {
+  url: string;
+  /** WHY: the notice's page, which the file proxy sends as the Referer to a host that blocks hotlinks. */
+  referer: string;
 }
 
 export interface NoticeListItem {
-  id: string;
   sourceId: string;
   articleNo: number;
   title: string;
-  category: string | null;
-  author: string | null;
+  /** WHY: the title without its board brackets, dates and translation; null when the server stored none, and on a bookmark. */
+  listTitle: string | null;
   department: string | null;
   date: string;
   views: number;
-  sourceUrl: string;
-  hasContent: boolean;
-  hasAttachments: boolean;
-  isEdited: boolean;
-  summary: NoticeListItemSummary | null;
-  row: NoticeListRow | null;
+  /** WHY: null when the body has no image, and on a bookmark, which stores none. */
+  image: NoticeImage | null;
 }
 
 export interface NoticePage {
@@ -60,42 +41,6 @@ export interface NoticePage {
 export interface NoticeAttachment {
   name: string;
   url: string;
-}
-
-export interface NoticeEditInfo {
-  count: number;
-  history: unknown[];
-}
-
-export interface NoticeSummaryDetails {
-  target: string | null;
-  action: string | null;
-  host: string | null;
-  impact: string | null;
-}
-
-export interface NoticePeriod {
-  label: string | null;
-  startDate: string | null;
-  startTime: string | null;
-  endDate: string | null;
-  endTime: string | null;
-}
-
-export interface NoticeLocation {
-  label: string | null;
-  detail: string;
-}
-
-export interface NoticeDetailSummary {
-  text: string | null;
-  oneLiner: string | null;
-  type: NoticeSummaryType;
-  periods: NoticePeriod[];
-  locations: NoticeLocation[];
-  details: NoticeSummaryDetails | null;
-  model: string | null;
-  generatedAt: string;
 }
 
 /** WHY: only keys whose copy is also bundled as an old-server fallback; the server ships copy for new keys. */
@@ -144,22 +89,29 @@ export interface NoticeTabsConfig {
   tabs: NoticeTab[];
 }
 
+/** WHY: `date` keeps the board's own format, so it may carry a time. */
+export interface NoticeCopy {
+  sourceId: string;
+  articleNo: number;
+  sourceName: string;
+  date: string;
+  sourceUrl: string;
+}
+
 export interface NoticeDetail {
-  id: string;
   sourceId: string;
   articleNo: number;
   title: string;
-  category: string | null;
-  author: string | null;
   department: string | null;
   date: string;
-  views: number;
+  sourceUrl: string;
+  isEdited: boolean;
   contentMarkdown: string | null;
   attachments: NoticeAttachment[];
-  sourceUrl: string;
-  lastModified: string | null;
-  crawledAt: string;
-  editInfo: NoticeEditInfo | null;
-  summary: NoticeDetailSummary | null;
-  screen: NoticeScreen | null;
+  schedule: NoticeScheduleItem[] | null;
+  brief: NoticeBriefAnswer | null;
+  audience: NoticeAudience | null;
+  refs: NoticeRefs | null;
+  alsoPostedOn: NoticeCopy[];
+  shareUrl: string | null;
 }

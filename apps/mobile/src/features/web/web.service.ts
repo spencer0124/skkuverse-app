@@ -13,8 +13,6 @@ import {
   type ActionType,
   type MapPlaceRef,
   type MiniAppTarget,
-  handsOffToOs,
-  isInstagramUrl,
   queryClient,
 } from '@skkuverse/shared';
 import { isGameId, type GameId } from '@/features/games/games.constants';
@@ -22,6 +20,7 @@ import { resolveGameForOpen } from '@/features/games/games.service';
 import { resolveWebAction } from './web-action.rules';
 import type { PageOrigin } from '@/features/map/sheet-stack.types';
 import { withEntrySource, type EntrySource } from '@/platform/analytics.rules';
+import { handsOffToOs, isAppLinkUrl } from '@/platform/app-link.rules';
 import { logHandledError } from '@/platform/crashlytics';
 import { devLog } from '@/platform/dev-log';
 import { openExternalUrl } from '@/platform/handoff';
@@ -195,10 +194,10 @@ export interface OpenWebViewParams {
   source?: EntrySource;
 }
 
-/** WHY: an Instagram address leaves too; the place sheet asks so it stays up for the app switch. */
+/** WHY: an address another app claims leaves too; the place sheet asks so it stays up for the app switch. */
 export function leavesApp(url: string): boolean {
   const { url: normalized, isWeb } = normalizeWebUrl(url);
-  return !isWeb || isInstagramUrl(normalized);
+  return !isWeb || isAppLinkUrl(normalized);
 }
 
 // WHY: a game or mini-app origin opens its own screen, since in /webview its SDK finds no bridge. No helper
@@ -233,8 +232,8 @@ export function openWebView({ url, title, source }: OpenWebViewParams): void {
 }
 
 /**
- * WHY: an Instagram link goes to the OS, since in the web view it never reaches the app; an embed in an iframe
- * still loads.
+ * WHY: a link another app claims goes to the OS, since in the web view it never reaches the app; an embed in an
+ * iframe still loads.
  */
 export function handOffAppLinks(request: NavRequest): boolean {
   return handOff(request, decideNavigation(request, DECLARED_APPS));

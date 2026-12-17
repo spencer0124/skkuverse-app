@@ -3,11 +3,11 @@
 #
 # Static frameworks, as the app target links them (expo-build-properties
 # `useFrameworks: "static"`): `use_frameworks!` is per target, so the app's
-# setting does not reach this block. The version is the app's
-# `$FirebaseSDKVersion` (plugins/withFirebaseModularHeaders.js), so the
-# extension and the app link the same Firebase release.
+# setting does not reach this block. No version: CocoaPods resolves one version
+# of a pod for every target, so the extension links the FirebaseMessaging that
+# @react-native-firebase/messaging requires for the app.
 use_frameworks! :linkage => :static
-pod 'FirebaseMessaging', $FirebaseSDKVersion
+pod 'FirebaseMessaging'
 
 # The same GoogleUtilities subspecs as the app, so CocoaPods builds one
 # GoogleUtilities target for both. FirebaseMessaging alone pulls every subspec

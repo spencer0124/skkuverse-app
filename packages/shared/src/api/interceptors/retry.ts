@@ -7,7 +7,7 @@ const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 const IDEMPOTENT_METHODS = new Set(['get', 'head', 'options', 'put', 'delete']);
 const RETRY_BASE_DELAY_MS = 500;
 
-function isTimeout(error: AxiosError): boolean {
+export function isTimeout(error: AxiosError): boolean {
   return !error.response && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
 }
 

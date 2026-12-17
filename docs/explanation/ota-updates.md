@@ -3,7 +3,7 @@ title: OTA Updates
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-16
 audience: internal
 ---
 
@@ -18,12 +18,15 @@ An update replaces the JS bundle only. Each of these needs a native rebuild and 
 - a change to the plugins, `ios` or `android` sections of `app.config.ts`;
 - adding or removing a native module, or upgrading the Expo SDK or hot-updater;
 - a change to the key the binary verifies updates with;
-- a change to `version` in `app.config.ts`, which is the app version an update targets.
+- a change to `version` in `app.config.ts`, which is the app version a beta update targets.
 
-`version` moves with every native release, so an update built for a new binary never reaches an
-old one. An update whose `version` matches no installed build reaches no device, and nothing
-reports an error. [hot-updater](https://github.com/gronxb/hot-updater) is pinned exact in
-`apps/mobile/package.json` and moves only together with its server side.
+`version` moves with every native release, so a beta update built for a new binary never reaches
+an old one. A production update targets the store versions the maintainers list outside this
+repository, so one update reaches every listed binary. When the target matches no installed
+build, the update reaches no device and nothing reports an error.
+[hot-updater](https://github.com/gronxb/hot-updater) is pinned exact in `apps/mobile/package.json`.
+The client may run ahead of its server only within the protocol generation that the
+`OTA_BASE_URL` comment in `apps/mobile/config/constants.js` names.
 
 ## Channels
 
@@ -42,9 +45,55 @@ signed.
 
 `src/bootstrap/InitGate.tsx` checks behind the custom splash on a cold start, and a found update
 downloads and `HotUpdater.reload()` restarts into it. A check that outlasts `OTA_TIMEOUT_MS` lets
-the app in on the bundle it has, and the update applies next time. Every return from the
-background checks and downloads too, but only a return after at least `BACKGROUND_THRESHOLD_MS`
-shows the splash and reloads. If a bundle crashes before its first render, hot-updater starts the
-previous bundle next time and blocks the one that crashed. A failure inside an error boundary is
-not a crash, so a new bundle fixes it. An update that lands before its games are listed in the
-games registry hides them ([in-app-games.md](in-app-games.md)).
+the app in on the bundle it has. Every return from the background checks and downloads too.
+
+On the install's first launch, `src/bootstrap/useAppInit.ts` sets up App Check and signs in only
+once that check can no longer restart the app: when it answers with nothing to apply, or when
+`OTA_TIMEOUT_MS` passes. App Check's first token request attests the device, so a fresh install
+attests in the runtime that stays rather than in one an update replaces. Later launches set up App
+Check at once. A first launch always runs the bundle embedded in the store build, so this reaches
+fresh installs only with a store build.
+
+Each request of a check waits up to the `requestTimeout` in `src/platform/ota-init.ts`. It is
+longer than `OTA_TIMEOUT_MS`, so a check on a slow link keeps going after the splash lifts, and its
+bundle waits for a safe reload. hot-updater's own default cut checks off on slow links. The timeout
+bounds the JSON requests only. The native bundle download has its own timeouts.
+
+A reload interrupts no task in two places only: behind the launch splash, and at a return after at
+least `BACKGROUND_THRESHOLD_MS`. Any bundle that stages elsewhere waits in the runtime for the next
+such return, which shows the splash and reloads at once, with no check. Checking again cannot find
+that bundle, because hot-updater counts a staged bundle as the active one and answers no update.
+When a long return finds nothing staged, it checks, and it reloads only when its bundle stages
+within `OTA_TIMEOUT_MS` of the return. Nothing reloads while the app is in the background.
+`src/platform/ota.rules.ts` holds these decisions.
+
+If a bundle crashes before its first render, hot-updater starts the previous bundle next time and
+blocks the one that crashed. So the app mounts behind the splash in React's first commit.
+Drawing the splash alone first would show a frame sooner, but a bundle that crashes natively while
+its screens mount would already count as healthy. A failure inside an error boundary is not a crash,
+so a new bundle fixes it. An update that lands before its games are listed in the games registry
+hides them ([in-app-games.md](in-app-games.md)).
+
+## First-launch code needs a store build
+
+A fresh install runs the bundle embedded in its store build until its first update applies. The
+launch check always runs from that bundle. App Check setup and the anonymous sign-in run from it
+too whenever the check applies nothing at launch. A change to that code reaches every fresh
+install's first launch only with a store build. An update carries it to later launches.
+
+`scripts/store-baseline.mjs` lists these paths. `store-baseline.json` records the commit that the
+latest store build's bundle came from, and that build's version. The `workspace` CI job warns
+about each listed file changed since that commit, and such a change never fails it. The job fails
+only when the record is missing or names a commit outside this repository's history, or when a
+listed path matches no file. Test files are left out, since they never reach a bundle.
+
+At each store build, the release procedure, kept outside this repository, records the commit it
+built from, then commits the record:
+
+```bash
+node scripts/store-baseline.mjs --set <commit>
+```
+
+The commit must be pushed, or CI cannot find it. The store builds that were current when the record
+was introduced predate this repository's public history, so the first record names the first public
+commit in their place.

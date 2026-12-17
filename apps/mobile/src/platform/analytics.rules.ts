@@ -199,6 +199,16 @@ export function notifPermValue(
   }
 }
 
+/**
+ * EVIDENCE: GA4, new installs 2026-11-16..12-13: an update applied at first launch reloads into a runtime that
+ * finds the stamp set, and its first event came p99 19 s (iOS) and 22 s (Android) after `first_open`.
+ */
+export const FIRST_LAUNCH_WINDOW_MS = 10 * 60_000;
+
+export function isInFirstLaunchWindow(firstLaunchAt: number, now: number): boolean {
+  return firstLaunchAt === 0 || now - firstLaunchAt < FIRST_LAUNCH_WINDOW_MS;
+}
+
 /** SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it") */
 export function firstSinceLaunch(launchedAt: number): (now: number) => number | undefined {
   let answered = false;

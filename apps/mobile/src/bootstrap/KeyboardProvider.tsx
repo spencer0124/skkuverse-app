@@ -8,6 +8,6 @@ import { KeyboardProvider as KeyboardControllerProvider } from 'react-native-key
  */
 export function KeyboardProvider({ children }: { children: ReactNode }) {
   if (Platform.OS !== 'ios') return children;
-  // EVIDENCE: without `preload` the first keyboard of a launch (onboarding's) jumped the CTA instead of animating it, iOS 26.5 sim.
-  return <KeyboardControllerProvider preload>{children}</KeyboardControllerProvider>;
+  // EVIDENCE: a preload at launch held the main thread 344-799 ms in 3 of 3 cold launches, iOS 26 sim; onboarding and profile setup preload instead.
+  return <KeyboardControllerProvider preload={false}>{children}</KeyboardControllerProvider>;
 }

@@ -22,7 +22,7 @@ the work happens upstream, and a maintainer completes the release outside this r
    topics from. The schema and the checks it runs at boot are in `src/notices/notices.schema.ts`
    and `src/notices/notices.rules.ts` there. The tab takes effect with a server deploy.
 3. **This app, the tab icon.** Add the tab id to `TAB_EMOJI` in
-   `apps/mobile/src/features/notifications/TabToggleRow.tsx`. A missing id shows the fallback
+   `apps/mobile/src/features/notifications/notice-tab.constants.ts`. A missing id shows the fallback
    icon and nothing worse.
 4. **This app, an Android channel, only if the tab needs its own.** Map the board label to the
    channel in `CATEGORY_CHANNELS`

@@ -23,7 +23,7 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
-    "expo": "~57.0.30",
+    "expo": "~57.0.34",
     "patch-package": "^8.0.1",
     "react": "19.2.3",
     "react-native": "0.86.3"
@@ -32,5 +32,28 @@
     "@phosphor-icons/core": "^2.1.1",
     "@resvg/resvg-js": "^2.6.2",
     "markdownlint-cli2": "^0.23.1"
+  },
+  "resolutions": {
+    "**/@firebase/firestore/@grpc/grpc-js": "1.13.6",
+    "**/css-select/css-what": "8.1.0",
+    "**/markdownlint-cli2/js-yaml": "5.4.1",
+    "**/markdownlint-cli2/markdown-it": "14.3.3",
+    "**/markdownlint-cli2/smol-toml": "1.9.0",
+    "**/micromark-extension-math/katex": "0.18.2",
+    "**/@expo/cli/zod": "4.6.6",
+    "**/@bacons/xcode/@expo/plist/@xmldom/xmldom": "0.8.15",
+    "**/xcode/uuid": "11.1.1",
+    "**/@bacons/apple-targets/glob": "14.0.6",
+    "**/@expo/cli/glob": "14.0.6",
+    "**/@expo/config-plugins/glob": "14.0.6",
+    "**/@expo/config/glob": "14.0.6",
+    "**/@expo/fingerprint/glob": "14.0.6",
+    "**/@expo/metro-config/glob": "14.0.6",
+    "**/@expo/fingerprint/minimatch": "11.0.10",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10",
+    "**/@hot-updater/cloudflare/hono": "4.13.16",
+    "**/@hot-updater/apple-helper/fast-xml-parser": "5.12.1",
+    "**/@hot-updater/expo/@babel/core": "7.29.7",
+    "**/query-string/decode-uri-component": "0.5.1"
   }
 }

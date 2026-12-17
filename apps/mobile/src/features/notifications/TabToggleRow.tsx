@@ -1,20 +1,8 @@
 import { View } from 'react-native';
 import { Switch, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
+import { FALLBACK_TAB_EMOJI, TAB_EMOJI } from './notice-tab.constants';
 import type { NoticeTab } from '@/features/notices/notices.types';
-
-// SEE: docs/how-to/add-notice-tab.md; a new server tab key needs an entry here, or it shows the 📌 fallback.
-export const TAB_EMOJI: Record<string, string> = {
-  dept: '🎓',
-  academic: '📖',
-  scholarship: '💰',
-  career: '💼',
-  recruitment: '📣',
-  event: '🎉',
-  library: '📚',
-  dorm: '🛏️',
-  general: '📌',
-};
 
 interface TabToggleRowProps {
   tab: NoticeTab;
@@ -25,7 +13,7 @@ interface TabToggleRowProps {
 
 export function TabToggleRow({ tab, checked, onChange, disabled }: TabToggleRowProps) {
   const styles = useStyles();
-  const emoji = TAB_EMOJI[tab.key] ?? '📌';
+  const emoji = TAB_EMOJI[tab.key] ?? FALLBACK_TAB_EMOJI;
   return (
     <View style={styles.tabRow}>
       <View style={styles.badge}>

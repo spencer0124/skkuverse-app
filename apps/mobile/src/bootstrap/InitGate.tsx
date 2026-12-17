@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { getAuth } from '@react-native-firebase/auth';
 import {
   SdsSpacing,
   useAuthStore,
@@ -9,35 +10,70 @@ import {
 } from '@skkuverse/shared';
 import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
+import { anonymousSession } from '@/features/auth/auth.service';
+import { isFirstLaunch, jsStartedAt, track } from '@/platform/analytics';
+import { readNow } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
-import { reload } from '@/platform/ota';
-import { cachedUpdateUrl, checkForceUpdate } from './app-config.client';
+import { reload, stageUpdate } from '@/platform/ota';
+import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
+import { hideNativeSplash } from '@/platform/splash';
+import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
+import { createAppReadyReport } from './app-ready.rules';
+import { launchGates } from './launch-gates.service';
+import { createOtaDecision } from './ota-decision.rules';
+import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
+import { useLaunchStuck } from './useLaunchStuck';
 import { ScreenViewTracker } from './ScreenViewTracker';
 import { ForceUpdateScreen } from './ForceUpdateScreen';
 import { ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
 
-const OTA_TIMEOUT_MS = 10_000;
-const BACKGROUND_THRESHOLD_MS = 5 * 60 * 1000;
-
-type Phase = 'ota' | 'init' | 'forceUpdate' | 'ready' | 'error';
+const reportAppReady = createAppReadyReport(jsStartedAt);
 
 export function InitGate({ children }: { children: ReactNode }) {
   const styles = useStyles();
-  const { isReady, error } = useAppInit();
+  const [otaDecision] = useState(createOtaDecision);
+  const { isReady, error } = useAppInit(otaDecision.decided);
   const { t } = useT();
   const ota = useOTAUpdate();
 
-  const [phase, setPhase] = useState<Phase>('ota');
+  const [phase, setPhase] = useState<LaunchPhase>('ota');
   // WHY: adjusted during render, not in an effect, so the error screen is the very next paint.
   if (phase === 'init' && error) setPhase('error');
+  // WHY: the launch phase ends only in a runtime that goes on, by `OTA_TIMEOUT_MS` at the latest, so its end is the decision.
+  useEffect(() => {
+    if (phase === 'ota') return;
+    otaDecision.decide();
+    launchGates.end('ota_check');
+  }, [phase, otaDecision]);
+  useEffect(() => {
+    if (isReady) launchGates.end('init');
+  }, [isReady]);
   const [showSplash, setShowSplash] = useState(true);
+  useLaunchStuck(phase, showSplash);
+  // WHY: only Android's native splash draws the logo (its `android` image in app.config.ts); iOS's is the white alone.
+  const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
+  // WHY: again when the splash lifts, so a hide the system dropped earlier recovers there.
+  useEffect(() => {
+    if (!waitsForLogo) hideNativeSplash();
+  }, [waitsForLogo, showSplash]);
+  const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {
     useLaunchStore.getState().setSplashUp(showSplash);
+    if (showSplash) return;
+    const appReady = reportAppReady({
+      now: Date.now(),
+      bootCheckMs: bootCheckMs.current,
+      gates: launchGates.spans(),
+      signedIn: getAuth().currentUser !== null,
+      anonFailure: anonymousSession.lastFailure(),
+      firstLaunch: isFirstLaunch(),
+    });
+    if (appReady) track('app_ready', appReady);
   }, [showSplash]);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
-  const backgroundAt = useRef<number>(0);
+  const otaSession = useRef(OTA_SESSION_START);
   const otaDone = useRef(false);
   const isChecking = useRef(false);
 
@@ -46,9 +82,25 @@ export function InitGate({ children }: { children: ReactNode }) {
   const seenIntro = useSettingsStore((s) => s.seen.intro === true);
   const [showIntro, setShowIntro] = useState<boolean | null>(null);
 
+  const dispatchOta = async (event: OtaEvent): Promise<void> => {
+    const step = stepOtaSession(otaSession.current, event);
+    otaSession.current = step.session;
+    if (step.effect === 'reload') {
+      setShowSplash(true);
+      setPhase('ota');
+      await ota.applyUpdate();
+    } else if (step.effect === 'check') {
+      await ota.checkAndDownload();
+      await dispatchOta({ kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
+    }
+  };
+
   useEffect(() => {
     if (otaDone.current) return;
     otaDone.current = true;
+    launchGates.start('ota_check');
+    launchGates.start('init');
+    void launchGates.time('app_config', launchForceUpdateCheck());
 
     let timedOut = false;
     const timeout = setTimeout(() => {
@@ -57,15 +109,9 @@ export function InitGate({ children }: { children: ReactNode }) {
     }, OTA_TIMEOUT_MS);
 
     (async () => {
-      const hasUpdate = await ota.checkAndDownload();
-
+      await dispatchOta({ kind: 'launch', at: readNow() });
       if (timedOut) return;
       clearTimeout(timeout);
-
-      if (hasUpdate) {
-        await ota.applyUpdate();
-      }
-
       setPhase('init');
     })();
 
@@ -75,24 +121,10 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
-        backgroundAt.current = Date.now();
+        void dispatchOta({ kind: 'leave', at: readNow() });
       }
-
-      if (state === 'active' && backgroundAt.current > 0) {
-        const elapsed = Date.now() - backgroundAt.current;
-        backgroundAt.current = 0;
-        const longBackground = elapsed >= BACKGROUND_THRESHOLD_MS;
-
-        (async () => {
-          const hasUpdate = await ota.checkAndDownload();
-          if (!hasUpdate) return;
-
-          if (longBackground) {
-            setShowSplash(true);
-            setPhase('ota');
-            await ota.applyUpdate();
-          }
-        })();
+      if (state === 'active') {
+        void dispatchOta({ kind: 'return', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
       }
     });
 
@@ -106,7 +138,9 @@ export function InitGate({ children }: { children: ReactNode }) {
 
     isChecking.current = true;
     (async () => {
-      const { required, updateUrl } = await checkForceUpdate();
+      const checkStartedAt = Date.now();
+      const { required, updateUrl } = await launchForceUpdateCheck();
+      bootCheckMs.current = Date.now() - checkStartedAt;
       if (required) {
         setForceUpdateUrl(updateUrl);
         setPhase('forceUpdate');
@@ -173,6 +207,7 @@ export function InitGate({ children }: { children: ReactNode }) {
         <SKKUverseSplash
           isReady={phase === 'ready'}
           onDismiss={() => setShowSplash(false)}
+          onLogoShown={hideNativeSplash}
         />
       )}
     </>

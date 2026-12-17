@@ -537,22 +537,26 @@ describe('the ladders', () => {
     expect(h.timers[0]?.ms).toBeGreaterThanOrEqual(LADDERS.backoff.floor);
   });
 
-  test('rejected and unsupported arm no timer, and resume arms none either', async () => {
+  test('a rejected or unsupported device retries on the unavailable ladder and signs in once the refusal clears', async () => {
     for (const kind of ['rejected', 'unsupported'] as const) {
       // Arrange
       const h = harness();
-      h.probes.push(probeFailed(kind));
-      h.outcomes.push({ reject: withCode('auth/internal-error') });
+      h.probes.push(probeFailed(kind), probeFailed(kind), probeFailed(kind));
+      h.outcomes.push({ reject: withCode('auth/internal-error') }, { reject: withCode('auth/internal-error') }, 'ok');
       // Act
       expect(await h.session.ensure(), kind).toBe(false);
       await flush();
       // Assert
-      expect(h.signInCalls, kind).toBe(1);
       expect(h.reports[0], kind).toMatchObject({ result: 'app_check', acKind: kind });
-      expect(h.timers.length, `${kind}: no timer`).toBe(0);
-      await h.session.pause();
-      h.session.resume();
-      expect(h.timers.length, `${kind}: resume arms nothing`).toBe(0);
+      expect(h.timers.map((t) => t.ms), `${kind}: the first step`).toEqual([LADDERS.unavailable.steps[0]]);
+      h.fire();
+      await flush();
+      expect(h.timers.map((t) => t.ms), `${kind}: the next step`).toEqual([LADDERS.unavailable.steps[1]]);
+      h.fire();
+      await flush();
+      expect(h.signInCalls, kind).toBe(3);
+      expect(h.reports[2], kind).toMatchObject({ trigger: 'retry', result: 'ok', acKind: kind });
+      expect(h.timers.length, `${kind}: signed in, nothing left to retry`).toBe(0);
     }
   });
 
@@ -576,25 +580,21 @@ describe('the ladders', () => {
     expect(h.signInCalls).toBe(1);
   });
 
-  test('a rejected or unsupported device never retries on a foreground, only for the user', async () => {
+  test('a rejected or unsupported device retries at once on a foreground, and still reads as unavailable', async () => {
     for (const kind of ['rejected', 'unsupported'] as const) {
       // Arrange
       const h = harness();
       h.probes.push(probeFailed(kind), probeFailed(kind));
-      h.outcomes.push({ reject: withCode('auth/internal-error') }, 'ok');
+      h.outcomes.push({ reject: withCode('auth/internal-error') }, { reject: withCode('auth/internal-error') });
       await h.session.ensure();
       await flush();
-      h.advance(3_600_000);
       // Act
       h.session.onForeground();
       await flush();
       // Assert
-      expect(h.probeCalls, `${kind}: a foreground attests nothing`).toBe(1);
+      expect(h.probeCalls, `${kind}: a foreground attempts`).toBe(2);
+      expect(h.reports[1], kind).toMatchObject({ trigger: 'foreground', result: 'app_check', acKind: kind });
       expect(h.session.retryNow(), kind).toBe('unavailable');
-      await flush();
-      expect(h.probeCalls, `${kind}: a manual retry attempts`).toBe(2);
-      expect(h.signInCalls, kind).toBe(2);
-      expect(h.reports[1]?.trigger, kind).toBe('manual');
     }
   });
 
@@ -657,6 +657,36 @@ describe('the ladders', () => {
   });
 });
 
+describe('lastFailure', () => {
+  test('names the last failed attempt while signed out, and a success clears it', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push(probeFailed('unsupported', '-14'), probeOk);
+    h.outcomes.push({ reject: withCode('auth/internal-error') }, 'ok');
+    expect(h.session.lastFailure(), 'no attempt yet').toBeNull();
+    // Act
+    await h.session.ensure();
+    await flush();
+    // Assert
+    expect(h.session.lastFailure()).toEqual({ cls: 'app_check', acKind: 'unsupported', code: '-14' });
+    h.fire();
+    await flush();
+    expect(h.signInCalls).toBe(2);
+    expect(h.session.lastFailure(), 'signed in').toBeNull();
+  });
+
+  test('stays null while the first attempt is still running', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push('hang');
+    // Act
+    void h.session.ensure();
+    await flush();
+    // Assert
+    expect(h.session.lastFailure()).toBeNull();
+  });
+});
+
 describe('retryNow', () => {
   test('retries like a foreground, and says connecting while a ladder still runs', async () => {
     // Arrange
@@ -708,7 +738,9 @@ describe('retryNow', () => {
     expect(h.probeCalls).toBe(2);
     expect(h.signInCalls).toBe(2);
     expect(h.reports[1]?.trigger).toBe('manual');
-    expect(h.timers.length).toBe(0);
+    expect(h.timers.map((t) => t.ms), 'the manual retry replaced the timer, then re-armed it').toEqual([
+      LADDERS.unavailable.steps[0],
+    ]);
   });
 
   test('before the first ensure, or signed in, it only reports', async () => {
@@ -720,6 +752,134 @@ describe('retryNow', () => {
     const g = harness({ user: true });
     expect(g.session.retryNow()).toBe('connecting');
     expect(g.probeCalls).toBe(0);
+  });
+});
+
+describe('signInForRequest', () => {
+  test('signed in: resolves true and never signs in', async () => {
+    // Arrange
+    const h = harness({ user: true });
+    await h.session.ensure();
+
+    // Act / Assert
+    expect(await h.session.signInForRequest()).toBe(true);
+    expect(h.signInCalls).toBe(0);
+  });
+
+  test('signed out after a failed launch: signs in once, reported as a request, and replaces the pending retry', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail', 'ok');
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(true);
+    expect(h.signInCalls).toBe(2);
+    expect(h.reports[1]?.trigger).toBe('request');
+    expect(h.timers.length, 'the pending retry was replaced and the bound cleared').toBe(0);
+  });
+
+  test('a failed sign-in resolves false without rejecting, and the background retry is re-armed', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail', 'fail');
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+    await flush();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.signInCalls).toBe(2);
+    expect(h.timers.map((t) => t.ms), 'the cancelled retry never fired, so the ladder did not advance').toEqual([
+      RETRY_DELAYS_MS[0],
+    ]);
+  });
+
+  test('joins the attempt already running and starts no second one', async () => {
+    // Arrange
+    const h = harness();
+    const launch = h.session.ensure();
+    await flush();
+
+    // Act
+    const request = h.session.signInForRequest();
+    await flush();
+    h.pending[0]?.resolve();
+
+    // Assert
+    expect(await request).toBe(true);
+    expect(await launch).toBe(true);
+    expect(h.signInCalls).toBe(1);
+  });
+
+  test('inside a floor, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+    h.probes.push(probeFailed('throttled', '-8'));
+    await h.session.ensure();
+    await flush();
+
+    // Act
+    h.advance(LADDERS.throttled.floor - 1);
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.probeCalls).toBe(1);
+    expect(h.signInCalls).toBe(0);
+  });
+
+  test('while a Google sign-in holds the session paused, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail');
+    await h.session.ensure();
+    await flush();
+    await h.session.pause();
+
+    // Act
+    const signedIn = await h.session.signInForRequest();
+
+    // Assert
+    expect(signedIn).toBe(false);
+    expect(h.signInCalls).toBe(1);
+  });
+
+  test('before the launch attempt, nothing runs and it resolves false', async () => {
+    // Arrange
+    const h = harness();
+
+    // Act / Assert
+    expect(await h.session.signInForRequest()).toBe(false);
+    expect(h.probeCalls).toBe(0);
+  });
+
+  test('resolves by the bound while the attempt keeps running, and the attempt still lands', async () => {
+    // Arrange
+    const h = harness();
+    h.outcomes.push('fail');
+    await h.session.ensure();
+    await flush();
+    const request = h.session.signInForRequest();
+    await flush();
+
+    // Act
+    const bound = h.timers.find((t) => t.ms === 8_000);
+    expect(bound, 'the request is bounded like a launch').toBeTruthy();
+    bound!.fn();
+
+    // Assert
+    expect(await request).toBe(false);
+    h.pending[0]?.resolve();
+    await flush();
+    expect(h.reports.at(-1)).toMatchObject({ trigger: 'request', result: 'ok' });
   });
 });
 
@@ -747,6 +907,7 @@ describe('retryDelay', () => {
     expect(retryDelay(10, () => 0.5, 'throttled')).toBe(LADDERS.throttled.steady);
     expect(retryDelay(10, () => 0.5, 'backoff')).toBe(LADDERS.backoff.steady);
     expect(retryDelay(10, () => 0.5, 'quota')).toBe(LADDERS.quota.steady);
+    expect(retryDelay(10, () => 0.5, 'unavailable')).toBe(LADDERS.unavailable.steady);
   });
 });
 
@@ -755,8 +916,8 @@ describe('ladderFor', () => {
     expect(ladderFor({ cls: 'quota' })).toBe('quota');
     expect(ladderFor({ cls: 'app_check', acKind: 'throttled' })).toBe('throttled');
     expect(ladderFor({ cls: 'app_check', acKind: 'backoff' })).toBe('backoff');
-    expect(ladderFor({ cls: 'app_check', acKind: 'rejected' })).toBe('none');
-    expect(ladderFor({ cls: 'app_check', acKind: 'unsupported' })).toBe('none');
+    expect(ladderFor({ cls: 'app_check', acKind: 'rejected' })).toBe('unavailable');
+    expect(ladderFor({ cls: 'app_check', acKind: 'unsupported' })).toBe('unavailable');
     // app_check.other, and a refused token with an ok probe, retry as a transient failure.
     expect(ladderFor({ cls: 'app_check', acKind: 'other' })).toBe('transient');
     expect(ladderFor({ cls: 'app_check' })).toBe('transient');
