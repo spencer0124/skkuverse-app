@@ -229,15 +229,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           // Expo SDK 56+ floor (React Native 0.85+). Below it expo-build-properties
           // refuses to evaluate the config at all.
           deploymentTarget: "16.4",
-          extraPods: [
-            { name: "GoogleMobileAdsMediationFacebook" },
-          ],
         },
         android: {
           extraMavenRepos: ["https://repository.map.naver.com/archive/maven"],
-          dependencies: [
-            "com.google.ads.mediation:facebook:6.21.0.1",
-          ],
           // Android 11+ package visibility: the iOS schemes' counterpart, from
           // the same list (config/external-apps.js). Appended to the template's
           // https VIEW query, which stays.
