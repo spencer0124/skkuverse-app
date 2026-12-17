@@ -10,20 +10,42 @@ export interface CardCamera {
 }
 
 export interface CardMap {
-  markers: readonly { id: string; label: string; coords: LatLng }[];
+  markers: readonly { id: string; label: string; number: number; coords: LatLng }[];
   paths: readonly { from: string; to: string; points: readonly LatLng[] }[];
+}
+
+export interface CardPoint {
+  x: number;
+  y: number;
+}
+
+export interface CardWalk {
+  shaft: CardPoint[];
+  head: readonly [CardPoint, CardPoint, CardPoint];
+}
+
+export interface CardLayout {
+  pin: CardPoint;
+  exits: { id: string; number: number; at: CardPoint }[];
+  walks: CardWalk[];
 }
 
 export const STOP_END = 'stop';
 
+export const EXIT_DIAMETER_PT = 20;
+
 /** WHY: the arrowhead stops short of the pin or exit circle at a walk's end; a walk whose end marker was dropped is drawn whole. */
-export const ARROW_GAP_PT = { stop: 6, marker: 11 } as const;
+export const ARROW_GAP_PT = { stop: 6, marker: EXIT_DIAMETER_PT / 2 + 3 } as const;
+
+export const ARROW_HEAD_PT = { length: 10, halfWidth: 5 } as const;
 
 const WORLD_PT = 512;
-const EARTH_M_PER_PT_AT_ZOOM_0 = 78271.51696;
 
-/** EVIDENCE: about 450 m across a phone's card at Seoul's latitude; all walks but Jamsil's (about 200 m) fit well inside. */
-export const MAX_CARD_ZOOM = 15.5;
+/**
+ * EVIDENCE: 512·2^18 pt span the world, so a 335 pt card at Seoul's latitude shows about 80 m across,
+ * and an exit 10 m from its stop sits 42 pt from it: two marks, not one.
+ */
+export const MAX_CARD_ZOOM = 18;
 
 function toWorld({ lat, lng }: LatLng): { x: number; y: number } {
   const sin = Math.sin((lat * Math.PI) / 180);
@@ -39,15 +61,6 @@ function fromWorld(x: number, y: number): LatLng {
   return { lat, lng };
 }
 
-/**
- * EVIDENCE: NAVER Map's world is 512·2^z pt wide, not the 256 pt web maps': a 109 m walk spanned 156 pt at
- * zoom 16.5 on the iOS simulator (0.70 m/pt against this formula's 0.67).
- */
-export function metersPerPoint(lat: number, zoom: number): number {
-  return (EARTH_M_PER_PT_AT_ZOOM_0 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
-}
-
-/** WHY: computed here, not by the SDK's fit-bounds, because the path trim needs the zoom before the map exists. */
 export function fitCamera(
   points: readonly LatLng[],
   width: number,
@@ -72,31 +85,37 @@ export function fitCamera(
   return { latitude: center.lat, longitude: center.lng, zoom };
 }
 
-export function distanceMeters(a: LatLng, b: LatLng): number {
-  const R = 6371008.8;
-  const rad = Math.PI / 180;
-  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  const y = (b.lat - a.lat) * rad;
-  return Math.hypot(x, y) * R;
+export function toCardPoint(point: LatLng, camera: CardCamera, width: number, height: number): CardPoint {
+  const scale = WORLD_PT * 2 ** camera.zoom;
+  const centre = toWorld({ lat: camera.latitude, lng: camera.longitude });
+  const world = toWorld(point);
+  return {
+    x: width / 2 + (world.x - centre.x) * scale,
+    y: height / 2 + (world.y - centre.y) * scale,
+  };
+}
+
+function distance(a: CardPoint, b: CardPoint): number {
+  return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
 /** WHY: never cuts more than half the path, so a very short walk's arrow still points somewhere. */
-export function trimPathEnd(path: readonly LatLng[], meters: number): LatLng[] {
-  if (path.length < 2 || meters <= 0) return [...path];
+export function trimEnd(path: readonly CardPoint[], pt: number): CardPoint[] {
+  if (path.length < 2 || pt <= 0) return [...path];
   let total = 0;
-  for (let i = 1; i < path.length; i++) total += distanceMeters(path[i - 1], path[i]);
-  let remaining = Math.min(meters, total / 2);
+  for (let i = 1; i < path.length; i++) total += distance(path[i - 1], path[i]);
+  let remaining = Math.min(pt, total / 2);
 
   const out = [...path];
   while (out.length >= 2 && remaining > 0) {
     const end = out[out.length - 1];
     const prev = out[out.length - 2];
-    const seg = distanceMeters(prev, end);
+    const seg = distance(prev, end);
     if (seg > remaining) {
       const t = (seg - remaining) / seg;
       out[out.length - 1] = {
-        lat: prev.lat + (end.lat - prev.lat) * t,
-        lng: prev.lng + (end.lng - prev.lng) * t,
+        x: prev.x + (end.x - prev.x) * t,
+        y: prev.y + (end.y - prev.y) * t,
       };
       remaining = 0;
     } else {
@@ -114,6 +133,46 @@ export function cardPoints(stop: LatLng, map: CardMap): LatLng[] {
 export function arrowGapPt(to: string, map: CardMap): number {
   if (to === STOP_END) return ARROW_GAP_PT.stop;
   return map.markers.some((m) => m.id === to) ? ARROW_GAP_PT.marker : 0;
+}
+
+/** WHY: a zero vector for a path with no length, so its head has no area rather than a NaN corner. */
+function headingAtEnd(path: readonly CardPoint[]): CardPoint {
+  const end = path[path.length - 1];
+  for (let i = path.length - 2; i >= 0; i--) {
+    const length = distance(path[i], end);
+    if (length > 0) return { x: (end.x - path[i].x) / length, y: (end.y - path[i].y) / length };
+  }
+  return { x: 0, y: 0 };
+}
+
+function layoutWalk(points: readonly CardPoint[], gapPt: number): CardWalk {
+  const tip = trimEnd(points, gapPt);
+  const apex = tip[tip.length - 1];
+  const heading = headingAtEnd(tip);
+  const base = {
+    x: apex.x - heading.x * ARROW_HEAD_PT.length,
+    y: apex.y - heading.y * ARROW_HEAD_PT.length,
+  };
+  const wing = { x: -heading.y * ARROW_HEAD_PT.halfWidth, y: heading.x * ARROW_HEAD_PT.halfWidth };
+  return {
+    shaft: trimEnd(tip, ARROW_HEAD_PT.length),
+    head: [apex, { x: base.x + wing.x, y: base.y + wing.y }, { x: base.x - wing.x, y: base.y - wing.y }],
+  };
+}
+
+export function layoutCard(
+  stop: LatLng,
+  map: CardMap,
+  camera: CardCamera,
+  width: number,
+  height: number,
+): CardLayout {
+  const place = (point: LatLng) => toCardPoint(point, camera, width, height);
+  return {
+    pin: place(stop),
+    exits: map.markers.map((m) => ({ id: m.id, number: m.number, at: place(m.coords) })),
+    walks: map.paths.map((path) => layoutWalk(path.points.map(place), arrowGapPt(path.to, map))),
+  };
 }
 
 export function describeMap(stopName: string, map: CardMap): string {
