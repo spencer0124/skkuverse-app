@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { createAppReadyReport, type SplashLift } from './app-ready.rules';
+import { createLaunchGates } from './launch-gates.rules';
 
 const JS_STARTED_AT = 1_000;
 
 const lift = (overrides: Partial<SplashLift> = {}): SplashLift => ({
   now: JS_STARTED_AT + 4_200,
   bootCheckMs: 900,
+  gates: {},
   signedIn: true,
   anonFailure: null,
   firstLaunch: false,
@@ -83,5 +85,59 @@ describe('app_ready says why a launch is signed out', () => {
 
     // Assert
     expect(params).toEqual({ ms: 4_200, boot_check_ms: 900, signed_in: true, first_launch: false });
+  });
+});
+
+describe('app_ready says which gate the launch waited on', () => {
+  function gatesRun(): { gates: SplashLift['gates']; now: number } {
+    let at = JS_STARTED_AT + 100;
+    const gates = createLaunchGates(() => at);
+    gates.start('ota_check');
+    gates.start('init');
+    gates.start('app_config');
+    at += 400;
+    gates.end('ota_check');
+    gates.start('anon_sign_in');
+    at += 2_600;
+    gates.end('anon_sign_in');
+    gates.end('init');
+    at += 300;
+    gates.end('app_config');
+    return { gates: gates.spans(), now: at + 50 };
+  }
+
+  test('carries how long each gate ran, beside the wait that is left for the force-update check', () => {
+    // Arrange
+    const report = createAppReadyReport(JS_STARTED_AT);
+    const { gates, now } = gatesRun();
+
+    // Act
+    const params = report(lift({ now, gates, bootCheckMs: 300 }));
+
+    // Assert
+    expect(params).toEqual({
+      ms: 3_450,
+      boot_check_ms: 300,
+      ota_check_ms: 400,
+      init_ms: 3_000,
+      anon_sign_in_ms: 2_600,
+      app_config_ms: 3_300,
+      signed_in: true,
+      first_launch: false,
+    });
+  });
+
+  test('leaves out a gate the launch never started', () => {
+    // Arrange
+    const report = createAppReadyReport(JS_STARTED_AT);
+    const gates = createLaunchGates(() => JS_STARTED_AT + 50);
+    gates.start('app_config');
+    gates.end('app_config');
+
+    // Act
+    const params = report(lift({ gates: gates.spans(), bootCheckMs: null }));
+
+    // Assert
+    expect(params).toEqual({ ms: 4_200, app_config_ms: 0, signed_in: true, first_launch: false });
   });
 });

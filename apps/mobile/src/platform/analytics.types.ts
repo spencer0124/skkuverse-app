@@ -18,6 +18,7 @@ import type { PromoParams } from '@/features/promo/promo.types';
 import type { ReleaseAttribution } from './diagnostics.types';
 import type { SlowRequestParams } from './diagnostics-requests.rules';
 import type { ExitParams } from './diagnostics-system.types';
+import type { LaunchGateMs } from '@/bootstrap/launch-gates.rules';
 
 export type TrackingStatus = 'undetermined' | 'granted' | 'denied';
 
@@ -60,7 +61,7 @@ export interface EventMap {
   schedule_attachment_action: { kind: RunAttachmentKind; id: string; run_key: string };
   map_chip: { chip_id: string; source: ChipSource; op: 'select' | 'clear'; tab?: MapTabId; ran_in?: MapTabId };
   app_foreground: { bg_ms: number; handoff?: HandoffKind };
-  app_ready: {
+  app_ready: LaunchGateMs & {
     ms: number;
     boot_check_ms?: number;
     signed_in: boolean;

@@ -41,6 +41,7 @@ import { setLogLevel } from '@react-native-firebase/firestore';
 import { setupNotificationChannels } from '@/bootstrap/notifications/notifications.service';
 import { createRetryingListener } from '@/bootstrap/listener-retry.rules';
 import { isInstallFirstRun } from '@/bootstrap/ota-decision.rules';
+import { launchGates } from '@/bootstrap/launch-gates.service';
 import { resolveAppLanguage, toNotificationLocale } from '@/bootstrap/language.rules';
 import { useForegroundSync } from '@/bootstrap/useForegroundSync';
 import { checkPermission, onTokenRefresh } from '@/platform/messaging';
@@ -134,7 +135,7 @@ export function useAppInit(otaDecided: Promise<void>) {
 
         // WHY: never blocks launch; a failure (the per-IP quota behind a shared NAT, offline, a refused App Check
         // token) leaves the app signed out and retries in the background. SEE: docs/explanation/app-check.md
-        await anonymousSession.ensure('cold');
+        await launchGates.time('anon_sign_in', anonymousSession.ensure('cold'));
 
         getApiClient();
 

@@ -19,6 +19,7 @@ import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from
 import { hideNativeSplash } from '@/platform/splash';
 import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
 import { createAppReadyReport } from './app-ready.rules';
+import { launchGates } from './launch-gates.service';
 import { createOtaDecision } from './ota-decision.rules';
 import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
@@ -41,8 +42,13 @@ export function InitGate({ children }: { children: ReactNode }) {
   if (phase === 'init' && error) setPhase('error');
   // WHY: the launch phase ends only in a runtime that goes on, by `OTA_TIMEOUT_MS` at the latest, so its end is the decision.
   useEffect(() => {
-    if (phase !== 'ota') otaDecision.decide();
+    if (phase === 'ota') return;
+    otaDecision.decide();
+    launchGates.end('ota_check');
   }, [phase, otaDecision]);
+  useEffect(() => {
+    if (isReady) launchGates.end('init');
+  }, [isReady]);
   const [showSplash, setShowSplash] = useState(true);
   // WHY: only Android's native splash draws the logo (its `android` image in app.config.ts); iOS's is the white alone.
   const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
@@ -57,6 +63,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     const appReady = reportAppReady({
       now: Date.now(),
       bootCheckMs: bootCheckMs.current,
+      gates: launchGates.spans(),
       signedIn: getAuth().currentUser !== null,
       anonFailure: anonymousSession.lastFailure(),
       firstLaunch: isFirstLaunch(),
@@ -89,7 +96,9 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (otaDone.current) return;
     otaDone.current = true;
-    void launchForceUpdateCheck();
+    launchGates.start('ota_check');
+    launchGates.start('init');
+    void launchGates.time('app_config', launchForceUpdateCheck());
 
     let timedOut = false;
     const timeout = setTimeout(() => {
