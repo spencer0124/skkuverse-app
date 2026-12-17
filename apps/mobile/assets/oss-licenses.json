@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T01:57:11.550Z",
-  "count": 655,
+  "generatedAt": "2026-12-17T05:07:00.598Z",
+  "count": 656,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -2763,6 +2763,14 @@
       "author": "650 Industries, Inc."
     },
     {
+      "name": "expo-device",
+      "version": "57.0.2",
+      "license": "MIT",
+      "homepage": "https://docs.expo.dev/versions/latest/sdk/device/",
+      "repository": "https://github.com/expo/expo",
+      "author": "650 Industries, Inc."
+    },
+    {
       "name": "expo-file-system",
       "version": "57.0.7",
       "license": "MIT",
@@ -4908,7 +4916,7 @@
     },
     {
       "name": "ua-parser-js",
-      "version": "1.0.41",
+      "version": "0.7.42",
       "license": "MIT",
       "homepage": "https://uaparser.dev",
       "repository": "https://github.com/faisalman/ua-parser-js",
