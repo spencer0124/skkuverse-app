@@ -6,6 +6,7 @@ import {
   BannerAdSize,
   useForeground,
 } from 'react-native-google-mobile-ads';
+import { useAdsReady } from './useAdsReady';
 
 interface Props {
   unitId: string;
@@ -25,6 +26,7 @@ export function InlineBanner({ unitId, maxHeight = 250 }: Props) {
   // read; only a no-fill, which is common, collapses it.
   const [collapsed, setCollapsed] = useState(false);
   const [opacity] = useState(() => new Animated.Value(0));
+  const adsReady = useAdsReady();
 
   // QUIRK(ios): the banner's WKWebView can suspend in the background, so a foreground reloads it.
   useForeground(() => {
@@ -44,7 +46,7 @@ export function InlineBanner({ unitId, maxHeight = 250 }: Props) {
       style={{ height: maxHeight, alignItems: 'center', justifyContent: 'center' }}
       onLayout={handleLayout}
     >
-      {width > 0 ? (
+      {width > 0 && adsReady ? (
         <Animated.View style={{ opacity }}>
           <BannerAd
             ref={bannerRef}

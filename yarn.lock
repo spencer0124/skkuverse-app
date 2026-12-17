@@ -6852,6 +6852,11 @@ expo-system-ui@~57.0.4:
     "@react-native/normalize-colors" "0.86.3"
     debug "^4.3.2"
 
+expo-tracking-transparency@~57.0.2:
+  version "57.0.2"
+  resolved "https://registry.yarnpkg.com/expo-tracking-transparency/-/expo-tracking-transparency-57.0.2.tgz#4832f633d32873a36c128d7f7f1e46014cda91be"
+  integrity sha512-y/36riXMU3ZmhftPUooPGInUldH6gSmsCFQQ8e39T9+g4PsICSI3pd7Pn4mLRFkhHF11bcTqXVa2o/kH5/CTVw==
+
 expo-web-browser@~57.0.3:
   version "57.0.3"
   resolved "https://registry.yarnpkg.com/expo-web-browser/-/expo-web-browser-57.0.3.tgz#adc332852ef29546de2fa47ba33ce4df9137f98e"

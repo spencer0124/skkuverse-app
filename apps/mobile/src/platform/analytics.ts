@@ -28,7 +28,7 @@ import type {
   LogBusRouteOpenInputs, LogHomeContentSelectInputs, LogIntroStepInputs, LogNoticeViewInputs,
   LogNotificationTabToggleInputs, LogOnboardingStepInputs, LogSearchPerformInputs, LogSearchResultTapInputs,
   LogSettingsActionInputs, MealsContentType, NoticesContentType, SduiContentType, SearchContentType,
-  SettingsContentType, ViewOpenExtra,
+  SettingsContentType, TrackingStatus, ViewOpenExtra,
 } from './analytics.types';
 import { releaseContext, type ReleaseContext } from './ota';
 
@@ -79,6 +79,15 @@ export function syncNotificationPermission(status: Parameters<typeof notifPermVa
   if (value === sentNotifPerm) return;
   sentNotifPerm = value;
   setUserProperty(getAnalytics(), 'notif_perm', value).catch(() => {});
+}
+
+let sentTrackingStatus: TrackingStatus | undefined;
+
+/** WHY: a user property, so GA4 and BigQuery slice every event, ad revenue included, by the answer. */
+export function syncTrackingStatus(status: TrackingStatus) {
+  if (!SEND || status === sentTrackingStatus) return;
+  sentTrackingStatus = status;
+  setUserProperty(getAnalytics(), 'att_status', status).catch(() => {});
 }
 
 function truncate(s: string, maxLen = 100): string {

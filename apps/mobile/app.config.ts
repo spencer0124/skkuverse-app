@@ -19,6 +19,15 @@ const SHIPPING_PROFILES = ["beta", "production"];
 // WHY: Android tints a notification's icon with it, so a push wears the launcher icon's green.
 const ICON_BACKGROUND = "#1f3d2e";
 
+// Product copy shown verbatim in the iOS App Tracking Transparency dialog. Korean is the base
+// Info.plist value, and plugins/withLocalizedAppName writes all three into InfoPlist.strings.
+const TRACKING_PURPOSE = {
+  // conventions:allow-korean
+  ko: "광고 식별자로 나에게 맞는 광고를 보여 드려요. 광고 수익으로 앱을 무료로 운영하고 있어요. 허용하지 않아도 모든 기능을 똑같이 쓸 수 있어요.",
+  en: "Your advertising identifier is used to show you ads that fit you. Ad revenue keeps the app free. You can use every feature whether or not you allow it.",
+  zh: "我们使用广告标识符为你展示更合适的广告，广告收入让应用保持免费。无论是否允许，你都可以使用全部功能。", // conventions:allow-korean
+};
+
 // WHY: only expo-constants' build script writes `extra` into the binary, from Xcode's script phase
 // or Gradle's createExpoConfig on every native build. Metro evaluates this file in its own process
 // and serves `extra` to whoever reaches it, so the caller decides, not an env var Metro could inherit.
@@ -258,7 +267,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // is the Notification Service Extension that reports iOS push delivery to
     // BigQuery (targets/NotificationService).
     "@bacons/apple-targets",
-    "./plugins/withLocalizedAppName",
+    ["./plugins/withLocalizedAppName", { userTrackingUsageDescription: TRACKING_PURPOSE }],
     [
       "expo-splash-screen",
       {
@@ -306,6 +315,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "현위치를 지도에 표시하고 캠퍼스 내 위치를 안내하는 데 사용합니다.",
       },
     ],
+    ["expo-tracking-transparency", { userTrackingPermission: TRACKING_PURPOSE.ko }],
     [
       "@mj-studio/react-native-naver-map",
       {

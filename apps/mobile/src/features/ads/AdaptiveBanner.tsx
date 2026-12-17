@@ -6,6 +6,7 @@ import {
   BannerAdSize,
   useForeground,
 } from 'react-native-google-mobile-ads';
+import { useAdsReady } from './useAdsReady';
 import { useBannerSlotHeight } from './useBannerSlotHeight';
 
 // eslint-disable-next-line sds/no-handbuilt-part -- an AdMob banner ad, not a callout
@@ -14,6 +15,7 @@ export function AdaptiveBanner({ unitId }: { unitId: string }) {
   const insets = useSafeAreaInsets();
   const [bannerHeight, setBannerHeight] = useState(useBannerSlotHeight());
   const [opacity] = useState(() => new Animated.Value(0));
+  const adsReady = useAdsReady();
 
   // QUIRK(ios): the banner's WKWebView can suspend in the background, so a foreground reloads it.
   useForeground(() => {
@@ -37,18 +39,20 @@ export function AdaptiveBanner({ unitId }: { unitId: string }) {
   return (
     <View style={{ height: bannerHeight + insets.bottom, paddingBottom: insets.bottom }}>
       <Animated.View style={{ flex: 1, opacity }}>
-        <BannerAd
-          ref={bannerRef}
-          unitId={unitId}
-          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-          onAdLoaded={(dimensions) => {
-            if (__DEV__) console.log('[AdMob] Banner loaded:', unitId, dimensions);
-            handleAdLoaded(dimensions);
-          }}
-          onAdFailedToLoad={(error) => {
-            if (__DEV__) console.log('[AdMob] Banner failed:', unitId, error.message);
-          }}
-        />
+        {adsReady && (
+          <BannerAd
+            ref={bannerRef}
+            unitId={unitId}
+            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+            onAdLoaded={(dimensions) => {
+              if (__DEV__) console.log('[AdMob] Banner loaded:', unitId, dimensions);
+              handleAdLoaded(dimensions);
+            }}
+            onAdFailedToLoad={(error) => {
+              if (__DEV__) console.log('[AdMob] Banner failed:', unitId, error.message);
+            }}
+          />
+        )}
       </Animated.View>
     </View>
   );

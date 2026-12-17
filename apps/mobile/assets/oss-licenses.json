@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T08:24:55.833Z",
-  "count": 653,
+  "generatedAt": "2026-12-17T01:57:11.550Z",
+  "count": 655,
   "packages": [
     {
       "name": "@babel/code-frame",
@@ -1683,6 +1683,14 @@
       "author": "Invertase <oss@invertase.io> (http://invertase.io)"
     },
     {
+      "name": "@react-native-google-mobile-ads/facebook",
+      "version": "17.5.0",
+      "license": "Apache-2.0",
+      "homepage": null,
+      "repository": "https://github.com/invertase/react-native-google-mobile-ads",
+      "author": "Invertase <oss@invertase.io> (http://invertase.io)"
+    },
+    {
       "name": "@react-native-google-signin/google-signin",
       "version": "16.1.5",
       "license": "MIT",
@@ -2935,6 +2943,14 @@
       "version": "57.0.4",
       "license": "MIT",
       "homepage": "https://docs.expo.dev/versions/latest/sdk/system-ui",
+      "repository": "https://github.com/expo/expo",
+      "author": "650 Industries, Inc."
+    },
+    {
+      "name": "expo-tracking-transparency",
+      "version": "57.0.2",
+      "license": "MIT",
+      "homepage": "https://docs.expo.dev/versions/latest/sdk/tracking-transparency",
       "repository": "https://github.com/expo/expo",
       "author": "650 Industries, Inc."
     },

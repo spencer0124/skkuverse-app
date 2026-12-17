@@ -4,7 +4,9 @@
  * Creates locale-specific resources so the OS shows the correct app name
  * based on the device language.
  *
- * iOS  → <lang>.lproj/InfoPlist.strings with CFBundleDisplayName
+ * iOS  → <lang>.lproj/InfoPlist.strings with CFBundleDisplayName, and with
+ *        NSUserTrackingUsageDescription when `userTrackingUsageDescription`
+ *        ({ en, ko, zh }) is passed
  * Android → values-<lang>/strings.xml with app_name
  *
  * Flutter source: ios/<lang>.lproj/InfoPlist.strings,
@@ -29,7 +31,7 @@ function iosLprojName(locale) {
   return locale === "zh" ? "zh-Hans" : locale;
 }
 
-function withLocalizedAppNameIOS(config) {
+function withLocalizedAppNameIOS(config, trackingUsage) {
   // Step 1: write .lproj/InfoPlist.strings files inside ios/ directory
   config = withDangerousMod(config, [
     "ios",
@@ -40,7 +42,10 @@ function withLocalizedAppNameIOS(config) {
         const lprojDir = path.join(iosDir, `${iosLprojName(locale)}.lproj`);
         fs.mkdirSync(lprojDir, { recursive: true });
 
-        const content = `CFBundleDisplayName = "${name}";\nCFBundleName = "${name}";\n`;
+        let content = `CFBundleDisplayName = "${name}";\nCFBundleName = "${name}";\n`;
+        if (trackingUsage?.[locale]) {
+          content += `NSUserTrackingUsageDescription = ${JSON.stringify(trackingUsage[locale])};\n`;
+        }
         fs.writeFileSync(path.join(lprojDir, "InfoPlist.strings"), content);
       }
 
@@ -108,8 +113,8 @@ function withLocalizedAppNameAndroid(config) {
   ]);
 }
 
-module.exports = function withLocalizedAppName(config) {
-  config = withLocalizedAppNameIOS(config);
+module.exports = function withLocalizedAppName(config, props = {}) {
+  config = withLocalizedAppNameIOS(config, props.userTrackingUsageDescription);
   config = withLocalizedAppNameAndroid(config);
   return config;
 };

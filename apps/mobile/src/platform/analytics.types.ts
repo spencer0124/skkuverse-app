@@ -19,6 +19,8 @@ import type { ReleaseAttribution } from './diagnostics.types';
 import type { SlowRequestParams } from './diagnostics-requests.rules';
 import type { ExitParams } from './diagnostics-system.types';
 
+export type TrackingStatus = 'undetermined' | 'granted' | 'denied';
+
 /**
  * WHY: every new event goes here and through `track()`, never a new wrapper: a closed set keeps the
  * property under GA4's 500-name quota and its params ids, never free text, an email or a location.
