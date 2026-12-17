@@ -35,7 +35,7 @@ async function readStatus(): Promise<TrackingStatus> {
     if (status === PermissionStatus.GRANTED) return 'granted';
     if (status === PermissionStatus.DENIED) return 'denied';
   } catch {
-    // WHY: a failed read is an unanswered question, so the next banner asks again.
+    // WHY: a failed read is an unanswered question, so the next ad slot asks again.
   }
   return 'undetermined';
 }
