@@ -24,6 +24,7 @@ import { createOtaDecision } from './ota-decision.rules';
 import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
+import { useLaunchStuck } from './useLaunchStuck';
 import { ScreenViewTracker } from './ScreenViewTracker';
 import { ForceUpdateScreen } from './ForceUpdateScreen';
 import { ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
@@ -50,6 +51,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     if (isReady) launchGates.end('init');
   }, [isReady]);
   const [showSplash, setShowSplash] = useState(true);
+  useLaunchStuck(phase, showSplash);
   // WHY: only Android's native splash draws the logo (its `android` image in app.config.ts); iOS's is the white alone.
   const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
   // WHY: again when the splash lifts, so a hide the system dropped earlier recovers there.

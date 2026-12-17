@@ -69,6 +69,12 @@ export interface EventMap {
     ac_kind?: AppCheckFailureKind | 'bounded';
     first_launch: boolean;
   };
+  launch_stuck: LaunchGateMs & {
+    ms: number;
+    phase: 'ota' | 'init' | 'ready';
+    pending: string;
+    first_launch: boolean;
+  };
   push_sub: {
     miniapp_id: string;
     op: 'on' | 'off' | 'reapply';
