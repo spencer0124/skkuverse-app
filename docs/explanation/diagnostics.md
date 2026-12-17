@@ -3,7 +3,7 @@ title: Diagnostics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-16
+last-updated: 2026-12-17
 audience: internal
 ---
 
@@ -22,6 +22,7 @@ background. Why it is the app's own is [ADR 0027](../decisions/0027-own-a-diagno
 | `apps/mobile/src/platform/diagnostics.ts` | The list of sources and the runner they share |
 | `diagnostics-system*.ts` beside it | The iOS system reports: exits, memory and hangs |
 | `diagnostics-requests*.ts` beside it | The slow API calls, on both platforms. `packages/shared/src/api/request-timing.ts` times every call and knows nothing of analytics |
+| `diagnostics-install-move*.ts` beside it | Whether the data this launch found was written on another phone, on both platforms |
 
 `startDiagnostics` is called once, from `apps/mobile/src/bootstrap/useAppInit.ts`.
 
@@ -29,6 +30,10 @@ background. Why it is the app's own is [ADR 0027](../decisions/0027-own-a-diagno
 
 At launch the runner only notes which release started. Every source waits for the splash to lift, and
 the native module does not touch MetricKit until JavaScript listens.
+
+The one exception is `atLaunch`, which a source can have for what only the launch's first moment can
+read, such as the sign-in before the launch changes it. It reads state and starts nothing, and `start`
+still waits for the splash.
 
 Waiting loses nothing. The system holds a report until an app subscribes, and hands over every
 undelivered one then. MetricKit's own timing decides when the first data comes:
@@ -108,6 +113,38 @@ A `slow_request` is one API call that kept the app waiting for `SLOW_REQUEST_MS`
 
 A slow call during the launch is kept and sent once the splash has lifted.
 
+## What an install move says
+
+An `install_moved` is a launch that found the app's data written on another phone: an iCloud restore
+or an iPhone-to-iPhone transfer, and on Android a restore from a build whose backup rules still copied
+data. The source keeps the OS's identifier for the device (`identifierForVendor` on iOS, `ANDROID_ID`
+on Android) in a store beside the device id, so a backup or a transfer carries both. A launch whose
+identifier differs from the stored one reports once and stores the new one. The identifier never
+leaves the phone.
+
+Read it with care:
+
+- **The count is a lower bound, and it follows the OTA update, not the moves.** A move shows only when
+  the old phone ran this code before its last backup. An install that arrived earlier holds no stored
+  identifier, so its first launch learns one and reports nothing. The denominator is `app_ready`
+  instances, which includes the ones that cannot show a move yet.
+- **The date is a launch of this code on the new phone, not the day of the move.** The event waits for
+  the first launch that runs the check.
+- **It counts data that outlived a change of identifier.** A restore onto the same phone can count too,
+  and the event cannot tell the two apart.
+- **The state is what the data brought, read before the launch signs anyone in.** `auth_state` is
+  `signed_out` when the sign-in did not travel, which the launch then answers with an anonymous one.
+  `anon` or `google` means the session came along. `onboarded` true beside `signed_out` is a phone
+  that says onboarding is done and has nobody signed in.
+- **`had_device_id` checks a premise.** True means a device id came with the data, the case in which
+  two phones share one push registration. Expect true.
+- **Whether a restore keeps GA4's instance id is not known**, so two phones may share one
+  `user_pseudo_id`. Count events rather than users.
+- **Expect almost none on Android.** `plugins/withNoDeviceTransfer.js` keeps all data off a new phone
+  from its build on. Before it, the backup rules came from `expo-secure-store`'s config plugin and
+  copied shared preferences alone, and this store is a file. A count above zero there means an older
+  build restored more than that.
+
 ## Sent once, and bounded
 
 MetricKit can deliver a window again, and a JavaScript reload asks for the same reports twice. So a
@@ -122,6 +159,7 @@ twice. Each source also has a cap per run.
 2. Write `diagnostics-<name>.ts`: a `DiagnosticSource` whose `start` begins collecting and calls
    `emit`. Answer `unavailable` when this platform or binary cannot supply it.
 3. Add it to `SOURCES` in `diagnostics.ts`, and its event to `EventMap` and `DiagnosticEventName`.
+4. Give it an `atLaunch` only when it must read something the launch changes before the splash lifts.
 
 Send ids, counts, durations and memory figures. Never send an email, a name, a location or a full URL
 ([Analytics](analytics.md#adding-an-event)).

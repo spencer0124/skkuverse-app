@@ -3,7 +3,7 @@ title: Analytics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-16
+last-updated: 2026-12-17
 audience: internal
 ---
 
@@ -28,7 +28,7 @@ Everything leaves through `apps/mobile/src/platform/analytics.ts`, the only file
 | Start-up | `app_ready`, once per JS runtime as the splash lifts in `apps/mobile/src/bootstrap/InitGate.tsx`. `ms` runs from the bundle's evaluation, and `boot_check_ms` times the force-update check, its token wait included. `signed_in` says whether a session exists then. When none does, `anon_result` and `ac_kind` name the anonymous sign-in's last failure, and are absent while its first attempt is still running, so signed-out launches can be counted by cause. An update found at launch reloads before the splash lifts, so a launch sends one. A return after 5 minutes in the background that applies an update reloads into a new runtime, which sends its own, told apart by `ota_id` |
 | Install source | `install_source`, Android only, once per install, from `apps/mobile/src/platform/analytics-install.ts`. It carries the `utm_*` fields of the Google Play link that led to the install, so put them on a poster or a post to tell it apart. An install older than the event sends its own on its next launch, with `first_launch` false, while Google Play still remembers it |
 | Returns | `app_foreground`, from `useForegroundSync.ts`, with `bg_ms` and, when the app itself sent the user away a moment before, `handoff`. An app-made hand-off goes through the wrappers in `apps/mobile/src/platform/handoff.ts` |
-| Diagnostics | `exit_report` and `hang_report`, what iOS itself recorded about the app, and `slow_request`, from `apps/mobile/src/platform/diagnostics.ts`. The first two carry the `ota_id` and `app_channel` of the release the report is about, which can be `mixed` or `unknown` ([Diagnostics](diagnostics.md)) |
+| Diagnostics | `exit_report` and `hang_report`, what iOS itself recorded about the app, `slow_request`, and `install_moved`, once when the app's data arrives on another phone, from `apps/mobile/src/platform/diagnostics.ts`. The first two carry the `ota_id` and `app_channel` of the release the report is about, which can be `mixed` or `unknown` ([Diagnostics](diagnostics.md)) |
 | Breadcrumbs | Every event, as a Crashlytics log line `ev:<name> <id>` |
 | Crash keys | `ota_id` and `app_channel`, the default params' names and values, set by `initCrashlytics` first thing in `apps/mobile/index.ts` |
 

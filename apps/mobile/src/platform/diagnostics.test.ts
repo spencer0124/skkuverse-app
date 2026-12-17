@@ -23,7 +23,11 @@ const phone = vi.hoisted(() => {
 });
 
 vi.mock('expo', () => ({ requireOptionalNativeModule: phone.requireOptionalNativeModule }));
-vi.mock('expo-application', () => ({ nativeApplicationVersion: '3.6.3' }));
+vi.mock('expo-application', () => ({
+  nativeApplicationVersion: '3.6.3',
+  getIosIdForVendorAsync: () => Promise.resolve('this-phone'),
+}));
+vi.mock('@react-native-firebase/auth', () => ({ getAuth: () => ({ currentUser: null }) }));
 vi.mock('./ota', () => ({ releaseContext: () => phone.release }));
 vi.mock('react-native-mmkv', () => ({
   createMMKV: ({ id }: { id: string }) => ({

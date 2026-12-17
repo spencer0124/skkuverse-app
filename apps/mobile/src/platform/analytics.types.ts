@@ -7,6 +7,7 @@ import type { SubwayViewSource } from '@/features/transit/subway/subway.rules';
 import type { RunAttachmentKind } from '@/features/transit/schedule/run-attachments.rules';
 import type { EntrySource, ItemAction, LinkKind, ViewName } from './analytics.rules';
 import type { InstallCampaign } from './analytics-install.rules';
+import type { InstallArrival } from './diagnostics-install-move.rules';
 import type { AppCheckFailureKind } from './app-check.rules';
 import type { HandoffKind } from './handoff.rules';
 import type { AnonTrigger } from '@/features/auth/anon-session.rules';
@@ -90,6 +91,7 @@ export interface EventMap {
     first_launch: boolean;
   };
   install_source: InstallCampaign & { first_launch: boolean };
+  install_moved: InstallArrival;
   exit_report: ReleaseAttribution & ExitParams;
   hang_report: ReleaseAttribution & { ms: number; stack_id: string; frame: string };
   slow_request: SlowRequestParams;

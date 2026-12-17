@@ -22,7 +22,11 @@ vi.mock('react-native', () => ({
   },
 }));
 vi.mock('expo', () => ({ requireOptionalNativeModule: () => null }));
-vi.mock('expo-application', () => ({ nativeApplicationVersion: '3.6.2' }));
+vi.mock('expo-application', () => ({
+  nativeApplicationVersion: '3.6.2',
+  getIosIdForVendorAsync: () => Promise.resolve('this-phone'),
+}));
+vi.mock('@react-native-firebase/auth', () => ({ getAuth: () => ({ currentUser: null }) }));
 vi.mock('./ota', () => ({ releaseContext: () => ({ ota_id: 'bundle-a', app_channel: 'production' }) }));
 vi.mock('@react-native-firebase/analytics', () => ({ getAnalytics: () => ({}), logEvent: phone.logEvent }));
 vi.mock('@react-native-firebase/crashlytics', () => ({

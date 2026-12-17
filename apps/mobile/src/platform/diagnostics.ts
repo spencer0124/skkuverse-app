@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { useLaunchStore } from '@skkuverse/shared';
 import { jsStartedAt, track } from './analytics';
 import { logBreadcrumb, logHandledError } from './crashlytics';
+import { installMove } from './diagnostics-install-move';
 import { slowRequests } from './diagnostics-requests';
 import { systemReports } from './diagnostics-system';
 import { MAX_NON_FATALS_PER_RUN, releaseDuring, sameRelease, withReleaseStart, withSentKey } from './diagnostics.rules';
@@ -11,7 +12,7 @@ import { releaseStartsSchema, sentKeysSchema } from './diagnostics.schema';
 import type { DiagnosticReport, DiagnosticSource, ReleaseStart } from './diagnostics.types';
 import type { ReleaseContext } from './ota';
 
-const SOURCES: readonly DiagnosticSource[] = [systemReports, slowRequests];
+const SOURCES: readonly DiagnosticSource[] = [systemReports, slowRequests, installMove];
 
 const mmkv = createMMKV({ id: 'diagnostics' });
 const RELEASES_KEY = 'releases';
@@ -21,13 +22,15 @@ let nonFatalsLeft = MAX_NON_FATALS_PER_RUN;
 
 /**
  * WHY: the release is recorded at once, so a bundle that dies before the first screen still owns its
- * exits; every source waits for the splash, so diagnosing costs the launch nothing.
+ * exits; every source starts after the splash and `atLaunch` only reads, so diagnosing costs the launch
+ * nothing.
  */
 export function startDiagnostics(release: ReleaseContext): void {
   let releases: readonly ReleaseStart[] = [];
   guarded('release', () => {
     releases = recordReleaseStart(release);
   });
+  for (const source of SOURCES) guarded(source.name, () => source.atLaunch?.());
   afterLaunch(() => {
     for (const source of SOURCES) guarded(source.name, () => run(source, releases));
   });
