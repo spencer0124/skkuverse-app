@@ -5,9 +5,9 @@ import { canvasPresenceFor, type CanvasPresence } from '../../canvas-presence.ru
 import { useStableHandler } from './useStableHandler';
 
 /** WHY: `onRelease` runs in the same handler as the unmount, so what it saves lands in the render that unmounts. */
-export function useCanvasPresence(onRelease: () => void): boolean {
+export function useCanvasPresence(...onRelease: (() => void)[]): boolean {
   const [presence, setPresence] = useState<CanvasPresence>('live');
-  const release = useStableHandler(onRelease);
+  const release = useStableHandler(() => onRelease.forEach((hold) => hold()));
   useEffect(() => {
     const device = { os: Platform.OS, totalMemory: readTotalMemory() };
     const sub = AppState.addEventListener('change', (state) => {

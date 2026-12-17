@@ -143,10 +143,18 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     return true;
   }, [mode, ensurePermission, mapRef]);
 
-  /** WHY: a new map view starts at `None`, so one mounted again takes back the mode the user had. */
+  /**
+   * QUIRK(naver-map): a new map view reports `None` through `onOptionChanged` before `onInitialized`, so the
+   * mode it takes back is held when the old view is released, not read from `mode`.
+   */
+  const heldMode = useRef<LocationTrackingMode>('None');
+  const holdTrackingMode = useCallback(() => {
+    heldMode.current = mode;
+  }, [mode]);
   const handleMapInitialized = useCallback(() => {
-    if (isTracking(mode)) mapRef.current?.setLocationTrackingMode(mode);
-  }, [mode, mapRef]);
+    if (isTracking(heldMode.current)) mapRef.current?.setLocationTrackingMode(heldMode.current);
+    heldMode.current = 'None';
+  }, [mapRef]);
 
   /** WHY: only after a granted check; the SDK is never the one to ask. */
   const showUserLocation = useCallback(() => {
@@ -161,6 +169,7 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     requestPermission: ensurePermission,
     handleOptionChanged,
     handleMapInitialized,
+    holdTrackingMode,
     cycleMode,
     showUserLocation,
   };

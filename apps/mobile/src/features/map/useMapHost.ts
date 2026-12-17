@@ -108,6 +108,7 @@ export function useMapHost({
     requestPermission,
     handleOptionChanged,
     handleMapInitialized,
+    holdTrackingMode,
     cycleMode,
     showUserLocation,
   } = useLocationTracking(mapRef);
@@ -127,7 +128,7 @@ export function useMapHost({
     fitBounds,
     holdCamera,
   } = useCameraDriver({ mapRef, mapConfig, activeTab, dispatchTask, mapTouchHandlers, fitSpace });
-  const canvasLive = useCanvasPresence(holdCamera);
+  const canvasLive = useCanvasPresence(holdCamera, holdTrackingMode);
 
   const {
     focusCampus,
