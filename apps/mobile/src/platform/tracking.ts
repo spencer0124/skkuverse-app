@@ -4,8 +4,10 @@ import {
   getTrackingPermissionsAsync,
   requestTrackingPermissionsAsync,
 } from 'expo-tracking-transparency';
+import { setAdvertiserTrackingEnabled } from '@react-native-google-mobile-ads/facebook';
 import { syncTrackingStatus } from './analytics';
 import type { TrackingStatus } from './analytics.types';
+import { needsMetaTrackingFlag } from './tracking.rules';
 
 // QUIRK(ios): a request made the instant the app turns active can be dropped with no dialog.
 const FOREGROUND_SETTLE_MS = 500;
@@ -16,6 +18,15 @@ let inFlight: Promise<TrackingStatus> | null = null;
 /** WHY: a caller that asks after the answer proceeds at once, with no wait for the read. */
 export function isTrackingAnswered(): boolean {
   return Platform.OS !== 'ios' || answered !== null;
+}
+
+function applyMetaTrackingFlag(status: TrackingStatus) {
+  if (!needsMetaTrackingFlag(Platform.OS, Platform.Version, status)) return;
+  try {
+    setAdvertiserTrackingEnabled(true);
+  } catch {
+    // WHY: a build without the Meta module throws here, and the flag must never hold an ad request.
+  }
 }
 
 async function readStatus(): Promise<TrackingStatus> {
@@ -70,7 +81,10 @@ export function settleTracking(): Promise<TrackingStatus> {
   if (answered !== null) return Promise.resolve(answered);
   inFlight ??= ask()
     .then((status) => {
-      if (status !== 'undetermined') answered = status;
+      if (status !== 'undetermined') {
+        answered = status;
+        applyMetaTrackingFlag(status);
+      }
       return status;
     })
     .finally(() => {
