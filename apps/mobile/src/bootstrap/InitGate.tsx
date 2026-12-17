@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import {
   SdsSpacing,
@@ -44,11 +44,12 @@ export function InitGate({ children }: { children: ReactNode }) {
     if (phase !== 'ota') otaDecision.decide();
   }, [phase, otaDecision]);
   const [showSplash, setShowSplash] = useState(true);
-  // WHY: also when the splash lifts, so a hide the system dropped at the logo recovers there.
-  const waitsForLogo = waitsForSplashLogo(phase, showSplash);
+  // WHY: only Android's native splash draws the logo (its `android` image in app.config.ts); iOS's is the white alone.
+  const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
+  // WHY: again when the splash lifts, so a hide the system dropped earlier recovers there.
   useEffect(() => {
     if (!waitsForLogo) hideNativeSplash();
-  }, [waitsForLogo]);
+  }, [waitsForLogo, showSplash]);
   const bootCheckMs = useRef<number | null>(null);
   useEffect(() => {
     useLaunchStore.getState().setSplashUp(showSplash);

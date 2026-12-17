@@ -23,8 +23,9 @@ test('a hide takes the native splash down before it returns', () => {
   expect(splashUp).toBe(false);
 });
 
-// A launch hides when the JS logo is drawn and again when the splash lifts, so
-// a latch that skipped the repeat would leave a dropped hide covering the app.
+// A launch hides early (at mount on iOS, once the JS logo is drawn on Android)
+// and again when the splash lifts, so a latch that skipped the repeat would
+// leave a dropped hide covering the app.
 test('a repeated hide recovers one the system dropped', () => {
   dropNextHide = true;
   hideNativeSplash();
