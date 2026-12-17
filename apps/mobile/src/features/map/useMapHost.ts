@@ -6,6 +6,7 @@ import { useBuildingWeekCounts } from '@/features/notices/building-week/useBuild
 import { useCameraDriver } from './components/host/useCameraDriver';
 import { useCanvasOverlays } from './components/host/useCanvasOverlays';
 import { useCampusReconciliation } from './components/host/useCampusReconciliation';
+import { useCanvasPresence } from './components/host/useCanvasPresence';
 import { useEventPlaces } from './components/host/useEventPlaces';
 import { useHostLayout } from './components/host/useHostLayout';
 import { useHostRegistries } from './components/host/useHostRegistries';
@@ -106,6 +107,7 @@ export function useMapHost({
     permissionGranted,
     requestPermission,
     handleOptionChanged,
+    handleMapInitialized,
     cycleMode,
     showUserLocation,
   } = useLocationTracking(mapRef);
@@ -123,7 +125,9 @@ export function useMapHost({
     applyCameraRequest,
     moveTo,
     fitBounds,
+    holdCamera,
   } = useCameraDriver({ mapRef, mapConfig, activeTab, dispatchTask, mapTouchHandlers, fitSpace });
+  const canvasLive = useCanvasPresence(holdCamera);
 
   const {
     focusCampus,
@@ -226,9 +230,11 @@ export function useMapHost({
     taskHeader,
     onMarkerTap: handleMarkerTap,
     handleOptionChanged,
+    handleMapInitialized,
     handleCameraChanged,
     handleCameraIdle,
     cameraCommand,
+    canvasLive,
     scrollLocked,
     mapTouchHandlers: touchHandlers,
     handleRootLayout,

@@ -80,9 +80,11 @@ export function MapHost({
     taskHeader,
     onMarkerTap,
     handleOptionChanged,
+    handleMapInitialized,
     handleCameraChanged,
     handleCameraIdle,
     cameraCommand,
+    canvasLive,
     scrollLocked,
     mapTouchHandlers,
     handleRootLayout,
@@ -133,7 +135,7 @@ export function MapHost({
 
   return (
     <View style={styles.root} onLayout={handleRootLayout}>
-      {mapConfig && (
+      {mapConfig && canvasLive && (
         <MapCanvas
           mapRef={mapRef}
           mapConfig={mapConfig}
@@ -145,6 +147,7 @@ export function MapHost({
           hiddenFromScreenReader={hiddenFromScreenReader}
           touchHandlers={mapTouchHandlers}
           onOptionChanged={handleOptionChanged}
+          onInitialized={handleMapInitialized}
           onCameraChanged={handleCameraChanged}
           onCameraIdle={handleCameraIdle}
           // WHY: one render behind the sheets, so a back's answer is not held up by markers.

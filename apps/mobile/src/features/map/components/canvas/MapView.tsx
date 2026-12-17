@@ -36,6 +36,7 @@ interface MapViewProps {
    * button mirrors (`useLocationTracking`).
    */
   onOptionChanged?: (params: { locationTrackingMode: LocationTrackingMode }) => void;
+  onInitialized?: () => void;
   onCameraChanged?: (params: Camera) => void;
   /** QUIRK(naver-map): fires only once a gesture or animation has fully ended, unlike `onCameraChanged`. */
   onCameraIdle?: (params: Camera) => void;
@@ -81,6 +82,7 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
       logoMargin,
       onTapMap,
       onOptionChanged,
+      onInitialized,
       onCameraChanged,
       onCameraIdle,
       camera,
@@ -95,7 +97,8 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
   ) {
     const lang = useAppLanguage();
     const initialCamera = useMemo(
-      () => toInitialCamera(mapConfig.campuses, selectedCampus),
+      // QUIRK(naver-map): a new view applies `initialCamera` after `camera`, so a view mounted again opens at the last order.
+      () => camera ?? toInitialCamera(mapConfig.campuses, selectedCampus),
       // WHY: computed once; the camera moves via the ref after the first render.
       // eslint-disable-next-line react-hooks/exhaustive-deps -- the initial camera only; later moves go through the ref
       [],
@@ -127,6 +130,7 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
         })}
         onTapMap={onTapMap}
         onOptionChanged={onOptionChanged}
+        onInitialized={onInitialized}
         onCameraChanged={onCameraChanged}
         onCameraIdle={onCameraIdle}
         onTouchStart={onTouchStart}

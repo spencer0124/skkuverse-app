@@ -35,6 +35,7 @@ interface MapCanvasProps {
     onTouchCancel: (e: GestureResponderEvent) => void;
   };
   onOptionChanged: (params: { locationTrackingMode: LocationTrackingMode }) => void;
+  onInitialized: () => void;
   onCameraChanged: (params: Camera) => void;
   onCameraIdle: (params: Camera) => void;
   layerState: LayerVisibilityInputs;
@@ -65,6 +66,7 @@ export const MapCanvas = memo(function MapCanvas({
   hiddenFromScreenReader,
   touchHandlers,
   onOptionChanged,
+  onInitialized,
   onCameraChanged,
   onCameraIdle,
   layerState,
@@ -87,6 +89,7 @@ export const MapCanvas = memo(function MapCanvas({
         selectedCampus={selectedCampus}
         style={StyleSheet.absoluteFill}
         onOptionChanged={onOptionChanged}
+        onInitialized={onInitialized}
         onCameraChanged={onCameraChanged}
         onCameraIdle={onCameraIdle}
         camera={camera}

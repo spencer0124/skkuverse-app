@@ -143,6 +143,11 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     return true;
   }, [mode, ensurePermission, mapRef]);
 
+  /** WHY: a new map view starts at `None`, so one mounted again takes back the mode the user had. */
+  const handleMapInitialized = useCallback(() => {
+    if (isTracking(mode)) mapRef.current?.setLocationTrackingMode(mode);
+  }, [mode, mapRef]);
+
   /** WHY: only after a granted check; the SDK is never the one to ask. */
   const showUserLocation = useCallback(() => {
     mapRef.current?.setLocationTrackingMode('NoFollow');
@@ -155,6 +160,7 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     permissionGranted,
     requestPermission: ensurePermission,
     handleOptionChanged,
+    handleMapInitialized,
     cycleMode,
     showUserLocation,
   };

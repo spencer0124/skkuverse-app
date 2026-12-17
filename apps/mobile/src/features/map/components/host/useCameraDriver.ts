@@ -143,7 +143,8 @@ export function useCameraDriver({
       }
       if (request === 'sheet') markFramed();
       moveCamera(target, {
-        current: getCurrentCamera(),
+        // WHY: with no view mounted, a null attitude makes the move an order, which the next view opens at.
+        current: mapRef.current ? getCurrentCamera() : null,
         animate: (arg) => mapRef.current?.animateCameraTo(arg),
         command: commandCamera,
       });
@@ -186,6 +187,11 @@ export function useCameraDriver({
     [moveTo, cameraDefaults, markFramed, applyCameraRequest, mapRef, fitSpace],
   );
 
+  /** WHY: an order, not a ref read, so a view mounted again opens at the camera it left (`MapView`). */
+  const holdCamera = useCallback(() => {
+    if (lastCamera.current) commandCamera(lastCamera.current);
+  }, [commandCamera]);
+
   const pendingFit = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -207,5 +213,6 @@ export function useCameraDriver({
     applyCameraRequest,
     moveTo,
     fitBounds,
+    holdCamera,
   };
 }
