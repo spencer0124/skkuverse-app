@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { G, Polygon, Polyline } from 'react-native-svg';
+import { Image } from 'expo-image';
 import { MapPinIcon } from 'phosphor-react-native';
 import { SdsRadius, type LatLng } from '@skkuverse/shared';
 import { Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
@@ -12,6 +13,9 @@ import {
   type CardLayout,
   type CardPoint,
 } from './boarding-map.rules';
+import { BOARDING_MAP_IMAGES } from './boarding-map-image.constants';
+import { pickBoardingMapImage } from './boarding-map-image.rules';
+import { useAppLanguage } from './components/useAppLanguage';
 import type { BoardingStop, StopMap } from '../transit.types';
 
 const CARD_HEIGHT = 180;
@@ -29,9 +33,12 @@ interface BoardingMapCardProps {
 
 export function BoardingMapCard({ stop, onPress, accessibilityLabel }: BoardingMapCardProps) {
   const styles = useStyles();
+  const lang = useAppLanguage();
   const [width, setWidth] = useState(0);
+  const [isImageFailed, setImageFailed] = useState(false);
 
   const { coords, map } = stop;
+  const image = isImageFailed ? null : pickBoardingMapImage(BOARDING_MAP_IMAGES, coords, map, lang);
   const layout =
     width > 0
       ? layoutCard(coords, map, fitCamera(cardPoints(coords, map), width, CARD_HEIGHT, CAMERA_PADDING), width, CARD_HEIGHT)
@@ -46,7 +53,17 @@ export function BoardingMapCard({ stop, onPress, accessibilityLabel }: BoardingM
       style={styles.card}
       onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
     >
-      {layout ? <CardMarks layout={layout} /> : null}
+      {image ? (
+        <Image
+          source={image}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          onError={() => setImageFailed(true)}
+          accessibilityIgnoresInvertColors
+        />
+      ) : layout ? (
+        <CardMarks layout={layout} />
+      ) : null}
     </Pressable>
   );
 }
