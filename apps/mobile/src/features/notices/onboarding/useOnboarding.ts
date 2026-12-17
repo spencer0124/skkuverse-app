@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import { useSemanticColors } from '@skkuverse/sds';
 import {
   useSettingsStore,
@@ -48,6 +49,12 @@ export function useOnboarding() {
       userName: signedIn ? (auth.displayName ?? '') : null,
     };
   });
+
+  // EVIDENCE: unloaded, the first keyboard of a launch (step 2's search) jumped the CTA instead of animating it, iOS 26.5 sim.
+  // WHY: at mount, while step 1 shows no text field, so the preload's hidden field cannot take a real field's focus.
+  useEffect(() => {
+    KeyboardController.preload();
+  }, []);
 
   useEffect(() => {
     const key = STEP_KEYS[state.step];
