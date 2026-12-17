@@ -66,7 +66,7 @@ cannot reach an internal route; the redirect home happens after the intercept in
 ## Notice share codes are looked up after mount
 
 `/notices/<shareCode>` opens a shared notice by its code, eight characters of `A-Z`, `a-z`, `0-9`,
-`_` and `-`. The redirect checks the shape alone and lands on the notices tab, for the same reason a
+`_` and `-`. The redirect checks the shape alone and opens the notices tab, for the same reason a
 mini-app link waits. After mount, `openPendingSharedNoticeLink`
 (`apps/mobile/src/features/notices/share-link/share-link.service.ts`) asks the server which notice
 the code names, then opens that notice's detail over the tab with the answer already in its cache,
@@ -79,7 +79,7 @@ as a `/notices/<sourceId>/<articleNo>` link opens it.
 | Fails otherwise (offline, a timeout, a server error) | The notices tab, with a toast to open the link again in a moment |
 | Settles after the user left the notices tab | Nothing: the result is dropped |
 
-The two notice paths never overlap: an article link has two segments, and a code has one.
+An article link has two segments and a code has one, so no path matches both notice routes.
 
 ## The authority fold: `skkuverse:` is a non-special scheme
 
@@ -105,6 +105,6 @@ it parses the absolute form first, since a relative link's base host is not the 
 - **`/map/hssc` still opens the floor map.** Without the `$` in `MAP_PATH_RE` the map intercept
   swallows it, and the result looks like the campus tab opening, which does not read as a bug.
 - **Test share codes with capitals, `_` and `-`.** A lowercase slug pattern such as the article
-  link's `sourceId` refuses about 98.8 % of real codes, which then land on home as `blocked`.
+  link's `sourceId` refuses about 98.8 % of real codes, which the redirect then sends home as `blocked`.
 - **A notice that fails to load still routed.** A nonexistent `articleNo` pushes the detail screen,
   which then says the notice could not be loaded; for the link, that is a pass.
