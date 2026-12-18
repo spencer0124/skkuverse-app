@@ -4290,6 +4290,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
       ],
       "schedule": [
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 1,
@@ -4303,6 +4304,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "07:40",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 2,
@@ -4316,6 +4318,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "08:55",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 3,
@@ -4329,6 +4332,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "10:25",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 4,
@@ -4342,6 +4346,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "11:55",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 5,
@@ -4355,6 +4360,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "17:00",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 6,
@@ -4368,6 +4374,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "18:00",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 7,
@@ -4381,6 +4388,7 @@ exports[`smart schedule > commute 강남·양재 1`] = `
           "time": "19:15",
         },
         {
+          "basis": "posted",
           "busCount": 1,
           "crowding": "unknown",
           "index": 8,

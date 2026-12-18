@@ -35,6 +35,8 @@ const entrySchema = z
     eta: etaSchema.optional().catch(undefined),
     // QUIRK(skkuverse-server): crowding is not served yet; it arrives with rider voting.
     crowding: openEnum(['unknown', 'spacious', 'crowded', 'full'], 'unknown'),
+    // CONTRACT(skkuverse-server): skkuverse-server/contracts/produced/bus-schedule.scheduleEntry.schema.json
+    basis: openEnum(['posted', 'previous'], 'posted'),
   })
   .transform(
     ({ notes, stopTimes, eta, ...entry }) =>

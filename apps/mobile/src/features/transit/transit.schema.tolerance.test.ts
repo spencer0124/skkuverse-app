@@ -507,6 +507,13 @@ describe('a smart schedule', () => {
     ['no stop times as none', (e) => (e.stopTimes = []), (e) => 'stopTimes' in e, false],
     ['null stop times as none', (e) => (e.stopTimes = null), (e) => 'stopTimes' in e, false],
     ['an eta with an empty update time as none', (e) => (e.eta = { source: 'live', updatedAt: '' }), (e) => 'eta' in e, false],
+    ['a previous basis as previous', (e) => (e.basis = 'previous'), (e) => e.basis, 'previous'],
+    ['a posted basis as posted', (e) => (e.basis = 'posted'), (e) => e.basis, 'posted'],
+    ['no basis as posted', (e) => delete e.basis, (e) => e.basis, 'posted'],
+    ['a null basis as posted', (e) => (e.basis = null), (e) => e.basis, 'posted'],
+    ['a basis the app does not know as posted', (e) => (e.basis = 'carried-over'), (e) => e.basis, 'posted'],
+    ['a basis that is not text as posted', (e) => (e.basis = 1), (e) => e.basis, 'posted'],
+    ['a basis in another letter case as posted', (e) => (e.basis = 'Previous'), (e) => e.basis, 'posted'],
   ])('reads a run with %s', (_name, edit, read, expected) => {
     // Act
     const parsed = entry(edit);

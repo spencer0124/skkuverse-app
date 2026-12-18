@@ -360,6 +360,9 @@ export type EtaSource = 'live' | 'frozen' | 'predicted' | 'unknown';
 /** WHY: not served yet, so every run reads `unknown`; the parser reads a missing or unknown level as `unknown`. */
 export type Crowding = 'unknown' | 'spacious' | 'crowded' | 'full';
 
+/** WHY: the parser reads a missing or unknown basis as `posted`. */
+export type RunBasis = 'posted' | 'previous';
+
 export interface ScheduleEntry {
   index: number;
   time: string;
@@ -371,6 +374,8 @@ export interface ScheduleEntry {
   /** WHY: a commute run's estimated stops carry timetable times and no `eta`, so only `eta` says a time is a traffic estimate. */
   eta?: { source: EtaSource; updatedAt: string };
   crowding: Crowding;
+  /** WHY: `previous` marks a run the server carried over from the latest earlier period of the same kind, because the school has not posted this one. */
+  basis: RunBasis;
 }
 
 export interface DaySchedule {
