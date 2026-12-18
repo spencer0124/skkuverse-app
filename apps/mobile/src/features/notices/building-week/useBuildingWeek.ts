@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { kstDate } from '@skkuverse/shared';
+import { kstDate, useAuthStore } from '@skkuverse/shared';
 import { useNow } from '@/platform/clock';
 import { buildingWeekQueryOptions } from './building-week.client';
+import { isBuildingWeekFailed, toBuildingWeekAccess } from './building-week.rules';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -12,6 +13,7 @@ export function useBuildingWeek() {
   const now = useNow(MINUTE_MS);
   const from = kstDate(now);
   const to = kstDate(now + (WINDOW_DAYS - 1) * DAY_MS);
-  const { data, isError } = useQuery(buildingWeekQueryOptions(from, to));
-  return { data, isError, now };
+  const access = useAuthStore(toBuildingWeekAccess);
+  const { data, isError } = useQuery(buildingWeekQueryOptions(from, to, access));
+  return { data, isError: isBuildingWeekFailed(access, isError), now };
 }
