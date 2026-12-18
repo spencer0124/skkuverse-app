@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { authStore } from '@skkuverse/shared';
 import dummy from './__fixtures__/building-week.dummy.json';
 import live from './__fixtures__/building-week.json';
 import { buildingWeekSchema } from './building-week.schema';
 import {
   decideBuildingWeekPart,
   decideBuildingWeekPhase,
+  isBuildingWeekFailed,
   toBuildingCounts,
   toBuildingEntries,
+  toBuildingWeekAccess,
   toBuildingWeekRows,
   toCampusBuildings,
   toNearestPicks,
 } from './building-week.rules';
-import type { BuildingWeek, BuildingWeekItem, BuildingWeekOccurrence } from './building-week.types';
+import type { BuildingWeek, BuildingWeekAccess, BuildingWeekItem, BuildingWeekOccurrence } from './building-week.types';
 
 const at = (iso: string) => new Date(`${iso}+09:00`);
 const NOW = at('2026-12-01T10:30:00');
@@ -436,5 +439,40 @@ describe('the room line against the live shape: a place named as its building an
 
     // Assert
     expect(row.rooms).toBe('제2공학관 27동 27101');
+  });
+});
+
+describe('toBuildingWeekAccess', () => {
+  const user = { uid: 'u1', email: null, displayName: null, photoURL: null, isAnonymous: true };
+  const cases: { when: string; act: () => void; access: BuildingWeekAccess }[] = [
+    { when: 'before the launch knows the user', act: () => {}, access: 'pending' },
+    { when: 'once the launch finds no user', act: () => authStore.getState().setUnauthenticated(), access: 'signedOut' },
+    { when: 'once the launch fails', act: () => authStore.getState().setError('failed'), access: 'signedOut' },
+    { when: 'once an anonymous user is signed in', act: () => authStore.getState().setAuthenticated(user), access: 'signedIn' },
+  ];
+
+  it.each(cases)('$when, the user is $access', ({ act, access }) => {
+    // Arrange
+    authStore.setState(authStore.getInitialState(), true);
+
+    // Act
+    act();
+
+    // Assert
+    expect(toBuildingWeekAccess(authStore.getState())).toBe(access);
+  });
+});
+
+describe('isBuildingWeekFailed', () => {
+  const cases: { access: BuildingWeekAccess; isQueryError: boolean; isFailed: boolean }[] = [
+    { access: 'signedOut', isQueryError: false, isFailed: true },
+    { access: 'pending', isQueryError: false, isFailed: false },
+    { access: 'signedIn', isQueryError: false, isFailed: false },
+    { access: 'signedIn', isQueryError: true, isFailed: true },
+  ];
+
+  it.each(cases)('$access with a query error $isQueryError: failed $isFailed', ({ access, isQueryError, isFailed }) => {
+    // Act & Assert
+    expect(isBuildingWeekFailed(access, isQueryError)).toBe(isFailed);
   });
 });

@@ -53,6 +53,8 @@ export type BuildingWeekPhase = 'ongoing' | 'upcoming' | 'past';
 
 export type BuildingWeekPart = 'allDay' | 'deadline' | 'timed';
 
+export type BuildingWeekAccess = 'pending' | 'signedIn' | 'signedOut';
+
 export type BuildingWeekDay =
   | { kind: 'today' }
   | { kind: 'tomorrow' }
