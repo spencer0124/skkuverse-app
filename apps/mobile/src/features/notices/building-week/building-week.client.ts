@@ -2,7 +2,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiEndpoints, parseOrThrow, safeGet } from '@skkuverse/shared';
 import { buildingWeekSchema } from './building-week.schema';
-import type { BuildingWeek } from './building-week.types';
+import type { BuildingWeek, BuildingWeekAccess } from './building-week.types';
 
 export const BUILDING_WEEK_KEY = ['notices', 'building-week'] as const;
 
@@ -17,10 +17,11 @@ export async function fetchBuildingWeek(from: string, to: string): Promise<Build
 }
 
 /** WHY: the route sends `Cache-Control: private, max-age=300`, and both bounds are always passed, since it refuses one alone. */
-export function buildingWeekQueryOptions(from: string, to: string) {
+export function buildingWeekQueryOptions(from: string, to: string, access: BuildingWeekAccess) {
   return queryOptions<BuildingWeek>({
     queryKey: [...BUILDING_WEEK_KEY, from, to],
     queryFn: () => fetchBuildingWeek(from, to),
     staleTime: 5 * 60_000,
+    enabled: access === 'signedIn',
   });
 }

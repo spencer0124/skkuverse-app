@@ -1,7 +1,8 @@
-import { KST_OFFSET_MS, kstDate, type Campus } from '@skkuverse/shared';
+import { KST_OFFSET_MS, kstDate, type AuthState, type Campus } from '@skkuverse/shared';
 import type { NoticeScheduleStatus } from '../notice-schedule.types';
 import type {
   BuildingWeek,
+  BuildingWeekAccess,
   BuildingWeekBuilding,
   BuildingWeekDay,
   BuildingWeekEntry,
@@ -254,4 +255,15 @@ export function toCampusBuildings(week: BuildingWeek, campus: Campus, now: Date)
       rows: picks.slice(0, MAX_CAMPUS_BUILDING_ROWS).map((pickOf) => toRow(pickOf, clock)),
       moreCount: Math.max(0, picks.length - MAX_CAMPUS_BUILDING_ROWS),
     }));
+}
+
+/** WHY: the request carries the user's ID token, so the week is read only once a user is signed in. */
+export function toBuildingWeekAccess({ isInitialized, uid }: Pick<AuthState, 'isInitialized' | 'uid'>): BuildingWeekAccess {
+  if (uid !== null) return 'signedIn';
+  return isInitialized ? 'signedOut' : 'pending';
+}
+
+/** WHY: signed out, nothing is requested, so the week shows as failed instead of loading for good. */
+export function isBuildingWeekFailed(access: BuildingWeekAccess, isQueryError: boolean): boolean {
+  return isQueryError || access === 'signedOut';
 }
