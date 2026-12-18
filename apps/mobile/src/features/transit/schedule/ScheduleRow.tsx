@@ -5,8 +5,9 @@ import { Txt, Badge, useSemanticColors } from '@skkuverse/sds';
 import { toLineAttachments, type PlacedAttachments } from './run-attachments.rules';
 import { RunAttachments } from './RunAttachments';
 import { EstimateMark } from './components/EstimateMark';
+import { RunTimeCell } from './components/RunTimeCell';
 import { TossfaceRuns } from '@/components/TossfaceRuns';
-import { decideStopDotTone, getRouteBadge, isPastTime, type StopDotTone } from './schedule.rules';
+import { decideStopDotTone, getRouteBadge, isPastTime, isPreviousRun, type StopDotTone } from './schedule.rules';
 import { SHOW_CROWDING, STOP_DOT, TIMETABLE_COLUMNS } from './schedule.constants';
 import type { OnStationPress, TimetableLayout } from './schedule.types';
 import type { RunStop } from './schedule-config.rules';
@@ -88,14 +89,12 @@ export function ScheduleRow({
           padBelow={STOP_PAD}
         />
 
-        <Txt
-          typography="t6"
+        <RunTimeCell
+          time={entry.time} framed={isPreviousRun(entry)} tabular={sectioned}
+          style={sectioned ? styles.gridTimeCell : styles.time}
           fontWeight={nextText ? 'bold' : 'medium'}
           color={isPast ? 'disabled' : nextText ? 'brand' : 'neutral'}
-          style={sectioned ? styles.gridTime : styles.time}
-        >
-          {entry.time}
-        </Txt>
+        />
 
         {sectioned ? null : (
           <View style={styles.nextBadgeSlot}>
