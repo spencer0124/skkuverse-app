@@ -1,136 +1,63 @@
 import { View } from 'react-native';
-import { Image } from 'expo-image';
-import {
-  SdsSpacing,
-  getLocalizedText,
-  useT,
-  SdsRadius,
-} from '@skkuverse/shared';
-import { Txt, useSemanticColors, createThemedStyles } from '@skkuverse/sds';
-import { BuildingsIcon, ArrowsDownUpIcon, PersonArmsSpreadIcon } from 'phosphor-react-native';
-import type { Building } from '../building.types';
+import { SdsRadius, SdsSpacing, getLocalizedText, hexToColor } from '@skkuverse/shared';
+import { Txt, createThemedStyles, useSemanticColors, useSurface } from '@skkuverse/sds';
+import { HSSC_BUILDING_LINE_COLORS } from '@/features/hssc/building-line-colors.constants';
+import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { useAppLanguage } from '../../useAppLanguage';
+import type { Building } from '../building.types';
 
-interface BuildingHeaderProps {
-  building: Building;
-  onClose?: () => void;
-}
+const RING_SIZE = 30;
+const RING_WIDTH = 3;
 
-export function BuildingHeader({ building }: BuildingHeaderProps) {
+/** WHY: a building on the HSSC floor map wears its line's color, and any other the neutral outline. */
+export function BuildingHeader({ building }: { building: Building }) {
   const styles = useStyles();
   const color = useSemanticColors();
+  const surface = useSurface();
   const lang = useAppLanguage();
-  const { t } = useT();
-  const name = getLocalizedText(building.name, lang);
-
-  const subtitleParts: string[] = [building.campusLabel];
-  if (building.displayNo) subtitleParts.push(`${t('building.buildingNo')} ${building.displayNo}`);
-  const subtitle = subtitleParts.join(' · ');
+  const hsscName = getHsscBuildingName(building.name.ko);
+  const ringColor = hexToColor(hsscName === null ? undefined : HSSC_BUILDING_LINE_COLORS[hsscName], color.stroke.neutralWeak);
+  const title = `${building.campusLabel} ${getLocalizedText(building.name, lang)}`;
 
   return (
     <View style={styles.container}>
-      <View style={styles.topRow}>
-        {building.image ? (
-          <Image
-            source={{
-              uri: building.image.url,
-              headers: { Referer: 'https://www.skku.edu/' },
-            }}
-            style={styles.thumbnail}
-            contentFit="cover"
-          />
-        ) : (
-          <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
-            <BuildingsIcon size={24} color={color.fg.placeholder} />
-          </View>
-        )}
-
-        <View style={styles.nameBlock}>
-          <Txt
-            typography="t10"
-            fontWeight="bold"
-            color="neutral"
-            numberOfLines={2}
-          >
-            {name}
-          </Txt>
-          <Txt
-            typography="t3"
-            fontWeight="regular"
-            color="neutralSubtle"
-            style={styles.subtitle}
-          >
-            {subtitle}
+      {building.displayNo ? (
+        <View
+          style={[
+            styles.ring,
+            { borderColor: ringColor, backgroundColor: surface === 'glass' ? color.bg.transparent : color.bg.layerDefault },
+          ]}
+        >
+          <Txt typography="t3" fontWeight="bold" color="neutral" numberOfLines={1}>
+            {building.displayNo}
           </Txt>
         </View>
-      </View>
-
-      {building.accessibility &&
-        (building.accessibility.elevator || building.accessibility.toilet) && (
-          <View style={styles.accessRow}>
-            {building.accessibility.elevator && (
-              <View style={styles.accessBadge}>
-                <ArrowsDownUpIcon size={14} color={color.fg.neutralSubtle} />
-                <Txt typography="t3" fontWeight="regular" color="neutralSubtle">
-                  {t('building.elevator')}
-                </Txt>
-              </View>
-            )}
-            {building.accessibility.toilet && (
-              <View style={styles.accessBadge}>
-                <PersonArmsSpreadIcon size={14} color={color.fg.neutralSubtle} />
-                <Txt typography="t3" fontWeight="regular" color="neutralSubtle">
-                  {t('building.accessibleRestroom')}
-                </Txt>
-              </View>
-            )}
-          </View>
-        )}
+      ) : null}
+      <Txt typography="t10" fontWeight="bold" color="neutral" numberOfLines={2} style={styles.title} accessibilityRole="header">
+        {title}
+      </Txt>
     </View>
   );
 }
 
-const THUMB_SIZE = 60;
-
-const useStyles = createThemedStyles(({ color }) => ({
+const useStyles = createThemedStyles(() => ({
   container: {
-    paddingHorizontal: SdsSpacing.x6,
-    paddingTop: SdsSpacing.x4,
-  },
-  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SdsSpacing.x4,
+    gap: SdsSpacing.x3,
+    paddingHorizontal: SdsSpacing.x5,
+    paddingTop: SdsSpacing.x2,
+    paddingBottom: SdsSpacing.x2,
   },
-  thumbnail: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: SdsRadius.r3_5,
-    backgroundColor: color.bg.neutralWeak,
-  },
-  thumbnailPlaceholder: {
+  ring: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    borderRadius: SdsRadius.full,
+    borderWidth: RING_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nameBlock: {
+  title: {
     flex: 1,
-  },
-  subtitle: {
-    marginTop: SdsSpacing.x0_5,
-  },
-  accessRow: {
-    flexDirection: 'row',
-    gap: SdsSpacing.x2,
-    marginTop: SdsSpacing.x3,
-  },
-  accessBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SdsSpacing.x1,
-    paddingHorizontal: SdsSpacing.x2_5,
-    paddingVertical: SdsSpacing.x1,
-    borderRadius: SdsRadius.r2,
-    borderWidth: 1,
-    borderColor: color.stroke.neutralMuted,
   },
 }));
