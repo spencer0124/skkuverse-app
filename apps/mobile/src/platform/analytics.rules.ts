@@ -174,7 +174,8 @@ export type ItemAction =
   | 'done'
   | 'swipe'
   | 'back'
-  | 'return';
+  | 'return'
+  | 'section';
 
 export type LinkKind = 'notice' | 'miniapp' | 'map_place' | 'transit_line' | 'static' | 'action' | 'blocked';
 

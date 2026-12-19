@@ -78,6 +78,13 @@ A notice link opened by its share code sends its `link_open` once the code is lo
 both count against one notice. It is absent when the lookup fails. The code never reaches
 analytics.
 
+## The building sheet
+
+The sheet in the shared map logs through `item_action` with `view` set to `building_sheet` and the
+building's id as `item_id`. A tap on a section chip sends `action` `section`, and `target` names the
+section: `calendar`, `indoorMap`, `floors`, `facilities`, `accessibility` or `info`. The native-tabs card logs
+none of these, so its events stay as they were.
+
 ## Game runs
 
 A run's `game_start`, `game_end` and `game_submit` share its `play_id`, and `game_action` names it
