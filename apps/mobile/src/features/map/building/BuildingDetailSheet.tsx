@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Sheet, SHEET_HANDOFF_RISE, type SheetPosition } from '@skkuverse/sds';
-import { logConnectionTap, track } from '@/platform/analytics';
+import { logConnectionTap } from '@/platform/analytics';
 import { BuildingDetailContent } from './components/BuildingDetailContent';
 import { buildingDetailSourceOf } from '../entry-source.rules';
 import type { MapSheetCardProps } from '../sheet-views.types';
@@ -33,10 +33,7 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
     [select, skkuId],
   );
 
-  const handleOpenCalendar = useCallback(() => {
-    track('item_action', { view: 'building_sheet', item_id: placeId, action: 'link', target: 'calendar' });
-    popToRoot();
-  }, [popToRoot, placeId]);
+  const handleOpenCalendar = useCallback(() => popToRoot(), [popToRoot]);
 
   // WHY: `dismiss` is optional on a SheetRef for an inline sheet; this one is always a modal.
   const dismiss = useCallback(() => sheetRef.current?.dismiss?.(), [sheetRef]);

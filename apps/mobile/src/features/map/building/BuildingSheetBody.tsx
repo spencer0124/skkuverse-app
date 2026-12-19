@@ -40,6 +40,12 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
     popToRoot();
   }, [popToRoot, placeId]);
 
+  const handleAction = useCallback(
+    (action: 'section', target: string) =>
+      track('item_action', { view: 'building_sheet', item_id: placeId, action, target }),
+    [placeId],
+  );
+
   return (
     <BuildingDetailContent
       skkuId={skkuId}
@@ -49,6 +55,7 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
       onConnectionTap={handleConnectionTap}
       onClose={handleClose}
       onOpenCalendar={handleOpenCalendar}
+      onAction={handleAction}
       listScrolls={presentation.listScrolls}
       holdListAt={sheet.holdListAt}
     />
