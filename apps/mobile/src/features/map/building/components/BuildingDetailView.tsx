@@ -1,10 +1,9 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MapTrifoldIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
 import {
-  ListHeader,
   ListRow,
   Sheet,
   SheetCloseButton,
@@ -18,9 +17,13 @@ import { logConnectionMapOpen, logFloorExpand } from '@/platform/analytics';
 import { SHEET_CONTENT_BOTTOM } from '../../sheet-detents.constants';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { BuildingDetail } from '../building.types';
+import { AccessibilitySection } from './AccessibilitySection';
 import { BuildingDescription } from './BuildingDescription';
 import { BuildingHeader } from './BuildingHeader';
+import { BuildingSection } from './BuildingSection';
 import { ConnectionsSection } from './ConnectionsSection';
+import { FacilitiesSection } from './FacilitiesSection';
+import { toFacilityRows } from './facilities.rules';
 import { FloorGuide } from './FloorGuide';
 import { useFloorGuideState } from './useFloorGuideState';
 import { useSheetListScroll } from './useSheetListScroll';
@@ -39,23 +42,6 @@ export interface BuildingDetailViewProps {
   onNavigateAway?: () => void;
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
-}
-
-function DetailSection({ title, children }: { title: string; children: ReactNode }) {
-  const styles = useStyles();
-  return (
-    <>
-      <View style={styles.sectionDivider} />
-      <ListHeader
-        title={
-          <ListHeader.TitleParagraph typography="t7" fontWeight="bold">
-            {title}
-          </ListHeader.TitleParagraph>
-        }
-      />
-      {children}
-    </>
-  );
 }
 
 export function BuildingDetailView({
@@ -79,6 +65,7 @@ export function BuildingDetailView({
   const contentRef = useRef<View>(null);
   const guide = useFloorGuideState(data, lang, { spaceCd: highlightSpaceCd, floor: highlightFloor });
 
+  const facilityRows = useMemo(() => toFacilityRows(data.facilities, data.floors, lang), [data.facilities, data.floors, lang]);
   const description = data.building.description ? getLocalizedText(data.building.description, lang) : null;
   const hsscMapName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
 
@@ -112,13 +99,13 @@ export function BuildingDetailView({
           <BuildingWeekNotices skkuId={skkuId} />
 
           {description && (
-            <DetailSection title={t('building.buildingInfo')}>
+            <BuildingSection title={t('building.buildingInfo')}>
               <BuildingDescription description={description} />
-            </DetailSection>
+            </BuildingSection>
           )}
 
           {guide.rows.length > 0 && (
-            <DetailSection title={t('building.floorGuide')}>
+            <BuildingSection title={t('building.floorGuide')}>
               <FloorGuide
                 rows={guide.rows}
                 expandedIndex={guide.expandedIndex}
@@ -129,11 +116,21 @@ export function BuildingDetailView({
                 contentRef={contentRef}
                 onFocusMeasured={handleFocusMeasured}
               />
-            </DetailSection>
+            </BuildingSection>
           )}
 
+          {facilityRows.length > 0 && (
+            <BuildingSection title={t('building.facilities')}>
+              <FacilitiesSection rows={facilityRows} />
+            </BuildingSection>
+          )}
+
+          <BuildingSection title={t('building.accessibility')}>
+            <AccessibilitySection accessibility={data.building.accessibility} />
+          </BuildingSection>
+
           {(data.connections.length > 0 || hsscMapName) && (
-            <DetailSection title={t('building.connectedBuildings')}>
+            <BuildingSection title={t('building.connectedBuildings')}>
               {hsscMapName && (
                 <ListRow
                   left={
@@ -152,7 +149,7 @@ export function BuildingDetailView({
               {data.connections.length > 0 && (
                 <ConnectionsSection connections={data.connections} onConnectionTap={onConnectionTap} />
               )}
-            </DetailSection>
+            </BuildingSection>
           )}
 
           <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset }} />
@@ -177,11 +174,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-  },
-  sectionDivider: {
-    height: SdsSpacing.x2,
-    backgroundColor: color.bg.neutralMuted,
-    marginTop: SdsSpacing.x5,
   },
   floorMapIcon: {
     width: 40,
