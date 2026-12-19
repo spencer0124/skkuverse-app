@@ -1,30 +1,23 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MapTrifoldIcon } from 'phosphor-react-native';
-import { SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
-import {
-  ListRow,
-  Sheet,
-  SheetCloseButton,
-  createThemedStyles,
-  useSemanticColors,
-  useSheetBottomInset,
-} from '@skkuverse/sds';
+import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
+import { Sheet, SheetCloseButton, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
 import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
-import { BuildingWeekNotices } from '@/features/notices/building-week/BuildingWeekNotices';
+import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
+import { useBuildingWeekNotices } from '@/features/notices/building-week/useBuildingWeekNotices';
 import { logConnectionMapOpen, logFloorExpand } from '@/platform/analytics';
 import { SHEET_CONTENT_BOTTOM } from '../../sheet-detents.constants';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { BuildingDetail } from '../building.types';
 import { AccessibilitySection } from './AccessibilitySection';
-import { BuildingDescription } from './BuildingDescription';
 import { BuildingHeader } from './BuildingHeader';
+import { BuildingInfoSection } from './BuildingInfoSection';
 import { BuildingSection } from './BuildingSection';
-import { ConnectionsSection } from './ConnectionsSection';
 import { FacilitiesSection } from './FacilitiesSection';
-import { toFacilityRows } from './facilities.rules';
 import { FloorGuide } from './FloorGuide';
+import { IndoorMapSection } from './IndoorMapSection';
+import { toFacilityRows } from './facilities.rules';
 import { useFloorGuideState } from './useFloorGuideState';
 import { useSheetListScroll } from './useSheetListScroll';
 
@@ -40,6 +33,8 @@ export interface BuildingDetailViewProps {
   onClose: () => void;
   /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
+  /** WHY: the full list of the campus's week, which is the root of the map tab. */
+  onOpenCalendar: () => void;
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
 }
@@ -52,11 +47,11 @@ export function BuildingDetailView({
   onConnectionTap,
   onClose,
   onNavigateAway,
+  onOpenCalendar,
   listScrolls,
   holdListAt,
 }: BuildingDetailViewProps) {
   const styles = useStyles();
-  const color = useSemanticColors();
   const lang = useAppLanguage();
   const { t } = useT();
   const bottomInset = useSheetBottomInset();
@@ -64,17 +59,17 @@ export function BuildingDetailView({
   const { scrollRef, scrollToY } = useSheetListScroll(listScrolls, holdListAt);
   const contentRef = useRef<View>(null);
   const guide = useFloorGuideState(data, lang, { spaceCd: highlightSpaceCd, floor: highlightFloor });
+  const { rows: weekRows, onOpenRow } = useBuildingWeekNotices(skkuId);
 
+  const hsscName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
   const facilityRows = useMemo(() => toFacilityRows(data.facilities, data.floors, lang), [data.facilities, data.floors, lang]);
-  const description = data.building.description ? getLocalizedText(data.building.description, lang) : null;
-  const hsscMapName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
 
-  const handleFloorMapPress = useCallback(() => {
-    if (!hsscMapName) return;
+  const handleOpenMap = useCallback(() => {
+    if (!hsscName) return;
     logConnectionMapOpen('hssc');
     onNavigateAway?.();
-    router.push(`/map/hssc?building=${encodeURIComponent(hsscMapName)}` as never);
-  }, [hsscMapName, onNavigateAway, router]);
+    router.push(`/map/hssc?building=${encodeURIComponent(hsscName)}` as never);
+  }, [hsscName, onNavigateAway, router]);
 
   const handleToggleFloor = useCallback(
     (index: number) => {
@@ -86,6 +81,49 @@ export function BuildingDetailView({
 
   const handleFocusMeasured = useCallback((y: number) => scrollToY(Math.max(0, y - FOCUS_MARGIN)), [scrollToY]);
 
+  const sections = [
+    weekRows.length > 0 && (
+      <BuildingSection key="calendar" title={t('building.calendar')}>
+        <BuildingWeekCalendar rows={weekRows} onOpenRow={onOpenRow} onShowAll={onOpenCalendar} />
+      </BuildingSection>
+    ),
+    hsscName !== null && (
+      <BuildingSection key="indoorMap" title={t('building.indoorMap')}>
+        <IndoorMapSection
+          hsscName={hsscName}
+          connections={data.connections}
+          onOpenMap={handleOpenMap}
+          onConnectionTap={onConnectionTap}
+        />
+      </BuildingSection>
+    ),
+    guide.rows.length > 0 && (
+      <BuildingSection key="floors" title={t('building.floorGuide')}>
+        <FloorGuide
+          rows={guide.rows}
+          expandedIndex={guide.expandedIndex}
+          onToggle={handleToggleFloor}
+          highlightSpaceCd={guide.highlightSpaceCd}
+          onConnectionTap={onConnectionTap}
+          focus={guide.focus}
+          contentRef={contentRef}
+          onFocusMeasured={handleFocusMeasured}
+        />
+      </BuildingSection>
+    ),
+    facilityRows.length > 0 && (
+      <BuildingSection key="facilities" title={t('building.facilities')}>
+        <FacilitiesSection rows={facilityRows} />
+      </BuildingSection>
+    ),
+    <BuildingSection key="accessibility" title={t('building.accessibility')}>
+      <AccessibilitySection accessibility={data.building.accessibility} />
+    </BuildingSection>,
+    <BuildingSection key="info" title={t('building.buildingInfo')}>
+      <BuildingInfoSection building={data.building} />
+    </BuildingSection>,
+  ].filter((section) => section !== false);
+
   return (
     <>
       {/* WHY: the X sits beside the scroll view so closing stays one tap away at every scroll position. */}
@@ -95,63 +133,7 @@ export function BuildingDetailView({
       <Sheet.ScrollView ref={scrollRef} style={styles.container}>
         <View ref={contentRef} collapsable={false}>
           <BuildingHeader building={data.building} />
-
-          <BuildingWeekNotices skkuId={skkuId} />
-
-          {description && (
-            <BuildingSection title={t('building.buildingInfo')}>
-              <BuildingDescription description={description} />
-            </BuildingSection>
-          )}
-
-          {guide.rows.length > 0 && (
-            <BuildingSection title={t('building.floorGuide')}>
-              <FloorGuide
-                rows={guide.rows}
-                expandedIndex={guide.expandedIndex}
-                onToggle={handleToggleFloor}
-                highlightSpaceCd={guide.highlightSpaceCd}
-                onConnectionTap={onConnectionTap}
-                focus={guide.focus}
-                contentRef={contentRef}
-                onFocusMeasured={handleFocusMeasured}
-              />
-            </BuildingSection>
-          )}
-
-          {facilityRows.length > 0 && (
-            <BuildingSection title={t('building.facilities')}>
-              <FacilitiesSection rows={facilityRows} />
-            </BuildingSection>
-          )}
-
-          <BuildingSection title={t('building.accessibility')}>
-            <AccessibilitySection accessibility={data.building.accessibility} />
-          </BuildingSection>
-
-          {(data.connections.length > 0 || hsscMapName) && (
-            <BuildingSection title={t('building.connectedBuildings')}>
-              {hsscMapName && (
-                <ListRow
-                  left={
-                    <View style={styles.floorMapIcon}>
-                      <MapTrifoldIcon size={20} color={color.fg.brand} />
-                    </View>
-                  }
-                  contents={
-                    <ListRow.Texts layout="2RowTypeE" top={t('building.floorMap')} bottom={t('building.floorMapDesc')} />
-                  }
-                  withArrow
-                  verticalPadding="small"
-                  onPress={handleFloorMapPress}
-                />
-              )}
-              {data.connections.length > 0 && (
-                <ConnectionsSection connections={data.connections} onConnectionTap={onConnectionTap} />
-              )}
-            </BuildingSection>
-          )}
-
+          {sections}
           <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset }} />
         </View>
       </Sheet.ScrollView>
@@ -159,7 +141,7 @@ export function BuildingDetailView({
   );
 }
 
-const useStyles = createThemedStyles(({ color }) => ({
+const useStyles = createThemedStyles(() => ({
   header: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -174,13 +156,5 @@ const useStyles = createThemedStyles(({ color }) => ({
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-  },
-  floorMapIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: SdsRadius.r2_5,
-    backgroundColor: color.bg.brandWeak,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 }));

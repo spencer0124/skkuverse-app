@@ -47,6 +47,14 @@ function minutesOf(time: string | undefined): number | null {
   return match === null ? null : Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
 }
 
+const CALENDAR_META_SEPARATOR = ' · ';
+
+/** WHY: the meta line of a calendar row reads time, then room, then the sessions after it; a part a row lacks leaves no gap. */
+export function toCalendarMeta(parts: readonly (string | null)[]): string | null {
+  const shown = parts.filter((part): part is string => part !== null && part !== '');
+  return shown.length === 0 ? null : shown.join(CALENDAR_META_SEPARATOR);
+}
+
 function weekdayOf(date: string): number {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
@@ -205,6 +213,11 @@ function toWhen({ occurrence, phase, part }: BuildingWeekPick, clock: Clock): Bu
   return { kind: 'time', time: start?.time ?? '', day: toDay(startDate, clock) };
 }
 
+function toDayOfMonth({ occurrence, phase, part }: BuildingWeekPick, clock: Clock): number {
+  const date = phase === 'ongoing' ? clock.today : part === 'deadline' ? occurrence.end?.date : occurrence.start?.date;
+  return Number((date ?? clock.today).slice(8, 10));
+}
+
 function isPickToday(pickOf: BuildingWeekPick, clock: Clock): boolean {
   if (pickOf.phase === 'past') return false;
   const first = pickOf.occurrence.start ?? pickOf.occurrence.end;
@@ -225,6 +238,7 @@ function toRow(pickOf: BuildingWeekPick, clock: Clock): BuildingWeekScreenRow {
     buildingName,
     rooms: toRooms(pickOf.entry),
     when: toWhen(pickOf, clock),
+    dayOfMonth: toDayOfMonth(pickOf, clock),
     moreSessions: pickOf.moreSessions,
   };
 }
