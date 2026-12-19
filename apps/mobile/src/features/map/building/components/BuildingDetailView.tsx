@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
-import { Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
+import { SdsDuration, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
+import { Pressable, Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
 import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
 import { useBuildingWeekNotices } from '@/features/notices/building-week/useBuildingWeekNotices';
@@ -18,17 +18,22 @@ import { BuildingSection } from './BuildingSection';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FloorGuide } from './FloorGuide';
 import { IndoorMapSection } from './IndoorMapSection';
+import { InsideSearchBar } from './InsideSearchBar';
+import { InsideSearchResults } from './InsideSearchResults';
 import { SECTION_TITLE_KEYS, visibleSections, type SectionId } from './building-sections.rules';
 import { toFacilityRows } from './facilities.rules';
+import type { InsideHit } from './inside-search.rules';
 import { SectionChips } from './SectionChips';
 import { useFloorGuideState } from './useFloorGuideState';
+import { useInsideSearchState } from './useInsideSearchState';
+import { useKeyboardHeight } from './useKeyboardHeight';
 import { useSectionSpy } from './useSectionSpy';
 import { useSheetListScroll } from './useSheetListScroll';
 
 /** WHY: a room or floor row scrolls to this far under the top edge, so it does not sit against it. */
 const FOCUS_MARGIN = SdsSpacing.x4;
 
-export type BuildingSheetAction = 'section';
+export type BuildingSheetAction = 'section' | 'search';
 
 export interface BuildingDetailViewProps {
   data: BuildingDetail;
@@ -64,10 +69,13 @@ export function BuildingDetailView({
   const lang = useAppLanguage();
   const { t } = useT();
   const bottomInset = useSheetBottomInset();
+  const keyboardHeight = useKeyboardHeight();
   const router = useRouter();
   const { scrollRef, scrollToY } = useSheetListScroll(listScrolls, holdListAt);
   const contentRef = useRef<View>(null);
   const guide = useFloorGuideState(data, lang, { spaceCd: highlightSpaceCd, floor: highlightFloor });
+  const { consumeFocus, reveal } = guide;
+  const search = useInsideSearchState(skkuId, data.floors, lang);
   const { rows: weekRows, onOpenRow } = useBuildingWeekNotices(skkuId);
 
   const hsscName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
@@ -82,9 +90,11 @@ export function BuildingDetailView({
     [hasCalendar, onHsscMap, hasFloors, hasFacilities],
   );
 
-  const collapse = useSharedValue(0);
+  const scrollCollapse = useSharedValue(0);
+  const searchCollapse = useSharedValue(0);
+  const collapse = useDerivedValue(() => Math.max(scrollCollapse.get(), searchCollapse.get()));
   const divider = useAnimatedStyle(() => ({ opacity: collapse.get() }));
-  const spy = useSectionSpy(sections, scrollToY, collapse);
+  const spy = useSectionSpy(sections, scrollToY, scrollCollapse);
 
   const handleOpenMap = useCallback(() => {
     if (!hsscName) return;
@@ -101,7 +111,13 @@ export function BuildingDetailView({
     [guide, skkuId, data.floors],
   );
 
-  const handleFocusMeasured = useCallback((y: number) => scrollToY(Math.max(0, y - FOCUS_MARGIN)), [scrollToY]);
+  const handleFocusMeasured = useCallback(
+    (y: number, nonce: number) => {
+      scrollToY(Math.max(0, y - FOCUS_MARGIN));
+      consumeFocus(nonce);
+    },
+    [scrollToY, consumeFocus],
+  );
 
   const { jumpTo } = spy;
   const handleChipSelect = useCallback(
@@ -111,6 +127,31 @@ export function BuildingDetailView({
     },
     [onAction, jumpTo],
   );
+
+  const { start, cancel } = search;
+  const handleSearchStart = useCallback(() => {
+    onAction?.('search', 'open');
+    start();
+    scrollToY(0);
+    searchCollapse.set(withTiming(1, { duration: SdsDuration.fast }));
+  }, [onAction, start, scrollToY, searchCollapse]);
+  const handleSearchCancel = useCallback(() => {
+    Keyboard.dismiss();
+    cancel();
+    searchCollapse.set(withTiming(0, { duration: SdsDuration.fast }));
+  }, [cancel, searchCollapse]);
+  const handleSelectHit = useCallback(
+    (hit: InsideHit) => {
+      if (hit.target === null) return;
+      onAction?.('search', hit.kind);
+      handleSearchCancel();
+      reveal(hit.target.floorIndex, hit.target.spaceCd);
+    },
+    [onAction, handleSearchCancel, reveal],
+  );
+
+  const showsResults = search.searching && search.view !== 'idle';
+  const dimsList = search.searching && search.view === 'idle';
 
   const bodyOf = (id: SectionId) => {
     switch (id) {
@@ -150,7 +191,11 @@ export function BuildingDetailView({
   return (
     <View style={styles.frame}>
       <BuildingHeader building={data.building} collapse={collapse} onClose={onClose} />
-      <SectionChips sections={sections} activeId={spy.activeId} onSelect={handleChipSelect} />
+      {search.searching ? (
+        <InsideSearchBar value={search.text} onChangeText={search.onChangeText} onCancel={handleSearchCancel} />
+      ) : (
+        <SectionChips sections={sections} activeId={spy.activeId} onSelect={handleChipSelect} onSearch={handleSearchStart} />
+      )}
       <Animated.View pointerEvents="none" style={[styles.divider, divider]} />
       <View style={styles.body}>
         <Sheet.ScrollView
@@ -159,17 +204,29 @@ export function BuildingDetailView({
           onScrollBeginDrag={spy.onScrollBeginDrag}
           onContentSizeChange={spy.onContentSizeChange}
           onLayout={spy.onViewportLayout}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           style={styles.scroll}
         >
           <View ref={contentRef} collapsable={false}>
-            {sections.map((id, index) => (
-              <BuildingSection key={id} title={t(SECTION_TITLE_KEYS[id])} isFirst={index === 0} onLayout={spy.onSectionLayout(id)}>
-                {bodyOf(id)}
-              </BuildingSection>
-            ))}
-            <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset }} />
+            <View style={showsResults ? styles.hidden : undefined}>
+              {sections.map((id, index) => (
+                <BuildingSection key={id} title={t(SECTION_TITLE_KEYS[id])} isFirst={index === 0} onLayout={spy.onSectionLayout(id)}>
+                  {bodyOf(id)}
+                </BuildingSection>
+              ))}
+            </View>
+            {showsResults && search.view !== 'idle' && (
+              <InsideSearchResults view={search.view} groups={search.groups} onSelect={handleSelectHit} />
+            )}
+            <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset + (search.searching ? keyboardHeight : 0) }} />
           </View>
         </Sheet.ScrollView>
+        {dimsList && (
+          <Pressable bg="transparent" feedback="none" onPress={handleSearchCancel} style={StyleSheet.absoluteFill}>
+            <View pointerEvents="none" style={styles.scrim} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -191,5 +248,12 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   scroll: {
     flex: 1,
+  },
+  hidden: {
+    display: 'none',
+  },
+  scrim: {
+    flex: 1,
+    backgroundColor: color.bg.overlayMuted,
   },
 }));

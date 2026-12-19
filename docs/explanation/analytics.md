@@ -82,8 +82,10 @@ analytics.
 
 The sheet in the shared map logs through `item_action` with `view` set to `building_sheet` and the
 building's id as `item_id`. A tap on a section chip sends `action` `section`, and `target` names the
-section: `calendar`, `indoorMap`, `floors`, `facilities`, `accessibility` or `info`. The native-tabs card logs
-none of these, so its events stay as they were.
+section: `calendar`, `indoorMap`, `floors`, `facilities`, `accessibility` or `info`. The search inside a
+building sends `action` `search`, with `target` `open` when the field opens and `room` or `facility` when a
+hit is tapped. The query is text the reader typed, so it is never sent. The native-tabs card logs none of
+these, so its events stay as they were.
 
 ## Game runs
 

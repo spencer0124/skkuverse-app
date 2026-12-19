@@ -22,12 +22,15 @@ export function useFloorGuideState(
 
   const toggle = useCallback((index: number) => setExpandedIndex((current) => (current === index ? null : index)), []);
 
-  /** WHY: opens the floor and asks the guide to scroll to the room, or to the floor's row when no room is listed. */
+  /** WHY: a room opens its floor and is scrolled to; a floor with no room is scrolled to as it stands. */
   const reveal = useCallback((floorIndex: number, spaceCd: string | null) => {
-    setExpandedIndex(floorIndex);
+    if (spaceCd !== null) setExpandedIndex(floorIndex);
     setHighlightSpaceCd(spaceCd ?? undefined);
     setFocus((current) => ({ floorIndex, spaceCd, nonce: (current?.nonce ?? 0) + 1 }));
   }, []);
 
-  return { rows, expandedIndex, toggle, highlightSpaceCd, focus, reveal };
+  /** WHY: a focus is asked once, so a guide that mounts again, as after a search, does not scroll to an old one. */
+  const consumeFocus = useCallback((nonce: number) => setFocus((current) => (current?.nonce === nonce ? null : current)), []);
+
+  return { rows, expandedIndex, toggle, highlightSpaceCd, focus, reveal, consumeFocus };
 }
