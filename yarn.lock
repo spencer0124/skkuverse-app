@@ -3756,9 +3756,9 @@
     "@skkuverse/tokens" "^0.1.0"
 
 "@skkuverse/tokens@^0.1.0":
-  version "0.1.0"
-  resolved "https://registry.yarnpkg.com/@skkuverse/tokens/-/tokens-0.1.0.tgz#691a41788fcd31a1ceac3a6e02dc6ca27577baf4"
-  integrity sha512-579PJd0THQN1hBcHMm0eYwalbq7aGKXeJr3pvKCJ53HqIT3AfW6T/wjt4+ITe1rLoWUXOW14sB0EJ4ngzfgSlA==
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/@skkuverse/tokens/-/tokens-0.1.2.tgz#67bcaeed2ab089990968c80e5d338b37f0c5c1ad"
+  integrity sha512-7BhgnMYxnaA4djyaLlqCyVUixzMu9Do476MExWayxtqU3LGq5NUsxS+IWRCIh81xXAs0g68FZmYL3M82IW4hDw==
 
 "@smithy/abort-controller@^4.2.11":
   version "4.4.2"
