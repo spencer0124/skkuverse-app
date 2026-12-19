@@ -43,6 +43,7 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 - A hollow ring with the building's `displayNo` inside. The ring is 3 px wide, the fill is white and the number is black.
   - A building on the HSSC floor map takes its HSSC line color for the ring.
   - A building that is not on that map takes the SDS grey stroke role.
+  - A building is on that map when its campus is HSSC and its name is one the map names. Each campus has a student center of that name, so the name alone is not enough.
 - Then the title `<campus> <name>`, such as `인사캠 수선관`, in one style: 22 px, bold, black. The campus label gets no other size or color. <!-- conventions:allow-korean: an example title -->
 - No meta line under the title.
 
@@ -53,6 +54,7 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 - The search button turns the chip row into a field with the placeholder `어떤 강의실을 찾으시나요?` and a `취소` button. The list behind the field dims, and the keyboard opens. <!-- conventions:allow-korean: the field's copy -->
 - The search covers the floor guide and the facilities only. It sends `GET /building/search?q=<query>&skkuId=<skkuId>` and draws the hits grouped by floor (server ADR 0025, D3). The app holds no matching rules.
 - A tap on a room hit expands the floor and scrolls to the room. A tap on a facility hit does the same when its room is listed, and otherwise scrolls to its floor's row.
+- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap. The sheet never moves itself to its top detent, so below it the keyboard covers part of the results.
 
 ### D4. Calendar
 
