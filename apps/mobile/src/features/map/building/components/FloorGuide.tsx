@@ -133,12 +133,13 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
                 <Chip.Button
                   key={`${connection.targetSkkuId}:${connection.toFloor}`}
                   size="small"
+                  style={styles.connectionChip}
                   onPress={() => onConnectionTap(connection.targetSkkuId, connection.toFloor)}
                 >
                   <Chip.PrefixIcon>
                     <ArrowRightIcon size={FACILITY_ICON_SIZE} color={color.fg.neutral} weight="bold" />
                   </Chip.PrefixIcon>
-                  <Chip.Label>{connection.label}</Chip.Label>
+                  <Chip.Label style={styles.connectionLabel}>{connection.label}</Chip.Label>
                 </Chip.Button>
               ))}
             </View>
@@ -218,8 +219,14 @@ const useStyles = createThemedStyles(({ color }) => ({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: SdsSpacing.x2,
+    columnGap: SdsSpacing.x1_5,
     rowGap: SdsSpacing.x2,
+  },
+  connectionChip: {
+    paddingHorizontal: SdsSpacing.x1,
+  },
+  connectionLabel: {
+    paddingHorizontal: SdsSpacing.x1,
   },
   label: {
     maxWidth: '100%',
