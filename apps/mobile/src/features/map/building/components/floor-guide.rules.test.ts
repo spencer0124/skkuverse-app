@@ -7,9 +7,9 @@ const tpl = (key: TranslationKey, ...args: (string | number)[]) => `${key}:${arg
 const space = (spaceCd: string) => ({ spaceCd, name: { ko: spaceCd, en: spaceCd } });
 
 const FLOORS: FloorInfo[] = [
-  { floor: { ko: '지하1층', en: 'B1' }, spaces: [space('1B101'), space('1B102')] },
-  { floor: { ko: '1층', en: '1F' }, spaces: [space('10101')] },
-  { floor: { ko: '2층', en: '2F' }, spaces: [space('10201')] },
+  { floor: { ko: '지하1층', en: 'B1' }, departments: [], spaces: [space('1B101'), space('1B102')] },
+  { floor: { ko: '1층', en: '1F' }, departments: [], spaces: [space('10101')] },
+  { floor: { ko: '2층', en: '2F' }, departments: [], spaces: [space('10201')] },
 ];
 
 const passage = (targetSkkuId: number, target: string, from: string, to: string): BuildingConnection => ({

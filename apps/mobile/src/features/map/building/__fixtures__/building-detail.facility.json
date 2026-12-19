@@ -1,5 +1,5 @@
 {
-  "_about": "GET /building/1 captured from production 2026-10-11 (Accept-Language ko); a facility: no floors, no connections; `extensions` removed 2026-10-16, when the detail stopped serving it; `cafeterias` added 2026-10-17 as the facility has none (no buildNo)",
+  "_about": "Copied by hand from skkuverse-server contracts/produced/fixtures/building-catalog.buildingDetail/facility.json at 7bc12a600d858d046ba8d1add1d9504096ecd02a, on 2026-12-19. It is not in apps/mobile/server-fixtures.json because the pinned server commit in server-fixtures.lock.json predates it, and syncing the pin moves the notice fixtures too. Its own note: GET /building/1 captured from production 2026-10-11 (Accept-Language ko); a facility: no floors, no connections; `extensions` removed 2026-10-16, when the detail stopped serving it; `cafeterias` added 2026-10-17 as the facility has none (no buildNo); `facilities` added 2026-12-18 as the facility has none (no buildNo)",
   "data": {
     "building": {
       "_id": 1,
@@ -39,6 +39,7 @@
     },
     "floors": [],
     "connections": [],
-    "cafeterias": []
+    "cafeterias": [],
+    "facilities": []
   }
 }
