@@ -2,9 +2,8 @@ import { useCallback, useMemo, useRef } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { SdsDuration, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
+import { SdsDuration, SdsSpacing, useT } from '@skkuverse/shared';
 import { Pressable, Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
-import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
 import { useBuildingWeekNotices } from '@/features/notices/building-week/useBuildingWeekNotices';
 import { logConnectionMapOpen, logFloorExpand } from '@/platform/analytics';
@@ -22,6 +21,7 @@ import { InsideSearchBar } from './InsideSearchBar';
 import { InsideSearchResults } from './InsideSearchResults';
 import { SECTION_TITLE_KEYS, visibleSections, type SectionId } from './building-sections.rules';
 import { toFacilityRows } from './facilities.rules';
+import { hsscNameOf } from './indoor-map.rules';
 import type { InsideHit } from './inside-search.rules';
 import { SectionChips } from './SectionChips';
 import { useFloorGuideState } from './useFloorGuideState';
@@ -78,7 +78,8 @@ export function BuildingDetailView({
   const search = useInsideSearchState(skkuId, data.floors, lang);
   const { rows: weekRows, onOpenRow } = useBuildingWeekNotices(skkuId);
 
-  const hsscName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
+  const { campus, name } = data.building;
+  const hsscName = useMemo(() => hsscNameOf(campus, name.ko), [campus, name.ko]);
   const facilityRows = useMemo(() => toFacilityRows(data.facilities, data.floors, lang), [data.facilities, data.floors, lang]);
 
   const hasCalendar = weekRows.length > 0;
