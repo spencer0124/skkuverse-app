@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, InteractionManager, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { SvgAst, parse, type JsxAST } from 'react-native-svg';
 import { createThemedStyles } from '@skkuverse/sds';
 import { BUILDING_CENTERS } from './building-centers.constants';
@@ -24,22 +24,19 @@ interface HsscMapCropProps {
   height: number;
 }
 
-/**
- * WHY: drawn after the sheet's motion settles, since the first parse would drop frames from it; the placeholder
- * is the section's own surface.
- */
-function useAfterInteractions(): boolean {
+/** WHY: drawn when the thread is idle, since the first parse would drop frames from the sheet's motion; until then the frame is the section's own surface. */
+function useWhenIdle(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const handle = InteractionManager.runAfterInteractions(() => setReady(true));
-    return () => handle.cancel();
+    const handle = requestIdleCallback(() => setReady(true));
+    return () => cancelIdleCallback(handle);
   }, []);
   return ready;
 }
 
 export function HsscMapCrop({ building, width, height }: HsscMapCropProps) {
   const styles = useStyles();
-  const ready = useAfterInteractions();
+  const ready = useWhenIdle();
   const center = BUILDING_CENTERS[building];
   const region = useMemo(
     () => (center ? cropRegionAround(center, { width: SVG_WIDTH, height: SVG_HEIGHT }, width / height, CROP_UNITS) : null),
