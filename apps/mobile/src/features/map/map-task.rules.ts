@@ -364,7 +364,7 @@ export function fedPlaceLayers(
 export function toMapSheetKey(request: MapPlaceSheetRequest): string {
   switch (request.kind) {
     case 'skku_building':
-      return `skku_building:${request.placeId}:${request.highlightSpaceCd ?? ''}`;
+      return `skku_building:${request.placeId}:${request.highlightSpaceCd ?? ''}${request.highlightFloor ? `:${request.highlightFloor}` : ''}`;
     case 'event':
       return `event:${request.placeId}`;
     case 'chip':

@@ -325,7 +325,7 @@ Which one to show is LOADP-01 to LOADP-03.
 
 ### Accordion
 
-- <a id="acc-01"></a>**ACC-01** · Use `AccordionList` to group related information or shorten a long page, with at least two items, all starting collapsed. The whole header is the target.
+- <a id="acc-01"></a>**ACC-01** · Use an accordion to group related information or shorten a long page, with at least two items, all starting collapsed. The whole header is the target. SDS has no accordion: see [Missing components](#missing-components).
 - <a id="acc-02"></a>**ACC-02** · Open one panel at a time for step processes and small areas. Allow several for FAQs and content-rich lists.
 - <a id="acc-03"></a>**ACC-03** · Never scroll inside a panel. Let the page scroll.
 
@@ -453,6 +453,7 @@ Rules that apply with nothing in SDS to follow them yet:
 | Missing | Rules waiting on it |
 | --- | --- |
 | A page banner | CALLOUT-07, CHOICE-01 |
+| An accordion. SDS deleted it when its one user, the building sheet's floor guide, outgrew it | ACC-01 to ACC-03 |
 | A menu sheet, a select, a select box, an input button | SHEET-08, SEL-06, SEL-07, FORM-03 |
 | A scroll fade for sheets, a tooltip, a tag group, an image frame | SHEET-07, IMG-01 to IMG-03 |
 | A notification badge (only `Tab redBean` exists) | BADGE-05, TAB-06 |

@@ -4,6 +4,9 @@ import type { FACILITY_KINDS } from './building.constants';
 
 export type FacilityKind = (typeof FACILITY_KINDS)[number];
 
+/** WHY: `other` has no icon, so no chip draws it. */
+export type FacilityIconKind = Exclude<FacilityKind, 'other'>;
+
 export interface BuildingImage {
   url: string;
   filename: string;

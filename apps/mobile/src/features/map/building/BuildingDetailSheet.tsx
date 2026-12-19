@@ -15,14 +15,20 @@ const POSITION: SheetPosition = { kind: 'stuck', detent: 'large' };
 
 export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss }: MapSheetCardProps<'skku_building'>) {
   const { select } = useMapTask(tab);
-  const { placeId, highlightSpaceCd, source } = entry.request;
+  const { placeId, highlightSpaceCd, highlightFloor, source } = entry.request;
   const skkuId = Number(placeId);
   useBuildingFrame(entry);
 
   const handleConnectionTap = useCallback(
-    (targetSkkuId: number) => {
+    (targetSkkuId: number, toFloor?: string) => {
       logConnectionTap(skkuId, targetSkkuId);
-      select({ kind: 'skku_building', placeId: String(targetSkkuId), highlightSpaceCd: null, source: 'building_sheet' });
+      select({
+        kind: 'skku_building',
+        placeId: String(targetSkkuId),
+        highlightSpaceCd: null,
+        highlightFloor: toFloor ?? null,
+        source: 'building_sheet',
+      });
     },
     [select, skkuId],
   );
@@ -43,6 +49,7 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
       <BuildingDetailContent
         skkuId={skkuId}
         highlightSpaceCd={highlightSpaceCd ?? undefined}
+        highlightFloor={highlightFloor ?? undefined}
         source={buildingDetailSourceOf(source)}
         onConnectionTap={handleConnectionTap}
         onClose={dismiss}

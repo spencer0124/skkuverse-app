@@ -37,7 +37,7 @@ const SECTIONS = [
   { id: 'actions', title: 'TextButton · IconButton', note: 'variant × disabled', Body: ActionStates },
   { id: 'badge', title: 'Badge', note: 'size × status tone', Body: BadgeStates },
   { id: 'selection', title: 'Selection', note: 'Switch · Checkbox · SegmentedControl · Tab', Body: SelectionStates },
-  { id: 'list', title: 'Lists', note: 'ListRow · ListHeader · Border · AccordionList · BadgeNavRow', Body: ListStates },
+  { id: 'list', title: 'Lists', note: 'ListRow · ListHeader · Border · BadgeNavRow', Body: ListStates },
   { id: 'field', title: 'Fields', note: 'TextField · SearchField', Body: FieldStates },
   { id: 'loading', title: 'Loading', note: 'Skeleton shapes · Loader', Body: LoadingStates },
   { id: 'overlay', title: 'Overlays', note: 'Dialog · Toast · Sheet · FixedBottomCTA', Body: OverlayStates },

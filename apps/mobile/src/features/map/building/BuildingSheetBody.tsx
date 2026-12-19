@@ -8,9 +8,9 @@ import type { MapSheetTrackingProps, MapSheetViewProps } from '../sheet-views.ty
 import { useMapTask } from '../useMapTask';
 import { useBuildingFrame } from './useBuildingFrame';
 
-export function BuildingSheetBody({ tab, entry, sheet }: MapSheetViewProps<'skku_building'>) {
+export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetViewProps<'skku_building'>) {
   const { select } = useMapTask(tab);
-  const { placeId, highlightSpaceCd, source } = entry.request;
+  const { placeId, highlightSpaceCd, highlightFloor, source } = entry.request;
   const skkuId = Number(placeId);
 
   useBuildingFrame(entry);
@@ -22,9 +22,15 @@ export function BuildingSheetBody({ tab, entry, sheet }: MapSheetViewProps<'skku
   }, [dismiss, dismissAction, placeId]);
 
   const handleConnectionTap = useCallback(
-    (targetSkkuId: number) => {
+    (targetSkkuId: number, toFloor?: string) => {
       logConnectionTap(skkuId, targetSkkuId);
-      select({ kind: 'skku_building', placeId: String(targetSkkuId), highlightSpaceCd: null, source: 'building_sheet' });
+      select({
+        kind: 'skku_building',
+        placeId: String(targetSkkuId),
+        highlightSpaceCd: null,
+        highlightFloor: toFloor ?? null,
+        source: 'building_sheet',
+      });
     },
     [select, skkuId],
   );
@@ -33,9 +39,12 @@ export function BuildingSheetBody({ tab, entry, sheet }: MapSheetViewProps<'skku
     <BuildingDetailContent
       skkuId={skkuId}
       highlightSpaceCd={highlightSpaceCd ?? undefined}
+      highlightFloor={highlightFloor ?? undefined}
       source={buildingDetailSourceOf(source)}
       onConnectionTap={handleConnectionTap}
       onClose={handleClose}
+      listScrolls={presentation.listScrolls}
+      holdListAt={sheet.holdListAt}
     />
   );
 }

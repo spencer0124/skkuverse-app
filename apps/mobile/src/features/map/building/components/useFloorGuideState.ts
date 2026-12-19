@@ -1,0 +1,33 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { AppLanguage } from '@skkuverse/shared';
+import type { BuildingDetail } from '../building.types';
+import type { FloorFocus } from './FloorGuide';
+import { floorIndexOfName, floorIndexOfSpace, toFloorRows } from './floor-guide.rules';
+
+export function useFloorGuideState(
+  data: BuildingDetail,
+  lang: AppLanguage,
+  highlight: { spaceCd?: string; floor?: string },
+) {
+  const rows = useMemo(
+    () => toFloorRows(data.floors, data.facilities, data.connections, lang),
+    [data.floors, data.facilities, data.connections, lang],
+  );
+  const opened = floorIndexOfSpace(data.floors, highlight.spaceCd) ?? floorIndexOfName(data.floors, highlight.floor);
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(opened);
+  const [highlightSpaceCd, setHighlightSpaceCd] = useState(highlight.spaceCd);
+  const [focus, setFocus] = useState<FloorFocus | null>(
+    opened === null ? null : { floorIndex: opened, spaceCd: highlight.spaceCd ?? null, nonce: 0 },
+  );
+
+  const toggle = useCallback((index: number) => setExpandedIndex((current) => (current === index ? null : index)), []);
+
+  /** WHY: opens the floor and asks the guide to scroll to the room, or to the floor's row when no room is listed. */
+  const reveal = useCallback((floorIndex: number, spaceCd: string | null) => {
+    setExpandedIndex(floorIndex);
+    setHighlightSpaceCd(spaceCd ?? undefined);
+    setFocus((current) => ({ floorIndex, spaceCd, nonce: (current?.nonce ?? 0) + 1 }));
+  }, []);
+
+  return { rows, expandedIndex, toggle, highlightSpaceCd, focus, reveal };
+}
