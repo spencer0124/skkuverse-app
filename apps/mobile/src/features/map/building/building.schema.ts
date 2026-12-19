@@ -5,17 +5,20 @@ import { z } from 'zod';
 import { CAMPUSES, openEnum, text, tolerantArray, type LocalizedText } from '@skkuverse/shared';
 import { toLatLng } from '../geometry.rules';
 import { listOf, maybeNumber, maybeString, numberOr, requiredNumber } from '../map.schema';
+import { FACILITY_KINDS } from './building.constants';
 import type {
   Accessibility,
   Building,
   BuildingConnection,
   BuildingDetail,
+  BuildingFacility,
   BuildingImage,
   BuildingSearchResult,
   CampusCounts,
   FloorInfo,
   FloorSpace,
   SearchCounts,
+  SearchFacilityHit,
   SearchSpaceItem,
   SpaceGroup,
 } from './building.types';
@@ -76,8 +79,28 @@ const floorSpaceSchema = z.object({
 
 const floorSchema = z.object({
   floor: localizedText,
+  // WHY: a label that cannot be read costs the floor its department names alone, never the floor.
+  departments: listOf(text, 'building.floor.departments').catch(() => []),
   spaces: listOf(floorSpaceSchema, 'building.floor.spaces'),
 }) satisfies z.ZodType<FloorInfo>;
+
+/** WHY: an empty string, like `null`, means SKKU gave none, so the field reads as `null`. */
+const nullableText = z
+  .string()
+  .nullish()
+  .transform((value) => (value ? value : null))
+  .catch(null);
+
+const facilityKind = openEnum(FACILITY_KINDS, 'other');
+
+const facilitySchema = z.object({
+  id: text,
+  kind: facilityKind,
+  label: localizedText,
+  name: localizedText,
+  floor: nullableText,
+  spaceCd: nullableText,
+}) satisfies z.ZodType<BuildingFacility>;
 
 const connectionSchema = z.object({
   targetSkkuId: requiredNumber,
@@ -92,6 +115,8 @@ export const buildingDetailSchema = z.object({
   building: buildingSchema,
   floors: listOf(floorSchema, 'building.floors'),
   connections: listOf(connectionSchema, 'building.connections'),
+  // WHY: a section that cannot be read leaves out its rows, never the whole detail.
+  facilities: listOf(facilitySchema, 'building.facilities').catch(() => []),
 }) satisfies z.ZodType<BuildingDetail>;
 
 const searchSpaceItemSchema = z.object({
@@ -99,6 +124,15 @@ const searchSpaceItemSchema = z.object({
   name: localizedText,
   floor: localizedText,
 }) satisfies z.ZodType<SearchSpaceItem>;
+
+const searchFacilityHitSchema = z.object({
+  id: text,
+  kind: facilityKind,
+  label: localizedText,
+  name: localizedText,
+  floor: localizedText,
+  spaceCd: nullableText,
+}) satisfies z.ZodType<SearchFacilityHit>;
 
 const spaceGroupSchema = z.object({
   skkuId: maybeNumber,
@@ -124,11 +158,13 @@ export const buildingSearchSchema = z
       keyword: stringOrEmpty,
       buildingCount: numberOr(0),
       spaceCount: numberOr(0),
+      facilityCount: numberOr(0),
       counts: searchCountsSchema,
     }),
     data: z.object({
       buildings: listOf(buildingSchema, 'building.search.buildings'),
       spaces: listOf(spaceGroupSchema, 'building.search.spaces'),
+      facilities: listOf(searchFacilityHitSchema, 'building.search.facilities'),
     }),
   })
   .transform(({ meta, data }): BuildingSearchResult => ({ ...meta, ...data }));
