@@ -41,7 +41,7 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
   }, [popToRoot, placeId]);
 
   const handleAction = useCallback(
-    (action: 'section', target: string) =>
+    (action: 'section' | 'search', target: string) =>
       track('item_action', { view: 'building_sheet', item_id: placeId, action, target }),
     [placeId],
   );
