@@ -181,10 +181,6 @@ export function logFloorExpand(skkuId: number, floorName: string) {
   logEvent('floor_expand', { skku_id: skkuId, floor_name: floorName });
 }
 
-export function logSpaceShowAll(skkuId: number, floorName: string) {
-  logEvent('space_show_all', { skku_id: skkuId, floor_name: floorName });
-}
-
 export function logConnectionTap(fromSkkuId: number, targetSkkuId: number) {
   logEvent('connection_tap', { from_skku_id: fromSkkuId, target_skku_id: targetSkkuId });
 }

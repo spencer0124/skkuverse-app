@@ -507,6 +507,7 @@ describe('toMapSheetKey: what makes two of the map\'s own requests one sheet', (
   it.each([
     [BUILDING, OTHER_BUILDING],
     [BUILDING, { ...BUILDING, highlightSpaceCd: '31101' }],
+    [BUILDING, { ...BUILDING, highlightFloor: '3층' }],
     [BAR_CHIP, STAGE_CHIP],
     [{ kind: 'event', placeId: '31', source: 'pin' }, { kind: 'skku_building', placeId: '31', highlightSpaceCd: null, source: 'pin' }],
   ] as const)('tells %o from %o', (a, b) => {

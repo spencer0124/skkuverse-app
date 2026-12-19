@@ -32,7 +32,6 @@ const CATALOG = join(APP, 'src/dev/sds-states');
  * onto `createRecipe` leaves the list, and a new component starts on a recipe.
  */
 const NOT_YET_ON_RECIPE: ReadonlySet<string> = new Set([
-  'accordion-list',
   'badge-nav-row',
   'dialog',
   'fixed-bottom-cta',

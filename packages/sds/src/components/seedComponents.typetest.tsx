@@ -9,7 +9,6 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { asSdsColor, type FgColorName, type SdsColor } from '@skkuverse/shared';
 import { useSemanticColors } from '../core/theme';
-import { AccordionList } from './accordion-list';
 import { Badge } from './badge';
 import { Border } from './border';
 import { Button } from './button';
@@ -174,9 +173,6 @@ export function RefusalTypeTests() {
       <Loader customStrokeColor="brandContrast" />
       {/* @ts-expect-error — a spinner's stroke is a role */}
       <Loader customStrokeColor="#FF6600" />
-      <AccordionList sections={[]} expandedIndex={null} onToggle={noop} renderItem={() => null} keyExtractor={() => ''} accentColor="brand" />
-      {/* @ts-expect-error — the accent is a role */}
-      <AccordionList sections={[]} expandedIndex={null} onToggle={noop} renderItem={() => null} keyExtractor={() => ''} accentColor="#1A8A5C" />
 
       <Txt fontWeight="semiBold">x</Txt>
       {/* @ts-expect-error — WantedSans has no extra-bold face */}
