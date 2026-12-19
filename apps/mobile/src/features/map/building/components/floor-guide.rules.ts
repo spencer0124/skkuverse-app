@@ -1,12 +1,36 @@
-import { floorBadge, getLocalizedText, type AppLanguage, type TranslationKey } from '@skkuverse/shared';
-import type { AccordionSection } from '@skkuverse/sds';
-import type { BuildingConnection, FloorInfo, FloorSpace } from '../building.types';
+import { floorBadge, getLocalizedText, type AppLanguage } from '@skkuverse/shared';
+import { FACILITY_KINDS } from '../building.constants';
+import type {
+  BuildingConnection,
+  BuildingFacility,
+  FacilityIconKind,
+  FacilityKind,
+  FloorInfo,
+  FloorSpace,
+} from '../building.types';
 
-type Template = (key: TranslationKey, ...args: (string | number)[]) => string;
+export const LABEL_SEPARATOR = ' · ';
 
-interface ConnectionChip {
+/** WHY: `toFloor` is the Korean floor name the target building lists, which is what a request to open it on that floor carries. */
+export interface ConnectionChip {
   label: string;
   targetSkkuId: number;
+  toFloor: string;
+}
+
+/** WHY: the chip is an icon alone, so its label is what a screen reader says. */
+export interface FacilityChip {
+  kind: FacilityIconKind;
+  label: string;
+}
+
+export interface FloorRow {
+  index: number;
+  badge: string;
+  label: string;
+  facilityChips: FacilityChip[];
+  connections: ConnectionChip[];
+  rooms: FloorSpace[];
 }
 
 export function floorIndexOfSpace(floors: FloorInfo[], spaceCd: string | undefined): number | null {
@@ -15,31 +39,69 @@ export function floorIndexOfSpace(floors: FloorInfo[], spaceCd: string | undefin
   return index >= 0 ? index : null;
 }
 
-export function toFloorSections(floors: FloorInfo[], lang: AppLanguage, tpl: Template): AccordionSection<FloorSpace>[] {
-  return floors.map((f) => {
-    const name = getLocalizedText(f.floor, lang);
-    return {
-      title: name,
-      subtitle: tpl('building.unitCount', f.spaces.length),
-      badge: floorBadge(name),
-      items: f.spaces,
-    };
-  });
+export function floorIndexOfName(floors: FloorInfo[], nameKo: string | undefined): number | null {
+  if (!nameKo) return null;
+  const index = floors.findIndex((f) => f.floor.ko === nameKo);
+  return index >= 0 ? index : null;
 }
 
-export function toChipsByFloorBadge(
+/** WHY: the server read the departments from Korean room names, so another language shows the floor's name. */
+export function floorLabel(floor: FloorInfo, lang: AppLanguage): string {
+  const name = getLocalizedText(floor.floor, lang);
+  return lang === 'ko' && floor.departments.length > 0 ? floor.departments.join(LABEL_SEPARATOR) : name;
+}
+
+const KIND_ORDER = new Map<FacilityKind, number>(FACILITY_KINDS.map((kind, i) => [kind, i]));
+
+/** WHY: `other` has no icon, so it shows in the facilities section alone. */
+export function facilityChipsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FacilityChip[] {
+  const chips = new Map<FacilityIconKind, FacilityChip>();
+  for (const f of facilities) {
+    if (f.floor === floorKo && f.kind !== 'other' && !chips.has(f.kind)) {
+      chips.set(f.kind, { kind: f.kind, label: getLocalizedText(f.label, lang) });
+    }
+  }
+  return [...chips.values()].sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
+}
+
+export function inCodeOrder(spaces: FloorSpace[]): FloorSpace[] {
+  return [...spaces].sort((a, b) => (a.spaceCd < b.spaceCd ? -1 : a.spaceCd > b.spaceCd ? 1 : 0));
+}
+
+export function toConnectionChipsByFloorBadge(
   connections: BuildingConnection[],
   lang: AppLanguage,
 ): Record<string, ConnectionChip[]> {
   const map = Object.create(null) as Record<string, ConnectionChip[]>;
   for (const conn of connections) {
-    const fromFloorText = getLocalizedText(conn.fromFloor, lang);
-    const fromBadge = floorBadge(fromFloorText);
+    const fromBadge = floorBadge(getLocalizedText(conn.fromFloor, lang));
     const targetName = getLocalizedText(conn.targetName, lang);
-    const toFloor = getLocalizedText(conn.toFloor, lang);
-    const label = `${targetName} ${floorBadge(toFloor)}`;
-    if (!map[fromBadge]) map[fromBadge] = [];
-    map[fromBadge].push({ label, targetSkkuId: conn.targetSkkuId });
+    const toBadge = floorBadge(getLocalizedText(conn.toFloor, lang));
+    (map[fromBadge] ??= []).push({
+      label: `${targetName} ${toBadge}`,
+      targetSkkuId: conn.targetSkkuId,
+      toFloor: conn.toFloor.ko,
+    });
   }
   return map;
+}
+
+export function toFloorRows(
+  floors: FloorInfo[],
+  facilities: BuildingFacility[],
+  connections: BuildingConnection[],
+  lang: AppLanguage,
+): FloorRow[] {
+  const chipsByBadge = toConnectionChipsByFloorBadge(connections, lang);
+  return floors.map((floor, index) => {
+    const badge = floorBadge(getLocalizedText(floor.floor, lang));
+    return {
+      index,
+      badge,
+      label: floorLabel(floor, lang),
+      facilityChips: facilityChipsOnFloor(facilities, floor.floor.ko, lang),
+      connections: chipsByBadge[badge] ?? [],
+      rooms: inCodeOrder(floor.spaces),
+    };
+  });
 }

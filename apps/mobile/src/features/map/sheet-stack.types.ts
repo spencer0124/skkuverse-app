@@ -17,6 +17,8 @@ export type MapPlaceSheetRequest =
       kind: 'skku_building';
       placeId: string;
       highlightSpaceCd: string | null;
+      /** WHY: the Korean floor name, as `floors[].floor.ko` of the building spells it; it opens that floor with no room. */
+      highlightFloor?: string | null;
       source: EntrySource;
     }
   | { kind: 'event'; placeId: string; source: PlaceSource; area?: boolean }

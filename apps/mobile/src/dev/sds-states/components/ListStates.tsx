@@ -1,37 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import {
-  AccordionList,
   Badge,
   BadgeNavRow,
   Border,
   ListHeader,
   ListRow,
-  Txt,
   borderVariantMap,
   listRowVariantMap,
-  type AccordionSection,
 } from '@skkuverse/sds';
 import { Caption } from './Caption';
 import { Group } from './Group';
 import { useStyles } from './Section';
 import { noop } from './catalog.constants';
 
-interface Room {
-  id: string;
-  name: string;
-}
-
-const FLOORS: AccordionSection<Room>[] = [
-  { title: '1F', items: [{ id: '101', name: 'Lobby' }, { id: '102', name: 'Café' }, { id: '103', name: 'Lab A' }, { id: '104', name: 'Lab B' }] },
-  { title: '2F', items: [{ id: '201', name: 'Lecture room' }, { id: '202', name: 'Office' }] },
-];
-
 export function ListStates() {
   const styles = useStyles();
-  const [expanded, setExpanded] = useState<number | null>(0);
-  const [showAll, setShowAll] = useState<Record<number, boolean>>({});
-
   return (
     <>
       <Group label="ListRow — verticalPadding (listRowVariantMap)">
@@ -120,27 +104,6 @@ export function ListStates() {
             <Border variant={variant} />
           </View>
         ))}
-      </Group>
-
-      <Group label="AccordionList — expanded, show more, highlighted">
-        <View style={styles.frame}>
-          <AccordionList
-            sections={FLOORS}
-            expandedIndex={expanded}
-            onToggle={setExpanded}
-            maxVisible={3}
-            showAllMap={showAll}
-            onShowAll={(index) => setShowAll((prev) => ({ ...prev, [index]: true }))}
-            showMoreLabel={(remaining) => `+${remaining} more`}
-            keyExtractor={(room) => room.id}
-            highlightKey="102"
-            renderItem={(room, _index, highlighted) => (
-              <Txt typography="t4" fontWeight={highlighted ? 'semiBold' : 'regular'} color={highlighted ? 'brand' : 'neutral'}>
-                {`${room.id} · ${room.name}`}
-              </Txt>
-            )}
-          />
-        </View>
       </Group>
 
       <Group label="BadgeNavRow — with subtitle · disabled">

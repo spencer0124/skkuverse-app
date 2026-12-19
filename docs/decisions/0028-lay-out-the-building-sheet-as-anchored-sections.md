@@ -97,7 +97,7 @@ Label and value rows in the accessibility section's style, such as `프린터   
 
 - The sheet reads the new detail fields of server ADR 0025. A released app ignores them.
 - `onConnectionTap` passes the target floor as well as the building, so the target opens on that floor.
-- The in-building search is a debounced request, like the global search, which debounces 500 ms (`DEBOUNCE_MS` in `apps/mobile/src/features/search/useSearch.ts`). The sheet never sends the query to analytics.
+- The in-building search is a debounced request, like the global search, and both read the 500 ms wait from `SEARCH_DEBOUNCE_MS` (`apps/mobile/src/features/map/building/building.constants.ts`). The sheet never sends the query to analytics.
 - The anchor chip tap and the in-building search have their own analytics events (`docs/explanation/analytics.md`). A facility icon chip is not a tap target, and a tap on the row expands the floor.
 - Each facility kind takes its icon from `phosphor-react-native`, the app's icon set. Where no icon fits exactly, as with the vending machine, the closest one stands in.
 - The floor guide lists every calendar entry of the building inline, since the full list shows only the nearest few of each building, so a cap here would leave the rest unreachable.
