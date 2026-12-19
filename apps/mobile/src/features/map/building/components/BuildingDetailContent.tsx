@@ -6,7 +6,7 @@ import { logBuildingView } from '@/platform/analytics';
 import type { BuildingDetailSource } from '@/platform/analytics.types';
 import { useAppLanguage } from '../../useAppLanguage';
 import { useBuildingDetail } from '../useBuildingDetail';
-import { BuildingDetailView } from './BuildingDetailView';
+import { BuildingDetailView, type BuildingDetailViewProps } from './BuildingDetailView';
 
 interface BuildingDetailContentProps {
   skkuId: number;
@@ -18,6 +18,7 @@ interface BuildingDetailContentProps {
   /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
   onOpenCalendar: () => void;
+  onAction?: BuildingDetailViewProps['onAction'];
   /** WHY: a sheet below its top detent locks its list, and a view holds the list through `holdListAt` there. */
   listScrolls?: boolean;
   holdListAt?: (y: number) => void;
@@ -32,6 +33,7 @@ export function BuildingDetailContent({
   onClose,
   onNavigateAway,
   onOpenCalendar,
+  onAction,
   listScrolls = true,
   holdListAt,
 }: BuildingDetailContentProps) {
@@ -79,6 +81,7 @@ export function BuildingDetailContent({
       onClose={onClose}
       onNavigateAway={onNavigateAway}
       onOpenCalendar={onOpenCalendar}
+      onAction={onAction}
       listScrolls={listScrolls}
       holdListAt={holdListAt}
     />

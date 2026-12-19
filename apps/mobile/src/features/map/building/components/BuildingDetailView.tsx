@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
-import { Sheet, SheetCloseButton, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
+import { Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
 import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
 import { useBuildingWeekNotices } from '@/features/notices/building-week/useBuildingWeekNotices';
@@ -17,12 +18,17 @@ import { BuildingSection } from './BuildingSection';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FloorGuide } from './FloorGuide';
 import { IndoorMapSection } from './IndoorMapSection';
+import { SECTION_TITLE_KEYS, visibleSections, type SectionId } from './building-sections.rules';
 import { toFacilityRows } from './facilities.rules';
+import { SectionChips } from './SectionChips';
 import { useFloorGuideState } from './useFloorGuideState';
+import { useSectionSpy } from './useSectionSpy';
 import { useSheetListScroll } from './useSheetListScroll';
 
 /** WHY: a room or floor row scrolls to this far under the top edge, so it does not sit against it. */
 const FOCUS_MARGIN = SdsSpacing.x4;
+
+export type BuildingSheetAction = 'section';
 
 export interface BuildingDetailViewProps {
   data: BuildingDetail;
@@ -35,6 +41,8 @@ export interface BuildingDetailViewProps {
   onNavigateAway?: () => void;
   /** WHY: the full list of the campus's week, which is the root of the map tab. */
   onOpenCalendar: () => void;
+  /** WHY: only the sheet in the shared map logs what a reader does, so the native card passes none. */
+  onAction?: (action: BuildingSheetAction, target: string) => void;
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
 }
@@ -48,6 +56,7 @@ export function BuildingDetailView({
   onClose,
   onNavigateAway,
   onOpenCalendar,
+  onAction,
   listScrolls,
   holdListAt,
 }: BuildingDetailViewProps) {
@@ -63,6 +72,19 @@ export function BuildingDetailView({
 
   const hsscName = useMemo(() => getHsscBuildingName(getLocalizedText(data.building.name, 'ko')), [data.building.name]);
   const facilityRows = useMemo(() => toFacilityRows(data.facilities, data.floors, lang), [data.facilities, data.floors, lang]);
+
+  const hasCalendar = weekRows.length > 0;
+  const onHsscMap = hsscName !== null;
+  const hasFloors = guide.rows.length > 0;
+  const hasFacilities = facilityRows.length > 0;
+  const sections = useMemo(
+    () => visibleSections({ hasCalendar, onHsscMap, hasFloors, hasFacilities }),
+    [hasCalendar, onHsscMap, hasFloors, hasFacilities],
+  );
+
+  const collapse = useSharedValue(0);
+  const divider = useAnimatedStyle(() => ({ opacity: collapse.get() }));
+  const spy = useSectionSpy(sections, scrollToY, collapse);
 
   const handleOpenMap = useCallback(() => {
     if (!hsscName) return;
@@ -81,80 +103,93 @@ export function BuildingDetailView({
 
   const handleFocusMeasured = useCallback((y: number) => scrollToY(Math.max(0, y - FOCUS_MARGIN)), [scrollToY]);
 
-  const sections = [
-    weekRows.length > 0 && (
-      <BuildingSection key="calendar" title={t('building.calendar')}>
-        <BuildingWeekCalendar rows={weekRows} onOpenRow={onOpenRow} onShowAll={onOpenCalendar} />
-      </BuildingSection>
-    ),
-    hsscName !== null && (
-      <BuildingSection key="indoorMap" title={t('building.indoorMap')}>
-        <IndoorMapSection
-          hsscName={hsscName}
-          connections={data.connections}
-          onOpenMap={handleOpenMap}
-          onConnectionTap={onConnectionTap}
-        />
-      </BuildingSection>
-    ),
-    guide.rows.length > 0 && (
-      <BuildingSection key="floors" title={t('building.floorGuide')}>
-        <FloorGuide
-          rows={guide.rows}
-          expandedIndex={guide.expandedIndex}
-          onToggle={handleToggleFloor}
-          highlightSpaceCd={guide.highlightSpaceCd}
-          onConnectionTap={onConnectionTap}
-          focus={guide.focus}
-          contentRef={contentRef}
-          onFocusMeasured={handleFocusMeasured}
-        />
-      </BuildingSection>
-    ),
-    facilityRows.length > 0 && (
-      <BuildingSection key="facilities" title={t('building.facilities')}>
-        <FacilitiesSection rows={facilityRows} />
-      </BuildingSection>
-    ),
-    <BuildingSection key="accessibility" title={t('building.accessibility')}>
-      <AccessibilitySection accessibility={data.building.accessibility} />
-    </BuildingSection>,
-    <BuildingSection key="info" title={t('building.buildingInfo')}>
-      <BuildingInfoSection building={data.building} />
-    </BuildingSection>,
-  ].filter((section) => section !== false);
+  const { jumpTo } = spy;
+  const handleChipSelect = useCallback(
+    (id: SectionId) => {
+      onAction?.('section', id);
+      jumpTo(id);
+    },
+    [onAction, jumpTo],
+  );
+
+  const bodyOf = (id: SectionId) => {
+    switch (id) {
+      case 'calendar':
+        return <BuildingWeekCalendar rows={weekRows} onOpenRow={onOpenRow} onShowAll={onOpenCalendar} />;
+      case 'indoorMap':
+        return hsscName === null ? null : (
+          <IndoorMapSection
+            hsscName={hsscName}
+            connections={data.connections}
+            onOpenMap={handleOpenMap}
+            onConnectionTap={onConnectionTap}
+          />
+        );
+      case 'floors':
+        return (
+          <FloorGuide
+            rows={guide.rows}
+            expandedIndex={guide.expandedIndex}
+            onToggle={handleToggleFloor}
+            highlightSpaceCd={guide.highlightSpaceCd}
+            onConnectionTap={onConnectionTap}
+            focus={guide.focus}
+            contentRef={contentRef}
+            onFocusMeasured={handleFocusMeasured}
+          />
+        );
+      case 'facilities':
+        return <FacilitiesSection rows={facilityRows} />;
+      case 'accessibility':
+        return <AccessibilitySection accessibility={data.building.accessibility} />;
+      case 'info':
+        return <BuildingInfoSection building={data.building} />;
+    }
+  };
 
   return (
-    <>
-      {/* WHY: the X sits beside the scroll view so closing stays one tap away at every scroll position. */}
-      <View style={styles.header}>
-        <SheetCloseButton label={t('common.close')} onPress={onClose} />
+    <View style={styles.frame}>
+      <BuildingHeader building={data.building} collapse={collapse} onClose={onClose} />
+      <SectionChips sections={sections} activeId={spy.activeId} onSelect={handleChipSelect} />
+      <Animated.View pointerEvents="none" style={[styles.divider, divider]} />
+      <View style={styles.body}>
+        <Sheet.ScrollView
+          ref={scrollRef}
+          onScroll={spy.onScroll}
+          onScrollBeginDrag={spy.onScrollBeginDrag}
+          onContentSizeChange={spy.onContentSizeChange}
+          onLayout={spy.onViewportLayout}
+          style={styles.scroll}
+        >
+          <View ref={contentRef} collapsable={false}>
+            {sections.map((id, index) => (
+              <BuildingSection key={id} title={t(SECTION_TITLE_KEYS[id])} isFirst={index === 0} onLayout={spy.onSectionLayout(id)}>
+                {bodyOf(id)}
+              </BuildingSection>
+            ))}
+            <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset }} />
+          </View>
+        </Sheet.ScrollView>
       </View>
-      <Sheet.ScrollView ref={scrollRef} style={styles.container}>
-        <View ref={contentRef} collapsable={false}>
-          <BuildingHeader building={data.building} />
-          {sections}
-          <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset }} />
-        </View>
-      </Sheet.ScrollView>
-    </>
+    </View>
   );
 }
 
-const useStyles = createThemedStyles(() => ({
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-    paddingHorizontal: SdsSpacing.x4,
-    paddingBottom: SdsSpacing.x2,
-  },
-  container: {
+const useStyles = createThemedStyles(({ color }) => ({
+  frame: {
     flex: 1,
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: color.stroke.neutralSubtle,
+  },
+  body: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
   },
 }));
