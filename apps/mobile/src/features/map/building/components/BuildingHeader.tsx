@@ -5,6 +5,7 @@ import { SheetCloseButton, Txt, createThemedStyles } from '@skkuverse/sds';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { Building } from '../building.types';
 import { BuildingRing } from './BuildingRing';
+import { hsscNameOf } from './indoor-map.rules';
 
 /** WHY: the title's size at the top is t10 and when compact t7; the ring goes from 30 to 26 pt. */
 const TITLE_COMPACT_SCALE = 17 / 22;
@@ -33,7 +34,7 @@ export function BuildingHeader({ building, collapse, onClose }: BuildingHeaderPr
     <View style={styles.container}>
       {building.displayNo ? (
         <Animated.View style={[styles.ring, ringStyle]}>
-          <BuildingRing nameKo={building.name.ko} displayNo={building.displayNo} size="regular" />
+          <BuildingRing hsscName={hsscNameOf(building.campus, building.name.ko)} displayNo={building.displayNo} size="regular" />
         </Animated.View>
       ) : null}
       <Animated.View style={[styles.title, titleStyle]}>

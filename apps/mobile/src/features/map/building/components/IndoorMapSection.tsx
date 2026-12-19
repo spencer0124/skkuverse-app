@@ -3,6 +3,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { ArrowsOutSimpleIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
 import { Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
+import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { HsscMapCrop } from '@/features/hssc/HsscMapCrop';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { BuildingConnection } from '../building.types';
@@ -43,7 +44,7 @@ export function IndoorMapSection({ hsscName, connections, onOpenMap, onConnectio
               onPress={() => onConnectionTap(building.skkuId)}
               style={styles.connectedItem}
             >
-              {building.displayNo ? <BuildingRing nameKo={building.nameKo} displayNo={building.displayNo} size="small" /> : null}
+              {building.displayNo ? <BuildingRing hsscName={getHsscBuildingName(building.nameKo)} displayNo={building.displayNo} size="small" /> : null}
               <Txt typography="t5" fontWeight="medium">
                 {names.get(building.skkuId) ?? building.nameKo}
               </Txt>

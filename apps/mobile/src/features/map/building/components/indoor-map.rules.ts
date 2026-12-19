@@ -1,3 +1,5 @@
+import type { Campus } from '@skkuverse/shared';
+import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import type { BuildingConnection } from '../building.types';
 
 export interface ConnectedBuilding {
@@ -15,4 +17,12 @@ export function toConnectedBuildings(connections: BuildingConnection[]): Connect
     }
   }
   return [...seen.values()];
+}
+
+/**
+ * WHY: the floor map draws the HSSC campus alone, and a building of the other campus can share a name with one
+ * on it, as the student centers do.
+ */
+export function hsscNameOf(campus: Campus, nameKo: string): string | null {
+  return campus === 'hssc' ? getHsscBuildingName(nameKo) : null;
 }

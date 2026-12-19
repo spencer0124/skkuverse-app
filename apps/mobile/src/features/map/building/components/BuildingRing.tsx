@@ -2,22 +2,20 @@ import { View } from 'react-native';
 import { SdsRadius, hexToColor } from '@skkuverse/shared';
 import { Txt, createThemedStyles, useSemanticColors, useSurface } from '@skkuverse/sds';
 import { HSSC_BUILDING_LINE_COLORS } from '@/features/hssc/building-line-colors.constants';
-import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 
 const RING_WIDTH = 3;
 
 interface BuildingRingProps {
-  nameKo: string;
+  /** WHY: the floor map's name for the building, or null for one it does not draw, which takes the neutral outline. */
+  hsscName: string | null;
   displayNo: string;
   size: 'regular' | 'small';
 }
 
-/** WHY: a building on the HSSC floor map wears its line's color, and any other the neutral outline. */
-export function BuildingRing({ nameKo, displayNo, size }: BuildingRingProps) {
+export function BuildingRing({ hsscName, displayNo, size }: BuildingRingProps) {
   const styles = useStyles();
   const color = useSemanticColors();
   const surface = useSurface();
-  const hsscName = getHsscBuildingName(nameKo);
   const ringColor = hexToColor(hsscName === null ? undefined : HSSC_BUILDING_LINE_COLORS[hsscName], color.stroke.neutralWeak);
 
   return (
