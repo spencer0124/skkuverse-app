@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { useT } from '@skkuverse/shared';
 import { track } from '@/platform/analytics';
 import { toBuildingEntries } from './building-week.rules';
 import { openBuildingWeekNotice } from './building-week.service';
@@ -10,7 +9,6 @@ import { useBuildingWeekRows } from './useBuildingWeekRows';
 const NO_ENTRIES: readonly BuildingWeekEntry[] = [];
 
 export function useBuildingWeekNotices(skkuId: number) {
-  const { t } = useT();
   const { data, now } = useBuildingWeek();
   const entries = useMemo(() => (data === undefined ? NO_ENTRIES : toBuildingEntries(data, skkuId)), [data, skkuId]);
   const rows = useBuildingWeekRows(entries, now);
@@ -23,5 +21,5 @@ export function useBuildingWeekNotices(skkuId: number) {
     [skkuId],
   );
 
-  return { title: t('building.weekNotices.title'), rows, onOpenRow };
+  return { rows, onOpenRow };
 }

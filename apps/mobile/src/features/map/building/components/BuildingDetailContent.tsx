@@ -17,6 +17,7 @@ interface BuildingDetailContentProps {
   onClose: () => void;
   /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
+  onOpenCalendar: () => void;
   /** WHY: a sheet below its top detent locks its list, and a view holds the list through `holdListAt` there. */
   listScrolls?: boolean;
   holdListAt?: (y: number) => void;
@@ -30,6 +31,7 @@ export function BuildingDetailContent({
   onConnectionTap,
   onClose,
   onNavigateAway,
+  onOpenCalendar,
   listScrolls = true,
   holdListAt,
 }: BuildingDetailContentProps) {
@@ -76,6 +78,7 @@ export function BuildingDetailContent({
       onConnectionTap={onConnectionTap}
       onClose={onClose}
       onNavigateAway={onNavigateAway}
+      onOpenCalendar={onOpenCalendar}
       listScrolls={listScrolls}
       holdListAt={holdListAt}
     />

@@ -11,6 +11,7 @@ import {
   toBuildingEntries,
   toBuildingWeekAccess,
   toBuildingWeekRows,
+  toCalendarMeta,
   toCampusBuildings,
   toNearestPicks,
 } from './building-week.rules';
@@ -237,6 +238,49 @@ describe('the time column', () => {
       ['LLM 에이전트 실습 특강', true, 0],
       ['기말 대비 튜터링', false, 1],
     ]);
+  });
+});
+
+describe('the day of the month of a row', () => {
+  const dayOf = (occurrence: BuildingWeekOccurrence, now = NOW) =>
+    toBuildingWeekRows(entriesOf([item('a', [occurrence])]), now)[0].dayOfMonth;
+
+  it('reads the day of the start for a timed or an all-day entry', () => {
+    // Act & Assert
+    expect(dayOf(timed('2026-12-03', '16:00'))).toBe(3);
+    expect(dayOf({ start: { date: '2026-12-09' } })).toBe(9);
+  });
+
+  it('reads the day of the end for a deadline', () => {
+    // Act & Assert
+    expect(dayOf({ end: { date: '2026-12-07', time: '17:00' } })).toBe(7);
+  });
+
+  it('reads today for a range that is under way, and the start for one that has not begun', () => {
+    // Arrange
+    const range: BuildingWeekOccurrence = { start: { date: '2026-11-28' }, end: { date: '2026-12-04' } };
+
+    // Act & Assert
+    expect(dayOf(range)).toBe(1);
+    expect(dayOf(range, at('2026-11-26T10:00:00'))).toBe(28);
+  });
+});
+
+describe('toCalendarMeta', () => {
+  it('joins the parts a row has with a middle dot, in order', () => {
+    // Act & Assert
+    expect(toCalendarMeta(['15:00', '61901', '+2 more'])).toBe('15:00 · 61901 · +2 more');
+  });
+
+  it('leaves no gap for a part a row lacks', () => {
+    // Act & Assert
+    expect(toCalendarMeta([null, '61901', null])).toBe('61901');
+    expect(toCalendarMeta(['15:00', '', null])).toBe('15:00');
+  });
+
+  it('has no line when no part is there', () => {
+    // Act & Assert
+    expect(toCalendarMeta([null, ''])).toBeNull();
   });
 });
 

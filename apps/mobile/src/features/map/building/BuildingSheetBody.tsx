@@ -9,7 +9,7 @@ import { useMapTask } from '../useMapTask';
 import { useBuildingFrame } from './useBuildingFrame';
 
 export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetViewProps<'skku_building'>) {
-  const { select } = useMapTask(tab);
+  const { select, popToRoot } = useMapTask(tab);
   const { placeId, highlightSpaceCd, highlightFloor, source } = entry.request;
   const skkuId = Number(placeId);
 
@@ -35,6 +35,11 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
     [select, skkuId],
   );
 
+  const handleOpenCalendar = useCallback(() => {
+    track('item_action', { view: 'building_sheet', item_id: placeId, action: 'link', target: 'calendar' });
+    popToRoot();
+  }, [popToRoot, placeId]);
+
   return (
     <BuildingDetailContent
       skkuId={skkuId}
@@ -43,6 +48,7 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
       source={buildingDetailSourceOf(source)}
       onConnectionTap={handleConnectionTap}
       onClose={handleClose}
+      onOpenCalendar={handleOpenCalendar}
       listScrolls={presentation.listScrolls}
       holdListAt={sheet.holdListAt}
     />
