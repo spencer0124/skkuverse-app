@@ -9,6 +9,7 @@ import facility from './__fixtures__/building-detail.facility.json';
 import withConnections from './__fixtures__/building-detail.with-connections.json';
 import buildingHit from './__fixtures__/building-search.building-hit.json';
 import empty from './__fixtures__/building-search.empty.json';
+import facilityHit from './__fixtures__/building-search.facility-hit.json';
 import spaceHit from './__fixtures__/building-search.space-hit.json';
 
 // The client's call shapes: the detail reads the envelope's data, the search the whole envelope.
@@ -37,6 +38,7 @@ describe('building fixtures', () => {
   it.each([
     ['building-hit', buildingHit],
     ['empty', empty],
+    ['facility-hit', facilityHit],
     ['space-hit', spaceHit],
   ])('search %s', (_name, fixture) => {
     expect(parseSearch(fixture)).toMatchSnapshot();
@@ -192,8 +194,8 @@ describe('a building detail', () => {
 
     // Assert
     expect(detail.floors).toEqual([
-      { floor: { ko: '', en: '' }, spaces: [] },
-      { floor: { ko: '1층', en: '1F' }, spaces: [{ spaceCd: '', name: { ko: '', en: 'Hall' } }] },
+      { floor: { ko: '', en: '' }, departments: [], spaces: [] },
+      { floor: { ko: '1층', en: '1F' }, departments: [], spaces: [{ spaceCd: '', name: { ko: '', en: 'Hall' } }] },
     ]);
   });
 
@@ -221,6 +223,120 @@ describe('a building detail', () => {
   });
 });
 
+const FACILITY = withConnections.data.facilities[0];
+const facilitiesOf = (facilities: unknown) => parseDetail({ building: BUILDING, floors: [FLOOR], facilities }).facilities;
+const floorWith = (floor: Record<string, unknown>) => parseDetail({ building: BUILDING, floors: [{ ...FLOOR, ...floor }] }).floors[0];
+
+describe('the departments of a floor', () => {
+  it('reads the names the server sent, in its order', () => {
+    // Act
+    const floor = floorWith({ departments: ['미술학과', '영상학과'] });
+
+    // Assert
+    expect(floor.departments).toEqual(['미술학과', '영상학과']);
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['not a list', '미술학과'],
+  ])('reads departments that are %s as none', (_name, departments) => {
+    // Act & Assert
+    expect(floorWith({ departments }).departments).toEqual([]);
+  });
+
+  it('drops a name that is empty or not text, and keeps the rest', () => {
+    // Act
+    const floor = floorWith({ departments: ['', 7, '디자인학과', null] });
+
+    // Assert
+    expect(floor.departments).toEqual(['디자인학과']);
+  });
+});
+
+describe('the facilities of a building', () => {
+  it('reads a facility as the server sent it', () => {
+    // Act
+    const [facility] = facilitiesOf([FACILITY]);
+
+    // Assert
+    expect(facility).toEqual({
+      id: '10501001',
+      kind: 'printer',
+      label: { ko: '프린터', en: 'Printer' },
+      name: { ko: '프린트매니저 600주년기념관 1층', en: 'Print Manager 600th Anniversary Hall 1F' },
+      floor: '1층',
+      spaceCd: null,
+    });
+  });
+
+  it.each([
+    ['a kind a newer server sent', 'photoBooth'],
+    ['no kind', undefined],
+    ['a kind that is null', null],
+    ['the kind the server keeps for the rest', 'other'],
+  ])('reads %s as other', (_name, kind) => {
+    // Act
+    const [facility] = facilitiesOf([{ ...FACILITY, kind }]);
+
+    // Assert
+    expect(facility.kind).toBe('other');
+  });
+
+  it.each(['printer', 'cafe', 'convenienceStore', 'store', 'atm', 'vendingMachine', 'aed'])('keeps the kind %s', (kind) => {
+    // Act & Assert
+    expect(facilitiesOf([{ ...FACILITY, kind }])[0].kind).toBe(kind);
+  });
+
+  it.each([
+    ['null', null],
+    ['absent', undefined],
+    ['empty', ''],
+  ])('reads a floor that is %s as null, and keeps the facility', (_name, floor) => {
+    // Act
+    const facilities = facilitiesOf([{ ...FACILITY, floor }]);
+
+    // Assert
+    expect(facilities).toHaveLength(1);
+    expect(facilities[0].floor).toBeNull();
+  });
+
+  it('keeps a facility on a floor that no room lists', () => {
+    // Arrange
+    const unlisted = { ...FACILITY, floor: '지하9층' };
+
+    // Act
+    const detail = parseDetail({ building: BUILDING, floors: [FLOOR], facilities: [unlisted] });
+
+    // Assert
+    expect(detail.floors.map((f) => f.floor.ko)).not.toContain('지하9층');
+    expect(detail.facilities.map((f) => f.floor)).toEqual(['지하9층']);
+  });
+
+  it('drops a facility with no id alone', () => {
+    // Act
+    const facilities = facilitiesOf([{ ...FACILITY, id: '' }, FACILITY, 'printer']);
+
+    // Assert
+    expect(facilities.map((f) => f.id)).toEqual([FACILITY.id]);
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['not a list', {}],
+  ])('reads facilities that are %s as none', (_name, facilities) => {
+    // Act & Assert
+    expect(facilitiesOf(facilities)).toEqual([]);
+  });
+
+  it('reads a room code as null when SKKU gave none', () => {
+    // Act & Assert
+    expect(facilitiesOf([{ ...FACILITY, spaceCd: '' }])[0].spaceCd).toBeNull();
+    expect(facilitiesOf([{ ...FACILITY, spaceCd: '1B401' }])[0].spaceCd).toBe('1B401');
+  });
+});
+
 describe('a building search', () => {
   it('reads absent meta fields as empty', () => {
     // Act
@@ -231,8 +347,10 @@ describe('a building search', () => {
       keyword: '',
       buildingCount: 0,
       spaceCount: 0,
+      facilityCount: 0,
       buildings: [],
       spaces: [],
+      facilities: [],
       counts: { building: { hssc: 0, nsc: 0, total: 0 }, space: { hssc: 0, nsc: 0, total: 0 } },
     });
   });
@@ -293,6 +411,56 @@ describe('a building search', () => {
   ])('fails a response with %s', (_name, envelope) => {
     // Act & Assert
     expect(() => parseSearch(envelope)).toThrow();
+  });
+});
+
+describe('a search inside one building', () => {
+  const HIT = facilityHit.data.facilities[0];
+  const withFacilities = (facilities: unknown, meta: Record<string, unknown> = {}) =>
+    parseSearch({ meta: { ...facilityHit.meta, ...meta }, data: { ...facilityHit.data, facilities } });
+
+  it('reads a facility hit with its floor as bilingual text, and the count', () => {
+    // Act
+    const result = parseSearch(facilityHit);
+
+    // Assert
+    expect(result.buildings).toEqual([]);
+    expect(result.facilityCount).toBe(1);
+    expect(result.facilities).toEqual([
+      {
+        id: '10501001',
+        kind: 'printer',
+        label: { ko: '프린터', en: 'Printer' },
+        name: { ko: '프린트매니저 600주년기념관 1층', en: 'Print Manager 600th Anniversary Hall 1F' },
+        floor: { ko: '1층', en: '1F' },
+        spaceCd: null,
+      },
+    ]);
+  });
+
+  it('reads a kind it does not know as other', () => {
+    // Act & Assert
+    expect(withFacilities([{ ...HIT, kind: 'photoBooth' }]).facilities[0].kind).toBe('other');
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+  ])('reads facilities that are %s as none, as a search before the field existed reads', (_name, facilities) => {
+    // Act
+    const result = withFacilities(facilities, { facilityCount: undefined });
+
+    // Assert
+    expect(result.facilities).toEqual([]);
+    expect(result.facilityCount).toBe(0);
+  });
+
+  it('drops a malformed facility hit alone', () => {
+    // Act
+    const result = withFacilities([7, { ...HIT, id: '' }, HIT]);
+
+    // Assert
+    expect(result.facilities.map((f) => f.id)).toEqual([HIT.id]);
   });
 });
 

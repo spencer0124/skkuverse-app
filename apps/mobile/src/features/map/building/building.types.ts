@@ -1,5 +1,8 @@
 import type { Campus, LocalizedText } from '@skkuverse/shared';
 import type { MapTabId } from '../map-config.types';
+import type { FACILITY_KINDS } from './building.constants';
+
+export type FacilityKind = (typeof FACILITY_KINDS)[number];
 
 export interface BuildingImage {
   url: string;
@@ -35,7 +38,19 @@ export interface FloorSpace {
 
 export interface FloorInfo {
   floor: LocalizedText;
+  /** WHY: Korean department names the server read from the floor's rooms, at most two; empty when none. */
+  departments: string[];
   spaces: FloorSpace[];
+}
+
+export interface BuildingFacility {
+  id: string;
+  kind: FacilityKind;
+  label: LocalizedText;
+  name: LocalizedText;
+  /** WHY: the Korean floor name, which matches a floor's `floor.ko` only when that floor lists rooms; null when SKKU gave none. */
+  floor: string | null;
+  spaceCd: string | null;
 }
 
 export interface BuildingConnection {
@@ -51,12 +66,22 @@ export interface BuildingDetail {
   building: Building;
   floors: FloorInfo[];
   connections: BuildingConnection[];
+  facilities: BuildingFacility[];
 }
 
 export interface SearchSpaceItem {
   spaceCd: string;
   name: LocalizedText;
   floor: LocalizedText;
+}
+
+export interface SearchFacilityHit {
+  id: string;
+  kind: FacilityKind;
+  label: LocalizedText;
+  name: LocalizedText;
+  floor: LocalizedText;
+  spaceCd: string | null;
 }
 
 export interface SpaceGroup {
@@ -85,8 +110,10 @@ export interface BuildingSearchResult {
   keyword: string;
   buildingCount: number;
   spaceCount: number;
+  facilityCount: number;
   buildings: Building[];
   spaces: SpaceGroup[];
+  facilities: SearchFacilityHit[];
   counts: SearchCounts;
 }
 

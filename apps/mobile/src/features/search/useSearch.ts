@@ -8,6 +8,7 @@ import { openPlaceFromAbove, tabBeneath } from '@/features/map/map.service';
 import { useMapNavigation } from '@/features/map/useMapNavigation';
 import { useBusStops } from '@/features/transit/useBusStops';
 import { logSearchContentSelect, logSearchFilterChange, logSearchPerform, logSearchResultTap } from '@/platform/analytics';
+import { SEARCH_DEBOUNCE_MS } from '@/features/map/building/building.constants';
 import { useSearchBuildings } from '@/features/map/building/useSearchBuildings';
 import type { Building, SpaceGroup, SearchSpaceItem, MapNavPayload } from '@/features/map/building/building.types';
 import { useSubwayStations } from '@/features/transit/subway/useSubwayStations';
@@ -25,8 +26,6 @@ import {
 export type CampusFilter = 'all' | 'hssc' | 'nsc';
 
 type FlatSpaceItem = SearchSpaceItem & { group: SpaceGroup };
-
-const DEBOUNCE_MS = 500;
 
 const NO_STOPS: StopNameResult[] = [];
 const NO_STATIONS: SubwayStation[] = [];
@@ -106,7 +105,7 @@ export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; o
     cancelPendingQuery();
     timerRef.current = setTimeout(() => {
       setDebouncedQuery(text.trim());
-    }, DEBOUNCE_MS);
+    }, SEARCH_DEBOUNCE_MS);
   }, [cancelPendingQuery]);
 
   const handleClear = useCallback(() => {
