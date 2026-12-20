@@ -97,7 +97,8 @@ export function BuildingDetailView({
   const searchCollapse = useSharedValue(0);
   const collapse = useDerivedValue(() => Math.max(scrollCollapse.get(), searchCollapse.get()));
   const divider = useAnimatedStyle(() => ({ opacity: collapse.get() }));
-  const spy = useSectionSpy(sections, scrollToY, scrollCollapse);
+  const trailing = SHEET_CONTENT_BOTTOM + bottomInset;
+  const spy = useSectionSpy(sections, scrollToY, scrollCollapse, trailing);
 
   const handleOpenCalendar = useCallback(() => {
     onOpenCalendar();
@@ -223,11 +224,12 @@ export function BuildingDetailView({
                   {bodyOf(id)}
                 </BuildingSection>
               ))}
+              <View style={{ height: spy.bottomSpacer }} />
             </View>
             {showsResults && search.view !== 'idle' && (
               <InsideSearchResults view={search.view} groups={search.groups} onSelect={handleSelectHit} />
             )}
-            <View style={{ height: SHEET_CONTENT_BOTTOM + bottomInset + (search.searching ? keyboardHeight : 0) }} />
+            <View style={{ height: trailing + (search.searching ? keyboardHeight : 0) }} />
           </View>
         </Sheet.ScrollView>
         {dimsList && (
