@@ -1,4 +1,4 @@
-import { floorBadge, getLocalizedText, type AppLanguage } from '@skkuverse/shared';
+import { floorBadge, getLocalizedText, t, type AppLanguage } from '@skkuverse/shared';
 import { FACILITY_KINDS } from '../building.constants';
 import type {
   BuildingConnection,
@@ -39,11 +39,14 @@ export type ConnectionSummary =
   | { kind: 'single'; chip: ConnectionChip }
   | { kind: 'many'; count: number };
 
-/** WHY: a line says what a facility is and where, so it never repeats the building or the floor that the row above it already names. */
-export interface FacilityLine {
-  id: string;
-  kind: FacilityKind;
-  text: string;
+/** WHY: a value is plain text or the targets of passages, which are the one value a reader taps. */
+export type FloorFactValue = { kind: 'text'; text: string } | { kind: 'links'; links: ConnectionChip[] };
+
+/** WHY: an expanded floor lists its facts as label and value rows, so a new fact about a floor is one more row here and no new view. */
+export interface FloorFact {
+  key: string;
+  label: string;
+  value: FloorFactValue;
 }
 
 export interface FloorRow {
@@ -52,7 +55,7 @@ export interface FloorRow {
   label: string;
   facilityChips: FacilityChip[];
   facilityIcons: FacilityIconSummary;
-  facilityLines: FacilityLine[];
+  facts: FloorFact[];
   connections: ConnectionChip[];
   connectionSummary: ConnectionSummary;
   rooms: FloorSpace[];
@@ -104,19 +107,39 @@ export function summarizeConnections(connections: ConnectionChip[]): ConnectionS
   return { kind: 'many', count: connections.length };
 }
 
-/** WHY: a name that holds the kind's own word is the server's `<building> <floor> <kind>` and says nothing more, so only a name that differs from it joins the line. */
-export function facilityLinesOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FacilityLine[] {
-  return facilities
-    .filter((f) => f.floor === floorKo)
-    .map((f) => {
-      const label = getLocalizedText(f.label, lang).trim();
-      const name = getLocalizedText(f.name, lang).trim();
-      const namesMore = name !== '' && !name.toLowerCase().includes(label.toLowerCase());
-      const parts = [label, namesMore ? name : '', f.spaceCd ?? ''].filter((part) => part !== '');
-      return { id: f.id, kind: f.kind, text: parts.join(LABEL_SEPARATOR) };
-    })
-    .filter((line) => line.text !== '')
-    .sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
+/** WHY: a name that holds the kind's own word is the server's `<building> <floor> <kind>` and says nothing more, so only a name that differs from it is shown. */
+function whereIs(facility: BuildingFacility, lang: AppLanguage): string {
+  const label = getLocalizedText(facility.label, lang).trim();
+  const name = getLocalizedText(facility.name, lang).trim();
+  const namesMore = name !== '' && !name.toLowerCase().includes(label.toLowerCase());
+  return [namesMore ? name : '', facility.spaceCd ?? ''].filter((part) => part !== '').join(' ');
+}
+
+/** WHY: a kind is one row, so two printers on a floor share it, joined by a middle dot; the server also sends one place twice, which is listed once. A kind with no place to name reads as present, as the accessibility rows do. */
+export function facilityFactsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FloorFact[] {
+  const groups = new Map<string, { kind: FacilityKind; label: string; places: string[] }>();
+  for (const f of facilities) {
+    const label = getLocalizedText(f.label, lang).trim();
+    if (f.floor !== floorKo || label === '') continue;
+    const key = f.kind === 'other' ? `other:${f.label.ko}` : f.kind;
+    const group = groups.get(key) ?? { kind: f.kind, label, places: [] };
+    const place = whereIs(f, lang);
+    if (place !== '' && !group.places.includes(place)) group.places.push(place);
+    groups.set(key, group);
+  }
+  return [...groups.entries()]
+    .sort(([, a], [, b]) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!)
+    .map(([key, group]) => ({
+      key,
+      label: group.label,
+      value: { kind: 'text', text: group.places.length > 0 ? group.places.join(LABEL_SEPARATOR) : t(lang, 'building.accessibilityAvailable') },
+    }));
+}
+
+/** WHY: one passage is the pill of its row, which already opens it, so only two or more need a row to choose from. */
+export function connectionFactsOf(connections: ConnectionChip[], lang: AppLanguage): FloorFact[] {
+  if (connections.length < 2) return [];
+  return [{ key: 'connections', label: t(lang, 'building.floorConnections'), value: { kind: 'links', links: connections } }];
 }
 
 export function inCodeOrder(spaces: FloorSpace[]): FloorSpace[] {
@@ -158,7 +181,7 @@ export function toFloorRows(
       label: floorLabel(floor, lang),
       facilityChips,
       facilityIcons: summarizeFacilityIcons(facilityChips),
-      facilityLines: facilityLinesOnFloor(facilities, floor.floor.ko, lang),
+      facts: [...facilityFactsOnFloor(facilities, floor.floor.ko, lang), ...connectionFactsOf(connections, lang)],
       connections,
       connectionSummary: summarizeConnections(connections),
       rooms: inCodeOrder(floor.spaces),
