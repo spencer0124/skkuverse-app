@@ -158,6 +158,18 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
           exiting={FadeOut.duration(SdsDuration.instant)}
           style={styles.rooms}
         >
+          {row.facilityLines.map((line) => (
+            <View key={line.id} style={styles.facilityLine}>
+              <View style={styles.facilityLineIcon}>
+                {line.kind !== 'other' && (
+                  <FacilityIcon kind={line.kind} size={FACILITY_ICON_SIZE} color={color.fg.neutralSubtle} />
+                )}
+              </View>
+              <Txt typography="t5" fontWeight="medium" style={styles.roomName}>
+                {line.text}
+              </Txt>
+            </View>
+          ))}
           {row.rooms.map((room) => {
             const highlighted = room.spaceCd === highlightSpaceCd;
             return (
@@ -259,6 +271,16 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x3,
     paddingVertical: SdsSpacing.x2_5,
+  },
+  facilityLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x2,
+    paddingVertical: SdsSpacing.x2_5,
+  },
+  facilityLineIcon: {
+    width: FACILITY_ICON_SIZE,
+    alignItems: 'center',
   },
   roomHighlight: {
     backgroundColor: color.bg.brandWeak,
