@@ -53,6 +53,8 @@ export interface BuildingDetailViewProps {
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
   pageProgress?: SharedValue<number>;
+  /** WHY: a search opened below the sheet's page raises it first, so the field and its hits are not under the keyboard. */
+  raiseToPage?: () => void;
 }
 
 export function BuildingDetailView({
@@ -68,6 +70,7 @@ export function BuildingDetailView({
   listScrolls,
   holdListAt,
   pageProgress,
+  raiseToPage,
 }: BuildingDetailViewProps) {
   const styles = useStyles();
   const lang = useAppLanguage();
@@ -140,7 +143,8 @@ export function BuildingDetailView({
     onAction?.('search', 'open');
     start();
     scrollToY(0);
-  }, [onAction, start, scrollToY]);
+    if (!listScrolls) raiseToPage?.();
+  }, [onAction, start, scrollToY, listScrolls, raiseToPage]);
   const handleSearchCancel = useCallback(() => {
     Keyboard.dismiss();
     cancel();

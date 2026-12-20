@@ -58,7 +58,8 @@ An empty 16 px gap with a hairline across its middle separates the sections, the
 - The search button turns the chip row into a field with the placeholder `어떤 강의실을 찾으시나요?` and a `취소` button. The list behind the field dims, and the keyboard opens. <!-- conventions:allow-korean: the field's copy -->
 - The search covers the floor guide and the facilities only. It sends `GET /building/search?q=<query>&skkuId=<skkuId>` and draws the hits grouped by floor (server ADR 0025, D3). The app holds no matching rules.
 - A tap on a room hit expands the floor and scrolls to the room. A tap on a facility hit does the same when its room is listed, and otherwise scrolls to its floor's row.
-- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap. The search does not move the sheet, so below the page the keyboard covers part of the results.
+- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap.
+- The search button raises the sheet to its page when the sheet is below it, so the field and its hits stay above the keyboard. A sheet already on its page stays there, and closing the search does not lower it.
 
 ### D4. Calendar
 
