@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, useT } from '@skkuverse/shared';
-import { Pressable, Txt, useSemanticColors } from '@skkuverse/sds';
+import { Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { SECTION_TITLE_KEYS, chipScrollX, type SectionId } from './building-sections.rules';
 
 const SEARCH_KEY = 'search';
@@ -89,13 +89,14 @@ interface AnchorChipProps {
 // WHY: the shuttle schedule's day picker is the reference look, so the two controls read as one.
 // eslint-disable-next-line sds/no-handbuilt-part -- Chip has no inverted tone; the owner asked for the shuttle day picker's fill, and its plain unselected state has no Chip variant
 function AnchorChip({ selected, label, icon, accessibilityLabel, onPress, onLayout }: AnchorChipProps) {
+  const outline = useOutlineStyles();
   return (
     <Pressable
       bg={selected ? 'neutralInverted' : 'transparent'}
       feedback="scale"
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel}
-      style={styles.chip}
+      style={[styles.chip, selected ? outline.on : outline.off]}
       onPress={onPress}
       onLayout={onLayout}
     >
@@ -107,6 +108,12 @@ function AnchorChip({ selected, label, icon, accessibilityLabel, onPress, onLayo
   );
 }
 
+const useOutlineStyles = createThemedStyles(({ color }) => ({
+  // WHY: the outline of Chip's own outlineWeak pill; the filled chip takes the same width in the fill's own role so the row does not jump.
+  on: { borderColor: color.stroke.neutralContrast },
+  off: { borderColor: color.stroke.neutralMuted },
+}));
+
 const styles = StyleSheet.create({
   chip: {
     height: 32,
@@ -117,6 +124,7 @@ const styles = StyleSheet.create({
     gap: SdsSpacing.x1,
     paddingHorizontal: SdsSpacing.x3,
     borderRadius: SdsRadius.full,
+    borderWidth: 1,
   },
   scroll: {
     flexGrow: 0,
