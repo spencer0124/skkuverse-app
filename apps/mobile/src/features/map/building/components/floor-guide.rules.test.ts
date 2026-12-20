@@ -6,8 +6,12 @@ import {
   floorIndexOfName,
   floorIndexOfSpace,
   floorLabel,
+  summarizeConnections,
+  summarizeFacilityIcons,
   toConnectionChipsByFloorBadge,
   toFloorRows,
+  type ConnectionChip,
+  type FacilityChip,
 } from './floor-guide.rules';
 const space = (spaceCd: string) => ({ spaceCd, name: { ko: spaceCd, en: spaceCd } });
 
@@ -121,6 +125,63 @@ describe('facilityChipsOnFloor', () => {
     // Act & Assert
     expect(facilityChipsOnFloor([facility('printer', null)], '1층', 'ko')).toStrictEqual([]);
     expect(facilityChipsOnFloor([], '1층', 'ko')).toStrictEqual([]);
+  });
+});
+
+const chipsOf = (kinds: FacilityChip['kind'][]): FacilityChip[] => kinds.map((kind) => ({ kind, label: `${kind} label` }));
+
+describe('summarizeFacilityIcons', () => {
+  it('shows no icon for a floor with no kind', () => {
+    // Act & Assert
+    expect(summarizeFacilityIcons([])).toStrictEqual({ shown: [], extra: 0, label: '' });
+  });
+
+  it('shows all three kinds of a floor that has three, with no count', () => {
+    // Arrange
+    const chips = chipsOf(['printer', 'cafe', 'aed']);
+
+    // Act
+    const summary = summarizeFacilityIcons(chips);
+
+    // Assert
+    expect(summary.shown).toStrictEqual(chips);
+    expect(summary.extra).toBe(0);
+  });
+
+  it('shows the first three in the server order and counts the rest, and still names every kind to a screen reader', () => {
+    // Arrange
+    const chips = chipsOf(['printer', 'store', 'cafe', 'atm', 'aed']);
+
+    // Act
+    const summary = summarizeFacilityIcons(chips);
+
+    // Assert
+    expect(summary.shown.map((c) => c.kind)).toStrictEqual(['printer', 'store', 'cafe']);
+    expect(summary.extra).toBe(2);
+    expect(summary.label).toBe('printer label, store label, cafe label, atm label, aed label');
+  });
+});
+
+describe('summarizeConnections', () => {
+  const chip = (targetSkkuId: number, label: string): ConnectionChip => ({ label, targetSkkuId, toFloor: '1층' });
+
+  it('has nothing to say about a floor with no connection', () => {
+    // Act & Assert
+    expect(summarizeConnections([])).toStrictEqual({ kind: 'none' });
+  });
+
+  it('keeps the one connection of a floor as it is, so a tap can open the target on its floor', () => {
+    // Arrange
+    const only = chip(9, '국제관 1F');
+
+    // Act & Assert
+    expect(summarizeConnections([only])).toStrictEqual({ kind: 'single', chip: only });
+  });
+
+  it('counts two or more connections instead of naming them', () => {
+    // Act & Assert
+    expect(summarizeConnections([chip(9, '국제관 1F'), chip(7, '경영관 B2')])).toStrictEqual({ kind: 'many', count: 2 });
+    expect(summarizeConnections([chip(1, 'a'), chip(2, 'b'), chip(3, 'c')])).toStrictEqual({ kind: 'many', count: 3 });
   });
 });
 
@@ -266,6 +327,21 @@ describe('toFloorRows', () => {
       [0, 'B1', '건축학과', ['printer'], ['국제관 1F', '경영관 B2']],
       [1, '1F', '1층', ['cafe'], []],
       [2, '2F', '2층', [], ['경영관 3F']],
+    ]);
+  });
+
+  it('summarizes the icons and the connections of each floor for its row', () => {
+    // Arrange
+    const facilities = [facility('printer', '지하1층')];
+
+    // Act
+    const rows = toFloorRows(FLOORS, facilities, PASSAGES, 'ko');
+
+    // Assert
+    expect(rows.map((r) => [r.facilityIcons.shown.map((c) => c.kind), r.connectionSummary.kind])).toStrictEqual([
+      [['printer'], 'many'],
+      [[], 'none'],
+      [[], 'single'],
     ]);
   });
 

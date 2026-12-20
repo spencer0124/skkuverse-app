@@ -24,6 +24,21 @@ export interface FacilityChip {
   label: string;
 }
 
+/** WHY: a row has room for this many bare icons, so a floor with more kinds counts the rest. */
+export const FLOOR_ICON_LIMIT = 3;
+
+/** WHY: the screen reader hears every kind in `label`, though the row draws only the first few. */
+export interface FacilityIconSummary {
+  shown: FacilityChip[];
+  extra: number;
+  label: string;
+}
+
+export type ConnectionSummary =
+  | { kind: 'none' }
+  | { kind: 'single'; chip: ConnectionChip }
+  | { kind: 'many'; count: number };
+
 /** WHY: a line says what a facility is and where, so it never repeats the building or the floor that the row above it already names. */
 export interface FacilityLine {
   id: string;
@@ -36,8 +51,10 @@ export interface FloorRow {
   badge: string;
   label: string;
   facilityChips: FacilityChip[];
+  facilityIcons: FacilityIconSummary;
   facilityLines: FacilityLine[];
   connections: ConnectionChip[];
+  connectionSummary: ConnectionSummary;
   rooms: FloorSpace[];
 }
 
@@ -70,6 +87,21 @@ export function facilityChipsOnFloor(facilities: BuildingFacility[], floorKo: st
     }
   }
   return [...chips.values()].sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
+}
+
+export function summarizeFacilityIcons(chips: FacilityChip[], limit = FLOOR_ICON_LIMIT): FacilityIconSummary {
+  return {
+    shown: chips.slice(0, limit),
+    extra: Math.max(0, chips.length - limit),
+    label: chips.map((chip) => chip.label).join(', '),
+  };
+}
+
+/** WHY: one connection stays a pill that opens its target, and several are a count, since naming them would not fit the row. */
+export function summarizeConnections(connections: ConnectionChip[]): ConnectionSummary {
+  if (connections.length === 0) return { kind: 'none' };
+  if (connections.length === 1) return { kind: 'single', chip: connections[0] };
+  return { kind: 'many', count: connections.length };
 }
 
 /** WHY: a name that holds the kind's own word is the server's `<building> <floor> <kind>` and says nothing more, so only a name that differs from it joins the line. */
@@ -118,13 +150,17 @@ export function toFloorRows(
   const chipsByBadge = toConnectionChipsByFloorBadge(connections, lang);
   return floors.map((floor, index) => {
     const badge = floorBadge(getLocalizedText(floor.floor, lang));
+    const facilityChips = facilityChipsOnFloor(facilities, floor.floor.ko, lang);
+    const connections = chipsByBadge[badge] ?? [];
     return {
       index,
       badge,
       label: floorLabel(floor, lang),
-      facilityChips: facilityChipsOnFloor(facilities, floor.floor.ko, lang),
+      facilityChips,
+      facilityIcons: summarizeFacilityIcons(facilityChips),
       facilityLines: facilityLinesOnFloor(facilities, floor.floor.ko, lang),
-      connections: chipsByBadge[badge] ?? [],
+      connections,
+      connectionSummary: summarizeConnections(connections),
       rooms: inCodeOrder(floor.spaces),
     };
   });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretRightIcon } from 'phosphor-react-native';
-import { SdsDuration, SdsRadius, SdsSpacing, getLocalizedText } from '@skkuverse/shared';
+import { SdsDuration, SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
 import { Chip, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { FloorRow } from './floor-guide.rules';
@@ -10,8 +10,8 @@ import { FacilityIcon } from './FacilityIcon';
 import { useControlFill } from './useControlFill';
 
 const TILE_SIZE = 40;
-const FACILITY_CHIP_SIZE = 30;
-const FACILITY_ICON_SIZE = 14;
+const ROW_ICON_SIZE = 16;
+const LINE_ICON_SIZE = 14;
 
 /** WHY: a request to scroll to a floor row, or to a room on an open floor; a new `nonce` asks again for the same target. */
 export interface FloorFocus {
@@ -96,7 +96,8 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
   const color = useSemanticColors();
   const controlFill = useControlFill();
   const lang = useAppLanguage();
-  const hasChips = row.facilityChips.length > 0 || row.connections.length > 0;
+  const { tpl } = useT();
+  const { facilityIcons, connectionSummary } = row;
 
   return (
     <View>
@@ -112,37 +113,41 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
             {row.badge}
           </Txt>
         </View>
-        <View style={styles.texts}>
-          <Txt typography="t6" fontWeight="medium" numberOfLines={2} style={styles.label}>
-            {row.label}
-          </Txt>
-          {hasChips && (
-            <View style={styles.chips}>
-              {row.facilityChips.map((chip) => (
-                <View
-                  key={chip.kind}
-                  accessible
-                  accessibilityRole="image"
-                  accessibilityLabel={chip.label}
-                  style={[styles.facilityChip, { backgroundColor: controlFill }]}
-                >
-                  <FacilityIcon kind={chip.kind} size={FACILITY_ICON_SIZE} color={color.fg.neutralSubtle} />
-                </View>
+        <Txt typography="t6" fontWeight="medium" numberOfLines={2} style={styles.label}>
+          {row.label}
+        </Txt>
+        <View style={styles.trailing}>
+          {facilityIcons.shown.length > 0 && (
+            <View accessible accessibilityRole="image" accessibilityLabel={facilityIcons.label} style={styles.icons}>
+              {facilityIcons.shown.map((chip) => (
+                <FacilityIcon key={chip.kind} kind={chip.kind} size={ROW_ICON_SIZE} color={color.fg.neutralSubtle} />
               ))}
-              {row.connections.map((connection) => (
-                <Chip.Button
-                  key={`${connection.targetSkkuId}:${connection.toFloor}`}
-                  size="small"
-                  style={styles.connectionChip}
-                  onPress={() => onConnectionTap(connection.targetSkkuId, connection.toFloor)}
-                >
-                  <Chip.PrefixIcon>
-                    <ArrowRightIcon size={FACILITY_ICON_SIZE} color={color.fg.neutral} weight="bold" />
-                  </Chip.PrefixIcon>
-                  <Chip.Label style={styles.connectionLabel}>{connection.label}</Chip.Label>
-                </Chip.Button>
-              ))}
+              {facilityIcons.extra > 0 && (
+                <Txt typography="t3" fontWeight="medium" color="neutralSubtle">
+                  +{facilityIcons.extra}
+                </Txt>
+              )}
             </View>
+          )}
+          {connectionSummary.kind === 'single' && (
+            <Chip.Button
+              size="small"
+              style={styles.connectionChip}
+              onPress={() => onConnectionTap(connectionSummary.chip.targetSkkuId, connectionSummary.chip.toFloor)}
+            >
+              <Chip.PrefixIcon>
+                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
+              </Chip.PrefixIcon>
+              <Chip.Label style={styles.connectionLabel}>{connectionSummary.chip.label}</Chip.Label>
+            </Chip.Button>
+          )}
+          {connectionSummary.kind === 'many' && (
+            <Chip.Button size="small" style={styles.connectionChip} onPress={onToggle}>
+              <Chip.PrefixIcon>
+                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
+              </Chip.PrefixIcon>
+              <Chip.Label style={styles.connectionLabel}>{tpl('building.connectionCount', connectionSummary.count)}</Chip.Label>
+            </Chip.Button>
           )}
         </View>
         {expanded ? (
@@ -162,13 +167,30 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
             <View key={line.id} style={styles.facilityLine}>
               <View style={styles.facilityLineIcon}>
                 {line.kind !== 'other' && (
-                  <FacilityIcon kind={line.kind} size={FACILITY_ICON_SIZE} color={color.fg.neutralSubtle} />
+                  <FacilityIcon kind={line.kind} size={LINE_ICON_SIZE} color={color.fg.neutralSubtle} />
                 )}
               </View>
               <Txt typography="t5" fontWeight="medium" style={styles.roomName}>
                 {line.text}
               </Txt>
             </View>
+          ))}
+          {row.connections.map((connection) => (
+            <Pressable
+              key={`${connection.targetSkkuId}:${connection.toFloor}`}
+              bg="transparent"
+              feedback="color"
+              accessibilityRole="button"
+              onPress={() => onConnectionTap(connection.targetSkkuId, connection.toFloor)}
+              style={styles.facilityLine}
+            >
+              <View style={styles.facilityLineIcon}>
+                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
+              </View>
+              <Txt typography="t5" fontWeight="medium" style={styles.roomName}>
+                {connection.label}
+              </Txt>
+            </Pressable>
           ))}
           {row.rooms.map((room) => {
             const highlighted = room.spaceCd === highlightSpaceCd;
@@ -226,40 +248,25 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  texts: {
+  label: {
     flex: 1,
+  },
+  trailing: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: SdsSpacing.x1_5,
-    rowGap: SdsSpacing.x2,
+    flexShrink: 0,
+    gap: SdsSpacing.x2,
+  },
+  icons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x1,
   },
   connectionChip: {
     paddingHorizontal: SdsSpacing.x1,
   },
   connectionLabel: {
     paddingHorizontal: SdsSpacing.x1,
-  },
-  label: {
-    maxWidth: '100%',
-    flexGrow: 1,
-  },
-  // WHY: an auto left margin keeps the group at the right edge on a line of its own, where the label's grow cannot push it.
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: SdsSpacing.x1_5,
-    maxWidth: '100%',
-    marginLeft: 'auto',
-  },
-  facilityChip: {
-    width: FACILITY_CHIP_SIZE,
-    height: FACILITY_CHIP_SIZE,
-    borderRadius: SdsRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rooms: {
     paddingLeft: ROW_INSET,
@@ -279,7 +286,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     paddingVertical: SdsSpacing.x2_5,
   },
   facilityLineIcon: {
-    width: FACILITY_ICON_SIZE,
+    width: LINE_ICON_SIZE,
     alignItems: 'center',
   },
   roomHighlight: {
