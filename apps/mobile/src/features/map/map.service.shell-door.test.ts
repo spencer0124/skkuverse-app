@@ -82,7 +82,7 @@ describe('backOnMapTab', () => {
 
   it('pops a sheet resting at its opening detent', () => {
     // Arrange
-    useMapStore.setState({ tasks: { map: opened(BUILDING, 'max'), transit: EMPTY_TASK } });
+    useMapStore.setState({ tasks: { map: opened(BUILDING, 'mid'), transit: EMPTY_TASK } });
 
     // Act
     const result = backOnMapTab('map', VIEWS, false);
