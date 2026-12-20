@@ -99,9 +99,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   struck: { textDecorationLine: 'line-through' },
   showAll: {
-    alignItems: 'flex-start',
-    paddingHorizontal: SdsSpacing.x5,
-    paddingTop: SdsSpacing.x2,
-    paddingBottom: SdsSpacing.x3,
+    alignItems: 'center',
+    paddingVertical: SdsSpacing.x3_5,
   },
 }));
