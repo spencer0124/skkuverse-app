@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BuildingConnection, BuildingFacility, FacilityKind, FloorInfo } from '../building.types';
 import {
   facilityChipsOnFloor,
+  facilityLinesOnFloor,
   floorIndexOfName,
   floorIndexOfSpace,
   floorLabel,
@@ -123,6 +124,98 @@ describe('facilityChipsOnFloor', () => {
   });
 });
 
+describe('facilityLinesOnFloor', () => {
+  const placed = (kind: FacilityKind, label: string, name: string, floor: string | null, spaceCd: string | null, id = name): BuildingFacility => ({
+    id,
+    kind,
+    label: { ko: label, en: `${label} en` },
+    name: { ko: name, en: name },
+    floor,
+    spaceCd,
+  });
+
+  it('keeps the kind alone when the name only repeats the building, the floor and the kind', () => {
+    // Arrange
+    const facilities = [
+      placed('printer', '프린터', '수선관 1F 프린터 ', '1층', null),
+      placed('atm', 'ATM', '우리은행 ATM (수선관)', '1층', null),
+      placed('aed', 'AED', '제세동기(AED)_수선관', '1층', null),
+    ];
+
+    // Act
+    const lines = facilityLinesOnFloor(facilities, '1층', 'ko');
+
+    // Assert
+    expect(lines.map((l) => [l.kind, l.text])).toStrictEqual([
+      ['printer', '프린터'],
+      ['atm', 'ATM'],
+      ['aed', 'AED'],
+    ]);
+  });
+
+  it('adds the room code, and a name that says more than the kind', () => {
+    // Arrange
+    const facilities = [
+      placed('cafe', '카페', '커피빈', '지하2층', '2B216'),
+      placed('printer', '프린터', '복사실', '지하2층', '2B203'),
+      placed('store', '매점', '법학관 매점', '지하2층', '2B205'),
+    ];
+
+    // Act
+    const lines = facilityLinesOnFloor(facilities, '지하2층', 'ko');
+
+    // Assert
+    expect(lines.map((l) => l.text)).toStrictEqual(['프린터 · 복사실 · 2B203', '카페 · 커피빈 · 2B216', '매점 · 2B205']);
+  });
+
+  it('lists each facility of the floor, ordered by kind and then as sent, and none of another floor', () => {
+    // Arrange
+    const facilities = [
+      placed('aed', 'AED', 'AED', '1층', null, 'a'),
+      placed('printer', '프린터', '프린터', '1층', null, 'p1'),
+      placed('printer', '프린터', '프린터', '1층', null, 'p2'),
+      placed('cafe', '카페', '카페', '2층', null, 'c'),
+      placed('atm', 'ATM', 'ATM', null, null, 'n'),
+    ];
+
+    // Act
+    const lines = facilityLinesOnFloor(facilities, '1층', 'ko');
+
+    // Assert
+    expect(lines.map((l) => l.id)).toStrictEqual(['p1', 'p2', 'a']);
+  });
+
+  it('names a facility in the app language, and keeps the name as the server sent it', () => {
+    // Arrange
+    const facilities = [placed('cafe', '카페', '커피빈', '1층', '10101')];
+
+    // Act
+    const [line] = facilityLinesOnFloor(facilities, '1층', 'en');
+
+    // Assert
+    expect(line.text).toBe('카페 en · 커피빈 · 10101');
+  });
+
+  it('keeps an other facility under the label it came with, and skips one that has none', () => {
+    // Arrange
+    const facilities = [
+      placed('other', '휴게실', '학생 라운지', '1층', '10105', 'o1'),
+      placed('other', '', '', '1층', null, 'o2'),
+    ];
+
+    // Act
+    const lines = facilityLinesOnFloor(facilities, '1층', 'ko');
+
+    // Assert
+    expect(lines.map((l) => [l.id, l.kind, l.text])).toStrictEqual([['o1', 'other', '휴게실 · 학생 라운지 · 10105']]);
+  });
+
+  it('gives a floor with no facility no lines', () => {
+    // Act & Assert
+    expect(facilityLinesOnFloor([], '1층', 'ko')).toStrictEqual([]);
+  });
+});
+
 describe('toConnectionChipsByFloorBadge', () => {
   it('puts each passage on the floor it leaves from, named for the building and floor it reaches', () => {
     // Act
@@ -199,6 +292,15 @@ describe('toFloorRows', () => {
 
     // Assert
     expect(rows.flatMap((r) => r.facilityChips)).toStrictEqual([]);
+    expect(rows.flatMap((r) => r.facilityLines)).toStrictEqual([]);
+  });
+
+  it('gives a floor its facility lines beside its chips', () => {
+    // Act
+    const rows = toFloorRows(FLOORS, [facility('cafe', '1층', 'c1')], [], 'ko');
+
+    // Assert
+    expect(rows.map((r) => r.facilityLines.map((l) => l.id))).toStrictEqual([[], ['c1'], []]);
   });
 
   it('reads a building with no floors as no rows', () => {
