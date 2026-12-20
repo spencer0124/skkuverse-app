@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
-import { Txt, createThemedStyles } from '@skkuverse/sds';
+import { Txt, createThemedStyles, useSurface } from '@skkuverse/sds';
 
 interface BuildingSectionProps {
   title: string;
@@ -14,9 +14,11 @@ interface BuildingSectionProps {
 
 export function BuildingSection({ title, isFirst = false, onLayout, children }: BuildingSectionProps) {
   const styles = useStyles();
+  // WHY: the sheet is glass at its lower detents, where a filled band is an opaque strip; both separators are one height, so the list does not shift between detents.
+  const onGlass = useSurface() === 'glass';
   return (
     <View onLayout={onLayout}>
-      {!isFirst && <View style={styles.band} />}
+      {!isFirst && (onGlass ? <View style={styles.hairlineGap}><View style={styles.hairline} /></View> : <View style={styles.band} />)}
       <Txt typography="t7" fontWeight="bold" accessibilityRole="header" style={styles.heading}>
         {title}
       </Txt>
@@ -29,6 +31,14 @@ const useStyles = createThemedStyles(({ color }) => ({
   band: {
     height: SdsSpacing.x4,
     backgroundColor: color.bg.neutralMuted,
+  },
+  hairlineGap: {
+    height: SdsSpacing.x4,
+    justifyContent: 'center',
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: color.stroke.neutralWeak,
   },
   heading: {
     paddingHorizontal: SdsSpacing.x5,
