@@ -15,7 +15,7 @@ audience: public
 
 Accepted 2026-12-19, by the owner. It follows the design review of the mockup "건물 시트 목업". <!-- conventions:allow-korean: the mockup's title -->
 
-Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row keeps its icons and connection chip together at the right, and an open floor lists its facilities before its rooms (D6).
+Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and its detail opens with the floor (D6).
 
 ## Context
 
@@ -76,12 +76,12 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 ### D6. Floor guide
 
 - Rows go from the lowest floor up, in the server's order.
-- A row has a floor tile (`1F`), the label, one icon chip for each kind of facility on the floor, the connection chip when the floor connects, and `›`.
+- A row is always one line. The floor tile (`1F`) and the label come first, and the facility icons, the connection pill and `›` sit at the right, centered vertically. The right group never wraps. The label takes what is left and wraps to at most two lines before an ellipsis. The owner chose this on 2026-12-20, over a group that dropped to a second line.
 - The label is the floor's departments joined by `·`, or the floor name when there are none (server ADR 0025, D1). There is no subtitle. In English the label is the floor name.
-- The connection chip is a grey pill with an arrow and `<target name> <floor>`, such as `→ 수선관(별관) 1F`. A tap opens that floor of the target building. <!-- conventions:allow-korean: an example chip -->
-- A facility icon chip is drawn like the connection chip, with an icon and no text, as a 30 px grey circle around a 14 px icon. Its accessibility label is the kind's label (`프린터`). The chips follow the kind order of server ADR 0025, D2. `other` has no chip, and shows only in the facilities section. <!-- conventions:allow-korean: an example label -->
-- The label stays at the left. The icons and the connection chip sit together at the right edge before `›`, and a group that does not fit on one line drops to a second line and stays right-aligned. In the mockup at 390 pt, 수선관 1F (two icons and a connection) fits on one line, and 5F (three icons and a connection) wraps. <!-- conventions:allow-korean: the mockup's example building -->
+- Each kind of facility is a bare 16 px icon in the `neutralSubtle` role, set close and in the kind order of server ADR 0025, D2. A row draws no more than the first three, and `+N` in the same role stands for the rest. `other` has no icon, and shows only in the facilities section. The icons are not tap targets, since a tap on the row expands the floor. The accessibility label of the group names every kind (`프린터`), not only the three drawn. <!-- conventions:allow-korean: an example label -->
+- A floor with one connection shows a grey pill with an arrow and `<target name> <floor>`, such as `→ 수선관(별관) 1F`, and a tap opens that floor of the target building. A floor with two or more shows one pill, `→ 2곳` (`→ 2 places` in English), and a tap expands the floor. <!-- conventions:allow-korean: example pill copy -->
 - An expanded floor starts with its facilities, one line each. A line has the kind's icon and a text of the kind's label, then the facility's name if it says more than the kind, then its room code, joined by `·`. Under the floor's own row, a name that only repeats the building, the floor and the kind adds nothing, so it stays out. A floor without a facility starts with its rooms.
+- Next comes one line for each connection, with an arrow icon and `<target name> <floor>`. A tap on it opens the target at that floor.
 - Then it lists every room, code first, in code order. The list is never cut.
 
 ### D7. Facilities
