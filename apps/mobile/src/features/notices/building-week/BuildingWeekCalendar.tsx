@@ -1,12 +1,12 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, useT } from '@skkuverse/shared';
-import { Pressable, TextButton, Txt, createThemedStyles, useSemanticColors, useSurface } from '@skkuverse/sds';
+import { Pressable, TextButton, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { StatusBadge } from '../components/NoticeScheduleRow';
 import { toCalendarMeta } from './building-week.rules';
 import type { BuildingWeekNoticeRowView } from './useBuildingWeekRows';
 
-const TILE_SIZE = 40;
+const TILE_SIZE = 44;
 
 interface BuildingWeekCalendarProps {
   rows: BuildingWeekNoticeRowView[];
@@ -36,7 +36,6 @@ function CalendarRow({ row, onOpen }: { row: BuildingWeekNoticeRowView; onOpen: 
   const styles = useStyles();
   const color = useSemanticColors();
   const { tpl } = useT();
-  const surface = useSurface();
   const meta = toCalendarMeta([
     row.leadSub,
     row.rooms,
@@ -45,16 +44,11 @@ function CalendarRow({ row, onOpen }: { row: BuildingWeekNoticeRowView; onOpen: 
 
   return (
     <Pressable bg="transparent" feedback="color" onPress={() => onOpen(row)} style={styles.row}>
-      <View style={[styles.tile, { backgroundColor: surface === 'glass' ? color.bg.glassControl : color.bg.neutralWeak }]}>
-        <Txt
-          typography="t1"
-          fontWeight="medium"
-          color={row.todayIn === 'lead' ? 'brand' : row.isMuted ? 'neutralSubtle' : 'neutralMuted'}
-          numberOfLines={1}
-        >
+      <View style={styles.tile}>
+        <Txt typography="t1" fontWeight="bold" color={row.isMuted ? 'neutralSubtle' : 'critical'} numberOfLines={1}>
           {row.lead}
         </Txt>
-        <Txt typography="t6" fontWeight="bold" color={row.isMuted ? 'neutralSubtle' : 'neutral'} numberOfLines={1}>
+        <Txt typography="t7" fontWeight="bold" color={row.isMuted ? 'neutralSubtle' : 'neutral'} numberOfLines={1}>
           {row.dayOfMonth}
         </Txt>
       </View>
@@ -80,7 +74,7 @@ function CalendarRow({ row, onOpen }: { row: BuildingWeekNoticeRowView; onOpen: 
   );
 }
 
-const useStyles = createThemedStyles(() => ({
+const useStyles = createThemedStyles(({ color }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,6 +86,10 @@ const useStyles = createThemedStyles(() => ({
     width: TILE_SIZE,
     height: TILE_SIZE,
     borderRadius: SdsRadius.r3,
+    // WHY: a layer role paints nothing on glass, so the tile takes neutralSubtle and a hairline to stay a white square there.
+    backgroundColor: color.bg.neutralSubtle,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.stroke.neutralMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
