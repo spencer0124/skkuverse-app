@@ -59,6 +59,15 @@ export function sectionScrollY(top: number, contentHeight: number, viewportHeigh
   return Math.min(wanted, Math.max(0, contentHeight - viewportHeight));
 }
 
+/**
+ * WHY: the last section reaches the top of the list only when a viewport's height lies below its top; the spacer is
+ * what the section and the padding after it leave short. Nothing is added before both are measured.
+ */
+export function bottomSpacerHeight(viewportHeight: number, lastSectionHeight: number, trailingHeight: number): number {
+  if (viewportHeight <= 0 || lastSectionHeight <= 0) return 0;
+  return Math.max(0, viewportHeight - lastSectionHeight - trailingHeight);
+}
+
 /** WHY: how far the header has shrunk, from 0 at the top of the list to 1 once `distance` has scrolled by. */
 export function collapseProgress(scrollY: number, distance: number): number {
   return Math.min(1, Math.max(0, scrollY / distance));
