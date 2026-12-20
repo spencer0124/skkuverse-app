@@ -17,6 +17,7 @@ import { openMapPlace } from '@/features/web/web.service';
 import { useNow } from '@/platform/clock';
 import { useTransitLoadError } from '../components/useTransitLoadError';
 import { useScheduleRefresh } from './useScheduleRefresh';
+import { toDayView } from './day-view.rules';
 import { getNextBus } from './schedule.rules';
 import type { OnStationPress, ScheduleSection } from './schedule.types';
 import { groupDaysByWeek, findWeekAndDayIndex } from './week.rules';
@@ -170,12 +171,13 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const todayDate = kstDate(now);
   const isToday = selectedDay?.date === todayDate;
 
-  const bannerNotice = selectedDay?.notices?.[0];
+  const dayView = useMemo(() => toDayView(selectedDay), [selectedDay]);
+  const bannerNotice = dayView.notices[0];
 
   const nextBus = useMemo(() => {
-    if (!selectedDay?.schedule || selectedDay.display !== 'schedule') return undefined;
-    return getNextBus(selectedDay.schedule, isToday, currentService?.stopSequences, now);
-  }, [selectedDay, isToday, currentService, now]);
+    if (dayView.body.kind !== 'runs' || !dayView.body.isRunning) return undefined;
+    return getNextBus(dayView.body.entries, isToday, currentService?.stopSequences, now);
+  }, [dayView, isToday, currentService, now]);
 
   // WHY: a segment group does not remember its last direction, so the page pushed back names the service.
   const openStation: OnStationPress = (stationId, from) => {
@@ -206,6 +208,7 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     selectedDayInWeekIndex,
     setSelectedDayInWeekIndex,
     selectedDay,
+    dayView,
     isToday,
     bannerNotice,
     nextBus,
