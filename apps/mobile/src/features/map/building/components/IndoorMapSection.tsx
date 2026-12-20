@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import { ArrowsOutSimpleIcon } from 'phosphor-react-native';
+import { ArrowRightIcon, ArrowsOutSimpleIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
 import { Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
@@ -13,6 +13,7 @@ import { toConnectedBuildings } from './indoor-map.rules';
 
 const ASPECT = 16 / 9;
 const EXPAND_SIZE = 32;
+const CONNECTED_ARROW_SIZE = 14;
 
 interface IndoorMapSectionProps {
   /** WHY: the floor map's own building name, which the crop centers on. */
@@ -47,6 +48,7 @@ export function IndoorMapSection({ hsscName, connections, onOpenMap, onConnectio
               onPress={() => onConnectionTap(building.skkuId)}
               style={styles.connectedItem}
             >
+              <ArrowRightIcon size={CONNECTED_ARROW_SIZE} color={color.fg.neutralMuted} weight="bold" />
               {building.displayNo ? <BuildingRing hsscName={getHsscBuildingName(building.nameKo)} displayNo={building.displayNo} size="small" /> : null}
               <Txt typography="t5" fontWeight="medium">
                 {names.get(building.skkuId) ?? building.nameKo}
