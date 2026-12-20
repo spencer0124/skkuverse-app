@@ -7,6 +7,7 @@ import { Chip, Pressable, Txt, createThemedStyles, useSemanticColors } from '@sk
 import { useAppLanguage } from '../../useAppLanguage';
 import type { FloorRow } from './floor-guide.rules';
 import { FacilityIcon } from './FacilityIcon';
+import { FloorFacts } from './FloorFacts';
 import { useControlFill } from './useControlFill';
 
 const TILE_SIZE = 40;
@@ -163,35 +164,7 @@ function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onCo
           exiting={FadeOut.duration(SdsDuration.instant)}
           style={styles.rooms}
         >
-          {row.facilityLines.map((line) => (
-            <View key={line.id} style={styles.facilityLine}>
-              <View style={styles.facilityLineIcon}>
-                {line.kind !== 'other' && (
-                  <FacilityIcon kind={line.kind} size={LINE_ICON_SIZE} color={color.fg.neutralSubtle} />
-                )}
-              </View>
-              <Txt typography="t5" fontWeight="medium" style={styles.roomName}>
-                {line.text}
-              </Txt>
-            </View>
-          ))}
-          {row.connections.map((connection) => (
-            <Pressable
-              key={`${connection.targetSkkuId}:${connection.toFloor}`}
-              bg="transparent"
-              feedback="color"
-              accessibilityRole="button"
-              onPress={() => onConnectionTap(connection.targetSkkuId, connection.toFloor)}
-              style={styles.facilityLine}
-            >
-              <View style={styles.facilityLineIcon}>
-                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
-              </View>
-              <Txt typography="t5" fontWeight="medium" style={styles.roomName}>
-                {connection.label}
-              </Txt>
-            </Pressable>
-          ))}
+          <FloorFacts facts={row.facts} onConnectionTap={onConnectionTap} />
           {row.rooms.map((room) => {
             const highlighted = room.spaceCd === highlightSpaceCd;
             return (
@@ -278,16 +251,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x3,
     paddingVertical: SdsSpacing.x2_5,
-  },
-  facilityLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SdsSpacing.x2,
-    paddingVertical: SdsSpacing.x2_5,
-  },
-  facilityLineIcon: {
-    width: LINE_ICON_SIZE,
-    alignItems: 'center',
   },
   roomHighlight: {
     backgroundColor: color.bg.brandWeak,
