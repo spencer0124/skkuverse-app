@@ -61,10 +61,6 @@ export function decideStopDotTone({ layout, isToday, isNext, past, hollow }: Dec
   return isNext ? 'next' : 'upcoming';
 }
 
-export function isPreviousRun({ basis }: Pick<ScheduleEntry, 'basis'>): boolean {
-  return basis === 'previous';
-}
-
 export function hasMultipleRouteTypes(entries: ScheduleEntry[]): boolean {
   if (entries.length === 0) return false;
   const types = new Set(entries.map((e) => e.routeType));

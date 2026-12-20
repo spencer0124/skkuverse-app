@@ -33,7 +33,6 @@ describe('runStops and decidingTime', () => {
     routeType: 'up',
     busCount: 1,
     crowding: 'unknown',
-    basis: 'posted',
     stopTimes: ['07:40', '07:45', '08:45'],
     ...patch,
   });
@@ -117,7 +116,7 @@ describe('resolveScheduleService', () => {
 describe('routeTypesForDay', () => {
   const campusScreen = screenOf(campus);
   const inja = campusScreen.services[0].stopSequences;
-  const run = (routeType: string): ScheduleEntry => ({ index: 1, time: '07:00', routeType, busCount: 1, crowding: 'unknown', basis: 'posted' });
+  const run = (routeType: string): ScheduleEntry => ({ index: 1, time: '07:00', routeType, busCount: 1, crowding: 'unknown' });
 
   it('leaves out a route type with no run that day', () => {
     expect(routeTypesForDay(inja, campusScreen.routeBadges, [run('regular')])).toEqual(['regular']);
@@ -149,7 +148,7 @@ describe('routesForDay', () => {
   // `oneRoute` is the 인자셔틀 as the server sends it since.
   const twoRoutes = campusScreen.services[0].stopSequences!;
   const oneRoute = { regular: twoRoutes.regular, hakbu: structuredClone(twoRoutes.regular) };
-  const run = (routeType: string, time: string): ScheduleEntry => ({ index: 1, time, routeType, busCount: 1, crowding: 'unknown', basis: 'posted' });
+  const run = (routeType: string, time: string): ScheduleEntry => ({ index: 1, time, routeType, busCount: 1, crowding: 'unknown' });
   const shape = (r: ReturnType<typeof routesForDay>) => ({
     routes: r.routes.map((route) => [route.routeTypes, route.range]),
     labelled: r.labelled,

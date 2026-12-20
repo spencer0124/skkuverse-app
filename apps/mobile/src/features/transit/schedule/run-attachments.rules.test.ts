@@ -52,7 +52,6 @@ const run = (routeType: string, stopTimes: (string | null)[] | undefined, time =
   busCount: 1,
   ...(stopTimes && { stopTimes }),
   crowding: 'unknown',
-  basis: 'posted',
 });
 
 /** 17:00 from N센터, 양재 at 17:45, 강남 at 17:51 (the timetable's estimates). */

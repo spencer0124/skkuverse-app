@@ -15,7 +15,7 @@ const KST_MIDNIGHT = Date.UTC(2026, 9, 18, 15, 0, 0);
 const atKst = (hh: number, mm: number) => KST_MIDNIGHT + (hh * 60 + mm) * 60_000;
 
 function run(time: string, stopTimes?: (string | null)[]): ScheduleEntry {
-  return { index: 0, time, routeType: 'r', busCount: 1, crowding: 'unknown', basis: 'posted', stopTimes };
+  return { index: 0, time, routeType: 'r', busCount: 1, crowding: 'unknown', stopTimes };
 }
 
 beforeAll(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideStopDotTone, isPreviousRun, type DecideStopDotToneInputs } from './schedule.rules';
+import { decideStopDotTone, type DecideStopDotToneInputs } from './schedule.rules';
 
 const dot = (overrides: Partial<DecideStopDotToneInputs>) =>
   decideStopDotTone({ layout: 'v1', isToday: true, isNext: false, past: false, hollow: false, ...overrides });
@@ -32,14 +32,5 @@ describe('decideStopDotTone: the sectioned timetable', () => {
 
   it('another day keeps its dots upcoming rather than dimmed', () => {
     expect(sectioned({ isToday: false })).toBe('upcoming');
-  });
-});
-
-describe('isPreviousRun', () => {
-  it.each([
-    ['a run the school posted', 'posted', false],
-    ['a run served from an earlier period', 'previous', true],
-  ] as const)('reads %s', (_name, basis, expected) => {
-    expect(isPreviousRun({ basis })).toBe(expected);
   });
 });
