@@ -79,6 +79,12 @@ export function TransitItemRow({ item, onPress, inset = false, divider = true }:
               {item.subtitle}
             </Txt>
           )}
+
+          {item.kind === 'bus' && item.mark !== undefined && (
+            <Txt typography="t3" fontWeight="medium" color="warningContrast" numberOfLines={1}>
+              {item.mark}
+            </Txt>
+          )}
         </View>
 
         <CaretRightIcon size={20} color={semantic.fg.placeholder} />
