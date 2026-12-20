@@ -67,8 +67,3 @@ export function bottomSpacerHeight(viewportHeight: number, lastSectionHeight: nu
   if (viewportHeight <= 0 || lastSectionHeight <= 0) return 0;
   return Math.max(0, viewportHeight - lastSectionHeight - trailingHeight);
 }
-
-/** WHY: how far the header has shrunk, from 0 at the top of the list to 1 once `distance` has scrolled by. */
-export function collapseProgress(scrollY: number, distance: number): number {
-  return Math.min(1, Math.max(0, scrollY / distance));
-}
