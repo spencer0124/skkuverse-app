@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
+import { SdsSpacing, useT } from '@skkuverse/shared';
 import { SheetCloseButton, Txt, createThemedStyles } from '@skkuverse/sds';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { Building } from '../building.types';
 import { BuildingRing } from './BuildingRing';
+import { buildingTitleOf } from './building-title.rules';
 import { hsscNameOf } from './indoor-map.rules';
 
 /** WHY: the title's size at the top is t10 and when compact t7; the ring goes from 30 to 26 pt. */
@@ -22,7 +23,7 @@ export function BuildingHeader({ building, collapse, onClose }: BuildingHeaderPr
   const styles = useStyles();
   const lang = useAppLanguage();
   const { t } = useT();
-  const title = `${building.campusLabel} ${getLocalizedText(building.name, lang)}`;
+  const title = buildingTitleOf(building, lang);
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - (1 - RING_COMPACT_SCALE) * collapse.get() }],
   }));

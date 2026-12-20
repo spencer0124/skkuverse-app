@@ -79,6 +79,11 @@ describe('resolveScreenName', () => {
     assert.equal(resolveScreenName('/games/subway-typing/leaderboard', {}), 'game_subway_typing_leaderboard');
   });
 
+  test('the calendar page of a building is one screen, whatever the building', () => {
+    assert.equal(resolveScreenName('/map/building/13/calendar', {}), 'building_calendar');
+    assert.equal(resolveScreenName('/map/building/3/calendar', {}), 'building_calendar');
+  });
+
   test('a game is named from its id', () => {
     assert.equal(resolveScreenName('/games/new-game', {}), 'game_new_game');
     assert.equal(resolveScreenName('/games/new-game/leaderboard', {}), 'game_new_game_leaderboard');
