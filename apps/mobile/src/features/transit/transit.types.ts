@@ -429,7 +429,8 @@ export interface TransitItemBase {
 }
 
 export type TransitRowItem =
-  | (TransitItemBase & { kind: 'bus'; groupId: string; icon: TransitIcon })
+  // WHY: `mark` is the server's one short line on a bus card, such as a timetable not posted yet; absent when it sends none.
+  | (TransitItemBase & { kind: 'bus'; groupId: string; icon: TransitIcon; mark?: string })
   | (TransitItemBase & { kind: 'subway'; stationId: string; lines: TransitLine[] })
   | (TransitItemBase & { kind: 'link'; icon: TransitIcon });
 
