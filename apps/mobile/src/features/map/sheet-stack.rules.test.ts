@@ -107,7 +107,7 @@ describe('profileOf: what a view brings to the inline sheet', () => {
 
 describe('initialDetentOf', () => {
   it("is the profile's opening level, and min for a card or a missing view", () => {
-    expect(initialDetentOf(BODIES.skku_building, BUILDING)).toBe('max');
+    expect(initialDetentOf(BODIES.skku_building, BUILDING)).toBe('mid');
     expect(initialDetentOf(BODIES.event, BOOTH)).toBe('min');
     expect(initialDetentOf(BODIES.line, LINE)).toBe('mid');
     expect(initialDetentOf(CARDS.skku_building, BUILDING)).toBe('min');
@@ -228,12 +228,20 @@ describe('the profiles: what each level presents (ADR 0022 d3)', () => {
     expect(presentationAt(MAP_SHEET_PROFILES.stop, 'max').listScrolls).toBe(true);
   });
 
-  it('a place, a peek and a list keep the world chrome, as a tab root does', () => {
-    for (const name of ['place', 'peek', 'list'] as const) {
+  it('a peek and a list keep the world chrome, as a tab root does', () => {
+    for (const name of ['peek', 'list'] as const) {
       expect(presentationAt(MAP_SHEET_PROFILES[name], 'min')).toEqual(WORLD);
       expect(presentationAt(MAP_SHEET_PROFILES[name], 'max')).toEqual({ ...WORLD, surface: 'solid', listScrolls: true });
     }
     expect(ROOT_PRESENTATION).toEqual(WORLD);
+  });
+
+  it('a place keeps the world chrome below its page, and its list scrolls on the page alone', () => {
+    const place = MAP_SHEET_PROFILES.place;
+    expect(presentationAt(place, 'min')).toEqual(WORLD);
+    expect(presentationAt(place, 'mid')).toEqual(WORLD);
+    expect(presentationAt(place, 'page')).toEqual({ ...WORLD, chrome: 'none', surface: 'solid', listScrolls: true });
+    expect(place.levels).toEqual(['min', 'mid', 'page']);
   });
 
   it('every profile is glass at min and mid and solid at max and its page, roots and pushed sheets alike', () => {

@@ -3,7 +3,7 @@ title: Rest Every Map Sheet on One Detent Scale
 type: adr
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-20
 audience: internal
 ---
 
@@ -20,6 +20,10 @@ Accepted, 2026-10-24, by the owner. The shared-map shell adopts it in full. The 
 keeps its campus sheet's heights until the owner signs off on the changes listed under
 [Consequences](#what-the-native-tabs-shell-still-has-to-take), and retires with that shell
 otherwise.
+
+Amended 2026-12-20, by the owner: a building rests at `mid` and tops out at a page, the way a line does, instead
+of opening at `max`. The building sheet reads at length, and at `max` its list was locked under a sheet that
+covered the map the building stands on.
 
 ## Context
 
@@ -75,7 +79,7 @@ it opens at. No profile carries a height.
 | Transit root | `min`, `mid`, `max` | `max` |
 | Line | `min`, `mid`, `page` | `mid` |
 | Stop, station | `min`, `mid`, `max` | `mid` |
-| Building | `min`, `mid`, `max` | `max` |
+| Building | `min`, `mid`, `page` | `mid` |
 | Event place | `min`, `mid`, `max` | `min`, or `max` for a pin that names only an area |
 | Chip list | `min`, `mid`, `max` | `mid` |
 
@@ -119,7 +123,7 @@ Measured against the heights before this decision:
 
 - A stop or a station opens higher, at `mid`, and its `max` stops under the task field instead of
   attaching at the top.
-- A building opens under the campus selector and the chips instead of over them.
+- A building opens at `mid`, over the lower half of the map, and rises to a page. (Before 2026-12-20 it opened under the campus selector and the chips at `max`.)
 - A line lowered to `min` shows its header alone, a little lower than before.
 - The chip list opens at `mid`, higher than the campus sheet's old middle.
 - The transit root has a third rest, `mid`.
