@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
-import { SdsSpacing, useT } from '@skkuverse/shared';
-import { Chip, useSemanticColors } from '@skkuverse/sds';
+import { SdsRadius, SdsSpacing, useT } from '@skkuverse/shared';
+import { Pressable, Txt, useSemanticColors } from '@skkuverse/sds';
 import { SECTION_TITLE_KEYS, chipScrollX, type SectionId } from './building-sections.rules';
 
 const SEARCH_KEY = 'search';
@@ -15,6 +15,7 @@ interface SectionChipsProps {
   onSearch: () => void;
 }
 
+// eslint-disable-next-line sds/no-handbuilt-part -- Chip has no inverted tone; the owner asked for the shuttle day picker's fill, and its plain unselected state has no Chip variant
 export function SectionChips({ sections, activeId, onSelect, onSearch }: SectionChipsProps) {
   const { t } = useT();
   const color = useSemanticColors();
@@ -55,28 +56,68 @@ export function SectionChips({ sections, activeId, onSelect, onSearch }: Section
       style={styles.scroll}
       contentContainerStyle={styles.content}
     >
-      <Chip.Button size="small" onPress={onSearch} onLayout={onChipLayout(SEARCH_KEY)} accessibilityLabel={t('building.insideSearchOpen')}>
-        <Chip.PrefixIcon>
-          <MagnifyingGlassIcon size={14} color={color.fg.neutral} weight="bold" />
-        </Chip.PrefixIcon>
-        <Chip.Label>{t('search.title')}</Chip.Label>
-      </Chip.Button>
+      <AnchorChip
+        selected={false}
+        onPress={onSearch}
+        onLayout={onChipLayout(SEARCH_KEY)}
+        accessibilityLabel={t('building.insideSearchOpen')}
+        icon={<MagnifyingGlassIcon size={14} color={color.fg.neutral} weight="bold" />}
+        label={t('search.title')}
+      />
       {sections.map((id) => (
-        <Chip.Toggle
+        <AnchorChip
           key={id}
-          size="small"
-          checked={id === activeId}
+          selected={id === activeId}
           onPress={() => onSelect(id)}
           onLayout={onChipLayout(id)}
-        >
-          <Chip.Label>{t(SECTION_TITLE_KEYS[id])}</Chip.Label>
-        </Chip.Toggle>
+          label={t(SECTION_TITLE_KEYS[id])}
+        />
       ))}
     </ScrollView>
   );
 }
 
+interface AnchorChipProps {
+  selected: boolean;
+  label: string;
+  icon?: ReactNode;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  onLayout: (event: LayoutChangeEvent) => void;
+}
+
+// WHY: the shuttle schedule's day picker is the reference look, so the two controls read as one.
+// eslint-disable-next-line sds/no-handbuilt-part -- Chip has no inverted tone; the owner asked for the shuttle day picker's fill, and its plain unselected state has no Chip variant
+function AnchorChip({ selected, label, icon, accessibilityLabel, onPress, onLayout }: AnchorChipProps) {
+  return (
+    <Pressable
+      bg={selected ? 'neutralInverted' : 'transparent'}
+      feedback="scale"
+      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      style={styles.chip}
+      onPress={onPress}
+      onLayout={onLayout}
+    >
+      {icon}
+      <Txt typography="t4" fontWeight="medium" color={selected ? 'neutralInverted' : 'neutral'}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  chip: {
+    height: 32,
+    minWidth: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SdsSpacing.x1,
+    paddingHorizontal: SdsSpacing.x3,
+    borderRadius: SdsRadius.full,
+  },
   scroll: {
     flexGrow: 0,
   },
