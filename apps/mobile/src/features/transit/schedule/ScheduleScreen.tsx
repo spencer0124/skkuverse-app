@@ -176,9 +176,9 @@ export function ScheduleScreen({
         {bannerNotice && (
           <View style={styles.bannerWrapper}>
             {bannerNotice.style === 'ai' ? (
-              <AiNotice text={bannerNotice.text} />
+              <AiNotice text={bannerNotice.text} link={bannerNotice.link} />
             ) : (
-              <InfoBanner text={bannerNotice.text} tone={tone} />
+              <InfoBanner text={bannerNotice.text} tone={tone} link={bannerNotice.link} />
             )}
           </View>
         )}
@@ -186,7 +186,7 @@ export function ScheduleScreen({
         {selectedDay.notices.slice(1).map((notice, i) =>
           notice.style === 'ai' ? (
             <View key={i} style={styles.noticeWrapper}>
-              <AiNotice text={notice.text} />
+              <AiNotice text={notice.text} link={notice.link} />
             </View>
           ) : (
             <NoticeBar key={i} notice={notice} tone={tone} />

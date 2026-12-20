@@ -2,22 +2,17 @@
 // loud at boot; this side fails soft, so an unknown or broken section or item costs that block alone.
 // WHY: navigation goes by an item's `action` alone, never its `kind`; a tap on a `group` folds it.
 import { z } from 'zod';
-import { openEnum, openUnionArray, parseActionType, text, tolerantArray } from '@skkuverse/shared';
-import { campusSchema, nullableTextSchema, subwayLineSchema } from './transit.schema';
+import { openEnum, openUnionArray, text, tolerantArray } from '@skkuverse/shared';
+import { campusSchema, linkActionSchema, nullableTextSchema, subwayLineSchema } from './transit.schema';
 import type { TransitGroup, TransitIcon, TransitLayout, TransitRowItem, TransitSection } from './transit.types';
 
 const iconSchema = z.object({ type: text, color: text, text: z.string() }) satisfies z.ZodType<TransitIcon>;
-
-const knownActionTypeSchema = z
-  .unknown()
-  .transform(parseActionType)
-  .refine((type) => type !== 'unknown');
 
 const rowFields = {
   id: text,
   title: text,
   subtitle: nullableTextSchema,
-  action: z.object({ actionType: knownActionTypeSchema, actionValue: text }),
+  action: linkActionSchema,
 };
 
 const rowSchemas = {

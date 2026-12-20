@@ -345,6 +345,12 @@ export interface StopArrivals {
 }
 
 
+/** WHY: the parser drops an action whose type this build cannot open, so the value is never read without its type. */
+export interface LinkAction {
+  actionType: ActionType;
+  actionValue: string;
+}
+
 /** WHY: the parser reads any other value, `error` included, as `info`. */
 export type ScheduleNoticeStyle = 'info' | 'warning' | 'ai';
 
@@ -352,6 +358,8 @@ export interface ScheduleNotice {
   style: ScheduleNoticeStyle;
   text: string;
   source: string;
+  /** WHY: the whole notice is the target, so the server sends no label for it. */
+  link?: LinkAction;
 }
 
 /** WHY: the parser reads an unknown source as `unknown` and keeps the estimate, since the server may add sources. */
@@ -417,7 +425,7 @@ export interface TransitItemBase {
   id: string;
   title: string;
   subtitle: string | null;
-  action: { actionType: ActionType; actionValue: string };
+  action: LinkAction;
 }
 
 export type TransitRowItem =
