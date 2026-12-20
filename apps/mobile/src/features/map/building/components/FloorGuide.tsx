@@ -230,11 +230,17 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   label: {
     maxWidth: '100%',
+    flexGrow: 1,
   },
+  // WHY: an auto left margin keeps the group at the right edge on a line of its own, where the label's grow cannot push it.
   chips: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     gap: SdsSpacing.x1_5,
+    maxWidth: '100%',
+    marginLeft: 'auto',
   },
   facilityChip: {
     width: FACILITY_CHIP_SIZE,
