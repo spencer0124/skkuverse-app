@@ -85,7 +85,8 @@ export const MAP_SHEET_PROFILES = {
    * selection silently and this is where the user sees it.
    */
   transitRoot: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'max', at: WORLD },
-  place: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'max', at: WORLD },
+  /** WHY: a building is read at length, so like a line it rests at `mid` and its top is a page (ADR 0024, amended 2026-12-20). */
+  place: { chrome: 'world', levels: ['min', 'mid', 'page'], opening: 'mid', at: WORLD },
   peek: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'min', at: WORLD },
   list: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'mid', at: WORLD },
   /** WHY: part-way over the map, so the route it was opened from stays in view (ADR 0022 d3). */
