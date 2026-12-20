@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { CAMPUSES, openEnum, text, tolerantArray, type LatLng } from '@skkuverse/shared';
-import type { TransitLine } from './transit.types';
+import { CAMPUSES, openEnum, parseActionType, text, tolerantArray, type LatLng } from '@skkuverse/shared';
+import type { LinkAction, TransitLine } from './transit.types';
 
 export const nullableTextSchema = text.nullable().catch(null);
 
@@ -19,6 +19,15 @@ export const subwayLineSchema = z.object({
   color: hex6Schema,
   marker: z.object({ text, color: hex6Schema }),
 }) satisfies z.ZodType<TransitLine>;
+
+/** WHY: a type this build cannot open fails the action, so the row or notice that carries it never holds a tap that does nothing. */
+export const linkActionSchema = z.object({
+  actionType: z
+    .unknown()
+    .transform(parseActionType)
+    .refine((type) => type !== 'unknown'),
+  actionValue: text,
+}) satisfies z.ZodType<LinkAction>;
 
 export const instantSchema = z.string().transform(Date.parse).pipe(z.number());
 
