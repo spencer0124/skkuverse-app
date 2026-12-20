@@ -24,11 +24,19 @@ export interface FacilityChip {
   label: string;
 }
 
+/** WHY: a line says what a facility is and where, so it never repeats the building or the floor that the row above it already names. */
+export interface FacilityLine {
+  id: string;
+  kind: FacilityKind;
+  text: string;
+}
+
 export interface FloorRow {
   index: number;
   badge: string;
   label: string;
   facilityChips: FacilityChip[];
+  facilityLines: FacilityLine[];
   connections: ConnectionChip[];
   rooms: FloorSpace[];
 }
@@ -62,6 +70,21 @@ export function facilityChipsOnFloor(facilities: BuildingFacility[], floorKo: st
     }
   }
   return [...chips.values()].sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
+}
+
+/** WHY: a name that holds the kind's own word is the server's `<building> <floor> <kind>` and says nothing more, so only a name that differs from it joins the line. */
+export function facilityLinesOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FacilityLine[] {
+  return facilities
+    .filter((f) => f.floor === floorKo)
+    .map((f) => {
+      const label = getLocalizedText(f.label, lang).trim();
+      const name = getLocalizedText(f.name, lang).trim();
+      const namesMore = name !== '' && !name.toLowerCase().includes(label.toLowerCase());
+      const parts = [label, namesMore ? name : '', f.spaceCd ?? ''].filter((part) => part !== '');
+      return { id: f.id, kind: f.kind, text: parts.join(LABEL_SEPARATOR) };
+    })
+    .filter((line) => line.text !== '')
+    .sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
 }
 
 export function inCodeOrder(spaces: FloorSpace[]): FloorSpace[] {
@@ -100,6 +123,7 @@ export function toFloorRows(
       badge,
       label: floorLabel(floor, lang),
       facilityChips: facilityChipsOnFloor(facilities, floor.floor.ko, lang),
+      facilityLines: facilityLinesOnFloor(facilities, floor.floor.ko, lang),
       connections: chipsByBadge[badge] ?? [],
       rooms: inCodeOrder(floor.spaces),
     };
