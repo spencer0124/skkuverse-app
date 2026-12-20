@@ -7,6 +7,7 @@ import { getHsscBuildingName } from '@/features/hssc/building-names.constants';
 import { HsscMapCrop } from '@/features/hssc/HsscMapCrop';
 import { useAppLanguage } from '../../useAppLanguage';
 import type { BuildingConnection } from '../building.types';
+import { BottomFade } from './BottomFade';
 import { BuildingRing } from './BuildingRing';
 import { toConnectedBuildings } from './indoor-map.rules';
 
@@ -29,6 +30,8 @@ export function IndoorMapSection({ hsscName, connections, onOpenMap, onConnectio
   const [width, setWidth] = useState(0);
   const connected = toConnectedBuildings(connections);
   const names = new Map(connections.map((c) => [c.targetSkkuId, getLocalizedText(c.targetName, lang)]));
+
+  const cropHeight = Math.round(width / ASPECT);
 
   const handleLayout = (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width));
 
@@ -60,7 +63,11 @@ export function IndoorMapSection({ hsscName, connections, onOpenMap, onConnectio
           accessibilityLabel={t('building.indoorMapOpen')}
           style={styles.cropPressable}
         >
-          {width > 0 && <HsscMapCrop building={hsscName} width={width} height={Math.round(width / ASPECT)} />}
+          {width > 0 && (
+            <BottomFade width={width} height={cropHeight}>
+              <HsscMapCrop building={hsscName} width={width} height={cropHeight} />
+            </BottomFade>
+          )}
           <View style={styles.expand}>
             <ArrowsOutSimpleIcon size={16} color={color.fg.neutral} weight="bold" />
           </View>
