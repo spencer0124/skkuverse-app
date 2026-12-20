@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeSectionAt, collapseProgress, sectionScrollY, spyReduce, type SpyState } from './section-spy.rules';
+import { activeSectionAt, bottomSpacerHeight, collapseProgress, sectionScrollY, spyReduce, type SpyState } from './section-spy.rules';
 
 const TOPS = [0, 600, 1300, 1700];
 
@@ -100,6 +100,75 @@ describe('sectionScrollY', () => {
     // Act & Assert
     expect(sectionScrollY(-10, 3000, 800)).toBe(0);
     expect(sectionScrollY(1700, 0, 0)).toBe(1700);
+  });
+});
+
+describe('bottomSpacerHeight', () => {
+  it('fills what the last section and the padding after it leave short of the viewport', () => {
+    // Act & Assert
+    expect(bottomSpacerHeight(800, 200, 60)).toBe(540);
+  });
+
+  it('is 0 once the last section and its padding fill the viewport', () => {
+    // Act & Assert
+    expect(bottomSpacerHeight(800, 900, 60)).toBe(0);
+    expect(bottomSpacerHeight(800, 740, 60)).toBe(0);
+  });
+
+  it('follows the viewport, so a taller sheet needs more and a shorter one less', () => {
+    // Act & Assert
+    expect(bottomSpacerHeight(500, 200, 60)).toBe(240);
+    expect(bottomSpacerHeight(1100, 200, 60)).toBe(840);
+  });
+
+  it('adds nothing before the viewport or the last section is measured', () => {
+    // Act & Assert
+    expect(bottomSpacerHeight(0, 200, 60)).toBe(0);
+    expect(bottomSpacerHeight(800, 0, 60)).toBe(0);
+  });
+});
+
+describe('the end of the list', () => {
+  const VIEWPORT = 800;
+  const LAST_HEIGHT = 200;
+  const TRAILING = 60;
+  const SHORT_TOPS = [0, 600, 1300, 1500];
+  const contentWith = (spacer: number) => SHORT_TOPS[3] + LAST_HEIGHT + spacer + TRAILING;
+
+  it('reads the section before a short last one while the list rests on it, once the spacer lets it reach the top', () => {
+    // Arrange
+    const content = contentWith(bottomSpacerHeight(VIEWPORT, LAST_HEIGHT, TRAILING));
+
+    // Act
+    const y = sectionScrollY(SHORT_TOPS[2], content, VIEWPORT);
+
+    // Assert
+    expect(y).toBe(1300);
+    expect(activeSectionAt(SHORT_TOPS, y, content - VIEWPORT)).toBe(2);
+  });
+
+  it('reads the last section instead with no spacer, since the list stops short of the section tapped', () => {
+    // Arrange
+    const content = contentWith(0);
+
+    // Act
+    const y = sectionScrollY(SHORT_TOPS[2], content, VIEWPORT);
+
+    // Assert
+    expect(y).toBe(content - VIEWPORT);
+    expect(activeSectionAt(SHORT_TOPS, y, content - VIEWPORT)).toBe(3);
+  });
+
+  it('puts the last section at the top of the list when it is tapped', () => {
+    // Arrange
+    const content = contentWith(bottomSpacerHeight(VIEWPORT, LAST_HEIGHT, TRAILING));
+
+    // Act
+    const y = sectionScrollY(SHORT_TOPS[3], content, VIEWPORT);
+
+    // Assert
+    expect(y).toBe(1500);
+    expect(activeSectionAt(SHORT_TOPS, y, content - VIEWPORT)).toBe(3);
   });
 });
 
