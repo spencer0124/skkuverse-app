@@ -15,7 +15,7 @@ audience: public
 
 Accepted 2026-12-19, by the owner. It follows the design review of the mockup "건물 시트 목업". <!-- conventions:allow-korean: the mockup's title -->
 
-Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and its detail opens with the floor (D6). Between sections the sheet draws a band on an opaque surface and a hairline on glass (D1).
+Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and its detail opens with the floor (D6). In place of a grey band, a hairline separates the sections (D1).
 
 ## Context
 
@@ -38,7 +38,7 @@ Amended 2026-12-20, by the owner, after a review on a device. The chips follow t
 | 7 | Accessibility (접근성) | Always <!-- conventions:allow-korean: the section's name --> |
 | 8 | Building info (건물 정보) | Always, with the full description <!-- conventions:allow-korean: the section's name --> |
 
-A 16 px gap separates the sections. On an opaque surface it is a grey band. On glass, which the sheet is at its lower detents, a fill is an opaque strip over the glass, so the gap is empty and a hairline crosses its middle, the line sheet's own (`stroke.neutralWeak`). Both are one height, so the list does not shift when the sheet changes surface. Every section heading uses the same style: 17 px, bold, line height 25 px.
+An empty 16 px gap with a hairline across its middle separates the sections, the line sheet's own (`stroke.neutralWeak`). A grey band is an opaque strip over the glass. The sheet's content surface is glass at every detent, because the host draws the solid fill itself at the top. Every section heading uses the same style: 17 px, bold, line height 25 px.
 
 ### D2. Header
 

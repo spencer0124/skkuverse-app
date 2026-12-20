@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
-import { Txt, createThemedStyles, useSurface } from '@skkuverse/sds';
+import { Txt, createThemedStyles } from '@skkuverse/sds';
 
 interface BuildingSectionProps {
   title: string;
@@ -14,11 +14,13 @@ interface BuildingSectionProps {
 
 export function BuildingSection({ title, isFirst = false, onLayout, children }: BuildingSectionProps) {
   const styles = useStyles();
-  // WHY: the sheet is glass at its lower detents, where a filled band is an opaque strip; both separators are one height, so the list does not shift between detents.
-  const onGlass = useSurface() === 'glass';
   return (
     <View onLayout={onLayout}>
-      {!isFirst && (onGlass ? <View style={styles.hairlineGap}><View style={styles.hairline} /></View> : <View style={styles.band} />)}
+      {!isFirst && (
+        <View style={styles.gap}>
+          <View style={styles.hairline} />
+        </View>
+      )}
       <Txt typography="t7" fontWeight="bold" accessibilityRole="header" style={styles.heading}>
         {title}
       </Txt>
@@ -28,11 +30,8 @@ export function BuildingSection({ title, isFirst = false, onLayout, children }: 
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  band: {
-    height: SdsSpacing.x4,
-    backgroundColor: color.bg.neutralMuted,
-  },
-  hairlineGap: {
+  // WHY: the sheet's content surface is glass at every detent, so a filled band is an opaque strip over the glass; a hairline in an empty gap is the line sheet's own separator.
+  gap: {
     height: SdsSpacing.x4,
     justifyContent: 'center',
   },
