@@ -24,8 +24,9 @@ interface BuildingDetailContentProps {
   /** WHY: a sheet below its top detent locks its list, and a view holds the list through `holdListAt` there. */
   listScrolls?: boolean;
   holdListAt?: (y: number) => void;
-  /** WHY: a sheet that can rise to a page hands its progress to the header. */
+  /** WHY: a sheet that can rise to a page hands its progress to the header and a way to raise it to the search. */
   pageProgress?: SharedValue<number>;
+  raiseToPage?: () => void;
 }
 
 export function BuildingDetailContent({
@@ -41,6 +42,7 @@ export function BuildingDetailContent({
   listScrolls = true,
   holdListAt,
   pageProgress,
+  raiseToPage,
 }: BuildingDetailContentProps) {
   const styles = useStyles();
   const { data } = useBuildingDetail(skkuId);
@@ -87,6 +89,7 @@ export function BuildingDetailContent({
       listScrolls={listScrolls}
       holdListAt={holdListAt}
       pageProgress={pageProgress}
+      raiseToPage={raiseToPage}
     />
   );
 }

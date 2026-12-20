@@ -21,6 +21,7 @@ export interface MapSheetViewProps<K extends MapSheetKind> {
    */
   sheet: {
     lowerToReveal: () => void;
+    raiseToPage: () => void;
     dismiss: () => void;
     dismissAction: 'back' | 'close' | 'return';
     pageProgress: SharedValue<number>;
