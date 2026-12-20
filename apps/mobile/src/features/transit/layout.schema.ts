@@ -17,8 +17,8 @@ const rowFields = {
 
 const rowSchemas = {
   bus: z
-    .object({ ...rowFields, groupId: text, icon: iconSchema })
-    .transform((row) => ({ kind: 'bus', ...row }) satisfies TransitRowItem),
+    .object({ ...rowFields, groupId: text, icon: iconSchema, mark: nullableTextSchema })
+    .transform(({ mark, ...row }) => ({ kind: 'bus', ...row, ...(mark !== null && { mark }) }) satisfies TransitRowItem),
   subway: z
     .object({
       ...rowFields,

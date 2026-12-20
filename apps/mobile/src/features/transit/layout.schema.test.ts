@@ -203,6 +203,17 @@ describe('parseTransitLayout', () => {
     expect(bus).toMatchObject({ kind: 'bus', groupId: 'campus', title: '인자셔틀' });
   });
 
+  it('reads the mark of a bus row as the server sent it, and no mark as none', () => {
+    const MARK = '시간표 공지 전';
+    const marked = (mark: unknown) =>
+      parseTransitLayout(koWith(([campus]) => void (campus.items[0].mark = mark)))?.sections[0].items[0];
+
+    expect(marked(MARK)).toMatchObject({ kind: 'bus', groupId: 'campus', mark: MARK });
+    for (const none of [null, '', 7, undefined]) {
+      expect(marked(none)).not.toHaveProperty('mark');
+    }
+  });
+
   it('reads the English layout with the same ids', () => {
     const ko = parseTransitLayout(launchKo.data);
     const en = parseTransitLayout(launchEn.data);
