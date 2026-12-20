@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { activeSectionAt, bottomSpacerHeight, collapseProgress, sectionScrollY, spyReduce, type SpyState } from './section-spy.rules';
+import { SECTION_GAP } from './building-sections.rules';
+import { activeSectionAt, bottomSpacerHeight, sectionScrollY, spyReduce, type SpyState } from './section-spy.rules';
 
 const TOPS = [0, 600, 1300, 1700];
 
@@ -172,16 +173,29 @@ describe('the end of the list', () => {
   });
 });
 
-describe('collapseProgress', () => {
-  it('runs from 0 at the top to 1 once the distance has scrolled by, and holds there', () => {
-    // Act & Assert
-    expect(collapseProgress(0, 8)).toBe(0);
-    expect(collapseProgress(4, 8)).toBe(0.5);
-    expect(collapseProgress(500, 8)).toBe(1);
+describe('a jump that leaves the gap above a section under the header', () => {
+  const VIEWPORT = 800;
+  const LAST_HEIGHT = 200;
+  const TRAILING = 60;
+  const TOPS = [0, 600, 1300, 1500];
+  const lastBelowGap = LAST_HEIGHT - SECTION_GAP;
+  const content = TOPS[3] + LAST_HEIGHT + bottomSpacerHeight(VIEWPORT, lastBelowGap, TRAILING) + TRAILING;
+
+  it('lands the heading of a middle section at the top, and reads that section as on', () => {
+    // Act
+    const y = sectionScrollY(TOPS[1] + SECTION_GAP, content, VIEWPORT);
+
+    // Assert
+    expect(y).toBe(616);
+    expect(activeSectionAt(TOPS, y, content - VIEWPORT)).toBe(1);
   });
 
-  it('reads a pull past the top as 0', () => {
-    // Act & Assert
-    expect(collapseProgress(-30, 8)).toBe(0);
+  it('lands the heading of the last section at the top too, because the spacer counts what lies below the gap', () => {
+    // Act
+    const y = sectionScrollY(TOPS[3] + SECTION_GAP, content, VIEWPORT);
+
+    // Assert
+    expect(y).toBe(1516);
+    expect(activeSectionAt(TOPS, y, content - VIEWPORT)).toBe(3);
   });
 });

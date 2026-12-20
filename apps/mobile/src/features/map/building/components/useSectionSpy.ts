@@ -1,19 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
-import type { SectionId } from './building-sections.rules';
+import { SECTION_GAP, type SectionId } from './building-sections.rules';
 import {
   activeSectionAt,
   bottomSpacerHeight,
-  collapseProgress,
   sectionScrollY,
   spyReduce,
   type SpyEvent,
   type SpyState,
 } from './section-spy.rules';
 
-/** WHY: the header reaches its compact size after the list has scrolled this far. */
-const HEADER_COLLAPSE_DISTANCE = 40;
+const gapAbove = (index: number) => (index > 0 ? SECTION_GAP : 0);
 
 /**
  * WHY: which section the list reads, from the tops each section reports, so a chip can show it and a tap can scroll to
@@ -23,7 +20,6 @@ const HEADER_COLLAPSE_DISTANCE = 40;
 export function useSectionSpy(
   sections: readonly SectionId[],
   scrollToY: (y: number) => void,
-  collapse: SharedValue<number>,
   trailing: number,
 ) {
   const [spy, setSpy] = useState<SpyState>({ kind: 'following', section: 0 });
@@ -37,7 +33,6 @@ export function useSectionSpy(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
       measured.current.y = contentOffset.y;
-      collapse.set(collapseProgress(contentOffset.y, HEADER_COLLAPSE_DISTANCE));
       const section = activeSectionAt(
         sections.map((id) => tops.current.get(id) ?? Infinity),
         contentOffset.y,
@@ -45,7 +40,7 @@ export function useSectionSpy(
       );
       if (section >= 0) dispatch({ type: 'spy', section, y: contentOffset.y });
     },
-    [sections, collapse, dispatch],
+    [sections, dispatch],
   );
   const onScrollBeginDrag = useCallback(() => dispatch({ type: 'drag' }), [dispatch]);
   const onContentSizeChange = useCallback((_width: number, height: number) => {
@@ -70,7 +65,7 @@ export function useSectionSpy(
       const section = sections.indexOf(id);
       if (section < 0) return;
       const { content, viewport, y: fromY } = measured.current;
-      const y = sectionScrollY(tops.current.get(id) ?? 0, content, viewport);
+      const y = sectionScrollY((tops.current.get(id) ?? 0) + gapAbove(section), content, viewport);
       dispatch({ type: 'tap', section, y, fromY });
       scrollToY(y);
     },
@@ -78,7 +73,8 @@ export function useSectionSpy(
   );
 
   const lastId = sections[sections.length - 1];
-  const bottomSpacer = bottomSpacerHeight(viewport, (lastId && heights[lastId]) || 0, trailing);
+  const lastHeight = (lastId && heights[lastId]) || 0;
+  const bottomSpacer = bottomSpacerHeight(viewport, Math.max(0, lastHeight - gapAbove(sections.length - 1)), trailing);
 
   const activeId = sections[spy.section] ?? null;
   return { activeId, bottomSpacer, jumpTo, onScroll, onScrollBeginDrag, onContentSizeChange, onViewportLayout, onSectionLayout };

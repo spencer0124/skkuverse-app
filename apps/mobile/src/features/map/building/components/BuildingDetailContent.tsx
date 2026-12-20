@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
-import { Loader, Sheet, SheetCloseButton, createThemedStyles } from '@skkuverse/sds';
+import type { SharedValue } from 'react-native-reanimated';
+import { SdsSpacing, getLocalizedText } from '@skkuverse/shared';
+import { Loader, Sheet, createThemedStyles } from '@skkuverse/sds';
 import { logBuildingView } from '@/platform/analytics';
 import type { BuildingDetailSource } from '@/platform/analytics.types';
 import { useAppLanguage } from '../../useAppLanguage';
 import { useBuildingDetail } from '../useBuildingDetail';
+import { BuildingHeader } from './BuildingHeader';
 import { BuildingDetailView, type BuildingDetailViewProps } from './BuildingDetailView';
 
 interface BuildingDetailContentProps {
@@ -22,6 +24,8 @@ interface BuildingDetailContentProps {
   /** WHY: a sheet below its top detent locks its list, and a view holds the list through `holdListAt` there. */
   listScrolls?: boolean;
   holdListAt?: (y: number) => void;
+  /** WHY: a sheet that can rise to a page hands its progress to the header. */
+  pageProgress?: SharedValue<number>;
 }
 
 export function BuildingDetailContent({
@@ -36,11 +40,11 @@ export function BuildingDetailContent({
   onAction,
   listScrolls = true,
   holdListAt,
+  pageProgress,
 }: BuildingDetailContentProps) {
   const styles = useStyles();
   const { data } = useBuildingDetail(skkuId);
   const lang = useAppLanguage();
-  const { t } = useT();
 
   // WHY: no logScreenView; GA4 treats screen_view as the current screen, and a sheet would leave it stuck
   // after closing, since the pathname does not change. `building_view` records the sheet.
@@ -56,16 +60,14 @@ export function BuildingDetailContent({
 
   if (!data) {
     return (
-      <>
-        <View style={styles.header}>
-          <SheetCloseButton label={t('common.close')} onPress={onClose} />
-        </View>
+      <View style={styles.frame}>
+        <BuildingHeader building={null} pageProgress={pageProgress} onClose={onClose} />
         <Sheet.ScrollView style={styles.container}>
           <View style={styles.loading}>
             <Loader size="small" tone="neutral" />
           </View>
         </Sheet.ScrollView>
-      </>
+      </View>
     );
   }
 
@@ -84,25 +86,20 @@ export function BuildingDetailContent({
       onAction={onAction}
       listScrolls={listScrolls}
       holdListAt={holdListAt}
+      pageProgress={pageProgress}
     />
   );
 }
 
 const useStyles = createThemedStyles(() => ({
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-    paddingHorizontal: SdsSpacing.x4,
-    paddingBottom: SdsSpacing.x2,
-  },
-  container: {
+  frame: {
     flex: 1,
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
+  },
+  container: {
+    flex: 1,
   },
   loading: {
     padding: SdsSpacing.x10,
