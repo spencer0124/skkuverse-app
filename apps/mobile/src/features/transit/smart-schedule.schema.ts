@@ -2,14 +2,17 @@
 // fixtures are the smart-schedule fixtures this feature's suites read.
 import { z } from 'zod';
 import { finiteNumber, openEnum, text } from '@skkuverse/shared';
-import { optionalStringSchema, servedList, wholeList, type ServedList } from './transit.schema';
+import { linkActionSchema, optionalStringSchema, servedList, wholeList, type ServedList } from './transit.schema';
 import type { DaySchedule, ScheduleEntry, ScheduleNotice, SmartSchedule } from './transit.types';
 
-const noticeSchema = z.object({
-  style: openEnum(['info', 'warning', 'ai'], 'info'),
-  text: z.string(),
-  source: z.string(),
-}) satisfies z.ZodType<ScheduleNotice>;
+const noticeSchema = z
+  .object({
+    style: openEnum(['info', 'warning', 'ai'], 'info'),
+    text: z.string(),
+    source: z.string(),
+    link: linkActionSchema.optional().catch(undefined),
+  })
+  .transform(({ link, ...notice }) => ({ ...notice, ...(link && { link }) }) satisfies ScheduleNotice);
 
 const etaSchema = z.object({
   source: openEnum(['live', 'frozen', 'predicted', 'unknown'], 'unknown'),
