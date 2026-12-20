@@ -9,7 +9,7 @@ import { useMapTask } from '../useMapTask';
 import { useBuildingFrame } from './useBuildingFrame';
 
 export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetViewProps<'skku_building'>) {
-  const { select, popToRoot } = useMapTask(tab);
+  const { select } = useMapTask(tab);
   const { placeId, highlightSpaceCd, highlightFloor, source } = entry.request;
   const skkuId = Number(placeId);
 
@@ -37,8 +37,7 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
 
   const handleOpenCalendar = useCallback(() => {
     track('item_action', { view: 'building_sheet', item_id: placeId, action: 'link', target: 'calendar' });
-    popToRoot();
-  }, [popToRoot, placeId]);
+  }, [placeId]);
 
   const handleAction = useCallback(
     (action: 'section' | 'search', target: string) =>

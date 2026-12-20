@@ -3,7 +3,7 @@ title: Lay Out the Building Sheet as Anchored Sections
 type: adr
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-19
+last-updated: 2026-12-20
 audience: public
 ---
 
@@ -14,6 +14,8 @@ audience: public
 ## Status
 
 Accepted 2026-12-19, by the owner. It follows the design review of the mockup "건물 시트 목업". <!-- conventions:allow-korean: the mockup's title -->
+
+Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row keeps its icons and connection chip together at the right, and an open floor lists its facilities before its rooms (D6).
 
 ## Context
 
@@ -51,6 +53,7 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 
 - The chips are `캘린더`, `실내 지도`, `층별 안내`, `편의시설`, `접근성` and `건물 정보`, with a search button first. A chip appears only when its section does. <!-- conventions:allow-korean: the chip labels -->
 - A tap scrolls to the section. The row sticks under a compact header (ring and title) while the sheet scrolls. The chip of the section in view is black.
+- A chip follows the shuttle schedule's day picker. When on it is a pill filled with `neutralInverted` and carries inverted text, and when off it carries plain neutral text. Every chip has a 1 pt outline, `neutralContrast` on the filled one and `neutralMuted` on the others, so the row keeps its size when the active chip moves. The search button is a chip that is never on. SDS `Chip` has no inverted fill and no plain state, so the row is drawn with `Pressable` and `Txt` under a lint exception.
 - The search button turns the chip row into a field with the placeholder `어떤 강의실을 찾으시나요?` and a `취소` button. The list behind the field dims, and the keyboard opens. <!-- conventions:allow-korean: the field's copy -->
 - The search covers the floor guide and the facilities only. It sends `GET /building/search?q=<query>&skkuId=<skkuId>` and draws the hits grouped by floor (server ADR 0025, D3). The app holds no matching rules.
 - A tap on a room hit expands the floor and scrolls to the room. A tap on a facility hit does the same when its room is listed, and otherwise scrolls to its floor's row.
@@ -61,7 +64,8 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 - Each row has a date tile, then a title and a meta line.
 - The date tile shows `오늘`, `내일` or the weekday above the day of the month. <!-- conventions:allow-korean: the tile's day words -->
 - The meta line shows `<time> · <place>`, such as `오후 4시 · 61901호`. The separator is `·`, the floor label's separator too. <!-- conventions:allow-korean: an example meta line -->
-- A text link `캘린더 보기 ›` opens the full list, This week on campus, which is the root of the campus tab. The app has no calendar page of one building, and none is added. <!-- conventions:allow-korean: the link's copy -->
+- A text link `캘린더 보기 ›`, centered under the rows, opens a page of this building (`app/map/building/[skkuId]/calendar.tsx`). The page lists every occurrence the week holds for the building, grouped by day in date order, with the same row as the sheet. It reads the shared week query and adds no request. <!-- conventions:allow-korean: the link's copy -->
+- The date tile is a white rounded square like the Calendar app's icon, with the day word in `critical` above and the day of the month in `neutral` below, inside a hairline. A row that is over or cancelled is muted.
 - No "this week" heading.
 
 ### D5. Indoor map
@@ -76,8 +80,9 @@ A 16 px grey band separates the sections. Every section heading uses the same st
 - The label is the floor's departments joined by `·`, or the floor name when there are none (server ADR 0025, D1). There is no subtitle. In English the label is the floor name.
 - The connection chip is a grey pill with an arrow and `<target name> <floor>`, such as `→ 수선관(별관) 1F`. A tap opens that floor of the target building. <!-- conventions:allow-korean: an example chip -->
 - A facility icon chip is drawn like the connection chip, with an icon and no text, as a 30 px grey circle around a 14 px icon. Its accessibility label is the kind's label (`프린터`). The chips follow the kind order of server ADR 0025, D2. `other` has no chip, and shows only in the facilities section. <!-- conventions:allow-korean: an example label -->
-- The label and the chips share one line, and when they do not fit the chips move as one group to a second line under the label. In the mockup at 390 pt, 수선관 1F (two icons and a connection) fits on one line, and 5F (three icons and a connection) wraps. <!-- conventions:allow-korean: the mockup's example building -->
-- An expanded floor lists every room, code first, in code order. The list is never cut.
+- The label stays at the left. The icons and the connection chip sit together at the right edge before `›`, and a group that does not fit on one line drops to a second line and stays right-aligned. In the mockup at 390 pt, 수선관 1F (two icons and a connection) fits on one line, and 5F (three icons and a connection) wraps. <!-- conventions:allow-korean: the mockup's example building -->
+- An expanded floor starts with its facilities, one line each. A line has the kind's icon and a text of the kind's label, then the facility's name if it says more than the kind, then its room code, joined by `·`. Under the floor's own row, a name that only repeats the building, the floor and the kind adds nothing, so it stays out. A floor without a facility starts with its rooms.
+- Then it lists every room, code first, in code order. The list is never cut.
 
 ### D7. Facilities
 
@@ -93,7 +98,6 @@ Label and value rows in the accessibility section's style, such as `프린터   
 - **Facility chips inside the expanded floor only.** A reader learns that a floor has a printer only after expanding it.
 - **Floors from the top down.** The server's order is lowest first, and buildings are entered from the ground.
 - **A "building map" button under the thumbnail.** The image is the link.
-- **A separate calendar page for one building.** The sheet already lists every entry of the week, so a page would show the same rows.
 
 ## Consequences
 

@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { SdsDuration, SdsSpacing, useT } from '@skkuverse/shared';
 import { Pressable, Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
 import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
+import { openBuildingCalendar } from '@/features/notices/building-week/building-week.service';
 import { useBuildingWeekNotices } from '@/features/notices/building-week/useBuildingWeekNotices';
 import { logConnectionMapOpen, logFloorExpand } from '@/platform/analytics';
 import { SHEET_CONTENT_BOTTOM } from '../../sheet-detents.constants';
@@ -20,6 +21,7 @@ import { IndoorMapSection } from './IndoorMapSection';
 import { InsideSearchBar } from './InsideSearchBar';
 import { InsideSearchResults } from './InsideSearchResults';
 import { SECTION_TITLE_KEYS, visibleSections, type SectionId } from './building-sections.rules';
+import { buildingTitleOf } from './building-title.rules';
 import { toFacilityRows } from './facilities.rules';
 import { hsscNameOf } from './indoor-map.rules';
 import type { InsideHit } from './inside-search.rules';
@@ -44,7 +46,7 @@ export interface BuildingDetailViewProps {
   onClose: () => void;
   /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
-  /** WHY: the full list of the campus's week, which is the root of the map tab. */
+  /** WHY: called before the building's calendar page opens, so a card can log it or dismiss itself first. */
   onOpenCalendar: () => void;
   /** WHY: only the sheet in the shared map logs what a reader does, so the native card passes none. */
   onAction?: (action: BuildingSheetAction, target: string) => void;
@@ -96,6 +98,11 @@ export function BuildingDetailView({
   const collapse = useDerivedValue(() => Math.max(scrollCollapse.get(), searchCollapse.get()));
   const divider = useAnimatedStyle(() => ({ opacity: collapse.get() }));
   const spy = useSectionSpy(sections, scrollToY, scrollCollapse);
+
+  const handleOpenCalendar = useCallback(() => {
+    onOpenCalendar();
+    openBuildingCalendar(skkuId, buildingTitleOf(data.building, lang));
+  }, [onOpenCalendar, skkuId, data.building, lang]);
 
   const handleOpenMap = useCallback(() => {
     if (!hsscName) return;
@@ -157,7 +164,7 @@ export function BuildingDetailView({
   const bodyOf = (id: SectionId) => {
     switch (id) {
       case 'calendar':
-        return <BuildingWeekCalendar rows={weekRows} onOpenRow={onOpenRow} onShowAll={onOpenCalendar} />;
+        return <BuildingWeekCalendar rows={weekRows} onOpenRow={onOpenRow} onShowAll={handleOpenCalendar} />;
       case 'indoorMap':
         return hsscName === null ? null : (
           <IndoorMapSection
