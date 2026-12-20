@@ -65,6 +65,7 @@ export function ScheduleScreen({
     selectedDayInWeekIndex,
     setSelectedDayInWeekIndex,
     selectedDay,
+    dayView,
     isToday,
     bannerNotice,
     nextBus,
@@ -166,12 +167,10 @@ export function ScheduleScreen({
       />
     ) : null;
 
-  // WHY: an announced closure (e.g. festival days) says where to go instead, so a no-service day shows its
-  // notices too; the server opens the page on that day.
+  // WHY: a day's notices are the server's text for its state (an announced closure, a term the school has not
+  // posted, a service that has ended), so every day with one shows it.
   const dayNotices =
-    schedule?.status === 'active' &&
-    (selectedDay?.display === 'schedule' ||
-      (selectedDay?.display === 'noService' && selectedDay.notices.length > 0)) ? (
+    schedule?.status === 'active' && dayView.notices.length > 0 ? (
       <>
         {bannerNotice && (
           <View style={styles.bannerWrapper}>
@@ -183,7 +182,7 @@ export function ScheduleScreen({
           </View>
         )}
 
-        {selectedDay.notices.slice(1).map((notice, i) =>
+        {dayView.notices.slice(1).map((notice, i) =>
           notice.style === 'ai' ? (
             <View key={i} style={styles.noticeWrapper}>
               <AiNotice text={notice.text} link={notice.link} />
@@ -206,13 +205,13 @@ export function ScheduleScreen({
     ) : schedule.status === 'noData' ? (
       <NoDataCard />
     ) : schedule.status === 'active' ? (
-      selectedDay?.display === 'noService' ? (
-        <NoServiceCard label={selectedDay.label} />
-      ) : selectedDay?.display === 'schedule' ? (
+      dayView.body.kind === 'noService' ? (
+        <NoServiceCard label={dayView.body.label} />
+      ) : dayView.body.kind === 'runs' && selectedDay ? (
         <ScheduleList
-          entries={selectedDay.schedule}
+          entries={dayView.body.entries}
           routeBadges={screenConfig?.routeBadges ?? []}
-          isToday={isToday}
+          isToday={isToday && dayView.body.isRunning}
           now={now}
           nextEntryIndex={nextBus?.index}
           showFooter={!sectioned}
@@ -281,7 +280,7 @@ export function ScheduleScreen({
                 service={currentService}
                 stops={screenConfig.stops}
                 routeBadges={screenConfig.routeBadges}
-                entries={selectedDay?.display === 'schedule' ? selectedDay.schedule : undefined}
+                entries={dayView.body.kind === 'runs' ? dayView.body.entries : undefined}
                 onStationPress={openStation}
               />
             </SectionCard>
