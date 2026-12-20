@@ -132,6 +132,7 @@ export function tabSwitchCause(mark: TabSwitchMark | null, tab: string, now: num
 export type ViewName =
   | 'place_sheet'
   | 'building_sheet'
+  | 'building_calendar'
   | 'miniapp'
   | 'game'
   | 'miniapp_feed'

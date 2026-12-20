@@ -81,6 +81,9 @@ export function resolveScreenName(pathname: string, params: Params): string | nu
     if (segments.length === 3 && segments[2] === 'leaderboard') return `game_${game}_leaderboard`;
   }
   if (segments[0] === 'routes' && segments.length === 2) return 'campus_route';
+  if (segments[0] === 'map' && segments[1] === 'building' && segments.length === 4 && segments[3] === 'calendar') {
+    return 'building_calendar';
+  }
   if (segments[0] === 'notices') {
     if (segments.length === 3) return 'notice_detail';
     if (segments.length === 4 && segments[3] === 'body') return 'notice_body';

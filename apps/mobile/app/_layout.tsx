@@ -120,6 +120,10 @@ export default function RootLayout() {
                   name="map/hssc-credit"
                   options={{ title: '인사캠 건물지도' }}
                 />
+                <Stack.Screen
+                  name="map/building/[skkuId]/calendar"
+                  options={{ title: t('building.calendar') }}
+                />
                 <Stack.Screen name="webview" />
                 <Stack.Screen name="mini-app" />
 
