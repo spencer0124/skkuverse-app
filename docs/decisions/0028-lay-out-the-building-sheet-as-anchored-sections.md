@@ -15,7 +15,7 @@ audience: public
 
 Accepted 2026-12-19, by the owner. It follows the design review of the mockup "건물 시트 목업". <!-- conventions:allow-korean: the mockup's title -->
 
-Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and its detail opens with the floor (D6). In place of a grey band, a hairline separates the sections (D1).
+Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and its detail opens with the floor (D6). In place of a grey band, a hairline separates the sections (D1). The sheet opens at the middle detent and tops out as a page, and its header and chip row are fixed (D2, D3).
 
 ## Context
 
@@ -47,17 +47,18 @@ An empty 16 px gap with a hairline across its middle separates the sections, the
   - A building that is not on that map takes the SDS grey stroke role.
   - A building is on that map when its campus is HSSC and its name is one the map names. Each campus has a student center of that name, so the name alone is not enough.
 - Then the title `<campus> <name>`, such as `인사캠 수선관`, in one style: 22 px, bold, black. The campus label gets no other size or color. <!-- conventions:allow-korean: an example title -->
+- The header is the line sheet's. It is fixed above the list and never reacts to the list's scroll. As the sheet rises to its page, the title shrinks from 22 px to the page's 16 px, the ring from 30 to 26 px and the space under the header to nothing. The same `pageProgress` that drives the line sheet's header drives this one. While the detail loads, the header is the same row with only the close button, so nothing moves when the ring and title arrive. The native-tabs card has no page and keeps the full size.
 - No meta line under the title.
 
 ### D3. Anchor chips and search
 
 - The chips are `캘린더`, `실내 지도`, `층별 안내`, `편의시설`, `접근성` and `건물 정보`, with a search button first. A chip appears only when its section does. <!-- conventions:allow-korean: the chip labels -->
-- A tap scrolls to the section. The row sticks under a compact header (ring and title) while the sheet scrolls. The chip of the section in view is black.
+- A tap scrolls to the section. The row is pinned under the header, outside the list, with the line sheet's fixed hairline under it (`stroke.neutralWeak`). The chip of the section in view is black. Below the sheet's page the list is locked, so a tap moves the list through the sheet's list hold, and on the page it scrolls the list itself.
 - A chip follows the shuttle schedule's day picker. When on it is a pill filled with `neutralInverted` and carries inverted text, and when off it carries plain neutral text. Every chip has a 1 pt outline, `neutralContrast` on the filled one and `neutralMuted` on the others, so the row keeps its size when the active chip moves. The search button is a chip that is never on. SDS `Chip` has no inverted fill and no plain state, so the row is drawn with `Pressable` and `Txt` under a lint exception.
 - The search button turns the chip row into a field with the placeholder `어떤 강의실을 찾으시나요?` and a `취소` button. The list behind the field dims, and the keyboard opens. <!-- conventions:allow-korean: the field's copy -->
 - The search covers the floor guide and the facilities only. It sends `GET /building/search?q=<query>&skkuId=<skkuId>` and draws the hits grouped by floor (server ADR 0025, D3). The app holds no matching rules.
 - A tap on a room hit expands the floor and scrolls to the room. A tap on a facility hit does the same when its room is listed, and otherwise scrolls to its floor's row.
-- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap. The sheet never moves itself to its top detent, so below it the keyboard covers part of the results.
+- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap. The search does not move the sheet, so below the page the keyboard covers part of the results.
 
 ### D4. Calendar
 

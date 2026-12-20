@@ -1,9 +1,12 @@
-import type { TranslationKey } from '@skkuverse/shared';
+import { SdsSpacing, type TranslationKey } from '@skkuverse/shared';
 
 /** WHY: the order of the sheet's sections, which the chips follow; a section not listed here has no chip. */
 export const SECTION_IDS = ['calendar', 'indoorMap', 'floors', 'facilities', 'accessibility', 'info'] as const;
 
 export type SectionId = (typeof SECTION_IDS)[number];
+
+/** WHY: the gap above every section but the first, which a jump scrolls under the pinned header so its hairline does not sit beside the header's own. */
+export const SECTION_GAP = SdsSpacing.x4;
 
 /** WHY: a section's heading and its chip read the same words. */
 export const SECTION_TITLE_KEYS: Readonly<Record<SectionId, TranslationKey>> = {

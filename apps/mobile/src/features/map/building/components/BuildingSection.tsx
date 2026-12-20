@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
+import { SECTION_GAP } from './building-sections.rules';
 
 interface BuildingSectionProps {
   title: string;
@@ -32,7 +33,7 @@ export function BuildingSection({ title, isFirst = false, onLayout, children }: 
 const useStyles = createThemedStyles(({ color }) => ({
   // WHY: the sheet's content surface is glass at every detent, so a filled band is an opaque strip over the glass; a hairline in an empty gap is the line sheet's own separator.
   gap: {
-    height: SdsSpacing.x4,
+    height: SECTION_GAP,
     justifyContent: 'center',
   },
   hairline: {

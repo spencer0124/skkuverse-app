@@ -57,6 +57,7 @@ export function BuildingSheetBody({ tab, entry, sheet, presentation }: MapSheetV
       onAction={handleAction}
       listScrolls={presentation.listScrolls}
       holdListAt={sheet.holdListAt}
+      pageProgress={sheet.pageProgress}
     />
   );
 }

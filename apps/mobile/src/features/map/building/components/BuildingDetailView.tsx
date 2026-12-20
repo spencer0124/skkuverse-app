@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { SdsDuration, SdsSpacing, useT } from '@skkuverse/shared';
+import { SdsSpacing, useT } from '@skkuverse/shared';
 import { Pressable, Sheet, createThemedStyles, useSheetBottomInset } from '@skkuverse/sds';
 import { BuildingWeekCalendar } from '@/features/notices/building-week/BuildingWeekCalendar';
 import { openBuildingCalendar } from '@/features/notices/building-week/building-week.service';
@@ -52,6 +52,7 @@ export interface BuildingDetailViewProps {
   onAction?: (action: BuildingSheetAction, target: string) => void;
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
+  pageProgress?: SharedValue<number>;
 }
 
 export function BuildingDetailView({
@@ -66,6 +67,7 @@ export function BuildingDetailView({
   onAction,
   listScrolls,
   holdListAt,
+  pageProgress,
 }: BuildingDetailViewProps) {
   const styles = useStyles();
   const lang = useAppLanguage();
@@ -93,12 +95,8 @@ export function BuildingDetailView({
     [hasCalendar, onHsscMap, hasFloors, hasFacilities],
   );
 
-  const scrollCollapse = useSharedValue(0);
-  const searchCollapse = useSharedValue(0);
-  const collapse = useDerivedValue(() => Math.max(scrollCollapse.get(), searchCollapse.get()));
-  const divider = useAnimatedStyle(() => ({ opacity: collapse.get() }));
   const trailing = SHEET_CONTENT_BOTTOM + bottomInset;
-  const spy = useSectionSpy(sections, scrollToY, scrollCollapse, trailing);
+  const spy = useSectionSpy(sections, scrollToY, trailing);
 
   const handleOpenCalendar = useCallback(() => {
     onOpenCalendar();
@@ -142,13 +140,11 @@ export function BuildingDetailView({
     onAction?.('search', 'open');
     start();
     scrollToY(0);
-    searchCollapse.set(withTiming(1, { duration: SdsDuration.fast }));
-  }, [onAction, start, scrollToY, searchCollapse]);
+  }, [onAction, start, scrollToY]);
   const handleSearchCancel = useCallback(() => {
     Keyboard.dismiss();
     cancel();
-    searchCollapse.set(withTiming(0, { duration: SdsDuration.fast }));
-  }, [cancel, searchCollapse]);
+  }, [cancel]);
   const handleSelectHit = useCallback(
     (hit: InsideHit) => {
       if (hit.target === null) return;
@@ -199,13 +195,13 @@ export function BuildingDetailView({
 
   return (
     <View style={styles.frame}>
-      <BuildingHeader building={data.building} collapse={collapse} onClose={onClose} />
+      <BuildingHeader building={data.building} pageProgress={pageProgress} onClose={onClose} />
       {search.searching ? (
         <InsideSearchBar value={search.text} onChangeText={search.onChangeText} onCancel={handleSearchCancel} />
       ) : (
         <SectionChips sections={sections} activeId={spy.activeId} onSelect={handleChipSelect} onSearch={handleSearchStart} />
       )}
-      <Animated.View pointerEvents="none" style={[styles.divider, divider]} />
+      <View style={styles.divider} />
       <View style={styles.body}>
         <Sheet.ScrollView
           ref={scrollRef}
@@ -251,7 +247,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: color.stroke.neutralSubtle,
+    backgroundColor: color.stroke.neutralWeak,
   },
   body: {
     flex: 1,
