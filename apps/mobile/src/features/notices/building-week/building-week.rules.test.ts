@@ -7,6 +7,7 @@ import {
   decideBuildingWeekPart,
   decideBuildingWeekPhase,
   isBuildingWeekFailed,
+  toBuildingCalendarDays,
   toBuildingCounts,
   toBuildingEntries,
   toBuildingWeekAccess,
@@ -263,6 +264,91 @@ describe('the day of the month of a row', () => {
     // Act & Assert
     expect(dayOf(range)).toBe(1);
     expect(dayOf(range, at('2026-11-26T10:00:00'))).toBe(28);
+  });
+});
+
+describe('toBuildingCalendarDays', () => {
+  const daysOf = (items: BuildingWeekItem[], now = NOW) => toBuildingCalendarDays(entriesOf(items), now);
+
+  it('groups every occurrence under its own day, in date order, a repeated item under each day', () => {
+    // Arrange
+    const items = [
+      item('late', [timed('2026-12-04', '09:00')]),
+      item('repeat', [timed('2026-12-02', '13:00'), timed('2026-12-04', '14:00')]),
+      item('early', [timed('2026-12-01', '16:00')]),
+    ];
+
+    // Act
+    const days = daysOf(items);
+
+    // Assert
+    expect(days.map((d) => [d.date, d.rows.map((r) => r.key)])).toStrictEqual([
+      ['2026-12-01', ['s/1/early/0']],
+      ['2026-12-02', ['s/1/repeat/0']],
+      ['2026-12-04', ['s/1/late/0', 's/1/repeat/1']],
+    ]);
+  });
+
+  it('reads the month, the day and the weekday of each group in Seoul', () => {
+    // Act
+    const [day] = daysOf([item('a', [timed('2026-12-09', '10:00')])]);
+
+    // Assert
+    expect([day.month, day.dayOfMonth, day.weekday]).toStrictEqual([12, 9, 3]);
+  });
+
+  it('orders a day by time, with all day first and a deadline at its end', () => {
+    // Arrange
+    const items = [
+      item('timed', [timed('2026-12-03', '15:00')]),
+      item('due', [{ end: { date: '2026-12-03', time: '17:00' } }]),
+      item('all', [{ start: { date: '2026-12-03' } }]),
+      item('morning', [timed('2026-12-03', '09:00')]),
+    ];
+
+    // Act
+    const [day] = daysOf(items);
+
+    // Assert
+    expect(day.rows.map((r) => r.title)).toStrictEqual(['t-all', 't-morning', 't-timed', 't-due']);
+  });
+
+  it('puts a range that is under way on today, and a deadline on its end day', () => {
+    // Arrange
+    const items = [
+      item('range', [{ start: { date: '2026-11-28' }, end: { date: '2026-12-04' } }]),
+      item('due', [{ end: { date: '2026-12-05', time: '17:00' } }]),
+    ];
+
+    // Act
+    const days = daysOf(items);
+
+    // Assert
+    expect(days.map((d) => [d.date, d.rows.map((r) => r.title)])).toStrictEqual([
+      ['2026-12-01', ['t-range']],
+      ['2026-12-05', ['t-due']],
+    ]);
+  });
+
+  it('shows each session on its own, never as a count of the sessions after it', () => {
+    // Act
+    const days = daysOf([item('repeat', [timed('2026-12-02', '13:00'), timed('2026-12-03', '13:00')])]);
+
+    // Assert
+    expect(days.flatMap((d) => d.rows.map((r) => r.moreSessions))).toStrictEqual([0, 0]);
+  });
+
+  it('keeps a session that is over, muted, on its own day', () => {
+    // Act
+    const [day] = daysOf([item('done', [timed('2026-12-01', '08:00', '09:00')])]);
+
+    // Assert
+    expect(day.rows.map((r) => [r.dayOfMonth, r.isMuted])).toStrictEqual([[1, true]]);
+  });
+
+  it('has no day for no entry', () => {
+    // Act & Assert
+    expect(daysOf([])).toStrictEqual([]);
   });
 });
 
