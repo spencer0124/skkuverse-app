@@ -133,6 +133,7 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const sheet = useMemo(
     () => ({
       lowerToReveal: () => snapTo(openingLevel(REVEAL, stops, screenReader)),
+      raiseToPage: () => snapTo('page'),
       dismiss: () => closeSheet(tab, { kind: 'close' }),
       dismissAction: dismissWord,
       pageProgress,
