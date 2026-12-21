@@ -181,8 +181,7 @@ export function useNoticePicker(tabKey: string) {
     setSaving(true);
     setSaveFailed(false);
     try {
-      const selfHealSeed = { pickerSelections: { [tab.key]: pending }, onboarded: true };
-      await setPickerSelectionRemote(subscriptionUid, tab.key, pending, selfHealSeed);
+      await setPickerSelectionRemote(subscriptionUid, tab.key, pending);
       router.back();
     } catch (e) {
       logHandledError(PICKER_SET_ERROR_LABEL, e);

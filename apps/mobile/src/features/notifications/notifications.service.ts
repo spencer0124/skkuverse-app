@@ -125,16 +125,11 @@ export async function setNoticeTabEnabled(
   await updatePrefsWithSelfHeal(uid, { [`noticeTabEnabled.${tabKey}`]: on });
 }
 
-export async function setPickerSelectionRemote(
-  uid: string,
-  tabKey: string,
-  ids: string[],
-  restore?: PrefsRestore,
-): Promise<void> {
+export async function setPickerSelectionRemote(uid: string, tabKey: string, ids: string[]): Promise<void> {
   await updatePrefsWithSelfHeal(
     uid,
     { [`pickerSelections.${tabKey}`]: ids },
-    restore,
+    { pickerSelections: { [tabKey]: ids }, onboarded: true },
   );
 }
 
