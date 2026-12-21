@@ -1,89 +1,91 @@
----
-title: Name Component APIs in SEED's Vocabulary
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0015. component API는 SEED 어휘, 동작마다 part, 색은 role 이름
 
-# 0015. Name component APIs in SEED's vocabulary, with one part per behaviour and role names for color
+- 문제: TDS component API가 같은 축을 component마다 다른 이름으로 부르고 색은 자유 문자열
+- 결정: `tone`·`variant`·`size` 어휘, 동작이 다르면 part 분리, 색은 role 이름만
 
-> Why SDS components name their axes `tone`, `variant` and `size`, split a component into parts when the parts behave differently, take a color only as a role name, and how the older components move to the same names. Read this before you add a prop to an SDS component or write a new one.
+| ID | 결정 |
+| --- | --- |
+| D1 | 모든 축에 어휘 하나 |
+| D2 | 동작마다 part 하나 |
+| D3 | 색은 role 이름, 문자열 아님 |
+| D4 | Chip·Callout·ResultSection이 SEED에서 가져온 것 |
 
-## Status
+## 결정
 
-Accepted on 2026-10-10. `Chip`, `Callout` (with `ActionableCallout` and `DismissibleCallout`) and `ResultSection` are the first components written to it. §5, which planned deprecated aliases for the older components, is replaced by [ADR 0019](0019-clean-up-the-sds-api-without-aliases.md): they took these names in one atomic change, without aliases.
+### D1. 모든 축에 어휘 하나
 
-## Context
+- 결정: 축 이름과 뜻
+  - `tone`: 색의 뜻, role 이름
+    - `neutral`, `brand`, `informative`, `positive`, `warning`, `critical`
+  - `variant`: surface 처리(`solid`, `weak`, `outlineWeak` 등)
+  - `size`: 상대 step(`xsmall`, `small`, `medium`, `large`), 물리 크기가 계약일 때만 숫자
+  - `weight`: 선이나 표식의 강조(`regular`·`bold`, `thin`·`thick`)
+  - `layout`: content 배치(`withText`, `iconOnly` 등)
+  - `type`: content 종류만, 시각 role 금지
+- 결정: 상태는 SEED Lynx preset처럼 boolean(`selected`, `disabled`)
+  - 누름이 animation하는 상태는 variant 아님 (ADR 0014 D1)
+  - on/off mode는 boolean, 기본값 이름만 바꾸는 enum 금지
+  - 한 mode에서만 뜻 있는 prop은 runtime 무시 대신 type이 배제
+- 근거: SEED component spec의 축 빈도는 `size`, `tone`, `variant` 순, `type`은 content 종류만
+- 기각: TDS 축 이름(`type`, `style`, `tiny`..`big`)
+  - 한 축에 이름 여럿, `style`은 React Native `StyleProp`과 충돌
 
-[ADR 0011](0011-adopt-seed-color-token-structure.md) to [ADR 0014](0014-give-press-feedback-by-surface-color-and-distance.md) moved SDS's tokens and press feedback onto SEED Design (daangn/seed-design). The component APIs were still TDS's, and inconsistent with each other.
+### D2. 동작마다 part 하나
 
-- **One axis, several names.** The Button's meaning is `type` and its fill `style`, a name React Native reserves for `StyleProp`. The Loader calls its meaning `type` with other values, IconButton calls its fill `variant` with other values, Border uses `type` for a visual kind, and Rating uses `variant` for a layout.
-- **Sizes have no shared scale.** The Button's sizes are `tiny`, `medium`, `large` and `big`. The Badge's sizes run from `tiny` to `large`, and ProgressBar's `size` is a weight.
-- **Colors are free strings.** Badge, ListHeader, ProgressBar and IconButton take `color?: string`, so any hex reaches them.
-- **The app builds the same things by hand.** The SEED migration inventory finds chips, banners and error or empty states drawn by hand many times over, each its own way. SDS had no chip and no callout, and its `Result` and `ErrorPage` were unused.
-- **SEED has a written convention for all of this.** Across its component specs, `size` is the most common axis, then `tone`, then `variant`. `type` names a kind of content only. Its API guide splits a component into parts when they behave differently instead of adding a mode prop. Its style props take a token name per property.
+- 결정: 부분의 동작이 다르면 mode prop 대신 한 모양 위의 별도 part
+  - `Chip.Button`: action
+  - `Chip.Toggle`: on·off
+  - `Chip.RadioRoot`·`Chip.RadioItem`: 여럿 중 하나
+  - Chip 공통: `Chip.Label`, `Chip.PrefixIcon`, `Chip.SuffixIcon`, `chipRecipe`
+  - `Callout`: 정적, link 가능
+  - `ActionableCallout`: touch target 하나, chevron
+  - `DismissibleCallout`: 닫기 button
+  - `ResultSection`: component 하나, 두 action 모양 고정
+- 결정: caller가 재배치하는 part는 namespace(`Chip.*`), 아니면 flat prop
+  - flat prop 예: `title`, `description`, `primaryActionProps`
+- 결정: 상태 prop 이름은 SEED 것
+  - `value`·`defaultValue`·`onValueChange`
+  - `checked`·`defaultChecked`·`onCheckedChange`
+  - `open`·`defaultOpen`·`onDismiss`
+  - controlled·uncontrolled 모두 변경 보고 (`useControllableState`)
+- 결정: part마다 자기 동작을 접근성 role로 알림
+  - button `button`, toggle `togglebutton`, radio item `radio`, group `radiogroup`
+  - toggle과 radio item은 `checked` 보고
+  - Android는 checkable role의 `selected`를 not checked로 읽음
+- 결정: `asChild` 없음
+  - React Native에 넘길 DOM slot 없음, SEED Lynx build도 제외
+- 근거: SEED API guide가 mode prop 대신 동작별 part로 분리
 
-## Decision
+### D3. 색은 role 이름, 문자열 아님
 
-### 1. One vocabulary for every axis
+- 결정: 새 component에 자유 색 prop 없음
+  - 색은 `tone`과 `variant`에서
+  - 색 이름이 필요하면 role 이름 type
+    - surface `PressableBgToken`, text `FgColorName`, 선 `StrokeColorName`
+  - role에 없는 색이 필요하면 role 추가
+- 기각: SEED escape hatch `(string & {})`
+  - 아무 hex나 component에 도달
 
-| Axis | Meaning | Values |
-| --- | --- | --- |
-| `tone` | What the color means | Role names: `neutral`, `brand`, `informative`, `positive`, `warning`, `critical` |
-| `variant` | How the surface is drawn | A treatment: `solid`, `weak`, `outlineWeak`, … |
-| `size` | A relative step | `small`, `medium`, `large` (and `xsmall`). A number only where the physical size is the contract |
-| `weight` | Emphasis of a line or a mark | `regular` / `bold`, `thin` / `thick` |
-| `layout` | How the content is arranged | `withText`, `iconOnly`, … |
-| `type` | A kind of content | Never a visual role |
+### D4. Chip·Callout·ResultSection이 SEED에서 가져온 것
 
-- **States are booleans, as SEED's Lynx preset has them** (`selected`, `disabled`), and a state the press animates is not a variant at all ([ADR 0014](0014-give-press-feedback-by-surface-color-and-distance.md)).
-- **An on/off mode is a boolean**, not an enum that renames the default.
-- **A prop that only makes sense in one mode is ruled out by the type**, not ignored at runtime.
-
-### 2. A part per behaviour
-
-When the parts of a component behave differently, they are separate parts over one look, not one component with a mode prop.
-
-| Component | Parts | Shared |
-| --- | --- | --- |
-| Chip | `Chip.Button` (an action), `Chip.Toggle` (on and off), `Chip.RadioRoot` with `Chip.RadioItem` (one of several), plus `Chip.Label`, `Chip.PrefixIcon`, `Chip.SuffixIcon` | `chipRecipe` |
-| Callout | `Callout` (static, may carry a link), `ActionableCallout` (one touch target, with a chevron), `DismissibleCallout` (a close button) | `calloutRecipe` |
-| ResultSection | One component; its two actions are fixed in look | `resultSectionRecipe` |
-
-- **A compound component is a namespace** (`Chip.*`). A component whose parts the caller never rearranges takes flat props instead (`title`, `description`, `primaryActionProps`), as SEED's snippets do.
-- **State names are SEED's**: `value` / `defaultValue` / `onValueChange`, `checked` / `defaultChecked` / `onCheckedChange`, `open` / `defaultOpen` / `onDismiss`. A change is reported in both the controlled and the uncontrolled mode (`useControllableState`).
-- **Each part announces its behaviour.** A button's role is `button`. A toggle takes `togglebutton` and a radio item takes `radio`, and both report `checked`, the state React Native pairs with those roles (on Android they are checkable, and a `selected` state would be read as not checked). The group is `radiogroup`.
-- **No `asChild`.** React Native has no DOM slot to hand the element to, and SEED's Lynx build leaves it out for the same reason.
-
-### 3. A color is a role name, never a string
-
-A new component has no free color prop. Its colors come from its `tone` and `variant`, and where a color must be named it is a role: `PressableBgToken` for a surface, `FgColorName` for text, `StrokeColorName` for a line. SEED's escape hatch, `(string & {})`, is not adopted. When a component needs a color the roles lack, the missing role is added.
-
-### 4. What the three components take from SEED
-
-| Component | Kept | Left out or added, and why |
-| --- | --- | --- |
-| Chip | `variant` `solid` and `outlineWeak`, the three sizes with SEED's heights and insets, t4 medium labels | `outlineStrong`, `layout="iconOnly"` and the prefix avatar: nothing in the app draws them. `tone` (`neutral`, `brand`) is added for the selected state, the way SEED's checkmark, radiomark and switchmark use it: the app's selected chips are brand-colored. A disabled chip reads `bg.disabled` and `fg.disabled` rather than SEED's opacity, as SEED's buttons do |
-| Callout | The shape (padding, gap, radius, minimum height), one paragraph of t4 with the title bold, the five shared tones on their weak surfaces | `magic` is Daangn's AI tone, drawn with a gradient SDS has no token for, so SDS's `ai` tone takes its place flat (`fg.ai` on `bg.aiWeak`). `brand` is added on `bg.brandWeak` |
-| ResultSection | `size` `large` and `medium`, `asset`, `title`, `description`, `primaryActionProps`, `secondaryActionProps`, the neutral weak primary and the ghost secondary | SEED names its text styles by its own scale, so each is carried over by pixel size (ADR 0012). The asset gets SEED's example spacing below it. The primary may take `tone: 'brand'` for a sign-in gate, whose only way on is the core action |
-
-The values are in each component's `*Recipe.ts`, and its `*Recipe.test.mts` pins them against SEED's spec. A selected chip only shrinks under the finger, because its fill already shows the state (ADR 0014). Every label and accessibility label is the caller's.
-
-### 5. The older components take the same names
-
-This section first planned a release of `@deprecated` aliases. [ADR 0019](0019-clean-up-the-sds-api-without-aliases.md) replaced that plan. SDS has no consumer outside this repository, so every caller moved in the same change as the type, which also refuses the old name. ADR 0019 lists what each component took.
-
-## Consequences
-
-- **The app's hand-built chips, banners and result states have a target.** Each moved one place as proof (a link pill, the notification settings hint, the leaderboard's empty and error states). The rest move in the bulk migration.
-- **Some places will change on screen when they move.** A callout is larger and darker than most hand-built banners, and SEED's selected chip is a solid fill where the app often used a weak tint (`outlineWeak` with `tone="brand"` is the nearest).
-- **One vocabulary across SDS.** Since the cleanup (ADR 0019), no component selects a look by `type`, and `ResultSection` exposes only a `tone` for its primary action, never the Button's own props.
-- **A part that is never selected cannot take a selection color.** `Chip.Button` has no `tone`. A removable chip that shows a selected fill is a `Chip.Toggle` or a new part, since `Chip.Button` takes no selection color.
-
-## Related
-
-- [`packages/sds/SDS.md`](../../packages/sds/SDS.md): the Component API vocabulary section
-- `packages/sds/src/components/{chip,callout,result-section}/`, and `seedComponents.typetest.tsx`, which pins the rules above
-- [ADR 0012](0012-name-type-scale-in-seed-direction.md): carrying a SEED text style over by size, [ADR 0014](0014-give-press-feedback-by-surface-color-and-distance.md): the press and the recipe convention
+- 결정: Chip
+  - `variant` `solid`·`outlineWeak`, 세 size의 SEED 높이와 inset, t4 medium label
+  - `tone`(`neutral`, `brand`)은 선택 상태 색, SEED checkmark·radiomark·switchmark 방식
+    - app의 선택 chip은 brand 색
+  - disabled는 SEED opacity 대신 `bg.disabled`·`fg.disabled`, SEED button과 같음
+  - 선택된 chip은 축소만, fill이 이미 상태 표시 (ADR 0014 D1)
+  - `Chip.Button`은 `tone` 없음, 선택 fill이 필요하면 `Chip.Toggle`이나 새 part
+  - `outlineStrong`, `layout="iconOnly"`, prefix avatar 제외, app이 그리지 않음
+- 결정: Callout
+  - SEED 모양(padding, gap, radius, 최소 높이), t4 한 문단, title bold
+  - 공통 다섯 tone은 각자의 weak surface
+  - SEED `magic` 대신 `ai` tone, gradient 없이 `bg.aiWeak` 위 `fg.ai`
+    - SDS에 gradient token 없음
+  - `brand` tone 추가, `bg.brandWeak` 위
+- 결정: ResultSection
+  - `size` `large`·`medium`, `asset`, `title`, `description`
+  - `primaryActionProps`, `secondaryActionProps`
+  - primary는 neutral weak, secondary는 ghost
+  - text style은 pixel 크기로 옮김 (ADR 0012 D2)
+  - primary는 sign-in gate용 `tone: 'brand'` 가능
+- 결정: label과 접근성 label은 모두 caller 몫
