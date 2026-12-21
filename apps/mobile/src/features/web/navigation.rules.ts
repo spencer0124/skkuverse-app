@@ -44,16 +44,11 @@ function originOf(url: string): string | null {
   }
 }
 
-function toMiniAppOriginParts(
-  startUrl: string,
+export function toMiniAppPinnedOrigins(
   miniAppId: string | undefined,
   miniAppOrigins: Readonly<Record<string, string>>,
-): { mapped: readonly string[]; unmappedStart: string | null } {
-  const start = originOf(startUrl);
-  return {
-    mapped: Object.keys(miniAppOrigins).filter((origin) => miniAppOrigins[origin] === miniAppId),
-    unmappedStart: start && !Object.hasOwn(miniAppOrigins, start) ? start : null,
-  };
+): readonly string[] {
+  return Object.keys(miniAppOrigins).filter((origin) => miniAppOrigins[origin] === miniAppId);
 }
 
 export function toMiniAppOwnOrigins(
@@ -61,16 +56,9 @@ export function toMiniAppOwnOrigins(
   miniAppId: string | undefined,
   miniAppOrigins: Readonly<Record<string, string>>,
 ): readonly string[] {
-  const { mapped, unmappedStart } = toMiniAppOriginParts(startUrl, miniAppId, miniAppOrigins);
-  return unmappedStart ? [...mapped, unmappedStart] : mapped;
-}
-
-export function toMiniAppPinnedOrigins(
-  startUrl: string,
-  miniAppId: string | undefined,
-  miniAppOrigins: Readonly<Record<string, string>>,
-): readonly string[] {
-  return toMiniAppOriginParts(startUrl, miniAppId, miniAppOrigins).mapped;
+  const pinned = toMiniAppPinnedOrigins(miniAppId, miniAppOrigins);
+  const start = originOf(startUrl);
+  return start && !Object.hasOwn(miniAppOrigins, start) ? [...pinned, start] : pinned;
 }
 
 // Pinning holds on iOS only: Android lets a load through when JS has not answered in 250 ms.

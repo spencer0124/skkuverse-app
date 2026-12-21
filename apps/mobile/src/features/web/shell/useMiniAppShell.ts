@@ -114,8 +114,8 @@ export function useMiniAppShell(
     [initialUrl, miniAppId],
   );
   const pinnedOrigins = useMemo(
-    () => toMiniAppPinnedOrigins(initialUrl, miniAppId, getMiniAppOrigins()),
-    [initialUrl, miniAppId],
+    () => toMiniAppPinnedOrigins(miniAppId, getMiniAppOrigins()),
+    [miniAppId],
   );
   const pill = useMemo(
     () => toMiniAppScreenPill({ currentUrl, ownOrigins, name: serviceName, logo: shellLogo, pageTitle }),

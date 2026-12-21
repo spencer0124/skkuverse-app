@@ -241,7 +241,7 @@ test('a mini app with no bridged origin is not pinned', () => {
 });
 
 test("only the origins the config maps to the app's id pin it, not its start URL alone", () => {
-  const pinned = toMiniAppPinnedOrigins('https://student.skku.edu/', 'hssc', MINIAPP_ORIGINS);
+  const pinned = toMiniAppPinnedOrigins('hssc', MINIAPP_ORIGINS);
 
   expect(pinned).toStrictEqual([]);
 });
