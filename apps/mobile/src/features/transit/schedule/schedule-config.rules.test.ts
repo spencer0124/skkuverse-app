@@ -13,6 +13,7 @@ import {
 } from './schedule-config.rules';
 import commute from '../__fixtures__/bus-config-commute-ko.json';
 import campus from '../__fixtures__/bus-config-campus-ko.json';
+import campusOneRoute from '../__fixtures__/bus-config-campus-one-route-ko.json';
 
 function screenOf(envelope: unknown): ScheduleScreenConfig {
   const group = parseOrThrow(busGroupSchema, (envelope as ApiEnvelope<unknown>).data, 'bus config');
@@ -140,7 +141,7 @@ describe('routesForDay', () => {
   const campusScreen = screenOf(campus);
   const badges = campusScreen.routeBadges;
   const twoRoutes = campusScreen.services[0].stopSequences!;
-  const oneRoute = { regular: twoRoutes.regular, hakbu: structuredClone(twoRoutes.regular) };
+  const oneRoute = screenOf(campusOneRoute).services[0].stopSequences!;
   const run = (routeType: string, time: string): ScheduleEntry => ({ index: 1, time, routeType, busCount: 1, crowding: 'unknown' });
   const shape = (r: ReturnType<typeof routesForDay>) => ({
     routes: r.routes.map((route) => [route.routeTypes, route.range]),
