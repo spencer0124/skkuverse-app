@@ -6,7 +6,7 @@ import type { OpeningWindow } from '../../overlay.types';
 const KST = (iso: string) => Date.parse(`${iso}+09:00`);
 const hours = (startAt: string, endAt: string | null): OpeningWindow => ({ startAt, endAt, label: null });
 const BOOTH = [hours('2026-10-20T10:00:00+09:00', '2026-10-20T18:00:00+09:00')];
-const PUB: DailyWindow[] = [{ start: '18:00', end: '00:00' }];
+const PUB: DailyWindow[] = [{ startMinutes: 18 * 60, endMinutes: 0 }];
 
 describe('nextWindowEdge', () => {
   it('waits for a booth opening when no layer window comes sooner', () => {

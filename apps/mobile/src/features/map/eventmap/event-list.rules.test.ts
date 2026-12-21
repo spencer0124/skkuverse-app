@@ -71,11 +71,11 @@ describe('selectVisibleOverlays', () => {
     const scheduled = [
       layer({
         id: 'eskara26_booth',
-        defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '11:00', end: '18:00' }] },
+        defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 11 * 60, endMinutes: 18 * 60 }] },
       }),
       layer({
         id: 'eskara26_bar',
-        defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] },
+        defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 18 * 60, endMinutes: 0 }] },
       }),
     ];
     const noon = Date.parse('2026-09-16T12:00:00+09:00');

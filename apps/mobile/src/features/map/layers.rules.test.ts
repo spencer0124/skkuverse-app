@@ -26,12 +26,12 @@ const LAYERS: MapLayerDef[] = [
   layer({ id: 'eskara26_stage' }),
   layer({
     id: 'eskara26_bar',
-    defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] },
+    defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 18 * 60, endMinutes: 0 }] },
   }),
   layer({ id: 'eskara26_food' }),
   layer({
     id: 'eskara26_booth',
-    defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '11:00', end: '18:00' }] },
+    defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 11 * 60, endMinutes: 18 * 60 }] },
   }),
   layer({ id: 'eskara26_facility', defaultVisibleWhen: { kind: 'never' } }),
   layer({ id: 'eskara26_etc' }),
@@ -210,7 +210,7 @@ describe('tabDefaultLens — a layer draws by default in the tabs it names', () 
     const evening = layer({
       id: 'route_hssc',
       tabs: ['transit'],
-      defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] },
+      defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 18 * 60, endMinutes: 0 }] },
     });
     expect(isLayerVisible(evening, lens, NOON)).toBe(false);
     expect(isLayerVisible(evening, lens, DUSK)).toBe(true);

@@ -1,13 +1,10 @@
-import { MS_PER_DAY, MS_PER_MINUTE, msIntoKstDay, toMinutesOfDay } from '@skkuverse/shared';
+import { MS_PER_DAY, MS_PER_MINUTE, msIntoKstDay } from '@skkuverse/shared';
 import type { DailyWindow, MapLayerDef } from './map-config.types';
 
-export function isDailyWindowOpen(w: DailyWindow, minutes: number): boolean {
-  const start = toMinutesOfDay(w.start);
-  const end = toMinutesOfDay(w.end);
-  if (start === null || end === null) return false;
-  return start <= end
-    ? minutes >= start && minutes < end
-    : minutes >= start || minutes < end;
+export function isDailyWindowOpen({ startMinutes, endMinutes }: DailyWindow, minutes: number): boolean {
+  return startMinutes <= endMinutes
+    ? minutes >= startMinutes && minutes < endMinutes
+    : minutes >= startMinutes || minutes < endMinutes;
 }
 
 export function nextDailyBoundaryAfter(
@@ -17,9 +14,7 @@ export function nextDailyBoundaryAfter(
   const midnight = now - msIntoKstDay(now);
   let best: number | null = null;
   for (const w of windows) {
-    for (const bound of [w.start, w.end]) {
-      const minutes = toMinutesOfDay(bound);
-      if (minutes === null) continue;
+    for (const minutes of [w.startMinutes, w.endMinutes]) {
       let at = midnight + minutes * MS_PER_MINUTE;
       if (at <= now) at += MS_PER_DAY;
       if (best === null || at < best) best = at;

@@ -37,8 +37,8 @@ export interface MapLayerStyle {
 export type MarkerShape = 'pin' | 'dot' | 'dotThenPin';
 
 export interface DailyWindow {
-  start: string;
-  end: string;
+  startMinutes: number;
+  endMinutes: number;
 }
 
 export type LayerLens = Readonly<Record<string, boolean>>;

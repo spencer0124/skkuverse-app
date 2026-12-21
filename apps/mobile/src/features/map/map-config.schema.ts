@@ -96,11 +96,15 @@ const layerStyleSchema = z.object({
 
 const dailyWindowSchema = z
   .object({ start: z.string(), end: z.string() })
-  .refine(({ start, end }) => {
-    const startMin = toMinutesOfDay(start);
-    const endMin = toMinutesOfDay(end);
-    return startMin !== null && endMin !== null && startMin !== endMin;
-  }) satisfies z.ZodType<DailyWindow>;
+  .transform(({ start, end }, ctx): DailyWindow => {
+    const startMinutes = toMinutesOfDay(start);
+    const endMinutes = toMinutesOfDay(end);
+    if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) {
+      ctx.addIssue({ code: 'custom', message: 'map.layers.windows has an unreadable or empty window' });
+      return z.NEVER;
+    }
+    return { startMinutes, endMinutes };
+  });
 
 const defaultVisibleWhenSchema = z
   .union([

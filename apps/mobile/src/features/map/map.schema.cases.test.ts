@@ -539,12 +539,12 @@ describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => 
       ?.defaultVisibleWhen;
   };
 
-  it('keeps each readable kind verbatim', () => {
+  it('keeps each readable kind, a scheduled window as minutes into the day', () => {
     expect(whenBesideReadableLayer({ kind: 'always' })).toEqual({ kind: 'always' });
     expect(whenBesideReadableLayer({ kind: 'never' })).toEqual({ kind: 'never' });
     expect(whenBesideReadableLayer({ kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] })).toEqual({
       kind: 'scheduled',
-      windows: [{ start: '18:00', end: '00:00' }],
+      windows: [{ startMinutes: 18 * 60, endMinutes: 0 }],
     });
   });
 
@@ -574,7 +574,7 @@ describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => 
           null,
         ],
       }),
-    ).toEqual({ kind: 'scheduled', windows: [{ start: '11:00', end: '18:00' }] });
+    ).toEqual({ kind: 'scheduled', windows: [{ startMinutes: 11 * 60, endMinutes: 18 * 60 }] });
   });
 
   it('reads a scheduled layer whose every window failed as unreadable, NOT as always', () => {
