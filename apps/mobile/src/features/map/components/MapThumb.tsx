@@ -1,8 +1,3 @@
-/**
- * WHY: drawn in SVG, not shipped as bitmaps; the shapes are deliberately not SKKU's campus, since a
- * recognisable-but-wrong campus reads as a bug.
- */
-
 import Svg, { Path, Rect } from 'react-native-svg';
 
 const THUMB = {
@@ -30,7 +25,6 @@ export function MapThumb() {
         fill={THUMB.water}
       />
 
-      {/* WHY: stroked, not filled, so contrast does the work at 64pt. */}
       <Path d="M-4,32 C28,27 62,36 104,29" stroke={THUMB.roadMajor} strokeWidth={7} fill="none" />
       <Path d="M26,-4 L33,52" stroke={THUMB.roadMinor} strokeWidth={4} fill="none" />
       <Path d="M-4,88 C26,84 62,92 104,86" stroke={THUMB.roadMinor} strokeWidth={4} fill="none" />

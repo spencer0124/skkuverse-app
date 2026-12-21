@@ -1,7 +1,4 @@
-/**
- * QUIRK(naver-map): `isShowCompass` has no placement control, and this compass sits above the locate button
- * and rides the sheet. A shared value turns the needle on the UI thread without re-rendering the map.
- */
+/** `isShowCompass` has no placement control. */
 
 import { StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -18,7 +15,6 @@ interface MapCompassProps {
 export function MapCompass({ bearing, onPress, label }: MapCompassProps) {
   const styles = useStyles();
   const color = useSemanticColors();
-  // WHY: negated: `bearing` is where the camera looks, so the needle turns the other way to keep north.
   const needleStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${-bearing.value}deg` }],
   }));
@@ -33,12 +29,10 @@ export function MapCompass({ bearing, onPress, label }: MapCompassProps) {
       >
         <Animated.View style={[styles.needle, needleStyle]}>
           <Svg width={22} height={22} viewBox="0 0 22 22">
-            {/* WHY: two half-needles sharing a waist, so the north half is red and the south grey with no seam. */}
             <Polygon points="11,1 15,11 11,11 7,11" fill={color.fg.critical} />
             <Polygon points="11,21 15,11 11,11 7,11" fill={color.fg.placeholder} />
           </Svg>
         </Animated.View>
-        {/* WHY: outside the rotating view, so the letter stays upright as the map turns. */}
         {/* eslint-disable-next-line sds/no-rn-text -- the housing's N mark, sized to the 22pt needle: a mark, not text on the type scale */}
         <Text style={styles.north}>N</Text>
       </Pressable>

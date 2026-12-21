@@ -1,9 +1,3 @@
-/**
- * Where the campus sheet can sit, and where it opens.
- *
- * NOTE: apps/mobile runs `node --test` over `src/**\/*.test.mts`, not vitest.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAMPUS_SHEET_DETENTS } from './campus-sheet.rules.ts';

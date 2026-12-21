@@ -1,5 +1,3 @@
-/** Where the camera looks when the map opens a place. */
-
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_CAMERA_DEFAULTS, FALLBACK_CAMPUS } from './map.constants';
 import {
@@ -66,27 +64,21 @@ describe('toBuildingCamera: opening a building moves the camera onto it', () => 
   it.each(['deeplink', 'search', 'building_sheet', 'list', 'miniapp'] as const)(
     'frames a building opened from %s, at the marker zoom with its campus attitude',
     (source) => {
-      // Act
       const camera = toBuildingCamera(BUILDING, source, CONFIG);
 
-      // Assert
       expect(camera).toEqual({ lat: BUILDING.lat, lng: BUILDING.lng, zoom: 17.5, tilt: 12, bearing: 28, durationMs: 500 });
     },
   );
 
   it('leaves the camera where it is for a pin the user tapped, which is already on screen', () => {
-    // Act
     const camera = toBuildingCamera(BUILDING, 'pin', CONFIG);
 
-    // Assert
     expect(camera).toBeNull();
   });
 
   it('moves nothing for a building the server placed at no coordinate', () => {
-    // Act
     const camera = toBuildingCamera({ ...BUILDING, lat: 0, lng: 0 }, 'deeplink', CONFIG);
 
-    // Assert
     expect(camera).toBeNull();
   });
 });
@@ -119,10 +111,8 @@ describe('toPlaceCamera: a place opened from a link or a list row', () => {
       { lat: 37.295, lng: 126.975 },
     ],
   ])('frames %s, at the marker zoom with its campus attitude', (_, place, at) => {
-    // Act
     const camera = toPlaceCamera(CONFIG, place);
 
-    // Assert
     expect(camera.lat).toBeCloseTo(at.lat, 9);
     expect(camera.lng).toBeCloseTo(at.lng, 9);
     expect(camera).toMatchObject({ zoom: 17.5, tilt: 12, bearing: 28, durationMs: 500 });
@@ -131,43 +121,34 @@ describe('toPlaceCamera: a place opened from a link or a list row', () => {
 
 describe("toCampusCamera: a campus framed at its own centre and attitude", () => {
   it('takes the centre, zoom, tilt and bearing from the campus, with the duration asked', () => {
-    // Arrange
     const nsc = CONFIG.campuses[1]!;
 
-    // Act
     const camera = toCampusCamera(nsc, 700);
 
-    // Assert
     expect(camera).toEqual({ lat: 37.29, lng: 126.97, zoom: 15.6, tilt: 12, bearing: 28, durationMs: 700 });
   });
 });
 
 describe('toPointCamera: a frame that folded to one point', () => {
   it('jumps there at the marker-focus zoom and attitude, with no animation', () => {
-    // Act
     const camera = toPointCamera({ lat: 37.58, lng: 126.99 }, CONFIG.cameraDefaults.markerFocus);
 
-    // Assert
     expect(camera).toEqual({ lat: 37.58, lng: 126.99, zoom: 17.5, tilt: 3, bearing: 7, durationMs: 0 });
   });
 });
 
 describe('toRestoreCamera: a sheet revealed by a pop gets its camera back', () => {
   it('restores the whole camera with no animation', () => {
-    // Arrange
     const snapshot = { latitude: 37.29, longitude: 126.97, zoom: 17, tilt: 30, bearing: 6 };
 
-    // Act
     const target = toRestoreCamera(snapshot);
 
-    // Assert
     expect(target).toEqual({ lat: 37.29, lng: 126.97, zoom: 17, tilt: 30, bearing: 6, durationMs: 0 });
   });
 });
 
 describe("toInitialCamera: the map's camera at mount", () => {
   it('starts on the selected campus, else the first one served', () => {
-    // Act / Assert
     expect(toInitialCamera(CONFIG.campuses, 'nsc')).toEqual({
       latitude: 37.29,
       longitude: 126.97,
@@ -179,10 +160,8 @@ describe("toInitialCamera: the map's camera at mount", () => {
   });
 
   it('starts on the fallback campus when the config serves none', () => {
-    // Act
     const camera = toInitialCamera([], 'hssc');
 
-    // Assert
     expect(camera).toEqual({
       latitude: FALLBACK_CAMPUS.centerLat,
       longitude: FALLBACK_CAMPUS.centerLng,

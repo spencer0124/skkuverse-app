@@ -1,9 +1,5 @@
 import { CHIP_ROW_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOP_ROW_GAP } from './map-layout.constants';
 
-/**
- * WHY: arithmetic, not a measurement, which arrives a layout after the sheet mounts and moves with every
- * config load; `MapHost` checks it against the measured edge in development.
- */
 export function controlsBottomOf(
   chrome: 'world' | 'taskField',
   c: { topInset: number; toolbarHeight: number; chipRow: boolean },

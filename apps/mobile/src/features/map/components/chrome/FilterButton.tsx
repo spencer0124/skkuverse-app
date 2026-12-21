@@ -1,8 +1,3 @@
-/**
- * WHY: glass on iOS 26 so it reads as one control set with the campus toggle beside it. No count badge: a
- * chip narrowing is already named by the strip that replaces the chip row.
- */
-
 import { View } from 'react-native';
 import { StackSimpleIcon } from 'phosphor-react-native';
 import { SdsShadows, useT } from '@skkuverse/shared';

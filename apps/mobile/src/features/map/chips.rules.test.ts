@@ -1,23 +1,3 @@
-/**
- * The two contract rules a chip tap obeys, and where a chip runs.
- *
- * R1: `layerIds` means "within this group, set exactly these", NOT "turn these
- *     on". Named → on, unnamed sibling in the same group → off, everything
- *     outside the group → untouched. Reading it as "turn these on" is what
- *     would let a chip that jumps to a festival stage leave 주점 lit beside it,
- *     and reading it as "exclusive over everything" is what would turn 건물번호
- *     off underneath.
- *
- * R2: a `userConfigurable: false` layer is never changed by a chip. A chip tap
- *     is a user-initiated change, and that flag already answers who may make
- *     one. Inert today — nothing is false — and tested so it holds when that
- *     quadrant gets its first occupant.
- *
- * The fixture mirrors the live `/map/config`: two building layers outside every
- * group, 주점 scheduled to the evening, 부스 to the day, 편의시설 opt-in, the
- * rest always on.
- */
-
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ActionType } from '@skkuverse/shared';
 import type { MapChip, MapChipCamera, MapLayerDef } from './map-config.types';
@@ -70,7 +50,6 @@ const LAYERS: MapLayerDef[] = [
 
 const byId = (id: string) => LAYERS.find((l) => l.id === id)!;
 
-/** The five layers a reset chip is scoped to — everything not `never`. */
 const DEFAULT_FESTIVAL_IDS = [
   'eskara26_stage',
   'eskara26_bar',
@@ -100,10 +79,6 @@ const WEBVIEW_CHIP: MapChip = {
 const STAGE_CHIP = focusChip('eskara26_view_stage', ['eskara26_stage']);
 const ALL_CHIP = focusChip('eskara-2026_all', DEFAULT_FESTIVAL_IDS, true);
 
-/**
- * Written with an explicit `+09:00` offset rather than a bare local string, so
- * the fixture means one instant whatever machine runs the suite.
- */
 const NOON = Date.parse('2026-08-28T12:00:00+09:00');
 const DUSK = Date.parse('2026-08-28T19:00:00+09:00');
 
@@ -122,7 +97,6 @@ describe('toChipLayers — R1, exactly these within the group', () => {
 
   it('leaves a layer outside the group entirely absent from the result', () => {
     const next = toChipLayers(STAGE_CHIP, LAYERS);
-    // Absent, not `false`: the write must not so much as mention 건물번호.
     expect(next).not.toHaveProperty('building_numbers');
     expect(next).not.toHaveProperty('building_labels');
   });
@@ -152,8 +126,6 @@ describe('toChipLayers — R1, exactly these within the group', () => {
   });
 
   it('refuses to resolve a group off a chipGroupId-null layer', () => {
-    // The building layers exist to exercise this: no chip may ever change them,
-    // so naming one resolves no group at all rather than an "ungrouped" one.
     expect(toChipLayers(focusChip('c', ['building_numbers']), LAYERS)).toBeNull();
   });
 });
@@ -178,18 +150,12 @@ describe('toChipLayers — R2, a locked layer is never written', () => {
 
 describe('the reset chip is declared, not derived', () => {
   it('carries isReset while an authored narrowing chip does not', () => {
-    // What replaced `findNarrowedChip`'s comparison. The reset chip's layerIds
-    // used to be recognisable as "the default view"; with a schedule that view
-    // depends on the hour, so at 19:00 the comparison stopped answering.
     expect(ALL_CHIP.isReset).toBe(true);
     expect(STAGE_CHIP.isReset).toBe(false);
     expect(WEBVIEW_CHIP.isReset).toBe(false);
   });
 
   it('names a set that is NOT the default view at every hour', () => {
-    // The concrete reason the flag exists. 부스 is in the reset chip's layerIds
-    // and is off by default at 19:00, so applying the narrowing rule to a reset
-    // tap would turn it on — and 주점 off — which is backwards.
     expect(ALL_CHIP.action.kind === 'focus' && ALL_CHIP.action.layerIds).toContain(
       'eskara26_booth',
     );
@@ -197,7 +163,7 @@ describe('the reset chip is declared, not derived', () => {
   });
 });
 
-describe('chips per tab (ADR 0022 d1)', () => {
+describe('chips per tab', () => {
   const LINK_CHIP: MapChip = {
     ...WEBVIEW_CHIP,
     id: 'building_map',
@@ -225,8 +191,6 @@ describe('chips per tab (ADR 0022 d1)', () => {
   });
 
   it('shows a chip with an empty tabs list in no tab, unlike one with none', () => {
-    // The parser keeps `[]` when every served tab id is one this build lacks:
-    // the chip belongs to a tab that does not exist here, not to the map tab.
     const retired: MapChip = { ...STAGE_CHIP, id: 'retired', tabs: [] };
     expect(chipsForTab([retired, STAGE_CHIP], 'map')).toEqual([STAGE_CHIP]);
     expect(chipsForTab([retired], 'transit')).toEqual([]);
@@ -245,13 +209,10 @@ describe('chips per tab (ADR 0022 d1)', () => {
   });
 
   it('keeps a chip with opensIn transit for the transit list, marked › from the map row only', () => {
-    // Arrange
     const filter: MapChip = { ...STAGE_CHIP, id: 'running_now', tabs: ['transit'], opensIn: 'transit' };
 
-    // Act
     const where = [chipRunsIn(filter), chipMark(filter, 'transit'), chipMark(filter, 'map')];
 
-    // Assert
     expect(where).toEqual(['transit', null, 'moves']);
   });
 
@@ -275,11 +236,6 @@ describe('chips per tab (ADR 0022 d1)', () => {
 });
 
 describe('the shell decides what the focused tab sees of `tabs` (server contract §8.9)', () => {
-  // The shapes the transit tab's map brings: a route layer for the transit
-  // tab and a `layers` chip over it (no base chip is one today, but the wire
-  // allows it), beside the ordinary building and festival layers. Installed
-  // builds drop the `layers` action, so the native-tab shell leaves the chip
-  // out of its chip row.
   const config = parseOrThrow(
     mapConfigSchema,
     {
@@ -331,7 +287,7 @@ describe('the shell decides what the focused tab sees of `tabs` (server contract
   });
 });
 
-describe('the layers chip: exactly these layers on, no group (ADR 0022 d1)', () => {
+describe('the layers chip: exactly these layers on, no group', () => {
   const ROUTES: MapLayerDef[] = [
     layer({ id: 'jongro02_route', chipGroupId: null, endpoint: '/map/overlays/transit', defaultVisibleWhen: { kind: 'never' }, tabs: ['transit'] }),
     layer({ id: 'hssc_route', chipGroupId: null, endpoint: '/map/overlays/transit', defaultVisibleWhen: { kind: 'never' }, tabs: ['transit'] }),
@@ -349,21 +305,16 @@ describe('the layers chip: exactly these layers on, no group (ADR 0022 d1)', () 
   });
 
   it('turns on every named layer and mentions no other', () => {
-    // Act
     const next = toChipLayers(layersChip(['jongro02_route', 'hssc_route']), WITH_ROUTES);
 
-    // Assert
     expect(next).toEqual({ jongro02_route: true, hssc_route: true });
   });
 
   it('leaves out a named layer this config does not serve, and a locked one', () => {
-    // Arrange
     const layers = [...WITH_ROUTES.filter((l) => l.id !== 'hssc_route'), layer({ id: 'locked_route', chipGroupId: null, userConfigurable: false })];
 
-    // Act
     const next = toChipLayers(layersChip(['jongro02_route', 'hssc_route', 'locked_route']), layers);
 
-    // Assert
     expect(next).toEqual({ jongro02_route: true });
   });
 
@@ -372,24 +323,18 @@ describe('the layers chip: exactly these layers on, no group (ADR 0022 d1)', () 
   });
 
   it('marks › in the transit row, where it switches to the map tab, and nothing in the map row', () => {
-    // Arrange
     const served = layersChip(['hssc_route'], { tabs: ['map', 'transit'], opensIn: 'map' });
 
-    // Act
     const marks = [chipMark(layersChip(['hssc_route']), 'transit'), chipMark(served, 'transit'), chipMark(served, 'map')];
 
-    // Assert
     expect(marks).toEqual(['moves', 'moves', null]);
   });
 
   it('is never in the native-tab campus tab, whose chip row is what installed builds show', () => {
-    // Arrange
     const chips = [STAGE_CHIP, layersChip(['hssc_route']), WEBVIEW_CHIP];
 
-    // Act
     const shown = chipsFor('all', 'map', chips);
 
-    // Assert
     expect(shown).toEqual([STAGE_CHIP, WEBVIEW_CHIP]);
   });
 
@@ -399,11 +344,9 @@ describe('the layers chip: exactly these layers on, no group (ADR 0022 d1)', () 
   });
 
   it('is not reachable from an overlay tap where the chip row leaves it out', () => {
-    // Arrange
     const routeLines = layersChip(['hssc_route']);
     const chips = [STAGE_CHIP, routeLines];
 
-    // Act
     const tapped = [
       chipOfTap('all', 'map', chips, 'route_lines'),
       chipOfTap('byTab', 'map', chips, 'route_lines'),
@@ -412,7 +355,6 @@ describe('the layers chip: exactly these layers on, no group (ADR 0022 d1)', () 
       chipOfTap('all', 'map', chips, 'gone'),
     ];
 
-    // Assert
     expect(tapped).toEqual([null, null, routeLines, STAGE_CHIP, null]);
   });
 });
@@ -431,21 +373,16 @@ describe('planChipRun: where a chip runs and what it writes there', () => {
   const FESTIVAL_FROM_TRANSIT: MapChip = { ...STAGE_CHIP, tabs: ['map', 'transit'], opensIn: 'map' };
 
   it('opens a page rather than running on the map for a webview or link chip', () => {
-    // Arrange
     const link: MapChip = { ...WEBVIEW_CHIP, action: { kind: 'link', actionType: 'route', actionValue: '/building-map' } };
 
-    // Act
     const runs = [planChipRun(WEBVIEW_CHIP, 'map', 'byTab', LAYERS), planChipRun(link, 'map', 'byTab', LAYERS)];
 
-    // Assert
     expect(runs).toEqual([null, null]);
   });
 
   it('turns a chip on in the map tab where it was tapped there, replacing a chip on top, and lowers the sheet to its result', () => {
-    // Act
     const run = planChipRun(ROUTE_LINES, 'map', 'byTab', [...LAYERS, ROUTE]);
 
-    // Assert
     expect(run).toEqual({
       kind: 'map',
       task: {
@@ -461,10 +398,8 @@ describe('planChipRun: where a chip runs and what it writes there', () => {
   });
 
   it('runs a chip tapped on the transit row in the map tab, pushed on top of what that tab has open', () => {
-    // Act
     const run = planChipRun(ROUTE_LINES, 'transit', 'byTab', [...LAYERS, ROUTE]);
 
-    // Assert
     expect(run).toEqual({
       kind: 'map',
       task: {
@@ -480,10 +415,8 @@ describe('planChipRun: where a chip runs and what it writes there', () => {
   });
 
   it('leaves the sheet to the list for a chip that lists event places', () => {
-    // Act
     const run = planChipRun(FESTIVAL_FROM_TRANSIT, 'transit', 'byTab', LAYERS);
 
-    // Assert
     expect(run).toMatchObject({
       kind: 'map',
       task: { type: 'push', request: { kind: 'chip', chipId: STAGE_CHIP.id }, detent: 'mid' },
@@ -493,38 +426,30 @@ describe('planChipRun: where a chip runs and what it writes there', () => {
   });
 
   it('keeps a chip with opensIn transit off the map, as a transit list filter', () => {
-    // Act
     const run = planChipRun({ ...STAGE_CHIP, opensIn: 'transit' }, 'transit', 'byTab', LAYERS);
 
-    // Assert
     expect(run).toEqual({ kind: 'transitFilter', chipId: STAGE_CHIP.id });
   });
 
   it('runs every chip in the map tab and lowers nothing on the native-tab shell, which ignores opensIn', () => {
-    // Act
     const runs = [
       planChipRun({ ...STAGE_CHIP, opensIn: 'transit' }, 'map', 'all', LAYERS),
       planChipRun(focusChip('camera_only', []), 'map', 'all', LAYERS),
     ];
 
-    // Assert
     expect(runs[0]).toMatchObject({ kind: 'map', task: { type: 'select' }, reveal: false });
     expect(runs[1]).toEqual({ kind: 'map', task: null, camera: CAMERA, reveal: false });
   });
 
   it('releases the chip for a reset chip, and still moves the camera', () => {
-    // Act
     const run = planChipRun(ALL_CHIP, 'map', 'byTab', LAYERS);
 
-    // Assert
     expect(run).toEqual({ kind: 'map', task: { type: 'releaseChip' }, camera: CAMERA, reveal: false });
   });
 
   it('writes no entry for a chip that resolves no layers, moves the camera and lowers the sheet to it', () => {
-    // Act
     const run = planChipRun(focusChip('camera_only', []), 'map', 'byTab', LAYERS);
 
-    // Assert
     expect(run).toEqual({ kind: 'map', task: null, camera: CAMERA, reveal: true });
   });
 });

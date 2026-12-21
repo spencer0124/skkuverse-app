@@ -1,5 +1,3 @@
-/** WHY: the one place a gorhom index becomes a level name and back; a worklet reads the per-index tables. */
-
 import type { SheetPosition, SheetStop } from '@skkuverse/sds';
 import {
   MAP_DETENT_RANK,
@@ -30,14 +28,9 @@ export interface MapSheetStops {
   bodyReveal: readonly number[];
   fill: readonly number[];
   pageIndex: number;
-  /** WHY: only at a tab root's top level does gorhom let its list scroll; a pushed body drives only as a page. */
   barIndex: number;
 }
 
-/**
- * WHY: the native-tabs shell keeps the heights it had before the one scale (ADR 0024) until its own sign-off;
- * `__fixtures__/sheet-positions.golden.json` pins them; this path goes when that shell moves to the scale or retires.
- */
 export function toLegacyStops(
   body: MapSheetProfile | null,
   root: LegacyRootSheet,
@@ -65,7 +58,6 @@ export function contentBottomOf(tabBarOverlap: number): number {
   return Math.max(SHEET_CONTENT_BOTTOM, tabBarOverlap + 16);
 }
 
-/** WHY: NAVER's terms forbid covering the logo, so `max` rests a margin under its band; only a page covers it. */
 export function logoBandOf(controlsBottom: number): { paddingTop: number; logoBottom: number; maxTop: number } {
   const logoBottom = controlsBottom + NAVER_LOGO_HEIGHT;
   return { paddingTop: controlsBottom - NAVER_LOGO_MARGIN, logoBottom, maxTop: logoBottom + NAVER_LOGO_MARGIN };
@@ -85,10 +77,6 @@ export function coveredHeightAt(level: MapDetent, chrome: 'world' | 'taskField',
   }
 }
 
-/**
- * WHY: a level that does not rise a point above the one below is left out; `openingIndex` is the root's for every
- * body, since gorhom snaps whenever its index prop changes.
- */
 export function toMapSheetStops(
   body: MapSheetProfile | null,
   root: MapSheetProfile,
@@ -109,11 +97,11 @@ export function toMapSheetStops(
     if (height !== null) below = height;
     kept.push(entry);
   }
-  // QUIRK(gorhom-bottom-sheet): it needs two stops, so a squeezed sheet keeps its lowest and its top.
   if (kept.length < 2) kept = [all[0]!, all[all.length - 1]!];
   const levels = kept.map((entry) => entry.level);
   const [first, second, ...rest] = kept.map((entry) => entry.stop);
   const pageIndex = levels.indexOf('page');
+  // `openingIndex` is the root's for every body, since gorhom snaps whenever its index prop changes.
   const openingIndex = root.levels.indexOf(root.opening);
   return {
     levels,
@@ -203,7 +191,7 @@ export function parkTopOf(
   return locateAnchorTopOf(stops.position, sdsDetentAt(stops, park) ?? 'small', containerHeight, defaults, floatInset);
 }
 
-/** QUIRK(gorhom-bottom-sheet): the index is interpolated off the position, so a resting float can land a hair short. */
+/** gorhom's index is interpolated off the position, so a resting float can land a hair short. */
 const INDEX_TOLERANCE = 0.01;
 
 export function bodyRevealAt(index: number, reveal: readonly number[]): number {

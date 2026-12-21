@@ -1,11 +1,3 @@
-/**
- * The scroll lock that keeps a pinch zooming about the location dot.
- *
- * The cases that would hurt are the seams: the SDK dropping tracking at the
- * start of the pinch (which must not unlock it), a pinch ending on one finger
- * (which must stay locked), and a plain drag (which must never lock).
- */
-
 import { describe, expect, it } from 'vitest';
 import { NO_PINCH, stepPinchLock } from './pinch-lock.rules';
 
@@ -21,8 +13,6 @@ describe('stepPinchLock', () => {
   });
 
   it('keeps the lock when tracking drops mid-pinch', () => {
-    // The SDK reports NoFollow at the start of the pinch; the lock was decided
-    // from the mode before that and must not follow it.
     const locked = stepPinchLock(NO_PINCH, 2, true);
     expect(stepPinchLock(locked, 2, false)).toBe(locked);
   });

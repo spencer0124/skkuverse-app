@@ -6,10 +6,6 @@ import type { CampusDef, MapCameraMotion, MapChipCamera, MapConfig } from './map
 import type { MapOverlay } from './overlay.types';
 import type { MapCameraSnapshot } from './sheet-stack.types';
 
-/**
- * WHY: tilt and bearing belong to the campus, since the natural sciences campus is rotated; the global
- * bearing would swing the map back to north on every pin tap.
- */
 export function markerFocusOn(config: MapConfig | null, campusId: Campus): MapCameraMotion {
   const defaults = config?.cameraDefaults ?? DEFAULT_CAMERA_DEFAULTS;
   const campus = config?.campuses.find((c) => c.id === campusId);
@@ -18,10 +14,6 @@ export function markerFocusOn(config: MapConfig | null, campusId: Campus): MapCa
     : defaults.markerFocus;
 }
 
-/**
- * WHY: every way in moves the camera but a pin, which the user tapped where they can see it (ADR 0022 d5);
- * a building at (0, 0) is the server's no-coordinate and moves nothing.
- */
 export function toBuildingCamera(
   building: { lat: number; lng: number; campus: Campus },
   source: EntrySource,
@@ -31,7 +23,6 @@ export function toBuildingCamera(
   return { lat: building.lat, lng: building.lng, ...markerFocusOn(config, building.campus) };
 }
 
-/** WHY: `overlayAnchor`, not `lat`: a zone has no single coordinate. */
 export function toPlaceCamera(config: MapConfig | null, place: MapOverlay): MapChipCamera {
   return { ...overlayAnchor(place), ...markerFocusOn(config, place.campus) };
 }
@@ -51,7 +42,6 @@ export function toPointCamera(point: LatLng, markerFocus: MapCameraMotion): MapC
   return { ...markerFocus, lat: point.lat, lng: point.lng, durationMs: 0 };
 }
 
-/** WHY: no animation: a restore puts the map back, it does not fly. */
 export function toRestoreCamera(snapshot: MapCameraSnapshot): MapChipCamera {
   return {
     lat: snapshot.latitude,

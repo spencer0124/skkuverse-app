@@ -1,9 +1,3 @@
-/**
- * QUIRK(ios): UIKit skips a glass effect installed under low opacity, so a `GlassView` in an `entering` animation
- * can render nothing; this card mounts plainly. The message states, the button acts; a caret reads as navigation.
- * With location refused, the offer has no dismiss: hiding it would leave the locate button inert.
- */
-
 import { View } from 'react-native';
 import { XIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
@@ -12,7 +6,6 @@ import { MAP_CONTROL_HEIGHT } from '../map-layout.constants';
 
 interface CampusSuggestionCardProps {
   message: string;
-  /** WHY: short, since it shares a 40pt row with the locate button. */
   actionLabel: string;
   onAccept: () => void;
   onDismiss?: () => void;
@@ -78,7 +71,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x2,
     paddingLeft: SdsSpacing.x4,
-    // WHY: smaller than the left inset, since the close mark and button carry their own tap padding.
     paddingRight: SdsSpacing.x1_5,
   },
   message: {

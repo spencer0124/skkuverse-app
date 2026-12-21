@@ -1,16 +1,3 @@
-/**
- * Every inline sheet position the map produced on 2026-10-24, frozen before
- * the detent scale replaced the code that computed them, for the stack still
- * kept in those heights: the native tabs' campus sheet and the chip list
- * over it, with the padding each detent leaves and the locate row's park.
- * The fixture is generated output, never hand-edited; a row leaves it only
- * with the code path it froze.
- *
- * Read through the level names: each profile's levels stand for SDS's
- * detents in order, and the stops, the padding and the park must be exactly
- * what the SDS-named code gave.
- */
-
 import { describe, expect, it } from 'vitest';
 import type { SheetDetent, SheetPosition } from '@skkuverse/sds';
 import golden from './__fixtures__/sheet-positions.golden.json';
@@ -26,7 +13,6 @@ const CAMPUS: LegacyRootSheet = {
 };
 const MEASURES = golden.measures as Record<string, { containerHeight: number; floatInset: number }>;
 
-/** What each SDS detent is called by name on the campus sheet and the list over it. */
 const NAMES: Record<SheetDetent, MapDetent> = { small: 'min', medium: 'mid', large: 'max' };
 
 describe('the frozen campus sheet positions, read by level name', () => {

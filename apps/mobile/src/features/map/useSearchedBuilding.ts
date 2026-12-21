@@ -1,5 +1,3 @@
-/** WHY: the campus selection stays (ADR 0022 d5); the building's sheet frames it. */
-
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { buildingDetailQueryOptions } from './building/building.client';
@@ -18,7 +16,6 @@ export function useSearchedBuilding(tab: MapTabId) {
     if (!pendingPayload) return;
     const payload = consumePendingNavPayload(tab);
     if (!payload) return;
-    // WHY: started now, so the sheet has its content and its frame by the time it rises.
     void queryClient.prefetchQuery(buildingDetailQueryOptions(payload.skkuId));
     setTimeout(() => {
       select({

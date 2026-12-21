@@ -1,10 +1,3 @@
-/**
- * A place a page opened, through the map's door (ADR 0022 d7, amended
- * 2026-10-27): it opens on the tab beneath the page, and the user's close of
- * it pushes the page back after the stack has changed. Runs the real service
- * against the real store; only the router, analytics, the settings store and
- * the web service are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from 'expo-router';
 import { markTabSwitch } from '@/platform/analytics';
@@ -51,7 +44,6 @@ function opened(state: MapTaskState, request: MapSheetRequest, origin?: PageOrig
   return reduceMapTask(state, { type: 'push', request, key: keyOf(request), layers: {}, detent: 'max', ...(origin && { origin }) });
 }
 
-/** The stack at the moment the page was pushed back. */
 let stackAtPush: readonly unknown[] | null = null;
 
 beforeEach(() => {
@@ -173,7 +165,7 @@ describe('followFocusedRoute: an origin lasts only while its tab stays in front'
     const OTHER: MapSheetRequest = { kind: 'skku_building', placeId: '2', highlightSpaceCd: null, source: 'search' };
     useMapStore.setState({ tasks: { map: opened(EMPTY_TASK, BUILDING, ROUTE), transit: EMPTY_TASK } });
 
-    followFocusedRoute('campus', null); // the search screen
+    followFocusedRoute('campus', null);
     useMapStore.getState().dispatchTask('map', { type: 'select', request: OTHER, key: keyOf(OTHER), layers: {}, detent: 'max' });
     followFocusedRoute(null, 'campus');
 

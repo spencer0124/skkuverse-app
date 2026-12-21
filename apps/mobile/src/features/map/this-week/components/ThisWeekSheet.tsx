@@ -9,7 +9,6 @@ export function ThisWeekSheet() {
   const styles = useStyles();
   const vm = useThisWeek();
 
-  // WHY: a re-tap on the map tab at its root scrolls to top and leaves the sheet at its level (ADR 0023 d3).
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
   const scrollToTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), []);
   useScrollToTopOnRetap('campus', scrollToTop);

@@ -1,5 +1,3 @@
-/** WHY: withdrawn when the feed unmounts; memoise `places`, or every render republishes. */
-
 import { useEffect } from 'react';
 import type { FedPlaceKind, MapPlace } from './overlay.types';
 import { useMapRegistry } from './useMapRegistry';

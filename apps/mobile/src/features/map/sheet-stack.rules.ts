@@ -14,7 +14,6 @@ import {
 
 export interface SheetStackLayout {
   bodies: readonly MapSheetEntry[];
-  /** WHY: a `select` keeps one card of a kind. */
   cards: readonly MapSheetEntry[];
 }
 
@@ -30,7 +29,6 @@ export function toSheetStackLayout(task: MapTaskState, views: Partial<MapSheetVi
   return { bodies, cards: [...cardByKind.values()] };
 }
 
-/** WHY: structural, since a kind's `View` is not assignable to the union's and the profile never depends on it. */
 type SheetPresentation =
   | { presentation: 'swap'; profile: MapSheetProfileName; openingOf?(request: MapSheetRequest): MapDetent }
   | { presentation: 'over' };
@@ -44,7 +42,6 @@ export function initialDetentOf(def: SheetPresentation | undefined, request: Map
   return def.openingOf?.(request) ?? MAP_SHEET_PROFILES[def.profile].opening;
 }
 
-/** WHY: a `keep` level moves no padding, and a return to a fitting level re-fits into its band. */
 export function framingDetentOf(profile: MapSheetProfile | null, settled: MapDetent | null): MapDetent | null {
   if (!profile) return null;
   const detent = settled ?? profile.opening;
@@ -56,7 +53,7 @@ export function topProfile(layout: SheetStackLayout, views: Partial<MapSheetView
   return profileOf(top ? views[top.request.kind] : undefined);
 }
 
-/** WHY: `initial` stays the root's, since a changed `initial` makes gorhom snap on every push and pop. */
+/** `initial` stays the root's, since a changed `initial` makes gorhom snap on every push and pop. */
 export function positionOf(profile: MapSheetProfile | null, root: SheetPosition): SheetPosition {
   if (!profile) return root;
   const expandableRoot = root.kind === 'expandable' ? root : null;
@@ -68,7 +65,6 @@ export function positionOf(profile: MapSheetProfile | null, root: SheetPosition)
   };
 }
 
-/** WHY: built once, so a level's presentation keeps its identity across reads. */
 const PRESENTATIONS = new WeakMap<MapSheetProfile, Readonly<Record<MapDetent, DetentPresentation>>>();
 
 function presentationsOf(profile: MapSheetProfile): Readonly<Record<MapDetent, DetentPresentation>> {
@@ -89,12 +85,10 @@ export function presentationAt(profile: MapSheetProfile | null, level: MapDetent
   return profile ? presentationsOf(profile)[level] : ROOT_PRESENTATION;
 }
 
-/** WHY: a tab root keeps the bar drawn over it; anything opened from it is drawn over the bar. */
 export function coversTabBarOf(rootShown: boolean): boolean {
   return !rootShown;
 }
 
-/** WHY: SDS hands a glass sheet attached at `large` to gorhom's `detached` mode, which leaves no gap. */
 export function floatingInset(position: SheetPosition, floatInset: number): number {
   switch (position.kind) {
     case 'expandable':
@@ -104,15 +98,10 @@ export function floatingInset(position: SheetPosition, floatInset: number): numb
     case 'fit':
       return floatInset;
     case 'stops':
-      // WHY: SDS takes a floating card's gap off a stop itself (`resolveSheetPosition`).
       return 0;
   }
 }
 
-/**
- * WHY: a sheet raised past the anchor covers the row rather than pushing it over the status bar; `defaults` is
- * passed in because this file runs without SDS.
- */
 export function locateAnchorTopOf(
   position: SheetPosition,
   park: SheetDetent,
@@ -135,7 +124,6 @@ function coveredHeight(height: string | number, containerHeight: number, inset: 
   return toPoints(height, containerHeight - inset) + inset;
 }
 
-/** WHY: `large` is 0: a sheet covering the whole map leaves nothing to frame in, and the tab bar alone pads. */
 export function restingInsetOf(
   position: SheetPosition,
   opening: SheetDetent,
@@ -166,20 +154,12 @@ export interface SeenSheet {
   snapKey: string;
 }
 
-/**
- * QUIRK(gorhom-bottom-sheet): it reads its detents on the UI thread a frame later, so a snap in the commit that
- * changed them waits a frame (`deferFrame`).
- */
 export type SheetMove =
   | { kind: 'stay' }
   | { kind: 'snap'; to: MapDetent; cause: 'open' | 'reveal' | 'follow' | 'restack'; deferFrame: boolean };
 
 const STAY: SheetMove = { kind: 'stay' };
 
-/**
- * EVIDENCE: a view's own opening snap raced the reveal in one commit; a line at its page under a stop came back at
- * its opening (2026-10-24). `reported` tells the sheet's own writes from anyone else's.
- */
 export function decideSheetMove(
   seen: SeenSheet | null,
   now: { layout: SheetStackLayout; levels: readonly MapDetent[]; snapKey: string; rootDetent: MapDetent | null },
@@ -228,10 +208,6 @@ export interface TabSwitchSheets {
   reported: boolean;
 }
 
-/**
- * QUIRK(gorhom-bottom-sheet): a sheet mounted in the switch's commit, before gorhom lays it out, closes for the
- * session on a snap, so it rises to its own opening detent instead.
- */
 export function tabSwitchSnap(sheets: TabSwitchSheets): { startHeight: number; level: MapDetent } | null {
   const { containerHeight, outgoingTop, ownTop, live, aimed, reported } = sheets;
   if (!reported) return null;

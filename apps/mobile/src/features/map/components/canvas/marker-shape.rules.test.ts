@@ -1,12 +1,3 @@
-/**
- * The marker shape axis: what a place marker draws, and where it hangs.
- *
- * The anchor is the half most easily got wrong, and it is why geometry is
- * resolved here rather than inline in the render loop: a teardrop hangs by its
- * tip and a disc by its centre, so swapping the image without swapping the
- * anchor slides the marker off the coordinate it is meant to be marking.
- */
-
 import { describe, expect, it } from 'vitest';
 import {
   resolveMarkerGeometry,
@@ -72,9 +63,6 @@ describe('resolveMarkerGeometry — geometry comes off the wire, with the old co
   });
 
   it('pads the dot canvas so the tap target is bigger than the visible disc', () => {
-    // The asset carries transparent padding; `size` names the VISIBLE diameter,
-    // so the overlay has to be told the padded canvas or the disc renders small
-    // inside a box that was never grown.
     const g = resolveMarkerGeometry('dot', false, { size: 18 });
     expect(g.width).toBe(18 * DOT_CANVAS_RATIO);
     expect(g.width).toBe(g.height);
@@ -96,8 +84,6 @@ describe('resolveMarkerGeometry — a selected marker is visibly bigger than an 
   it('holds for dotThenPin', () => {
     const dot = resolveMarkerGeometry('dotThenPin', false, LIVE);
     const pin = resolveMarkerGeometry('dotThenPin', true, LIVE);
-    // Compare the VISIBLE disc, not the padded canvas — the padding is a tap
-    // target, not something the eye reads as size.
     expect(dot.width / DOT_CANVAS_RATIO < pin.width).toBeTruthy();
   });
 

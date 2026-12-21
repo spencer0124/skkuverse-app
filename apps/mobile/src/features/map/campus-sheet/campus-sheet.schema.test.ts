@@ -3,15 +3,8 @@ import { parseOrThrow, setDropReporter, type ApiEnvelope } from '@skkuverse/shar
 import { campusSectionsSchema } from './campus-sheet.schema';
 import noBanner from './__fixtures__/campus-sheet.no-banner-ko.json';
 
-// The hand parser's call shape, over the schema that replaced it (migrate-map-data 4.4).
 const parseCampusResponse = (envelope: ApiEnvelope<unknown>) =>
   parseOrThrow(campusSectionsSchema, envelope.data, 'campus.sections');
-
-/**
- * The campus feed's banner carousel reuses the home carousel's parser; these
- * cases pin what the campus side adds on top: images only, and a malformed
- * section degrading to `unknown` rather than taking the feed down.
- */
 
 const image = {
   type: 'image',
@@ -72,10 +65,8 @@ const parseData = (data: unknown) => parseOrThrow(campusSectionsSchema, data, 'c
 
 describe('the campus sheet fixture', () => {
   it('reads the served feed back unchanged', () => {
-    // Act
     const parsed = parseData(noBanner.data);
 
-    // Assert
     expect(parsed).toStrictEqual(noBanner.data);
   });
 });
@@ -88,7 +79,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('reads every section type back unchanged when it is well formed', () => {
-    // Arrange
     const served = {
       minAppVersion: '2.1.0',
       sections: [
@@ -122,34 +112,27 @@ describe('campusSectionsSchema', () => {
       ],
     };
 
-    // Act
     const parsed = parseData(served);
 
-    // Assert
     expect(parsed).toStrictEqual(served);
     expect(drops).toStrictEqual([]);
   });
 
   it('ignores a field this build does not read', () => {
-    // Act
     const parsed = parseData({ minAppVersion: '2.0.0', theme: 'dark', sections: [{ type: 'spacer', id: 's', height: 8, color: 'red' }] });
 
-    // Assert
     expect(parsed).toStrictEqual({ minAppVersion: '2.0.0', sections: [{ type: 'spacer', id: 's', height: 8 }] });
   });
 
   it('reads a missing or null minAppVersion as null', () => {
-    // Act
     const missing = parseData({ sections: [] });
     const nulled = parseData({ minAppVersion: null, sections: [] });
 
-    // Assert
     expect(missing).toStrictEqual({ minAppVersion: null, sections: [] });
     expect(nulled).toStrictEqual({ minAppVersion: null, sections: [] });
   });
 
   it('gives a section with a missing or null id the empty id', () => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'section_title', title: 't' },
@@ -158,7 +141,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toStrictEqual([
       { type: 'section_title', id: '', title: 't' },
       { type: 'section_title', id: '', title: 't' },
@@ -167,7 +149,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('defaults a missing or null grid width to 4 columns and spacer to 16', () => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'button_grid', id: 'g1', items: [] },
@@ -179,7 +160,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toStrictEqual([
       { type: 'button_grid', id: 'g1', columns: 4, items: [] },
       { type: 'button_grid', id: 'g2', columns: 4, items: [] },
@@ -191,7 +171,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('reads an action type this build does not know as unknown, and "url" as external', () => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'notice', id: 'n1', title: 't', actionType: 'tiktok', actionValue: 'v' },
@@ -200,7 +179,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections.map((s) => (s.type === 'notice' || s.type === 'banner' ? s.actionType : s.type))).toStrictEqual([
       'unknown',
       'external',
@@ -209,7 +187,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('keeps an empty web view title and drops a null one', () => {
-    // Act
     const [section] = parseData({
       sections: [
         {
@@ -223,7 +200,6 @@ describe('campusSectionsSchema', () => {
       ],
     }).sections;
 
-    // Assert
     expect(section).toEqual({
       type: 'button_grid',
       id: 'g',
@@ -234,7 +210,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('reads a section type this build does not know as unknown, in place', () => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'poll', id: 'p', question: '?' },
@@ -242,7 +217,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toStrictEqual([
       { type: 'unknown', id: 'p', originalType: 'poll' },
       { type: 'spacer', id: 's', height: 8 },
@@ -250,7 +224,6 @@ describe('campusSectionsSchema', () => {
   });
 
   it('reads an unreadable carousel as unknown under its own id', () => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'banner_carousel', items: [image] },
@@ -259,7 +232,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections.map((s) => s.type)).toStrictEqual(['unknown', 'unknown', 'unknown']);
     expect(sections.slice(0, 2)).toStrictEqual([
       { type: 'unknown', id: '', originalType: 'banner_carousel' },
@@ -268,10 +240,8 @@ describe('campusSectionsSchema', () => {
   });
 
   it('drops a null or scalar section alone and reports it', () => {
-    // Act
     const { sections } = parseData({ sections: [null, grid, 7, 'spacer'] });
 
-    // Assert
     expect(sections.map((s) => s.id)).toStrictEqual(['campus_buttons']);
     expect(drops).toStrictEqual([
       ['campus.sections', 0],
@@ -281,10 +251,8 @@ describe('campusSectionsSchema', () => {
   });
 
   it('drops a null or scalar button alone and reports it', () => {
-    // Act
     const [section] = parseData({ sections: [{ ...grid, items: [null, ...grid.items, 'x'] }] }).sections;
 
-    // Assert
     expect(section).toStrictEqual(grid);
     expect(drops).toStrictEqual([
       ['campus.sections.items', 0],
@@ -297,7 +265,6 @@ describe('campusSectionsSchema', () => {
     ['null', null],
     ['an object', {}],
   ])('reads a grid with its items %s as unknown, leaving the other sections', (_name, items) => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'section_title', id: 't', title: 't' },
@@ -305,7 +272,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toStrictEqual([
       { type: 'section_title', id: 't', title: 't' },
       { type: 'unknown', id: 'g', originalType: 'button_grid' },
@@ -319,12 +285,10 @@ describe('campusSectionsSchema', () => {
     ['without sections', { minAppVersion: '2.0.0' }],
     ['with sections that are not a list', { sections: {} }],
   ])('fails a body that is %s, so the fallback applies', (_name, data) => {
-    // Act & Assert
     expect(() => parseData(data)).toThrow();
   });
 
   it('reads a string field that is missing or not a string as blank, and keeps the widget', () => {
-    // Act
     const { sections } = parseData({
       minAppVersion: 2,
       sections: [
@@ -334,7 +298,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toEqual([
       { type: 'notice', id: '', title: '', actionType: 'route', actionValue: '' },
       {
@@ -353,7 +316,6 @@ describe('campusSectionsSchema', () => {
     ['a boolean', true, 4, 16],
     ['an empty string', '', 4, 16],
   ])('reads a grid width or spacer height that is %s as a number', (_name, raw, columns, height) => {
-    // Act
     const { sections } = parseData({
       sections: [
         { type: 'button_grid', id: 'g', columns: raw, items: [] },
@@ -361,7 +323,6 @@ describe('campusSectionsSchema', () => {
       ],
     });
 
-    // Assert
     expect(sections).toStrictEqual([
       { type: 'button_grid', id: 'g', columns, items: [] },
       { type: 'spacer', id: 's', height },
@@ -369,10 +330,8 @@ describe('campusSectionsSchema', () => {
   });
 
   it('drops a section or button that is a list, as it drops any non-object', () => {
-    // Act
     const { sections } = parseData({ sections: [[], { ...grid, items: [[], ...grid.items] }] });
 
-    // Assert
     expect(sections).toStrictEqual([grid]);
     expect(drops).toStrictEqual([
       ['campus.sections', 0],

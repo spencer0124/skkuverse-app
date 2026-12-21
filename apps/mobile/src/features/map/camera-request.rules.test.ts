@@ -1,10 +1,3 @@
-/**
- * What a camera settle decides about the campus toggle (ADR 0008), as the campus
- * screen's idle handler has decided it: agreement clears the card, an explicit
- * request that lands on a campus switches silently, and drift offers a card
- * unless a toggle pick or a dismissal silenced it.
- */
-
 import { describe, it, expect } from 'vitest';
 import type { CampusSuggestion } from './campus-proximity.types';
 import {
@@ -38,7 +31,6 @@ const inputs = (over: Partial<DecideCameraIdleInputs>): DecideCameraIdleInputs =
 
 describe('decideCameraIdle', () => {
   it.each([
-    // [label, inputs, decision, request left pending]
     ['agreement with no request', {}, { kind: 'agree' }, null],
     ['agreement while a locate waits for its camera', { request: LOCATE }, { kind: 'agree' }, LOCATE],
     ['agreement after the locate window ran out', { request: STALE }, { kind: 'agree' }, null],
@@ -81,7 +73,6 @@ describe('decideRestore', () => {
   });
 
   it.each([
-    // [label, inputs, decision]
     ['a locate still waiting for its camera', { request: LOCATE, resolved: SWITCH }, { kind: 'skip' }],
     ['a chip still waiting for its camera', { request: CHIP }, { kind: 'skip' }],
     ['a locate, in another tab', { tab: 'transit', request: LOCATE }, { kind: 'skip' }],
@@ -96,39 +87,30 @@ describe('decideRestore', () => {
     expect(decideRestore(restoreInputs(over))).toEqual(decision);
   });
 
-  /** The host's request slot after a restore: a stamp replaces it, anything else leaves it. */
   function slotAfterRestore(request: CameraRequest | null, restored: CampusSuggestion | null): CameraRequest | null {
     const restore = decideRestore(restoreInputs({ request, resolved: restored }));
     return restore.kind === 'move' && restore.request ? { kind: restore.request, at: NOW } : request;
   }
 
   it('lets a locate pressed just before a card is dismissed still switch the campus', () => {
-    // Arrange: the dismissal reveals a sheet framed on the selected campus.
     const pending = slotAfterRestore(LOCATE, null);
 
-    // Act: the GPS fix lands on the other campus.
     const settle = decideCameraIdle(inputs({ resolved: SWITCH, request: pending }));
 
-    // Assert
     expect(settle.decision).toEqual({ kind: 'switch', campus: 'nsc' });
   });
 
   it('leaves the drift card of the next pan alone after a restore the toggle agrees with', () => {
-    // Arrange
     const restoreSettle = decideCameraIdle(inputs({ request: slotAfterRestore(null, null) }));
 
-    // Act: the user pans onto the other campus a moment later.
     const pan = decideCameraIdle(inputs({ resolved: SWITCH, request: restoreSettle.pending }));
 
-    // Assert
     expect(pan.decision).toEqual({ kind: 'show', suggestion: SWITCH });
   });
 
   it('raises no card for a restore onto the other campus', () => {
-    // Act
     const settle = decideCameraIdle(inputs({ resolved: SWITCH, request: slotAfterRestore(null, SWITCH) }));
 
-    // Assert
     expect(settle).toEqual({ decision: { kind: 'none' }, pending: null });
   });
 });
@@ -137,60 +119,46 @@ describe('reduceCameraRequest: the one request slot a settle answers', () => {
   const at = (ms: number) => NOW + ms;
 
   it('keeps a locate through the idle tracking emits at the old position, and switches on the real fix', () => {
-    // Arrange
     const raised = reduceCameraRequest(null, { type: 'raise', kind: 'locate', at: at(0) });
 
-    // Act: the first idle comes while the camera is still where the toggle agrees.
     const atOld = decideCameraIdle(inputs({ request: raised, resolved: null, now: at(100) }));
     const pending = reduceCameraRequest(raised, { type: 'settle', pending: atOld.pending });
     const atFix = decideCameraIdle(inputs({ request: pending, resolved: SWITCH, now: at(1500) }));
 
-    // Assert
     expect(pending).toEqual({ kind: 'locate', at: at(0) });
     expect(atFix).toEqual({ decision: { kind: 'switch', campus: 'nsc' }, pending: null });
   });
 
   it('drops a locate whose permission was refused, so the next pan reads as drift', () => {
-    // Arrange
     const raised = reduceCameraRequest(null, { type: 'raise', kind: 'locate', at: at(0) });
 
-    // Act
     const cancelled = reduceCameraRequest(raised, { type: 'cancel' });
     const pan = decideCameraIdle(inputs({ request: cancelled, resolved: SWITCH, now: at(800) }));
 
-    // Assert
     expect(cancelled).toBeNull();
     expect(pan.decision).toEqual({ kind: 'show', suggestion: SWITCH });
   });
 
   it('drops a locate still waiting when the user picks a campus', () => {
-    // Arrange
     const raised = reduceCameraRequest(null, { type: 'raise', kind: 'locate', at: at(0) });
 
-    // Act
     const picked = reduceCameraRequest(raised, { type: 'cancel' });
 
-    // Assert
     expect(picked).toBeNull();
   });
 
   it('lets a later request replace the one waiting', () => {
-    // Act
     const next = reduceCameraRequest(LOCATE, { type: 'raise', kind: 'chip', at: at(0) });
 
-    // Assert
     expect(next).toEqual({ kind: 'chip', at: at(0) });
   });
 
   it('switches silently for a chip whose camera settles inside its window, and asks once the window has passed', () => {
-    // Arrange
     const chip = reduceCameraRequest(null, { type: 'raise', kind: 'chip', at: at(0) });
 
-    // Act
     const inside = decideCameraIdle(inputs({ request: chip, resolved: SWITCH, now: at(EXPLICIT_CAMERA_RESULT_WINDOW_MS - 1) }));
     const after = decideCameraIdle(inputs({ request: chip, resolved: SWITCH, now: at(EXPLICIT_CAMERA_RESULT_WINDOW_MS) }));
 
-    // Assert
     expect(inside.decision).toEqual({ kind: 'switch', campus: 'nsc' });
     expect(after.decision).toEqual({ kind: 'show', suggestion: SWITCH });
   });
@@ -200,10 +168,8 @@ describe('reduceCameraRequest: the one request slot a settle answers', () => {
     const FRAMED = { camera: { latitude: 37.58, longitude: 126.99, zoom: 16, tilt: 0, bearing: 0 } };
 
     it('stamps a fresh push, whose own frame is still waiting on its data', () => {
-      // Act
       const stamped = reduceCameraRequest(null, { type: 'padding', tab: 'map', top: FRESH, at: at(0) });
 
-      // Assert
       expect(stamped).toEqual({ kind: 'sheet', at: at(0) });
     });
 
@@ -213,10 +179,8 @@ describe('reduceCameraRequest: the one request slot a settle answers', () => {
       ['the transit tab, which raises no card', null, 'transit', FRESH],
       ['a locate still waiting for its answer', LOCATE, 'map', FRESH],
     ] as const)('leaves the slot alone for %s', (_, pending, tab, top) => {
-      // Act
       const next = reduceCameraRequest(pending, { type: 'padding', tab, top, at: at(0) });
 
-      // Assert
       expect(next).toBe(pending);
     });
   });

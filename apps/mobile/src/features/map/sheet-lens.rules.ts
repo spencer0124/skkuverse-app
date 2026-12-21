@@ -25,10 +25,6 @@ const NOTHING_OPEN: ResolvedOverlayLens = {
   header: null,
 };
 
-/**
- * WHY: an entry under the top keeps its lens unmounted, so a line's pins stay under a stop (ADR 0022 d3). The
- * header is the lowest publisher's: a stop over a line is still the line's task.
- */
 export function overlayLensOf(
   published: Iterable<PublishedLens>,
   tab: MapTabId,
@@ -50,7 +46,6 @@ export function overlayLensOf(
     if (lens.hiddenIds?.size) hiddenIds = hiddenIds === NO_IDS ? lens.hiddenIds : new Set([...hiddenIds, ...lens.hiddenIds]);
     const own = new Set<string>();
     for (const overlay of lens.overlays ?? []) {
-      // WHY: a loop lists its terminal twice.
       if (own.has(overlay.id)) continue;
       own.add(overlay.id);
       const lower = byId.get(overlay.id);
@@ -60,7 +55,6 @@ export function overlayLensOf(
   return { overlays: byId.size > 0 ? [...byId.values()] : NO_OVERLAYS, dimOthers, hiddenIds, header };
 }
 
-/** WHY: the same object when nothing drops, so a settle re-renders no marker. */
 export function applyMapLens(resolved: ResolvedOverlayLens, lens: MapLensName): ResolvedOverlayLens {
   const shown = MAP_LENS_ROLES[lens];
   const overlays = resolved.overlays.filter((overlay) => shown.has(overlay.role));
@@ -69,7 +63,7 @@ export function applyMapLens(resolved: ResolvedOverlayLens, lens: MapLensName): 
 }
 
 /**
- * QUIRK(naver-map): the SDK resets a marker's alpha to 1 whenever its image loads, so a dimmed layer thins to its
+ * The map library resets a marker's alpha to 1 whenever its image loads, so a dimmed layer thins to its
  * recoloured labels rather than fading icons.
  */
 export function drawsWhenDimmed(overlay: MapOverlay, layer: Pick<MapLayerDef, 'markerStyle'>): boolean {

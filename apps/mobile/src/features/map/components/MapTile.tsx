@@ -1,8 +1,3 @@
-/**
- * WHY: the ring is drawn on an always-present wrapper that changes colour, never width, so a tap never reflows
- * the grid.
- */
-
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SdsRadius, SdsShadows, SdsSpacing } from '@skkuverse/shared';
@@ -19,7 +14,6 @@ interface MapTileProps {
 export function MapTile({ label, selected, onPress, badge }: MapTileProps) {
   const styles = useStyles();
   return (
-    // WHY: the ring shows the selection, so a press only shrinks the tile (PRESS-06).
     <Pressable
       feedback="scale"
       onPress={onPress}
@@ -32,7 +26,6 @@ export function MapTile({ label, selected, onPress, badge }: MapTileProps) {
         <View style={styles.thumb}>
           <MapThumb />
           {badge ? (
-            // WHY: an absolute overlay: in flow it would start below the full-height SVG and be clipped.
             <View style={styles.badgeLayer} pointerEvents="none">
               <View style={styles.badge}>{badge}</View>
             </View>
@@ -62,7 +55,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   ring: {
     width: '100%',
     borderWidth: 2.5,
-    // WHY: transparent rather than absent, so selecting cannot change the layout.
     borderColor: 'transparent',
     // eslint-disable-next-line sds/no-radius-literal -- concentric with the thumbnail: its 13 + the 2.5 gap + the 2.5 ring; no pair of steps keeps the ring's width even
     borderRadius: 18,
@@ -94,7 +86,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.layerDefault,
     alignItems: 'center',
     justifyContent: 'center',
-    // WHY: a border at this size would read as a second ring competing with the selection.
     ...BADGE_SHADOW,
   },
   label: {

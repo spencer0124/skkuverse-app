@@ -20,24 +20,17 @@ import type { TabScope } from './layers.rules';
 
 export { mapPlaceLinkQueue as pendingMapPlaceLink, mapChipLinkQueue as pendingMapChipLink } from './map.store';
 
-/**
- * WHY: `dismissTo`, not `push`: the caller is usually a web shell above the tabs, which the map replaces. The
- * reference is set before navigating, so a mounted ViewModel can cancel the round-trip restore before the
- * return focus raises it.
- */
 export function openMapAtPlace(ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin): void {
   if (origin) {
     openPlaceFromAbove(ref, source, origin);
     return;
   }
-  // WHY: a place from a page names no tab, so it opens in its home tab (ADR 0022 d7).
   const tab = SHEET_KIND_HOME_TAB[ref.kind ?? 'event'];
   mapPlaceLinkQueue.set({ ...ref, source, tab });
   markTabSwitch(tabRouteOf(tab), 'sheet');
   router.dismissTo(`/(tabs)/${tabRouteOf(tab)}` as never);
 }
 
-/** WHY: a screen on the root stack does not move the last focused tab, which is the tab beneath (ADR 0022 d1). */
 export function openPlaceFromAbove(ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin): void {
   const tab = tabBeneath(ref.kind ?? 'event');
   mapPlaceLinkQueue.set({ ...ref, source, tab, ...(origin && { origin: toPageOrigin(origin) }) });
@@ -50,7 +43,6 @@ export function tabBeneath(kind: MapSheetKind): MapTabId {
   return sheetTabFor(kind, mapTabOf(useSettingsStore.getState().lastTab));
 }
 
-/** WHY: each press is logged with its tab, since ADR 0022 d1 revisits the button's place by tap rate. */
 export function openSearch(from: MapTabId): void {
   logCampusContentSelect({ content_type: 'search_button', item_id: from });
   router.push('/search');
@@ -67,24 +59,17 @@ function ranIn(run: ChipRun): MapTabId {
   return run.kind === 'map' ? 'map' : 'transit';
 }
 
-/**
- * WHY: a chip on the map runs in the map tab, switching there from the transit row (ADR 0022 d1); the transit
- * tab keeps its task.
- */
 export function runChip(chip: MapChip, tappedIn: MapTabId, source: ChipSource, host: ChipRunHost): void {
   const run = planChipRun(chip, tappedIn, host.scope, host.layers);
-  // WHY: where `tabs` is ignored there is one map tab, and the event keeps its native-shell shape.
   const tabs = host.scope === 'byTab' ? { tab: tappedIn, ...(run && { ran_in: ranIn(run) }) } : {};
   track('map_chip', { chip_id: chip.id, source, op: 'select', ...tabs });
 
   const { action } = chip;
   if (action.kind === 'webview') {
-    // WHY: the server ships no title beside the URL; a page a chip opened is titled by that chip.
     openWebView({ url: action.url, title: chip.label, source: 'chip' });
     return;
   }
   if (action.kind === 'link') {
-    // WHY: a permanent link narrows nothing and moves no camera, so it never becomes the active chip.
     handleSduiAction({
       actionType: action.actionType,
       actionValue: action.actionValue,
@@ -99,20 +84,15 @@ export function runChip(chip: MapChip, tappedIn: MapTabId, source: ChipSource, h
     devLog('map.chipTransitFilter', { chipId: run.chipId });
     return;
   }
-  // WHY: the entry is written before the tab switches, so the tab opens on the
-  // chip rather than restoring the camera of whatever was on top of it.
   if (run.task) useMapStore.getState().dispatchTask('map', run.task);
   if (tappedIn !== 'map') {
     markTabSwitch(tabRouteOf('map'), 'chip');
     router.navigate(`/(tabs)/${tabRouteOf('map')}` as never);
   }
-  // WHY: a chip with an entry opens at the level the entry records; one that only moves the camera lowers here.
   if (run.reveal && !run.task) host.lowerToReveal('map');
-  // WHY: an explicit request, so the settle switches the campus toggle silently instead of asking.
   if (run.camera) host.moveTo(run.camera, { request: 'chip' });
 }
 
-/** WHY: drops the chip's entry and writes nothing, so what comes back is what the user had; no camera move. */
 export function clearChip(scope: TabScope): void {
   const chip = activeChip(useMapStore.getState().tasks.map);
   if (chip) {
@@ -136,14 +116,12 @@ export function openSheet(
     devLog('map.sheetWithoutView', { kind: request.kind });
     return;
   }
-  // WHY: `def` is the entry for `request.kind`, which indexing the table does not narrow.
   const identity: { keyOf(request: MapSheetRequest): string } = def;
   const key = identity.keyOf(request);
   const detent = initialDetentOf(def, request);
   useMapStore.getState().dispatchTask(tab, { type: how, request, key, layers, detent, ...(origin && { origin }) });
 }
 
-/** WHY: the page push follows the dispatch, so the page lands over the stack as it is left. */
 export function closeSheet(tab: MapTabId, trigger: CloseTrigger): void {
   const { tasks, dispatchTask } = useMapStore.getState();
   const { action, returnTo } = decideClose(tasks[tab], trigger);

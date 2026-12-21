@@ -1,8 +1,3 @@
-/**
- * The sheet stack on screen: bodies under cards, one card per kind, the
- * profile each body brings to the inline sheet, and a detent's index on it.
- */
-
 import { describe, it, expect } from 'vitest';
 import type { SheetPosition } from '@skkuverse/sds';
 import { EMPTY_TASK, reduceMapTask, type MapTaskAction } from './map-task.rules';
@@ -36,17 +31,14 @@ const CHIP: MapSheetRequest = { kind: 'chip', chipId: 'eskara26_view_bar' };
 const LINE: MapSheetRequest = { kind: 'line', groupId: 'hssc', source: 'tab' };
 
 const Nothing = () => null;
-/** An opaque key per distinct request, as each kind's owner would name one. */
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 
-/** The old shell's composition: places float as cards, the chip's list swaps the body. */
 const CARDS: Partial<MapSheetViewTable> = {
   skku_building: { presentation: 'over', View: Nothing, keyOf },
   event: { presentation: 'over', View: Nothing, keyOf },
   chip: { presentation: 'swap', View: Nothing, profile: 'list', label: 'map.sheet.a11y.list', keyOf },
 };
 
-/** The new shell's composition: every place swaps the body. */
 const BODIES: Partial<MapSheetViewTable> = {
   skku_building: { presentation: 'swap', View: Nothing, profile: 'place', label: 'map.sheet.a11y.building', keyOf },
   event: { presentation: 'swap', View: Nothing, profile: 'peek', label: 'map.sheet.a11y.place', keyOf },
@@ -55,11 +47,6 @@ const BODIES: Partial<MapSheetViewTable> = {
 };
 
 const SDS = { small: 45, medium: 65 };
-/**
- * The transit root as a two-detent card kept in SDS heights: its medium under
- * controls ending at 150 in an 800 pt host, and the same under Liquid Glass,
- * where the card floats 8 pt off the bottom of a container 8 pt shorter.
- */
 const PANEL: SheetPosition = { kind: 'expandable', detents: ['small', 'medium'], initial: 'medium', heights: { medium: 650 } };
 const PANEL_FLOATING: SheetPosition = { ...PANEL, heights: { medium: 642 } };
 
@@ -182,7 +169,7 @@ describe('the profiles: their levels and where each opens', () => {
   });
 });
 
-describe('the profiles: what each level presents (ADR 0022 d3)', () => {
+describe('the profiles: what each level presents', () => {
   const WORLD = { lens: 'everything', chrome: 'world', body: 'full', framing: { kind: 'keep' }, surface: 'glass', listScrolls: false };
 
   it('a line shows its stops and labels with a header alone at min, its stops without labels at mid, under the task field, and the route alone at the page', () => {
@@ -303,10 +290,8 @@ describe('locateAnchorTopOf: where the lower control row parks as the sheet rise
   });
 
   it('measures a floating two-detent root from its own, shorter container plus the gap under it', () => {
-    // The card's container is 1000 - 8; small is 45% of that, and the card sits 8 above the bottom.
     const panel: SheetPosition = { ...PANEL, heights: { medium: 842 } };
     expect(locateAnchorTopOf(panel, 'small', 1000, SDS, 8)).toBeCloseTo(1000 - (992 * 0.45 + 8));
-    // The anchor the host reads at the opening detent lands exactly under the controls.
     expect(locateAnchorTopOf(panel, 'medium', 1000, SDS, 8)).toBe(150);
   });
 
@@ -330,45 +315,37 @@ describe('locateAnchorTopOf: where the lower control row parks as the sheet rise
 
 describe('restingInsetOf: the height a sheet covers at its opening detent', () => {
   it("is the position's own height for the opening detent, in the container's points", () => {
-    // Arrange
     const panel = PANEL;
 
-    // Act & Assert
     expect(restingInsetOf(panel, 'medium', 800, SDS)).toBe(650);
     expect(restingInsetOf({ kind: 'expandable', detents: ['medium', 'large'], heights: { medium: 300 } }, 'medium', 800, SDS)).toBe(300);
   });
 
   it("is SDS's own percentage where the position does not override the detent", () => {
-    // Act & Assert
     expect(restingInsetOf({ kind: 'expandable', detents: ['small', 'medium', 'large'] }, 'small', 1000, SDS)).toBe(450);
     expect(restingInsetOf({ kind: 'expandable', detents: ['small', 'medium', 'large'], heights: { small: '20%' } }, 'medium', 1000, SDS)).toBe(650);
   });
 
   it('is 0 at large, which covers the whole map and leaves nothing to frame in', () => {
-    // Act & Assert
     expect(restingInsetOf({ kind: 'expandable', detents: ['small', 'medium', 'large'] }, 'large', 1000, SDS)).toBe(0);
     expect(restingInsetOf({ kind: 'stuck', detent: 'large' }, 'small', 1000, SDS)).toBe(0);
   });
 
   it("is a stuck sheet's own detent or height, whatever opening is asked for", () => {
-    // Act & Assert
     expect(restingInsetOf({ kind: 'stuck', detent: 'medium' }, 'small', 1000, SDS)).toBe(650);
     expect(restingInsetOf({ kind: 'stuck', height: 300 }, 'large', 1000, SDS)).toBe(300);
     expect(restingInsetOf({ kind: 'stuck', height: '40%' }, 'large', 1000, SDS)).toBe(400);
   });
 
   it('is 0 for a sheet that fits its content, and before the container is measured', () => {
-    // Act & Assert
     expect(restingInsetOf({ kind: 'fit' }, 'medium', 1000, SDS)).toBe(0);
     expect(restingInsetOf({ kind: 'expandable', detents: ['small', 'medium', 'large'] }, 'medium', 0, SDS)).toBe(0);
     expect(restingInsetOf({ kind: 'stuck', height: 300 }, 'medium', 0, SDS)).toBe(0);
   });
 
   it('measures a floating two-detent root as its height in its own container plus the gap under it, so its top lands under the controls', () => {
-    // Arrange
     const panel = PANEL_FLOATING;
 
-    // Act & Assert
     expect(restingInsetOf(panel, 'medium', 800, SDS, 8)).toBe(650);
     expect(restingInsetOf(panel, 'small', 800, SDS, 8)).toBeCloseTo(792 * 0.45 + 8);
     expect(restingInsetOf({ kind: 'stuck', height: 300 }, 'medium', 800, SDS, 8)).toBe(308);
@@ -392,7 +369,6 @@ describe('bodyLabelOf: what a screen reader calls the inline sheet', () => {
 });
 
 describe('tabSwitchSnap: how a tab switch moves the incoming sheet', () => {
-  // The map tab's sheet at medium (38% of 874) coming in over the transit panel's top.
   const SETTLED = { containerHeight: 874, outgoingTop: 217, ownTop: 541.88, live: 'mid' as MapDetent | null, aimed: null, reported: true };
 
   it('starts at the outgoing height and moves to the level the sheet is at', () => {
@@ -404,7 +380,6 @@ describe('tabSwitchSnap: how a tab switch moves the incoming sheet', () => {
   });
 
   it('leaves a sheet that has not reported a detent alone, so a tab opened for the first time keeps its sheet', () => {
-    // A cold start on the transit tab, then the map tab: its sheet mounts with the switch, at the seeds.
     expect(tabSwitchSnap({ ...SETTLED, ownTop: 874, live: 'min', reported: false })).toBeNull();
   });
 
@@ -419,7 +394,6 @@ describe('tabSwitchSnap: how a tab switch moves the incoming sheet', () => {
   });
 
   it('keeps the remembered-height switch for the two-level transit root at its top', () => {
-    // The transit root at max (its top) coming in over the map tab's sheet.
     expect(tabSwitchSnap({ containerHeight: 874, outgoingTop: 541.88, ownTop: 217, live: 'max', aimed: null, reported: true })).toEqual({
       startHeight: 874 - 541.88,
       level: 'max',
@@ -474,21 +448,16 @@ describe('decideSheetMove: the one rule that moves the inline sheet', () => {
   ) => decideSheetMove(seenOf(before), nowOf(reduceMapTask(before, action), extra), reported).move;
 
   it('opens a body just pushed at the level its entry records, its opening', () => {
-    // Arrange
     const before = run(push(CHIP), settle('min'));
 
-    // Act
     const move = moveAfter(before, { type: 'push', request: BUILDING, key: keyOf(BUILDING), layers: {}, detent: 'max' });
 
-    // Assert
     expect(move).toEqual({ kind: 'snap', to: 'max', cause: 'open', deferFrame: false });
   });
 
   it('returns a body a pop reveals to the level it recorded, not its opening', () => {
-    // Arrange
     const before = run(push(CHIP), settle('min'), push(BUILDING), settle('max'));
 
-    // Act & Assert
     expect(moveAfter(before, { type: 'pop' })).toEqual({ kind: 'snap', to: 'min', cause: 'reveal', deferFrame: false });
   });
 
@@ -509,7 +478,6 @@ describe('decideSheetMove: the one rule that moves the inline sheet', () => {
   });
 
   it('follows a level written onto the top entry by someone else: the back key collapsing it', () => {
-    // The sheet itself last reported the line at its page; the back key wrote mid.
     const line = run(push(LINE), settle('page'));
     const top = line.stack[0]!;
     expect(moveAfter(line, settle('mid'), {}, { id: top.id, detent: 'page' })).toMatchObject({ to: 'mid', cause: 'follow' });

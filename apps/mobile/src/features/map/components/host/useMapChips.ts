@@ -19,7 +19,6 @@ interface UseMapChipsInputs {
 }
 
 export function useMapChips({ tabScope, mapConfig, activeTab, mapTask, selectedCampus }: UseMapChipsInputs) {
-  /** WHY: the map tab is the one tab a chip is ever on (ADR 0022 d1); the transit row never shows a chip as on. */
   const activeChip = useMemo(() => (activeTab === 'map' ? activeChipOf(mapTask) : null), [activeTab, mapTask]);
 
   const lang = useAppLanguage();
@@ -36,7 +35,6 @@ export function useMapChips({ tabScope, mapConfig, activeTab, mapTask, selectedC
 
   const transitChipRow = chipsFor(tabScope, 'transit', servedChips).length > 0;
 
-  /** WHY: looked up against the served chips, so a chip that left the config resolves to null and the strip goes. */
   const narrowedChip = useMemo(
     () => (mapConfig && activeChip
       ? mapConfig.chips.find((c) => c.id === activeChip.request.chipId) ?? null

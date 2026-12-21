@@ -43,7 +43,6 @@ export function useHostLayout({
   rootSheets,
   coveredTabs,
 }: UseHostLayoutInputs) {
-  /** WHY: seeded with the window height, not 0, so the row starts just off the bottom rather than flashing at the top. */
   const { height: windowHeight } = useWindowDimensions();
 
   const mapSheetTop = useSharedValue(windowHeight);
@@ -61,10 +60,6 @@ export function useHostLayout({
     [mapSheetAnchor, transitSheetAnchor],
   );
 
-  /**
-   * WHY: measured, since an inline sheet's percentage snaps resolve against this root view, which is not the
-   * window under JSX `<Tabs>`.
-   */
   const [sheetContainerHeight, setSheetContainerHeight] = useState(0);
 
   const [mapWidth, setMapWidth] = useState(0);
@@ -74,10 +69,6 @@ export function useHostLayout({
     setMapWidth(e.nativeEvent.layout.width);
   }, []);
 
-  /**
-   * WHY: a modal is portalled to the window, so the inline card's bottom edge is restated in window terms. Only
-   * with glass; elsewhere `Sheet` attaches and ignores it, so a layout reading it must check `GLASS_AVAILABLE`.
-   */
   const modalCardBottomGap = useMemo(
     () =>
       sheetContainerHeight > 0
@@ -86,11 +77,6 @@ export function useHostLayout({
     [windowHeight, sheetContainerHeight],
   );
 
-  /**
-   * QUIRK(ios): from iOS 26 NativeTabs floats its tab bar over a full-window tab and reports its height only
-   * through the tab view's own safe area, which the `SafeAreaListener` in `MapHost` measures; the root provider
-   * cannot. The shared-map shell provides its bar through `useTabBarInset`.
-   */
   const [measuredOverlap, setMeasuredOverlap] = useState<number | null>(null);
 
   const handleSafeAreaChange = useCallback(
@@ -102,12 +88,10 @@ export function useHostLayout({
 
   const tabBarOverlap = Math.max(measuredOverlap ?? 0, providedInset);
 
-  /** WHY: until the overlap is known `min` holds its stand-in, so a resting sheet does not move when it lands. */
   const overlapKnown = measuredOverlap !== null || providedInset > 0;
 
   const sheetContentBottom = contentBottomOf(tabBarOverlap);
 
-  /** WHY: keyed on the top's kind and settled detent alone, never the task object, which a camera settle replaces. */
   const top = topEntry(activeTask);
 
   const topKind = top?.request.kind ?? null;
@@ -127,10 +111,6 @@ export function useHostLayout({
 
   const insets = useSafeAreaInsets();
 
-  /**
-   * EVIDENCE: a swap re-lays the column out a frame later, and a frame in between fitted a route under the old
-   * chrome (simulator, 2026-10-24), so the height is recorded with the chrome it was measured for.
-   */
   const [controls, setControls] = useState<{ chrome: TopChromeName; height: number } | null>(null);
 
   const handleControlsLayout = useCallback(
@@ -140,8 +120,6 @@ export function useHostLayout({
 
   const chromeSettled = chrome === 'none' || controls?.chrome === chrome;
 
-  // EVIDENCE: zeroing the height at `none` rebuilt the sheet's position and re-fired every opening snap, so a
-  // sheet dragged to the page snapped back (simulator, 2026-10-24).
   const controlsHeight = chromeSettled ? (controls?.height ?? 0) : 0;
 
   const controlsBottom = controlsHeight > 0 ? insets.top + MAP_TOP_INSET_GAP + controlsHeight + MAP_TOP_ROW_GAP : 0;
@@ -162,7 +140,6 @@ export function useHostLayout({
     return { map: of(mapChipRow), transit: of(transitChipRow) };
   }, [sheetContainerHeight, insets.top, toolbarHeight, mapChipRow, transitChipRow, minFrame]);
 
-  // WHY: a control whose height changed without its metric would leave every `max` off.
   const arithmeticBottom = chrome === 'none' ? 0 : detentMeasure[activeTab].controlsBottom[chrome];
 
   useEffect(() => {
@@ -172,13 +149,8 @@ export function useHostLayout({
     }
   }, [chrome, controlsBottom, arithmeticBottom, mapConfig]);
 
-  /** WHY: SDS floats a glass sheet whose top detent is not `large`, and only where Liquid Glass is. */
   const floatInset = GLASS_AVAILABLE ? SHEET_FLOAT_INSET : 0;
 
-  /**
-   * WHY: derived in render, not published from an effect, so the padding prop is mounted before the command a
-   * view's frame effect dispatches.
-   */
   const rootSheet = rootSheets[activeTab];
 
   const sheetRest = useMemo(() => {
@@ -188,10 +160,6 @@ export function useHostLayout({
     return coveredAt(stops, level, sheetContainerHeight, SHEET_DETENT_PERCENT, floatInset);
   }, [rootSheet, topProfile, framingDetent, sheetContainerHeight, floatInset, detentMeasure, activeTab]);
 
-  /**
-   * QUIRK(naver-map): the SDK keeps the visible map still and moves the camera's coordinate when the padding
-   * changes, so the coordinate is the visible centre. Memoised so an equal rect is not re-applied natively.
-   */
   const framing = presentation.framing;
 
   const framePadding = useMemo<MapPadding | undefined>(
@@ -213,7 +181,6 @@ export function useHostLayout({
     [visibleMapCamera, controlsBottom, sheetRest, tabBarOverlap, sheetContainerHeight, framing],
   );
 
-  /** QUIRK(naver-map): iOS adds the map's safe area to the logo's offset and Android does not. */
   const logoSafeTop = Platform.OS === 'ios' ? insets.top : 0;
   const logoTop = logoBandOf(controlsBottom).paddingTop - logoSafeTop;
 
@@ -224,7 +191,6 @@ export function useHostLayout({
 
   const logoMargin = useMemo(() => logoMarginOf(mapPadding, { logoTop }), [mapPadding, logoTop]);
 
-  /** WHY: written in the commit that changes the padding, so the frame matches the padding the SDK has. */
   const fitSpace = useRef<{ band: MapPadding; padding: MapPadding; size: { width: number; height: number } } | null>(null);
 
   useLayoutEffect(() => {
@@ -234,7 +200,6 @@ export function useHostLayout({
         : null;
   }, [framePadding, mapPadding, mapWidth, sheetContainerHeight]);
 
-  /** WHY: `max` because Y grows downward: a sheet dragged above the anchor is clamped and the row holds its place. */
   const tabSheetTop = sheetTop[activeTab];
 
   const tabSheetAnchor = sheetAnchor[activeTab];

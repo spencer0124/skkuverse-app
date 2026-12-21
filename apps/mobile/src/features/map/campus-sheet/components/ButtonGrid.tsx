@@ -1,8 +1,3 @@
-/**
- * WHY: sized from the parent, never the window. The card's inset animates as the sheet rises, so a window
- * width overflows it at every detent; `flex: 1` tiles and `aspectRatio` need no measurement.
- */
-
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Pressable, Tossface, createThemedStyles, Txt } from '@skkuverse/sds';
@@ -17,7 +12,6 @@ interface Props {
 
 const GRID_GAP = 8;
 
-/** WHY: a cap, not a width, so tiles stop growing on a tablet while the grid still takes less when given less. */
 const GRID_MAX_WIDTH = 480;
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -59,7 +53,6 @@ export function ButtonGrid({ section }: Props) {
               </Txt>
             </Pressable>
           ))}
-          {/* WHY: a short final row keeps a full row's column width, or three items stretch across four columns. */}
           {Array.from({ length: columns - row.length }, (_, i) => (
             <View key={`filler-${i}`} style={styles.filler} />
           ))}

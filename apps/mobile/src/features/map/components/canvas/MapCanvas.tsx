@@ -1,9 +1,3 @@
-/**
- * EVIDENCE: memoised apart from `MapHost`, since re-rendering ~270 markers for every sheet change took
- * 330-390 ms of JS per tab switch in a Debug build. WHY: every prop stays stable unless its data changes,
- * so a change that reaches the map re-renders only the layers it concerns.
- */
-
 import { Profiler, memo, type ProfilerOnRenderCallback, type Ref } from 'react';
 import { StyleSheet, type GestureResponderEvent } from 'react-native';
 import type { Camera, LocationTrackingMode, NaverMapViewRef } from '@mj-studio/react-native-naver-map';
@@ -100,8 +94,6 @@ export const MapCanvas = memo(function MapCanvas({
         {...touchHandlers}
       >
         {mapConfig.layers.map((layer) => {
-          // WHY: resolved in `isLayerVisible` alone and never written to the store; the place the sheet is open on
-          // still draws as that single pin (`onlyId`) when its layer is off.
           if (!isLayerVisible(layer, layerState, now)) {
             if (selectedPlace?.layerId !== layer.id) return null;
             return (

@@ -32,13 +32,8 @@ export function useCanvasOverlays({
     () => overlayLensOf(lenses.values(), activeTab, stackIds),
     [lenses, activeTab, stackIds],
   );
-  /** WHY: the same object while nothing is dropped, so a settle redraws no marker. */
   const shownLens = useMemo(() => applyMapLens(overlayLens, presentationLens), [overlayLens, presentationLens]);
 
-  /**
-   * EVIDENCE: mounting the markers a pop re-shows took 1.2 s of a 1.8 s commit on a Note9 dev build, holding the
-   * back key's sheet; deferred, the sheet commits first. One object, so layers, lens and selection agree.
-   */
   const canvasOverlays = useDeferredValue(
     useMemo(
       () => ({

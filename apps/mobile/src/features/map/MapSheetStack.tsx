@@ -42,7 +42,6 @@ import { useMapTask } from './useMapTask';
 
 interface MapSheetStackProps {
   tab: MapTabId;
-  /** WHY: `legacyPosition` is passed as data, so no feature reads the shell. */
   root: {
     body: ReactNode;
     profile: MapRootProfileName;
@@ -52,15 +51,10 @@ interface MapSheetStackProps {
   };
 }
 
-/** WHY: an entry and its view always agree on the kind, but TypeScript cannot correlate the two lookups. */
 function viewFor(views: Partial<MapSheetViewTable>, entry: MapSheetEntry): MapSheetViewDef<MapSheetKind> | undefined {
   return views[entry.request.kind] as MapSheetViewDef<MapSheetKind> | undefined;
 }
 
-/**
- * QUIRK(react-compiler): it treats a hook's arguments as frozen and a function's return value as still mutable,
- * so the stops are a hook; gorhom takes their position as its snap points.
- */
 function useInlineStops(
   profile: MapSheetProfile | null,
   root: RootSheet,
@@ -78,7 +72,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const registry = useMapRegistry();
   const hostLayout = useMapLayout();
 
-  // WHY: a `select` of the same kind keeps its card mounted and its ref; plain objects, since the set is constant.
   const cardRefs = useMemo(() => {
     const refs = new Map<MapSheetKind, RefObject<SheetRef | null>>();
     for (const kind of Object.keys(registry.views) as MapSheetKind[]) refs.set(kind, { current: null });
@@ -117,7 +110,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   } = useSheetStack(tab, stops, cardRefs, root.onDetent);
   const screenReader = useScreenReader();
   const dismissWord = dismissAction(task);
-  // WHY: off gorhom's index copy, which can trail the body by a frame that a collapse and a fade do not show.
   const { pageIndex, bodyReveal: revealTable, barIndex } = stops;
   const pageProgress = useDerivedValue(
     () => (pageIndex < 0 ? 0 : sheetPageRamp(sheetIndex.get(), pageIndex)),
@@ -126,10 +118,8 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const bodyReveal = useDerivedValue(() => bodyRevealAt(sheetIndex.get(), revealTable), [revealTable]);
   const drivesBar = useSheetDrivesBar(sheetIndex, barIndex);
   const listHold = useSharedValue<number | null>(null);
-  // WHY: handed to the view as its own prop, so the `sheet` object keeps its identity across detents.
   const topBody = bodies.at(-1);
   const presentation = presentationAt(profile, topBody?.detent ?? profile?.opening ?? 'min');
-  // WHY: under a screen reader the sheet stays at its top, where it opened.
   const sheet = useMemo(
     () => ({
       lowerToReveal: () => snapTo(openingLevel(REVEAL, stops, screenReader)),
@@ -151,7 +141,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     return () => registerSheetActions(tab, null);
   }, [registerSheetActions, tab, lowerToReveal]);
 
-  // WHY: from the root's own levels, so no tab can leave the row riding a full sheet over the status bar.
   const { sheetAnchor } = hostLayout;
   const { publishRootSheet } = registry;
   const anchorTop = parkTopOf(
@@ -176,7 +165,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     detentLabels: { small: t('sheet.a11y.small'), medium: t('sheet.a11y.medium'), large: t('sheet.a11y.large') },
   };
 
-  // WHY: seeded from the stack, since a stack that mounts with a sheet open never mounts its root body to say so.
   const [rootShown, setRootShown] = useState(() => bodies.length === 0);
   const coversTabBar = coversTabBarOf(rootShown);
   const { publishCoversTabBar } = registry;
@@ -187,7 +175,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const homeIndicator = useSafeAreaInsets().bottom;
   const tabBarInset = useTabBarInset();
   const contentBottomInset = coversTabBar ? homeIndicator : tabBarInset;
-  // WHY: glass throughout, so content paints no layer fill (COLOR-12); a stack in SDS heights keeps its old rule.
   const surface = root.legacyPosition && !rootShown ? 'solid' : 'glass';
 
   let body: ReactNode = <RootBodyPresence onPresence={setRootShown}>{root.body}</RootBodyPresence>;
@@ -208,7 +195,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
         presentation="inline"
         position={stops.position}
         surface={surface}
-        // WHY: an inline sheet's percentage detents resolve against its container, not the window.
         containerHeight={hostLayout.containerHeight}
         animatedPosition={hostLayout.sheetTop[tab]}
         animatedIndex={sheetIndex}
@@ -219,7 +205,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
         <SheetScrollEventsContext.Provider value={useSheetScrollEvents}>
           <SheetDrivesBarContext.Provider value={drivesBar}>
             <SheetListHoldContext.Provider value={listHold}>
-              {/* WHY: one provider throughout, so a switch does not remount the body. */}
               <TabBarInsetContext.Provider value={contentBottomInset}>{body}</TabBarInsetContext.Provider>
             </SheetListHoldContext.Provider>
           </SheetDrivesBarContext.Provider>
@@ -230,7 +215,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
         if (!sheetRefOfKind) return null;
         return (
           <OverCard
-            // WHY: by kind, so a `select` of the same kind switches the card's content in place instead of re-presenting.
             key={entry.request.kind}
             tab={tab}
             entry={entry}

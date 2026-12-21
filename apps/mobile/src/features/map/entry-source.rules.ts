@@ -10,7 +10,6 @@ export function placeRequestSource(source: EntrySource | undefined): PlaceSource
   return PLACE_REQUEST_SOURCES.includes(source) ? (source as PlaceSource) : 'other';
 }
 
-/** WHY: `building_view`'s four source words predate `EntrySource`, and its reports keep them. */
 export function buildingDetailSourceOf(source: EntrySource): BuildingDetailSource {
   switch (source) {
     case 'pin':

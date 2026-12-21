@@ -1,8 +1,3 @@
-/**
- * WHY: a widget owns no horizontal gutter; the card's inset animates as the sheet rises, so only the caller
- * can measure it from the right edge. Vertical spacing stays with the widget.
- */
-
 import { View } from 'react-native';
 import { ButtonGrid } from './components/ButtonGrid';
 import { SectionTitle } from './components/SectionTitle';
@@ -32,7 +27,6 @@ function renderSection(section: SduiSection): React.ReactNode {
       return <View key={section.id} style={{ height: section.height }} />;
 
     case 'unknown':
-      // WHY: an unknown section type renders nothing, so an older build survives a new section.
       return null;
 
     default: {

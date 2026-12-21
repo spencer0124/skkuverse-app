@@ -1,16 +1,3 @@
-/**
- * The coordinate-collision ladder.
- *
- * The ORDER of the four steps is what this suite exists to pin, and the west
- * strip is why. `daybooth-01` shares a point with two bars because it is the
- * same stall re-striped at dusk, so only "open right now" knows which of them
- * the map should be pointing at — with `pinPriority` first, the operations desk
- * would spend its whole 11:00–18:00 window hidden behind a bar that is shut,
- * because `bar` outranks `booth` on a number that cannot see the clock.
- *
- * Contract: skkuverse-server `docs/reference/map-overlays-api.md` §3.4.
- */
-
 import { describe, it, expect } from 'vitest';
 import { resolvePinCollisions, type PinCandidate } from './pins.rules';
 
@@ -66,21 +53,13 @@ describe('resolvePinCollisions — step 2, pinPriority between two open places',
 });
 
 describe('resolvePinCollisions — step 3, next opening soonest', () => {
-  // The ladder is LINEAR, so step 3 is reached only once step 2 has tied. That
-  // is the numbered contract in map-markers-api §3.4, and it is worth stating
-  // because the prose beside it ("step 3 covers the hours when nothing on that
-  // spot is open") reads as though a closed pair skips priority entirely. It
-  // does not: two closed places with different priorities are settled at step 2.
   it('does NOT jump over pinPriority for a closed pair', () => {
     const booth = place({ id: 'booth', hours: [DAY], pinPriority: 10 });
     const bar = place({ id: 'bar', hours: [NIGHT], pinPriority: 30 });
-    // 04:00, both shut. The booth opens sooner, and the bar still wins on rank.
     expect(ids(resolvePinCollisions([bar, booth], DAWN))).toEqual(['bar']);
   });
 
   it('points the overnight map at whichever equal-rank stall opens first', () => {
-    // Two bars sharing a plot: both `category: bar`, both priority 30, windows a
-    // night apart. This is the case step 3 exists for.
     const tonight = place({ id: 'bar-a', hours: [NIGHT], pinPriority: 30 });
     const tomorrow = place({
       id: 'bar-b',
@@ -103,8 +82,6 @@ describe('resolvePinCollisions — step 3, next opening soonest', () => {
 
 describe('resolvePinCollisions — step 4, a total order', () => {
   it('falls through to order, then id', () => {
-    // A tie that reached input order would make the winner change between two
-    // renders of the same data — a pin swapping identity under the user.
     const a = place({ id: 'a', order: 20 });
     const b = place({ id: 'b', order: 10 });
     expect(ids(resolvePinCollisions([a, b], NOON))).toEqual(['b']);
@@ -123,18 +100,12 @@ describe('resolvePinCollisions — what it leaves alone', () => {
   });
 
   it('preserves input order rather than the ladder order', () => {
-    // The ladder ranks WITHIN a coordinate and says nothing across them.
-    // Reordering the whole set by it would churn the marker tree at every
-    // boundary for no visible gain.
     const first = place({ id: 'z-first', ...ELSEWHERE, order: 99 });
     const second = place({ id: 'a-second', order: 1 });
     expect(ids(resolvePinCollisions([first, second], NOON))).toEqual(['z-first', 'a-second']);
   });
 
   it('does not merge two points a genuine survey apart', () => {
-    // The 2025 부스전 fix: two stalls surveyed as one interpolated point were
-    // split by a quarter of the strip's step, ~1.3 m. Six decimals is ~11 cm, so
-    // the key must keep them apart.
     const a = place({ id: 'a', lat: 37.295473, lng: 126.971096 });
     const b = place({ id: 'b', lat: 37.295485, lng: 126.971096 });
     expect(ids(resolvePinCollisions([a, b], NOON))).toEqual(['a', 'b']);
@@ -152,12 +123,6 @@ describe('resolvePinCollisions — what it leaves alone', () => {
 });
 
 describe('resolvePinCollisions — step 0, the selected place wins its coordinate', () => {
-  // Why this outranks openness: a selected place is one the user is LOOKING at.
-  // The peek sheet is open on it and the camera has flown to its coordinate, so
-  // drawing a different occupant there is the map contradicting the sheet in
-  // front of it. Every lower step answers "who best represents this spot right
-  // now"; this one answers "which spot did the user ask about", and that is not
-  // a question the clock gets a vote on.
   const booth = place({ id: 'daybooth-01', hours: [DAY], pinPriority: 10 });
   const bar = place({ id: 'bar-01', hours: [NIGHT], pinPriority: 30 });
 
@@ -194,12 +159,6 @@ describe('resolvePinCollisions — step 0, the selected place wins its coordinat
     expect(ids(resolvePinCollisions([booth, bar], NOON))).toEqual(['daybooth-01']);
   });
 
-  // The ladder matches on `id` rather than on `tap.placeId`, which keeps
-  // `PinCandidate` the minimal shape it is. That is only sound while the two are
-  // the same string for an event marker — the same equivalence
-  // a list row's select (`useEventList`) relies on when it falls back to `place.id`. If a
-  // schema change ever breaks it, it must break HERE and not silently un-pin the
-  // selection on the map.
   it('matches the id that an event marker also carries as its tap placeId', () => {
     const marker = {
       id: 'booth-42',

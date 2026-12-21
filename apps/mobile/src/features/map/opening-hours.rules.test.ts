@@ -1,18 +1,3 @@
-/**
- * Opening hours against the device clock.
- *
- * The rule this suite exists to pin, restated from map-markers-api §3:
- *
- * ```text
- * hours.length === 0 || hours.some(w => now >= w.startAt && (w.endAt === null || now < w.endAt))
- * ```
- *
- * The empty-list case is the one worth a test of its own. It replaced a
- * both-bounds-null pair that had to mean an always-on 화장실 AND a
- * rain-cancelled bar depending on a sibling `status` field — which is exactly
- * why `status` was load-bearing rather than redundant, and why it is gone.
- */
-
 import { describe, it, expect } from 'vitest';
 import type { OpeningWindow } from './overlay.types';
 import {
@@ -50,8 +35,6 @@ describe('isOpenNow', () => {
   });
 
   it('is open when ANY window covers now, not only the first', () => {
-    // The day-2 booth. With one window per document this had to be two
-    // documents, which is what put every place in the list twice.
     const hours = [
       w('2026-09-15T11:00:00.000Z', '2026-09-15T15:00:00.000Z'),
       w('2026-09-16T11:00:00.000Z', '2026-09-16T15:00:00.000Z'),
@@ -82,8 +65,6 @@ describe('nextOpeningAfter', () => {
   });
 
   it('returns null for an always-open place', () => {
-    // Not "opens at the beginning of time": it is already open, so step 1 of the
-    // collision ladder has answered and this is never the question being asked.
     expect(nextOpeningAfter([], NOON)).toBeNull();
   });
 });
@@ -137,7 +118,6 @@ describe('an unannounced end', () => {
 });
 
 describe('currentOpenRun', () => {
-  // The 성균인 팔찌 booth: 단체 입장 then 개별 입장, touching at 14:00 KST.
   const GROUP = w('2026-10-02T03:00:00.000Z', '2026-10-02T05:00:00.000Z');
   const SOLO = w('2026-10-02T05:00:00.000Z', null);
   const at = (iso: string) => Date.parse(iso);

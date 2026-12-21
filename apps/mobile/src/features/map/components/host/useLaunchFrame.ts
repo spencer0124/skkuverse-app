@@ -52,11 +52,6 @@ export function useLaunchFrame({
     stations: fedPlaces.subway_station,
   });
 
-  /**
-   * QUIRK(naver-map): a padding change keeps the visible map still and moves the coordinate, and the controls are
-   * measured a commit after the config, so the launch frames once more as a jump when the visible map is
-   * known; a one-shot, never with a sheet up or once anything else moved the camera.
-   */
   const framedVisibleMap = useRef(false);
   useEffect(() => {
     if (!visibleMapKnown || !launch || !mapConfig || framedVisibleMap.current) return;
@@ -88,10 +83,6 @@ export function useLaunchFrame({
     suppressNextCampusFocusRef,
   ]);
 
-  /**
-   * QUIRK(naver-map): the SDK answers a padding change with a settle at the shifted coordinate (Android reports
-   * `REASON_CONTENT_PADDING`), which a fresh push stamps `'sheet'`.
-   */
   const appliedPadding = useRef<MapPadding | undefined>(undefined);
   useEffect(() => {
     const previous = appliedPadding.current;

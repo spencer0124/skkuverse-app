@@ -58,7 +58,6 @@ export function useMapHost({
   const dispatchTask = useMapStore((s) => s.dispatchTask);
   const setActiveTab = useMapStore((s) => s.setActiveTab);
 
-  // WHY: the shell alone writes the focused tab, so a tab switch and the task it reveals land in one render.
   useEffect(() => {
     setActiveTab(tab);
   }, [tab, setActiveTab]);
@@ -203,7 +202,6 @@ export function useMapHost({
     selectedPlace,
   });
 
-  // WHY: one context per rate of change, so a sheet reading only commands is not re-rendered by a clock tick.
   const world = useMemo<MapWorld>(
     () => ({ mapConfig, tabScope, layerState, now, eventPlaces, fedPlaces }),
     [mapConfig, tabScope, layerState, now, eventPlaces, fedPlaces],

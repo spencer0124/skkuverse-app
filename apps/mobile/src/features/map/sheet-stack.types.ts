@@ -12,17 +12,14 @@ export type PlaceSource = Extract<
 >;
 
 export type MapPlaceSheetRequest =
-  /** WHY: `source` is for `view_open`; it is not part of what makes two requests one sheet. */
   | {
       kind: 'skku_building';
       placeId: string;
       highlightSpaceCd: string | null;
-      /** WHY: the Korean floor name, as `floors[].floor.ko` of the building spells it; it opens that floor with no room. */
       highlightFloor?: string | null;
       source: EntrySource;
     }
   | { kind: 'event'; placeId: string; source: PlaceSource; area?: boolean }
-  /** WHY: written once at push. */
   | { kind: 'chip'; chipId: string };
 
 export type MapSheetRequest = MapPlaceSheetRequest | TransitSheetRequest;
@@ -37,18 +34,14 @@ export interface MapCameraSnapshot {
   bearing: number;
 }
 
-/** WHY: only the top entry's view mounts; the rest are data. */
 export interface MapSheetEntry {
   id: number;
   request: MapSheetRequest;
   key: string;
   layers: LayerLens;
   detent: MapDetent;
-  /** WHY: any settle stamps it, a padding change's included, so it never says whether the sheet framed. */
   camera: MapCameraSnapshot | null;
-  /** WHY: a view mounted again over the entry leaves the camera to the restore instead of framing anew. */
   framed: boolean;
-  /** WHY: dropped when the user leaves the tab (`dropOrigins`), so a return never crosses a tab switch. */
   origin?: PageOrigin;
 }
 
@@ -67,13 +60,11 @@ export interface MapTaskState {
 export type MapSheetEntryOf<K extends MapSheetKind> = MapSheetEntry & { request: MapSheetRequestOf<K> };
 
 
-/** WHY: a view publishes everything and never reasons about where the sheet rests (ADR 0022 d3). */
 export type TaskOverlay = MapOverlay & {
   role: TaskOverlayRole;
   color?: string;
 };
 
-/** WHY: no close mark here; the one on screen is the sheet's (ADR 0022 d1). */
 export interface TaskHeader {
   title: string;
 }
@@ -82,6 +73,5 @@ export interface MapOverlayLens {
   overlays?: readonly TaskOverlay[];
   dimOthers?: boolean;
   hiddenIds?: ReadonlySet<string>;
-  /** WHY: the lowest publisher wins, the task's root context. */
   header?: TaskHeader;
 }

@@ -1,5 +1,3 @@
-/** SEE: docs/explanation/shared-map.md */
-
 import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SafeAreaListener, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,19 +30,13 @@ import type { TabScope } from './layers.rules';
 
 interface MapHostProps {
   sheetViews: Partial<MapSheetViewTable>;
-  /** CONTRACT(skkuverse-server): skkuverse-server/docs/reference/map-overlays-api.md §8.9. */
   tabScope: TabScope;
   tab: MapTabId;
   children?: ReactNode;
-  /**
-   * WHY: the shared map sits under every tab, where VoiceOver would otherwise reach the markers through the screen
-   * in front.
-   */
   hiddenFromScreenReader?: boolean;
   visibleMapCamera?: boolean;
   launchAtUser?: boolean;
   campusSuggestions?: boolean;
-  /** WHY: off under Reduce Transparency (ADR 0023 d2). */
   toolbar?: { glass: boolean };
 }
 
@@ -125,7 +117,6 @@ export function MapHost({
     logCampusContentSelect({ content_type: 'filter_button', item_id: 'open' });
     filterSheetRef.current?.present?.();
   };
-  // WHY: the layers button keeps its place whatever the chrome (ADR 0022 d1).
   const layersItem = {
     key: 'layers',
     icon: <StackSimpleIcon size={20} color={color.fg.neutralMuted} />,
@@ -150,7 +141,6 @@ export function MapHost({
           onInitialized={handleMapInitialized}
           onCameraChanged={handleCameraChanged}
           onCameraIdle={handleCameraIdle}
-          // WHY: one render behind the sheets, so a back's answer is not held up by markers.
           {...canvasOverlays}
           now={now}
           stopShape={stopShape}
@@ -159,7 +149,6 @@ export function MapHost({
         />
       )}
 
-      {/* QUIRK(ios): UIKit glass mounted under an `entering` animation can render nothing until covered, so the new chrome appears at once and only the old one fades (MOTION-04). The column stays measured, so the visible map is padded by whatever is drawn. */}
       <View style={[styles.controlColumn, { top: insets.top + MAP_TOP_INSET_GAP }]} pointerEvents="box-none">
         {chrome === 'world' ? (
           <Animated.View
@@ -167,7 +156,6 @@ export function MapHost({
             exiting={FadeOut.duration(MAP_CHROME_FADE_MS)}
             style={styles.worldRows}
             pointerEvents="box-none"
-            // WHY: on the chrome's own view, so every swap measures.
             onLayout={handleControlsLayout}
           >
             {mapConfig && (
@@ -235,9 +223,7 @@ export function MapHost({
         ) : null}
       </View>
 
-      {/* WHY: moved by `translateY` from `top: 0`, since a transform runs on the UI thread and animating `top` would round-trip through layout every frame. Rendered before the children so a sheet wins an overlap. */}
       <Animated.View style={[styles.lowerControlRow, locateStyle]} pointerEvents="box-none">
-        {/* WHY: permission outranks any suggestion: with location refused the locate button is inert, so a campus card would be advice the user cannot act on. `null` is not yet checked, not refused. */}
         {permissionGranted === false ? (
           <CampusSuggestionCard
             message={t('map.campus.permission.message')}
@@ -268,7 +254,6 @@ export function MapHost({
           )
         )}
         <View>
-          {/* WHY: absolute against the button, so appearing with `Face` cannot nudge it, and it inherits the transform. */}
           {isFacing(trackingMode) && (
             <View style={styles.compassSlot}>
               <MapCompass
@@ -289,7 +274,6 @@ export function MapHost({
               ) : (
                 <CrosshairSimpleIcon
                   size={20}
-                  // QUIRK(naver-map): after a pan the SDK drops to NoFollow, so this greys out via onOptionChanged.
                   color={trackingMode === 'Follow' ? color.fg.brand : color.fg.neutralMuted}
                   weight={isTracking(trackingMode) ? 'bold' : 'regular'}
                 />
@@ -318,7 +302,7 @@ export function MapHost({
         />
       )}
 
-      {/* QUIRK(android): `pointerEvents` reaches only a `ReactViewManager`, and `RNCSafeAreaProvider` is a `ViewGroupManager`, so the prop sits on a wrapping View; on the listener it is dropped and the full-screen view takes every touch. */}
+      {/* On Android, `pointerEvents` reaches only a `ReactViewManager`, and `RNCSafeAreaProvider` is a `ViewGroupManager`, so the prop sits on a wrapping View; on the listener it is dropped and the full-screen view takes every touch. */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <SafeAreaListener style={StyleSheet.absoluteFill} onChange={handleSafeAreaChange} />
       </View>
@@ -348,11 +332,9 @@ const useStyles = createThemedStyles(({ color }) => ({
     position: 'absolute',
     left: MAP_SCREEN_GUTTER,
     right: MAP_SCREEN_GUTTER,
-    // WHY: the row's own height is what `translateY` subtracts, so it lands above the sheet.
     top: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    // WHY: the lone locate button keeps its corner; the card's `flex: 1` claims the rest when shown.
     justifyContent: 'flex-end',
     gap: MAP_CONTROL_GAP,
   },

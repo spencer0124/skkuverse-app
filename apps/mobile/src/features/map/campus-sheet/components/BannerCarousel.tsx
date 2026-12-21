@@ -1,9 +1,3 @@
-/**
- * WHY: no drag and no page count. A scroll view fought the sheet's drag and remounted on every width change
- * as the card inset animated; here `aspectRatio` sizes the slot, the width only feeds a UI-thread value,
- * and nothing remounts. Width caps at `ButtonGrid`'s 480 so both share their edges on a tablet.
- */
-
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AppState,
@@ -42,7 +36,6 @@ const MAX_WIDTH = 480;
 const SLIDE_MS = 450;
 const SLIDE_EASING = Easing.out(Easing.cubic);
 
-/** WHY: past this travel the touch is a drag, which belongs to the sheet, and the viewer does not open. */
 const TAP_SLOP = 10;
 
 const VIEWER_MARGIN = 24;
@@ -61,14 +54,10 @@ export function BannerCarousel({ section }: Props) {
   const { items } = section;
   const n = items.length;
 
-  // WHY: a random first banner per mount; a visit is short next to a full lap, so starting at the first
-  // would give the first few nearly all the exposure.
   const [start] = useState(() => Math.floor(Math.random() * Math.max(n, 1)));
-  // WHY: only ever grows; each page is keyed by its step, so the page sliding in stays the same mounted view.
   const [step, setStep] = useState(0);
   const [viewing, setViewing] = useState<BannerImage | null>(null);
 
-  // WHY: neither `position` nor `step` is ever reset, so no frame shows a page jump.
   const position = useSharedValue(0);
   const width = useSharedValue(0);
   const pressed = useSharedValue(0);
@@ -109,8 +98,6 @@ export function BannerCarousel({ section }: Props) {
     }
   };
 
-  // WHY: a gesture-handler tap, not a Pressable: a Pressable fires for a slide that ends inside it, so a
-  // sideways swipe opened the viewer. This one fails once the finger travels and leaves the drag to the sheet.
   const tap = Gesture.Tap()
     .maxDistance(TAP_SLOP)
     .onBegin(() => {
@@ -129,8 +116,6 @@ export function BannerCarousel({ section }: Props) {
     width.value = e.nativeEvent.layout.width;
   };
 
-  // WHY: the next page waits off the right edge so its picture loads before it slides in, and is drawn first so
-  // the current page is on top in the frame before the first layout, when both sit at x = 0.
   const steps = n > 1 ? [step + 1, step] : [step];
 
   return (
@@ -185,7 +170,6 @@ function Page({
   );
 }
 
-/** WHY: the app is portrait only, so the picture turns instead of the screen. */
 function BannerViewer({
   item,
   aspectRatio,
@@ -215,7 +199,6 @@ function BannerViewer({
       supportedOrientations={['portrait']}
       onRequestClose={onClose}
     >
-      {/* WHY: dark in either theme, as every photo viewer is. */}
       <ColorSchemeProvider colorMode="dark-only">
         <SchemeStatusBar />
         <ViewerBackdrop>

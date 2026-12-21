@@ -1,9 +1,3 @@
-/**
- * CONTRACT(skkuverse-server): skkuverse-server/docs/reference/map-overlays-api.md §8.2: a tap sets only the
- * layers sharing the named layers' `chipGroupId` (named on, siblings off, others untouched) and never a
- * `userConfigurable: false` layer.
- */
-
 import type { ActionType } from '@skkuverse/shared';
 import { toMapSheetKey, type MapTaskAction } from './map-task.rules';
 import type { LayerLens, MapChip, MapChipCamera, MapLayerDef, MapTabId } from './map-config.types';
@@ -13,18 +7,15 @@ import { MAP_SHEET_PROFILES } from './sheet-stack.constants';
 import { DEFAULT_TABS } from './map.constants';
 
 
-/** WHY: a chip without `tabs` shows in the map tab, as on installed builds. */
 export function chipsForTab(chips: readonly MapChip[], tab: MapTabId): MapChip[] {
   return chips.filter((chip) => (chip.tabs ?? DEFAULT_TABS).includes(tab));
 }
 
-/** WHY: where `tabs` is ignored, a `layers` chip is dropped, as installed builds drop the kind. */
 export function chipsFor(scope: TabScope, tab: MapTabId, chips: MapChip[]): MapChip[] {
   if (scope === 'byTab') return chipsForTab(chips, tab);
   return chips.some(isLayersChip) ? chips.filter((chip) => !isLayersChip(chip)) : chips;
 }
 
-/** WHY: looked up in the focused tab's row, so a chip the row leaves out is not reachable from the map either. */
 export function chipOfTap(scope: TabScope, tab: MapTabId, chips: MapChip[], chipId: string): MapChip | null {
   return chipsFor(scope, tab, chips).find((chip) => chip.id === chipId) ?? null;
 }
@@ -33,10 +24,6 @@ function isLayersChip(chip: MapChip): boolean {
   return chip.action.kind === 'layers';
 }
 
-/**
- * WHY: a chip whose result is on the map runs in the map tab, wherever it was tapped (ADR 0022 d1). A chip is
- * only ever on in the map tab.
- */
 export function chipRunsIn(chip: MapChip): MapTabId {
   return chip.opensIn === 'transit' ? 'transit' : 'map';
 }
@@ -50,10 +37,6 @@ export type ChipRun =
   | { kind: 'map'; task: MapTaskAction | null; camera: MapChipCamera | null; reveal: boolean }
   | { kind: 'transitFilter'; chipId: string };
 
-/**
- * WHY: a chip tapped on the transit row is pushed over what the map tab has open, so closing returns to it
- * (ADR 0022 d1); a chip that lists event places leaves the sheet to the list.
- */
 export function planChipRun(
   chip: MapChip,
   tappedIn: MapTabId,
@@ -86,7 +69,6 @@ function listsEventPlaces(write: LayerLens, layers: readonly MapLayerDef[]): boo
   return layers.some((l) => write[l.id] === true && isFestivalLayer(l));
 }
 
-/** WHY: derived from the action; the server sends no icon. */
 export type ChipMark = 'leaves' | 'moves' | null;
 
 function linkMark(actionType: ActionType): ChipMark {
@@ -117,10 +99,6 @@ export function chipMark(chip: MapChip, tappedIn: MapTabId): ChipMark {
   }
 }
 
-/**
- * WHY: an id the config does not serve is outside its activation window, and a null group is a layer no chip
- * may change; either way the chip keeps its camera and changes no visibility.
- */
 function resolveGroup(
   chip: MapChip,
   layers: readonly MapLayerDef[],
@@ -133,7 +111,6 @@ function resolveGroup(
   return null;
 }
 
-/** WHY: rule 2 lives here alone, so no caller can forget it. */
 function writableGroupLayers(
   group: string,
   layers: readonly MapLayerDef[],
@@ -143,7 +120,6 @@ function writableGroupLayers(
   );
 }
 
-/** WHY: a layer outside the group is absent, not false; the write must not mention it. */
 export function toChipLayers(
   chip: MapChip,
   layers: readonly MapLayerDef[],
@@ -159,7 +135,6 @@ export function toChipLayers(
   return next;
 }
 
-/** WHY: rule 2 holds here too. */
 function namedLayersOn(layerIds: readonly string[], layers: readonly MapLayerDef[]): Record<string, boolean> | null {
   const named = new Set(layerIds);
   const on = layers.filter((l) => named.has(l.id) && l.userConfigurable !== false);

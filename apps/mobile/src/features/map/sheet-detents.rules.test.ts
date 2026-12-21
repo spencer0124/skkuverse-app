@@ -1,9 +1,3 @@
-/**
- * The one place a gorhom index meets a level name: the stops a profile
- * resolves to, the conversions both ways, and the per-index tables the UI
- * thread reads.
- */
-
 import { describe, expect, it } from 'vitest';
 import { MAP_DETENT_RANK, NAVER_LOGO_HEIGHT, NAVER_LOGO_MARGIN, type MapDetent } from './sheet-detents.constants';
 import {
@@ -24,10 +18,8 @@ import {
 } from './sheet-detents.rules';
 import { MAP_SHEET_PROFILES, type MapSheetProfile } from './sheet-stack.constants';
 
-/** The reference phone under the shared map: an 874 pt container, the chips on, an 83 pt tab bar. */
 const PRO: DetentMeasure = { containerHeight: 874, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + contentBottomOf(83) };
 const LABELS: Readonly<Record<MapDetent, string>> = { min: '접힘', mid: '중간', max: '펼침', page: '전체 화면' };
-/** The native tabs' campus sheet, kept in today's SDS heights. */
 const LEGACY_CAMPUS: LegacyRootSheet = {
   profile: MAP_SHEET_PROFILES.campusRoot,
   position: { kind: 'expandable', detents: ['small', 'medium', 'large'], initial: 'small', heights: { small: '24%', medium: '42%' } },
@@ -96,9 +88,7 @@ describe('levelAtIndex and indexOfLevel: the conversion both ways', () => {
   });
 
   it('reads each report against the stops it is given, so a snap that reported nothing holds no later report back', () => {
-    // gorhom never reports a snap to where the sheet already is (BottomSheet.tsx:557,
-    // 1139-1145): a stop opened at mid over a line at mid reports nothing, and the
-    // user's drag to max is the next report. It is read as max, with nothing pending.
+    // gorhom never reports a snap to where the sheet already is.
     const stop = onTable(MAP_SHEET_PROFILES.stop);
     expect(levelAtIndex(stop, indexOfLevel(stop, 'mid'))).toBe('mid');
     expect(levelAtIndex(stop, 2)).toBe('max');

@@ -20,10 +20,8 @@ export function useHostRegistries(views: Partial<MapSheetViewTable>) {
     setCoveredTabs((prev) => (prev[forTab] === covers ? prev : { ...prev, [forTab]: covers }));
   }, []);
 
-  /** WHY: a ref, not state: nothing renders from it, and lowering a sheet should not re-render the host. */
   const sheetActions = useRef<Partial<Record<MapTabId, MapSheetActions>>>({});
 
-  /** WHY: a chip tapped on another tab before the map tab ever opened; carried out when that stack registers. */
   const pendingReveal = useRef(new Set<MapTabId>());
 
   const registerSheetActions = useCallback((forTab: MapTabId, actions: MapSheetActions | null) => {
@@ -43,10 +41,6 @@ export function useHostRegistries(views: Partial<MapSheetViewTable>) {
 
   const [fedPlaces, setFedPlaces] = useState<FedPlaces>({});
 
-  /**
-   * WHY: only the focused tab's stack applies (ADR 0022); an entry's lens outlives its view while the entry is on
-   * the stack, so a line's pins stay under a stop pushed over it.
-   */
   const [lenses, setLenses] = useState<ReadonlyMap<string, PublishedLens>>(new Map());
 
   const publishLens = useCallback((tab: MapTabId, entryId: number, lens: MapOverlayLens | null) => {

@@ -1,5 +1,3 @@
-/** WHY: mounts with the host, so a return from the background asks nothing (ADR 0022 d1). */
-
 import { useEffect, useMemo, useState } from 'react';
 import { logHandledError } from '@/platform/crashlytics';
 import { getFixWithoutPrompt } from '@/platform/location';

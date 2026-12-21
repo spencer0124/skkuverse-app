@@ -36,31 +36,17 @@ export function useSheetStack(
   const dispatchTask = useMapStore((s) => s.dispatchTask);
   const sheetRef = useRef<SheetRef>(null);
 
-  /**
-   * QUIRK(gorhom-bottom-sheet): it retargets a running snap by index onto new snap points, so a report is read
-   * against the stops it holds when it lands, not its render's.
-   */
+  /** gorhom retargets a running snap by index onto new snap points. */
   const stopsNow = useRef(stops);
   useLayoutEffect(() => {
     stopsNow.current = stops;
   }, [stops]);
 
-  /**
-   * QUIRK(gorhom-bottom-sheet): it reports -1 until its first layout; seeded at 0 so the card floats from its
-   * first visible frame.
-   */
+  /** gorhom reports an index of -1 until its first layout. */
   const sheetIndex = useSharedValue(0);
 
-  /**
-   * QUIRK(react-native-reanimated): a zero-length `timing` finishes inside the worklet that starts it, so the next
-   * frame's snap starts from the outgoing tab's height (ADR 0022 d3). Under Reduce Motion the sheet stays put.
-   */
   const activeTab = useMapStore((s) => s.activeTab);
   const reducedMotion = useReducedMotion();
-  /**
-   * WHY: a chip can lower the hidden map tab's sheet a frame before the switch reads the index, so the live
-   * index would undo the reveal.
-   */
   const aimed = useRef<MapDetent | null>(null);
   const laidOut = useRef(false);
   const previousTab = useRef(activeTab);
@@ -85,13 +71,11 @@ export function useSheetStack(
     return () => cancelAnimationFrame(frame);
   }, [activeTab, tab, reducedMotion, sheetTop, containerHeight, sheetIndex]);
 
-  /** WHY: two sheets never stack. Refs, not state: a re-render per detent report would re-render the whole map. */
   const handoff = useRef<SheetHandoff>(IDLE_HANDOFF);
   const waitingModal = useRef<RefObject<SheetRef | null> | null>(null);
 
   const presentOverSheet = useCallback(
     (modal: RefObject<SheetRef | null>) => {
-      // WHY: the live index: a sheet still rising back from the previous card has reported nothing and reads as down.
       const live = sheetIndex.get();
       const { state, close, present } = requestHandoff(handoff.current, {
         closed: isClosedAt(live),
@@ -100,10 +84,8 @@ export function useSheetStack(
       handoff.current = state;
       if (close) {
         waitingModal.current = modal;
-        // WHY: short, since the card waits for it; the default spring read as a pause after the tap.
         sheetRef.current?.close(SHEET_HANDOFF_CLOSE);
       }
-      // WHY: `present` is optional on a SheetRef, and every card this hands off to is a modal.
       if (present) modal.current?.present?.();
     },
     [sheetIndex],
@@ -122,7 +104,6 @@ export function useSheetStack(
   const reported = useRef<{ id: number; detent: MapDetent } | null>(null);
   const rootDetent = useRef<MapDetent | null>(null);
 
-  /** WHY: only a change is written, since the reducer returns a new task even for an equal detent. */
   const recordDetent = useCallback(
     (detent: MapDetent | null) => {
       if (!detent) return;
@@ -140,7 +121,6 @@ export function useSheetStack(
     [tab, views, dispatchTask, onRootDetent],
   );
 
-  // WHY: both on purpose: `onClose` must not be missed, and `sheetSettled` is idempotent for a closed report.
   const handleSheetChange = useCallback(
     (index: number) => {
       aimed.current = null;
@@ -160,10 +140,6 @@ export function useSheetStack(
     if (snapTo !== null) sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, snapTo));
   }, []);
 
-  /**
-   * WHY: the portal host paints after the navigator, so a card closes before navigating and announces it; two
-   * refs, since `onDismiss` is not guaranteed to fire before the return focus on a fast round trip.
-   */
   const navigatedAway = useRef<number | null>(null);
   const restoreOnFocus = useRef<number | null>(null);
   const gone = useRef<number | null>(null);
@@ -178,8 +154,6 @@ export function useSheetStack(
 
   const onCardDismiss = useCallback(
     (id: number) => {
-      // WHY: keep the entry and skip the release, so the inline sheet stays down under the restored card;
-      // `restoreTo` survives for the eventual real dismiss.
       if (navigatedAway.current === id) {
         navigatedAway.current = null;
         closeSheet(tab, { kind: 'navigateAway', id });
@@ -193,10 +167,6 @@ export function useSheetStack(
     [tab, releaseSheet],
   );
 
-  /**
-   * WHY: `useFocusEffect` fires once the pushed screen has slid away, on every focus, so the navigation arms the
-   * ref and this disarms it. `presentOverSheet`, never bare `present()`, to preserve `restoreTo`.
-   */
   useFocusEffect(
     useCallback(() => {
       const id = restoreOnFocus.current;
@@ -208,17 +178,12 @@ export function useSheetStack(
     }, [tab, presentOverSheet, cardRefs]),
   );
 
-  /** WHY: raising the sheet under a card would stack the two. */
   const snapTo = useCallback((detent: MapDetent) => {
     if (handoff.current.restoreTo !== null) return;
     aimed.current = detent;
     sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, detent));
   }, []);
 
-  /**
-   * WHY: a move whose snap points changed in the same commit waits a frame, so gorhom snaps against the detents
-   * it now holds. Under a screen reader a sheet opens at its top.
-   */
   const screenReader = useScreenReader();
   const seenSheet = useRef<SeenSheet | null>(null);
   const pendingMove = useRef<number | null>(null);
@@ -246,7 +211,6 @@ export function useSheetStack(
       snapTo(level);
       return;
     }
-    // WHY: a tab switch in the same commit reads the aim, not the live index.
     aimed.current = level;
     pendingMove.current = requestAnimationFrame(() => {
       pendingMove.current = null;
