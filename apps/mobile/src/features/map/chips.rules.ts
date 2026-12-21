@@ -102,12 +102,8 @@ export function chipMark(chip: MapChip, tappedIn: MapTabId): ChipMark {
   }
 }
 
-function resolveGroup(
-  chip: MapChip,
-  layers: readonly MapLayerDef[],
-): string | null {
-  if (chip.action.kind !== 'focus') return null;
-  for (const id of chip.action.layerIds) {
+function chipGroupOf(layerIds: readonly string[], layers: readonly MapLayerDef[]): string | null {
+  for (const id of layerIds) {
     const group = layers.find((l) => l.id === id)?.chipGroupId;
     if (group) return group;
   }
@@ -127,15 +123,24 @@ export function toChipLayers(
   chip: MapChip,
   layers: readonly MapLayerDef[],
 ): Record<string, boolean> | null {
-  if (chip.action.kind === 'layers') return namedLayersOn(chip.action.layerIds, layers);
-  const group = resolveGroup(chip, layers);
-  if (group === null || chip.action.kind !== 'focus') return null;
-  const named = new Set(chip.action.layerIds);
-  const next: Record<string, boolean> = {};
-  for (const layer of writableGroupLayers(group, layers)) {
-    next[layer.id] = named.has(layer.id);
+  const { action } = chip;
+  switch (action.kind) {
+    case 'layers':
+      return namedLayersOn(action.layerIds, layers);
+    case 'focus': {
+      const group = chipGroupOf(action.layerIds, layers);
+      if (group === null) return null;
+      const named = new Set(action.layerIds);
+      const next: Record<string, boolean> = {};
+      for (const layer of writableGroupLayers(group, layers)) {
+        next[layer.id] = named.has(layer.id);
+      }
+      return next;
+    }
+    case 'webview':
+    case 'link':
+      return null;
   }
-  return next;
 }
 
 function namedLayersOn(layerIds: readonly string[], layers: readonly MapLayerDef[]): Record<string, boolean> | null {
