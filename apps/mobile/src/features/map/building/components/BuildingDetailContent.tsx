@@ -17,14 +17,11 @@ interface BuildingDetailContentProps {
   source: BuildingDetailSource;
   onConnectionTap: (targetSkkuId: number, toFloor?: string) => void;
   onClose: () => void;
-  /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
   onOpenCalendar: () => void;
   onAction?: BuildingDetailViewProps['onAction'];
-  /** WHY: a sheet below its top detent locks its list, and a view holds the list through `holdListAt` there. */
   listScrolls?: boolean;
   holdListAt?: (y: number) => void;
-  /** WHY: a sheet that can rise to a page hands its progress to the header and a way to raise it to the search. */
   pageProgress?: SharedValue<number>;
   raiseToPage?: () => void;
 }
@@ -48,8 +45,6 @@ export function BuildingDetailContent({
   const { data } = useBuildingDetail(skkuId);
   const lang = useAppLanguage();
 
-  // WHY: no logScreenView; GA4 treats screen_view as the current screen, and a sheet would leave it stuck
-  // after closing, since the pathname does not change. `building_view` records the sheet.
   useEffect(() => {
     if (!data) return;
     logBuildingView({
@@ -58,7 +53,7 @@ export function BuildingDetailContent({
       campus: data.building.campus,
       source,
     });
-  }, [data?.building.skkuId]); // eslint-disable-line react-hooks/exhaustive-deps -- one view per building, not per refetch or language change
+  }, [data?.building.skkuId]);
 
   if (!data) {
     return (
@@ -73,7 +68,6 @@ export function BuildingDetailContent({
     );
   }
 
-  // WHY: keyed, so a new building or highlight mounts the stateful sections fresh and no frame shows the previous one's state.
   return (
     <BuildingDetailView
       key={`${skkuId}:${highlightSpaceCd ?? ''}:${highlightFloor ?? ''}`}

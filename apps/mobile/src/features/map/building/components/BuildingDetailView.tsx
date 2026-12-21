@@ -32,7 +32,6 @@ import { useKeyboardHeight } from './useKeyboardHeight';
 import { useSectionSpy } from './useSectionSpy';
 import { useSheetListScroll } from './useSheetListScroll';
 
-/** WHY: a room or floor row scrolls to this far under the top edge, so it does not sit against it. */
 const FOCUS_MARGIN = SdsSpacing.x4;
 
 export type BuildingSheetAction = 'section' | 'search';
@@ -44,16 +43,12 @@ export interface BuildingDetailViewProps {
   highlightFloor?: string;
   onConnectionTap: (targetSkkuId: number, toFloor?: string) => void;
   onClose: () => void;
-  /** WHY: called before pushing the floor map, so a card can dismiss itself first. */
   onNavigateAway?: () => void;
-  /** WHY: called before the building's calendar page opens, so a card can log it or dismiss itself first. */
   onOpenCalendar: () => void;
-  /** WHY: only the sheet in the shared map logs what a reader does, so the native card passes none. */
   onAction?: (action: BuildingSheetAction, target: string) => void;
   listScrolls: boolean;
   holdListAt?: (y: number) => void;
   pageProgress?: SharedValue<number>;
-  /** WHY: a search opened below the sheet's page raises it first, so the field and its hits are not under the keyboard. */
   raiseToPage?: () => void;
 }
 

@@ -4,7 +4,6 @@ import { Txt, createThemedStyles } from '@skkuverse/sds';
 
 const LABEL_WIDTH = 104;
 
-/** WHY: a label and its value, which the accessibility and facilities sections both draw. */
 export function InfoRow({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
   return (

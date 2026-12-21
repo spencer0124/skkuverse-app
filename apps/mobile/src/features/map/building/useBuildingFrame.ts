@@ -1,5 +1,3 @@
-/** WHY: frames once per entry and as a `'sheet'` request, so the settle never changes the campus (ADR 0022 d5). */
-
 import { useEffect, useRef } from 'react';
 import { toBuildingCamera } from '../camera-targets.rules';
 import type { MapSheetEntryOf } from '../sheet-stack.types';

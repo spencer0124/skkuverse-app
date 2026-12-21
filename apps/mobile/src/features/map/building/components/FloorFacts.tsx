@@ -11,7 +11,6 @@ interface FloorFactsProps {
   onConnectionTap: (targetSkkuId: number, toFloor: string) => void;
 }
 
-/** WHY: no cell paints a fill, since the sheet is glass at its lower detents and a layer fill there is an opaque block. */
 export function FloorFacts({ facts, onConnectionTap }: FloorFactsProps) {
   const styles = useStyles();
   if (facts.length === 0) return null;

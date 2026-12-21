@@ -11,7 +11,7 @@ import {
 } from 'phosphor-react-native';
 import type { FacilityIconKind } from '../building.types';
 
-/** WHY: the set has no vending machine, so a snack stands in. */
+/** The set has no vending machine, so a snack stands in. */
 const ICONS: Readonly<Record<FacilityIconKind, ComponentType<IconProps>>> = {
   printer: PrinterIcon,
   cafe: CoffeeIcon,

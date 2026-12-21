@@ -25,7 +25,6 @@ export function useInsideSearchState(skkuId: number, floors: FloorInfo[], lang: 
     setQuery('');
   }, [stopTimer]);
 
-  /** WHY: a blank field clears the results at once, and any other text waits for the typing to pause. */
   const onChangeText = useCallback(
     (value: string) => {
       setText(value);

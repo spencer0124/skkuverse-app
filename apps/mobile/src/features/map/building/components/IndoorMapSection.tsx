@@ -16,7 +16,6 @@ const EXPAND_SIZE = 32;
 const CONNECTED_ARROW_SIZE = 14;
 
 interface IndoorMapSectionProps {
-  /** WHY: the floor map's own building name, which the crop centers on. */
   hsscName: string;
   connections: BuildingConnection[];
   onOpenMap: () => void;

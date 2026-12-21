@@ -11,9 +11,7 @@ const PAGE_TITLE_SCALE = SdsTypeScale.t6.fontSize / SdsTypeScale.t10.fontSize;
 const PAGE_RING_SCALE = 26 / 30;
 
 interface BuildingHeaderProps {
-  /** WHY: null while the detail loads, so the loading header is this one with its ring and title left out and nothing moves when they arrive. */
   building: Building | null;
-  /** WHY: 0 below the sheet's page and 1 on it, as the line sheet's header reads it; a card that never reaches a page passes none. */
   pageProgress?: SharedValue<number>;
   onClose: () => void;
 }

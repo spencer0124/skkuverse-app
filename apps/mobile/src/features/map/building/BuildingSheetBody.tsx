@@ -1,5 +1,3 @@
-/** WHY: only this body logs `building_sheet`; the native-tab card does not, so that shell's events stay unchanged. */
-
 import { useCallback } from 'react';
 import { logConnectionTap, track, useViewTracking } from '@/platform/analytics';
 import { BuildingDetailContent } from './components/BuildingDetailContent';

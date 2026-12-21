@@ -4,7 +4,6 @@ import type { FACILITY_KINDS } from './building.constants';
 
 export type FacilityKind = (typeof FACILITY_KINDS)[number];
 
-/** WHY: `other` has no icon, so no chip draws it. */
 export type FacilityIconKind = Exclude<FacilityKind, 'other'>;
 
 export interface BuildingImage {
@@ -21,7 +20,7 @@ export interface Building {
   skkuId: number;
   buildNo?: string;
   displayNo?: string;
-  type: string; // CONTRACT(skkuverse-server): skkuverse-server/src/building/ sends "building" or "facility"
+  type: string;
   campus: Campus;
   campusLabel: string;
   name: LocalizedText;
@@ -41,7 +40,6 @@ export interface FloorSpace {
 
 export interface FloorInfo {
   floor: LocalizedText;
-  /** WHY: Korean department names the server read from the floor's rooms, at most two; empty when none. */
   departments: string[];
   spaces: FloorSpace[];
 }
@@ -51,7 +49,6 @@ export interface BuildingFacility {
   kind: FacilityKind;
   label: LocalizedText;
   name: LocalizedText;
-  /** WHY: the Korean floor name, which matches a floor's `floor.ko` only when that floor lists rooms; null when SKKU gave none. */
   floor: string | null;
   spaceCd: string | null;
 }
@@ -91,7 +88,6 @@ export interface SpaceGroup {
   skkuId?: number;
   buildNo: string;
   displayNo?: string;
-  /** WHY: a space result has no campus, so null means the API did not say. */
   campus: Campus | null;
   campusLabel: string;
   buildingName: LocalizedText;
@@ -120,7 +116,6 @@ export interface BuildingSearchResult {
   counts: SearchCounts;
 }
 
-/** WHY: no coordinates; the building's sheet frames it from its own detail. */
 export interface MapNavPayload {
   kind: 'building';
   skkuId: number;

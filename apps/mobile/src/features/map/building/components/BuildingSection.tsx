@@ -7,7 +7,6 @@ import { SECTION_GAP } from './building-sections.rules';
 
 interface BuildingSectionProps {
   title: string;
-  /** WHY: the first section sits under the chip row with no band above it. */
   isFirst?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
@@ -31,7 +30,6 @@ export function BuildingSection({ title, isFirst = false, onLayout, children }: 
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // WHY: the sheet's content surface is glass at every detent, so a filled band is an opaque strip over the glass; a hairline in an empty gap is the line sheet's own separator.
   gap: {
     height: SECTION_GAP,
     justifyContent: 'center',

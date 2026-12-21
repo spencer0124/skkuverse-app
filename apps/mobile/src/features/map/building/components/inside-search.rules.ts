@@ -2,10 +2,8 @@ import { getLocalizedText, type AppLanguage } from '@skkuverse/shared';
 import type { BuildingSearchResult, FacilityKind, FloorInfo } from '../building.types';
 import { floorIndexOfName, floorIndexOfSpace } from './floor-guide.rules';
 
-/** WHY: where a tap on a hit goes; null when the floor guide has no row for the hit's floor. */
 export interface HitTarget {
   floorIndex: number;
-  /** WHY: set when the room is listed, which opens the floor and scrolls to it; null scrolls to the floor's row alone. */
   spaceCd: string | null;
 }
 
@@ -24,7 +22,6 @@ function roomTarget(floors: FloorInfo[], spaceCd: string, floorKo: string): HitT
   return floorIndex === null ? null : { floorIndex, spaceCd };
 }
 
-/** WHY: a facility whose room is listed acts as that room, and any other scrolls to its floor's row. */
 function facilityTarget(floors: FloorInfo[], spaceCd: string | null, floorKo: string): HitTarget | null {
   const roomFloor = floorIndexOfSpace(floors, spaceCd ?? undefined);
   if (roomFloor !== null) return { floorIndex: roomFloor, spaceCd };
@@ -32,10 +29,6 @@ function facilityTarget(floors: FloorInfo[], spaceCd: string | null, floorKo: st
   return floorIndex === null ? null : { floorIndex, spaceCd: null };
 }
 
-/**
- * WHY: the hits grouped under their floor, the floors as the guide lists them and any it does not list after them,
- * rooms before facilities in the server's order; a facility whose room is already a hit is not listed twice.
- */
 export function toInsideHitGroups(result: BuildingSearchResult, floors: FloorInfo[], lang: AppLanguage): InsideHitGroup[] {
   const groups = new Map<string, InsideHitGroup>();
   const groupOf = (floorKo: string, floorName: string): InsideHitGroup => {
@@ -87,7 +80,6 @@ export function toInsideHitGroups(result: BuildingSearchResult, floors: FloorInf
 
 export type InsideSearchView = 'idle' | 'loading' | 'error' | 'empty' | 'results';
 
-/** WHY: a query that is blank, or not yet the one the field holds after the wait, shows no results, only the dimmed sheet. */
 export function insideSearchView(
   query: string,
   state: { isFetching: boolean; isError: boolean; groups: InsideHitGroup[] | null },

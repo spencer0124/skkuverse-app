@@ -7,10 +7,6 @@ import type { MapSheetCardProps } from '../sheet-views.types';
 import { useMapTask } from '../useMapTask';
 import { useBuildingFrame } from './useBuildingFrame';
 
-/**
- * WHY: a building's detail is a destination, so it arrives at `large`, and a `large` sheet attaches as an
- * opaque sheet; `surface="glass"` keeps its family, so a lower detent would give the card back.
- */
 const POSITION: SheetPosition = { kind: 'stuck', detent: 'large' };
 
 export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss }: MapSheetCardProps<'skku_building'>) {
@@ -33,7 +29,6 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
     [select, skkuId],
   );
 
-  // WHY: `dismiss` is optional on a SheetRef for an inline sheet; this one is always a modal.
   const dismiss = useCallback(() => sheetRef.current?.dismiss?.(), [sheetRef]);
 
   return (
@@ -42,7 +37,6 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
       position={POSITION}
       surface="glass"
       bottomGap={bottomGap}
-      // WHY: the campus sheet has already closed before this rises (`sheet-handoff.rules.ts`), so it rises on a short timing.
       animationConfigs={SHEET_HANDOFF_RISE}
       onDismiss={onDismiss}
     >

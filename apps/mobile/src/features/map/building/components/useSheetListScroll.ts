@@ -1,10 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 
-/**
- * QUIRK(gorhom-bottom-sheet): below its top detent the sheet locks the list, so a scroll there goes through
- * `holdListAt`, which moves the list without moving the sheet. A sheet with no hold always scrolls.
- */
+// @gorhom/bottom-sheet locks the list below the top detent and scrolls it back to its lock position.
 export function useSheetListScroll(listScrolls: boolean, holdListAt: ((y: number) => void) | undefined) {
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
   const scrollToY = useCallback(

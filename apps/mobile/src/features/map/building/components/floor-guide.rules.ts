@@ -11,23 +11,19 @@ import type {
 
 export const LABEL_SEPARATOR = ' · ';
 
-/** WHY: `toFloor` is the Korean floor name the target building lists, which is what a request to open it on that floor carries. */
 export interface ConnectionChip {
   label: string;
   targetSkkuId: number;
   toFloor: string;
 }
 
-/** WHY: the chip is an icon alone, so its label is what a screen reader says. */
 export interface FacilityChip {
   kind: FacilityIconKind;
   label: string;
 }
 
-/** WHY: a row has room for this many bare icons, so a floor with more kinds counts the rest. */
 export const FLOOR_ICON_LIMIT = 3;
 
-/** WHY: the screen reader hears every kind in `label`, though the row draws only the first few. */
 export interface FacilityIconSummary {
   shown: FacilityChip[];
   extra: number;
@@ -39,10 +35,8 @@ export type ConnectionSummary =
   | { kind: 'single'; chip: ConnectionChip }
   | { kind: 'many'; count: number };
 
-/** WHY: a value is plain text or the targets of passages, which are the one value a reader taps. */
 export type FloorFactValue = { kind: 'text'; text: string } | { kind: 'links'; links: ConnectionChip[] };
 
-/** WHY: an expanded floor lists its facts as label and value rows, so a new fact about a floor is one more row here and no new view. */
 export interface FloorFact {
   key: string;
   label: string;
@@ -73,7 +67,6 @@ export function floorIndexOfName(floors: FloorInfo[], nameKo: string | undefined
   return index >= 0 ? index : null;
 }
 
-/** WHY: the server read the departments from Korean room names, so another language shows the floor's name. */
 export function floorLabel(floor: FloorInfo, lang: AppLanguage): string {
   const name = getLocalizedText(floor.floor, lang);
   return lang === 'ko' && floor.departments.length > 0 ? floor.departments.join(LABEL_SEPARATOR) : name;
@@ -81,7 +74,6 @@ export function floorLabel(floor: FloorInfo, lang: AppLanguage): string {
 
 const KIND_ORDER = new Map<FacilityKind, number>(FACILITY_KINDS.map((kind, i) => [kind, i]));
 
-/** WHY: `other` has no icon, so it shows in the facilities section alone. */
 export function facilityChipsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FacilityChip[] {
   const chips = new Map<FacilityIconKind, FacilityChip>();
   for (const f of facilities) {
@@ -100,14 +92,12 @@ export function summarizeFacilityIcons(chips: FacilityChip[], limit = FLOOR_ICON
   };
 }
 
-/** WHY: one connection stays a pill that opens its target, and several are a count, since naming them would not fit the row. */
 export function summarizeConnections(connections: ConnectionChip[]): ConnectionSummary {
   if (connections.length === 0) return { kind: 'none' };
   if (connections.length === 1) return { kind: 'single', chip: connections[0] };
   return { kind: 'many', count: connections.length };
 }
 
-/** WHY: a name that holds the kind's own word is the server's `<building> <floor> <kind>` and says nothing more, so only a name that differs from it is shown. */
 function whereIs(facility: BuildingFacility, lang: AppLanguage): string {
   const label = getLocalizedText(facility.label, lang).trim();
   const name = getLocalizedText(facility.name, lang).trim();
@@ -115,7 +105,6 @@ function whereIs(facility: BuildingFacility, lang: AppLanguage): string {
   return [namesMore ? name : '', facility.spaceCd ?? ''].filter((part) => part !== '').join(' ');
 }
 
-/** WHY: a kind is one row, so two printers on a floor share it, joined by a middle dot; the server also sends one place twice, which is listed once. A kind with no place to name reads as present, as the accessibility rows do. */
 export function facilityFactsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FloorFact[] {
   const groups = new Map<string, { kind: FacilityKind; label: string; places: string[] }>();
   for (const f of facilities) {
@@ -136,7 +125,6 @@ export function facilityFactsOnFloor(facilities: BuildingFacility[], floorKo: st
     }));
 }
 
-/** WHY: one passage is the pill of its row, which already opens it, so only two or more need a row to choose from. */
 export function connectionFactsOf(connections: ConnectionChip[], lang: AppLanguage): FloorFact[] {
   if (connections.length < 2) return [];
   return [{ key: 'connections', label: t(lang, 'building.floorConnections'), value: { kind: 'links', links: connections } }];

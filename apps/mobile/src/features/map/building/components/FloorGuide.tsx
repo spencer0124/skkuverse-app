@@ -14,7 +14,6 @@ const TILE_SIZE = 40;
 const ROW_ICON_SIZE = 16;
 const LINE_ICON_SIZE = 14;
 
-/** WHY: a request to scroll to a floor row, or to a room on an open floor; a new `nonce` asks again for the same target. */
 export interface FloorFocus {
   floorIndex: number;
   spaceCd: string | null;
@@ -28,7 +27,6 @@ interface FloorGuideProps {
   highlightSpaceCd?: string;
   onConnectionTap: (targetSkkuId: number, toFloor: string) => void;
   focus: FloorFocus | null;
-  /** WHY: the target's top in `contentRef`'s coordinates, which is what the sheet's scroll view scrolls by. */
   contentRef: RefObject<View | null>;
   onFocusMeasured: (y: number, nonce: number) => void;
 }

@@ -1,6 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/building/ writes these shapes and publishes their
-// fixtures as building-catalog.buildingDetail and building-search.buildingSearch{Data,Meta}.
-// WHY: a malformed item in any list drops alone and is reported, never the whole list.
 import { z } from 'zod';
 import { CAMPUSES, openEnum, text, tolerantArray, type LocalizedText } from '@skkuverse/shared';
 import { toLatLng } from '../geometry.rules';
@@ -25,12 +22,10 @@ import type {
 
 const stringOrEmpty = z.string().catch('');
 
-/** WHY: a value that is not an object reads as `{}`, so each field takes its own default. */
 function orDefaults<S extends z.ZodObject>(shape: S) {
   return shape.catch(() => shape.parse({}));
 }
 
-/** WHY: an empty string, like `null`, means the server sent none; any other value goes to `schema`. */
 function noneIfFalsy<S extends z.ZodType>(schema: S) {
   return z.union([z.literal(['', 0, false]).nullish().transform(() => undefined), schema]);
 }
@@ -45,7 +40,6 @@ const accessibilitySchema = orDefaults(
   z.object({ elevator: z.boolean().catch(false), toilet: z.boolean().catch(false) }),
 ) satisfies z.ZodType<Accessibility>;
 
-// WHY: a building with no readable position stays listed at (0, 0), which the camera never frames.
 const NO_POSITION = { lat: 0, lng: 0 };
 
 const buildingSchema = z
@@ -79,12 +73,10 @@ const floorSpaceSchema = z.object({
 
 const floorSchema = z.object({
   floor: localizedText,
-  // WHY: a label that cannot be read costs the floor its department names alone, never the floor.
   departments: listOf(text, 'building.floor.departments').catch(() => []),
   spaces: listOf(floorSpaceSchema, 'building.floor.spaces'),
 }) satisfies z.ZodType<FloorInfo>;
 
-/** WHY: an empty string, like `null`, means SKKU gave none, so the field reads as `null`. */
 const nullableText = z
   .string()
   .nullish()
@@ -115,7 +107,6 @@ export const buildingDetailSchema = z.object({
   building: buildingSchema,
   floors: listOf(floorSchema, 'building.floors'),
   connections: listOf(connectionSchema, 'building.connections'),
-  // WHY: a section that cannot be read leaves out its rows, never the whole detail.
   facilities: listOf(facilitySchema, 'building.facilities').catch(() => []),
 }) satisfies z.ZodType<BuildingDetail>;
 

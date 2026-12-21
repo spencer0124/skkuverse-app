@@ -6,11 +6,9 @@ import { LABEL_SEPARATOR } from './floor-guide.rules';
 export interface FacilityRow {
   key: string;
   label: string;
-  /** WHY: empty when SKKU gave none of this kind's rows a floor. */
   floors: string;
 }
 
-/** WHY: a basement sorts below the ground floor, the deepest first. */
 export function floorOrderOf(nameKo: string): number {
   const basement = nameKo.match(/지하\s*(\d+)/);
   if (basement) return -Number(basement[1]);
@@ -24,7 +22,6 @@ function floorName(nameKo: string, floors: FloorInfo[], lang: AppLanguage): stri
   return lang === 'ko' ? nameKo : floorBadge(nameKo);
 }
 
-/** WHY: a kind groups its rows into one line; `other` rows differ by what they are, so each label is its own line, after the known kinds. */
 export function toFacilityRows(facilities: BuildingFacility[], floors: FloorInfo[], lang: AppLanguage): FacilityRow[] {
   const groups = new Map<string, { order: number; label: string; floors: Set<string> }>();
   for (const f of facilities) {

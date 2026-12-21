@@ -1,4 +1,3 @@
-// SEE: docs/decisions/0020-app-architecture.md (D1): one client for the server's /building module.
 import { queryOptions } from '@tanstack/react-query';
 import {
   ApiEndpoints,

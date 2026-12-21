@@ -18,7 +18,6 @@ interface BottomFadeProps {
   children: ReactNode;
 }
 
-/** WHY: a mask thins the content's own alpha, so the strip ends in whatever surface lies behind it, light, dark or glass, with no edge color; only the mask's alpha counts, never its fill color. */
 export function BottomFade({ width, height, children }: BottomFadeProps) {
   const color = useSemanticColors();
 

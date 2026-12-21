@@ -9,7 +9,6 @@ const SEARCH_KEY = 'search';
 
 interface SectionChipsProps {
   sections: readonly SectionId[];
-  /** WHY: null while no section has been measured, and then no chip is on. */
   activeId: SectionId | null;
   onSelect: (id: SectionId) => void;
   onSearch: () => void;
@@ -86,7 +85,6 @@ interface AnchorChipProps {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-// WHY: the shuttle schedule's day picker is the reference look, so the two controls read as one.
 // eslint-disable-next-line sds/no-handbuilt-part -- Chip has no inverted tone; the owner asked for the shuttle day picker's fill, and its plain unselected state has no Chip variant
 function AnchorChip({ selected, label, icon, accessibilityLabel, onPress, onLayout }: AnchorChipProps) {
   const outline = useOutlineStyles();
@@ -109,7 +107,6 @@ function AnchorChip({ selected, label, icon, accessibilityLabel, onPress, onLayo
 }
 
 const useOutlineStyles = createThemedStyles(({ color }) => ({
-  // WHY: the outline of Chip's own outlineWeak pill; the filled chip takes the same width in the fill's own role so the row does not jump.
   on: { borderColor: color.stroke.neutralContrast },
   off: { borderColor: color.stroke.neutralMuted },
 }));

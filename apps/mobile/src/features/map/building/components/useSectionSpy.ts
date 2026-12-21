@@ -12,11 +12,6 @@ import {
 
 const gapAbove = (index: number) => (index > 0 ? SECTION_GAP : 0);
 
-/**
- * WHY: which section the list reads, from the tops each section reports, so a chip can show it and a tap can scroll to
- * it. `sections` must keep one identity until it changes. `trailing` is the padding the view leaves after its last
- * section, which the spacer returned counts as part of what fills the list.
- */
 export function useSectionSpy(
   sections: readonly SectionId[],
   scrollToY: (y: number) => void,

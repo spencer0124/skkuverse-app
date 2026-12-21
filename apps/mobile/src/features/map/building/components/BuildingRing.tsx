@@ -6,7 +6,6 @@ import { HSSC_BUILDING_LINE_COLORS } from '@/features/hssc/building-line-colors.
 const RING_WIDTH = 3;
 
 interface BuildingRingProps {
-  /** WHY: the floor map's name for the building, or null for one it does not draw, which takes the neutral outline. */
   hsscName: string | null;
   displayNo: string;
   size: 'regular' | 'small';
