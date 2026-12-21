@@ -7,7 +7,6 @@ interface Props {
   onRetry?: () => void;
 }
 
-/** WHY: one line, so it is the section's description, as on the game boards (RESULT-01). */
 export function NoticeEmptyState({ message, onRetry }: Props) {
   const { t } = useT();
   return (

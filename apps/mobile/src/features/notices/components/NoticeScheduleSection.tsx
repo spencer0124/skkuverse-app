@@ -10,7 +10,6 @@ interface Props {
   now: Date;
   onMapPress: (target: NoticeScheduleMapTarget) => void;
   onFoldExpand: (fold: NoticeScheduleFold) => void;
-  /** WHY: under the audience table the table's own bottom space is the gap, so the timeline adds none. */
   isJoinedAbove: boolean;
 }
 

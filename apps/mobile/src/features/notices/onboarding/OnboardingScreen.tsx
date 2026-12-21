@@ -38,7 +38,6 @@ export function OnboardingScreen() {
   } = useOnboarding();
 
   const renderStep = () => {
-    // WHY: steps 2 to 4 wait for the department list, so no one completes onboarding with an empty selection.
     const needsDeptData = state.step >= 2 && state.step <= 4;
     if (needsDeptData && tabsLoading && deptList.length === 0) {
       return (

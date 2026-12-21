@@ -14,13 +14,6 @@ describe('decideOnboardingCompletion', () => {
     expect(decideOnboardingCompletion({ uid: 'u1', notificationsAccepted: null })).toBe('seed-declined');
   });
 
-  // 이 케이스가 유령 상태(ghost) 방지의 핵심이다.
-  //
-  // 예전 handleComplete 은 uid 가 없으면 로그만 남기고 completeOnboarding()
-  // 으로 그대로 흘러내려갔다 — MMKV 는 "온보딩 완료", Firestore 에는 문서
-  // 없음. 그 상태에서 학과 picker 의 update() 는 영구히 실패한다 (2026-07,
-  // 2026-09). 'abort-no-uid' 는 호출자가 완료 게이트를 열지 말고 사용자에게
-  // 재시도를 요구해야 한다는 뜻이다.
   test('no uid → abort-no-uid (never mint a ghost)', () => {
     expect(decideOnboardingCompletion({ uid: null, notificationsAccepted: true })).toBe('abort-no-uid');
     expect(decideOnboardingCompletion({ uid: '', notificationsAccepted: false })).toBe('abort-no-uid');
@@ -28,7 +21,6 @@ describe('decideOnboardingCompletion', () => {
   });
 
   test('uid presence dominates the notification choice', () => {
-    // 알림 수락 여부와 무관하게 uid 가 없으면 항상 중단.
     for (const accepted of [true, false, null]) {
       expect(decideOnboardingCompletion({ uid: null, notificationsAccepted: accepted })).toBe('abort-no-uid');
     }

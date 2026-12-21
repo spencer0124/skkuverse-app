@@ -1,7 +1,3 @@
-/**
- * QUIRK(rnscreens): a separate route, since UITabAccessory has no keyboard avoidance.
- */
-
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,10 +58,8 @@ export function NoticeSearchScreen() {
       {isTabsLoading ? (
         <NoticeListSkeleton />
       ) : effectiveQuery === undefined ? (
-        // WHY: before the empty-scope guard, so a scopeless cold start also stays blank until the user types.
         <View style={styles.blank} />
       ) : sourceIds.length === 0 ? (
-        // WHY: a cold start straight onto this route has no active tab, so there is no scope to search.
         <NoticeEmptyState
           message={t('notices.empty')}
           onRetry={() => router.back()}

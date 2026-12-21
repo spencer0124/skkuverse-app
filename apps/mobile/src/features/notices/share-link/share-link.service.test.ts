@@ -1,12 +1,3 @@
-/**
- * A shared notice link over the real service, client, schema and cache: a code
- * that resolves opens its notice's detail over the notices tab, with the answer
- * already in the detail's cache; one answered 404 or 400 says the notice is
- * not there; one that cannot be reached says it
- * could not be opened. A link that settles after the user left the notices tab
- * does neither. The log names the resolved notice, never the code. Only the HTTP
- * client, the router and analytics are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@skkuverse/shared';
 import { openPendingSharedNoticeLink, pendingSharedNoticeLink, sharedNoticeLinkFailure } from './share-link.service';
@@ -42,10 +33,8 @@ vi.mock('../../../../../../packages/shared/src/api/client', () => ({
 
 const CODE = 'Hb3kQ9xA';
 const SHARE_PATH = `/v2/notices/share/${CODE}`;
-// The share route answers the detail's body, which now carries the notice's own share link.
 const SHARED_DETAIL = { ...detail.data, shareUrl: `https://skkuverse.com/p/notices/${CODE}` };
 
-/** Where the user is, as the consumer's `usePathname` ref reads it. */
 let at = '/notices';
 const here = () => at;
 
@@ -77,15 +66,12 @@ beforeEach(() => {
 
 describe('openPendingSharedNoticeLink', () => {
   it('opens the notice a code names, from the cache the answer seeded, and logs the notice', async () => {
-    // Arrange
     http.answers.set(SHARE_PATH, { status: 200, body: SHARED_DETAIL });
     pendingSharedNoticeLink.set({ shareCode: CODE, src: 'kakao' });
 
-    // Act
     openPendingSharedNoticeLink(here);
     await settled();
 
-    // Assert
     expect(http.requests).toEqual([SHARE_PATH]);
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/notices/[sourceId]/[articleNo]',
@@ -109,15 +95,12 @@ describe('openPendingSharedNoticeLink', () => {
     ['an unknown or deleted code', 404, 'NOT_FOUND', 'notice not found'],
     ['a malformed code', 400, 'INVALID_PARAMS', 'code must be 8 characters from A-Z, a-z, 0-9, _ and -'],
   ])('says the notice is not there for %s, and stays on the notices tab', async (_case, status, code, message) => {
-    // Arrange
     http.answers.set(SHARE_PATH, { status, body: { error: { code, message } } });
     pendingSharedNoticeLink.set({ shareCode: CODE, src: undefined });
 
-    // Act
     openPendingSharedNoticeLink(here);
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(failures).toEqual(['not_found']);
     expect(track).toHaveBeenCalledWith('link_open', {
@@ -129,15 +112,12 @@ describe('openPendingSharedNoticeLink', () => {
   });
 
   it('says the notice could not be opened when the server cannot be reached', async () => {
-    // Arrange
     http.down = true;
     pendingSharedNoticeLink.set({ shareCode: CODE, src: undefined });
 
-    // Act
     openPendingSharedNoticeLink(here);
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(failures).toEqual(['unavailable']);
     expect(track).toHaveBeenCalledWith('link_open', {
@@ -149,52 +129,41 @@ describe('openPendingSharedNoticeLink', () => {
   });
 
   it('drops a link that resolves after the user left the notices tab', async () => {
-    // Arrange
     http.answers.set(SHARE_PATH, { status: 200, body: SHARED_DETAIL });
     pendingSharedNoticeLink.set({ shareCode: CODE, src: undefined });
 
-    // Act
     openPendingSharedNoticeLink(here);
     at = '/campus';
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(failures).toEqual([]);
   });
 
   it('says nothing about a failed link once the user left the notices tab', async () => {
-    // Arrange
     http.down = true;
     pendingSharedNoticeLink.set({ shareCode: CODE, src: undefined });
 
-    // Act
     openPendingSharedNoticeLink(here);
     at = '/campus';
     await settled();
 
-    // Assert
     expect(failures).toEqual([]);
   });
 
   it('never puts the code into analytics', async () => {
-    // Arrange
     http.answers.set(SHARE_PATH, { status: 200, body: SHARED_DETAIL });
     pendingSharedNoticeLink.set({ shareCode: CODE, src: undefined });
 
-    // Act
     openPendingSharedNoticeLink(here);
     await settled();
 
-    // Assert
     expect(JSON.stringify(track.mock.calls)).not.toContain(CODE);
   });
 
   it('does nothing when no link is waiting', () => {
-    // Act
     openPendingSharedNoticeLink(here);
 
-    // Assert
     expect(http.requests).toEqual([]);
     expect(track).not.toHaveBeenCalled();
   });

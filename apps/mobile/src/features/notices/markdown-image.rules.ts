@@ -1,9 +1,5 @@
 import { lexer, walkTokens, type Token, type Tokens } from 'marked';
 
-/**
- * CONTRACT(skkuverse-crawler): skkuverse-crawler/py/src/skkuverse_crawler/shared/html_to_markdown.py prefixes
- * an image's alt with `{WxH}`, `{wN}` or `{hN}`.
- */
 export function toImageSizeHint(alt?: string): {
   width?: number;
   height?: number;
@@ -30,7 +26,7 @@ function isImageToken(token: Token): token is Tokens.Image {
   return token.type === 'image';
 }
 
-/** WHY: lexed with the options react-native-marked's `useMarkdown` uses, so it finds the images the body route draws. */
+/** Lexed with the options react-native-marked's `useMarkdown` uses, so it finds the images the body route draws. */
 export function toMarkdownImages(markdown: string): MarkdownImage[] {
   const images: MarkdownImage[] = [];
   walkTokens(lexer(markdown, { gfm: true }), (token) => {
@@ -41,7 +37,6 @@ export function toMarkdownImages(markdown: string): MarkdownImage[] {
   return images;
 }
 
-/** WHY: a body image hinted under this width is an icon, a bullet or an emoticon set in the text, not content to blow up. */
 const MIN_SHOWN_IMAGE_WIDTH_PX = 200;
 
 export function isSmallImage(image: MarkdownImage): boolean {

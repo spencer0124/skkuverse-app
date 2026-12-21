@@ -22,7 +22,6 @@ const MONTH_KEYS = [
   'notices.schedule.month12',
 ] as const satisfies readonly TranslationKey[];
 
-/** WHY: indexed by `Date.getUTCDay`, so Sunday is first. */
 export const WEEKDAY_KEYS = [
   'day.sun',
   'day.mon',

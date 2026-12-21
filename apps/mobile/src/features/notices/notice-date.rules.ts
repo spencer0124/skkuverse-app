@@ -1,14 +1,9 @@
-/**
- * WHY: every day here is a KST calendar day, derived from the epoch, so a phone set to another zone reads
- * "today" and "yesterday" as one in Seoul does. "Local" in the names means the notice's calendar, KST.
- */
 import { KST_OFFSET_MS, type TranslationKey } from '@skkuverse/shared';
 
 const MS_PER_DAY = 86_400_000;
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const LAST_RELATIVE_DAY = 6;
 
-/** WHY: arithmetic, not `kstDate`: an unparsable server date must come out NaN, not throw from `toISOString`. */
 export function startOfLocalDay(d: Date): number {
   const t = d.getTime();
   return t - ((((t + KST_OFFSET_MS) % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY);
@@ -25,7 +20,6 @@ function isMonth(month: number): month is Month {
   return Number.isInteger(month) && month >= 1 && month <= 12;
 }
 
-/** WHY: `Date.UTC` rolls "02-31" over to March, so a date counts only when its year, month and day survive unchanged. */
 function parseDay(date: string): { year: number; month: Month; day: number; startMs: number } | null {
   const match = DAY_PATTERN.exec(date);
   if (match === null) return null;
@@ -40,10 +34,6 @@ export function startOfNextLocalDay(nowMs: number): number {
   return startOfLocalDay(new Date(nowMs)) + MS_PER_DAY;
 }
 
-/**
- * CONTRACT(skkuverse-crawler): skkuverse-crawler/py/src/skkuverse_crawler/modules/notices/models.py
- * holds only a posting date, never a time, so the label counts days and never hours.
- */
 export function formatListDate(date: string, now: Date, tpl: Tpl): string {
   const posted = parseDay(date);
   if (posted === null) return '';

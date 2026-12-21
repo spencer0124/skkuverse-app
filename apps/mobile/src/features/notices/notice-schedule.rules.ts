@@ -41,19 +41,16 @@ function lastDayOfMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** WHY: not `toMinutesOfDay`, which refuses "24:00", the end of a deadline's day that still has to order after "23:59". */
 function minutesOf(time: string | undefined): number | null {
   if (time === undefined) return null;
   const match = TIME_RE.exec(time);
   return match === null ? null : Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
 }
 
-/** WHY: a point with a latest day is some day in `date..latest`, so the day it is over by is `latest`. */
 function lastDayOf(point: NoticeSchedulePoint): string {
   return point.latest !== undefined && point.latest > point.date ? point.latest : point.date;
 }
 
-/** WHY: an end before its start is a stored mistake, so it reads as no end rather than a negative span. */
 function validEnd({ start, end }: NoticeScheduleSpan): NoticeSchedulePoint | null {
   if (end === undefined) return null;
   if (start === undefined) return end;
@@ -80,10 +77,6 @@ function decideOccurrencePhase(occurrence: Occurrence, today: string, nowMinutes
   return today < first.date ? 'upcoming' : 'ongoing';
 }
 
-/**
- * WHY: day granularity, but a point with a time is over once that minute has come, as a 22:59 deadline is at 23:00.
- * A series is past only when the server listed every occurrence and all are over.
- */
 export function decideSchedulePhase(entry: NoticeScheduleEntry, now: Date): NoticeSchedulePhase {
   const today = kstDate(now.getTime());
   const nowMinutes = Math.floor(((now.getTime() + KST_OFFSET_MS) % MS_PER_DAY) / MS_PER_MINUTE);
@@ -105,7 +98,6 @@ export function toScheduleDay(date: string, now: Date): NoticeScheduleDay {
   return toDay(date, Number(kstDate(now.getTime()).slice(0, 4)));
 }
 
-/** WHY: the label is read off the range, never stored: a stretch that is no month, ten days or week reads as its two days. */
 function toPeriodLabel(point: NoticeSchedulePoint, todayYear: number): NoticeSchedulePointLabel {
   const first = toDay(point.date, todayYear);
   const last = toDay(lastDayOf(point), todayYear);
@@ -140,7 +132,6 @@ function toPointLabel(point: NoticeSchedulePoint, now: Date, isRelativeAllowed: 
   return { kind: 'day', date: toDay(point.date, todayYear) };
 }
 
-/** WHY: with no byDay the series falls on its start's weekday; Sunday sorts last, as a Korean week reads. */
 function weekdaysOf(rrule: NoticeScheduleRrule, start: NoticeSchedulePoint | undefined): number[] {
   if (rrule.freq === 'daily') return [];
   const byDay = rrule.byDay ?? [];
@@ -212,7 +203,6 @@ export interface NoticeScheduleMetaLine {
   text: string;
 }
 
-/** WHY: the place is drawn apart from the date, so `lead` carries the separator that joins them. */
 export function toScheduleMetaLine(
   when: string | null,
   place: NoticeSchedulePlace | undefined,
@@ -245,7 +235,6 @@ function toFolded(
   return fold === 'past' ? [expander, ...hidden] : [...hidden, expander];
 }
 
-/** WHY: the server sorts by end, so the past items lead; a past item after a live one stays where the server put it. */
 export function toScheduleWindow({ schedule, now, expandedFolds }: ToScheduleWindowInputs): NoticeScreenScheduleRow[] {
   const rows = schedule.map((item): ScheduleItemRow => ({ kind: 'item', item, phase: decideSchedulePhase(item, now) }));
   const firstLive = rows.findIndex((row) => row.phase !== 'past');

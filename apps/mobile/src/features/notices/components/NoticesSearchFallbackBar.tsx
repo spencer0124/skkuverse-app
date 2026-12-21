@@ -1,8 +1,3 @@
-/**
- * WHY: the search entry where there is no bottom accessory (before iOS 26, Android); mounted in the tab's
- * body branch, so it never leaks to other tabs, the search route or the onboarding gate.
- */
-
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
@@ -13,8 +8,6 @@ import { Pressable, useSemanticColors, createThemedStyles, Txt } from '@skkuvers
 const ICON_SIZE = 20;
 const CAPSULE_HEIGHT = 52;
 const HORIZONTAL_INSET = 16;
-// QUIRK(react-navigation): the bottom-tabs bar is static in the layout flow, so an absolute `bottom: 0`
-// already sits on its top edge; adding its height double-counts and floats the capsule about 80pt high.
 const BOTTOM_GAP = 8;
 
 export function NoticesSearchFallbackBar() {

@@ -30,10 +30,7 @@ export function useNoticeDetailHeaderOptions({
 }: UseNoticeDetailHeaderOptionsInputs): NativeStackNavigationOptions {
   const { t } = useT();
   const color = useSemanticColors();
-  // QUIRK(ios): a stable `identifier` lets iOS 26 match bar items across an assignment and animate only
-  // the changed one; `label: ''` keeps the Liquid Glass capsule from flashing its title on each refresh.
   return useMemo<NativeStackNavigationOptions>(() => {
-    // WHY: a tombstone hides both buttons: save would early-return on null data, and the shared link 404s.
     const headerTitle = collapsedTitle
       ? () => <NoticeCollapsedTitle title={collapsedTitle} opacity={titleOpacity} />
       : undefined;

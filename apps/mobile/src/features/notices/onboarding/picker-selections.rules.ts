@@ -4,10 +4,6 @@ import {
 import { computeOnboardingPickerSeed } from '../picker.rules';
 import type { NoticeTabsConfig } from '../notices.types';
 
-/**
- * WHY: general is left out, not an empty list, which settings would read as the user's opt-out; a missing
- * primary is the sentinel '', which the functions' derive filters out.
- */
 export function assembleOnboardingPickerSelections(args: {
   campus: Campus;
   primaryDeptId: string | null;
@@ -30,7 +26,6 @@ export function assembleOnboardingPickerSelections(args: {
       combined.push(id);
     }
   }
-  // WHY: the server-side functions kept outside this repository use 'dept' too, so a rename is one coordinated change.
   const deptTab = tabsConfig?.tabs.find((tab) => tab.key === 'dept');
   const maxPicks = deptTab?.picker?.maxSelection ?? combined.length;
   const seedDeptIds = combined.slice(0, maxPicks);

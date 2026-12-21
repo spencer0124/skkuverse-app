@@ -54,7 +54,6 @@ export function useNoticeBodyScreen(sourceId: string, articleNo: number) {
     setContactSheetOpen(false);
   }, []);
 
-  // QUIRK(gorhom-bottom-sheet): the dialer, the mail app and the toast all land under a sheet still on screen, so the choice runs once it has dismissed.
   const onContactSheetDismiss = useCallback(() => {
     setContactSheetOpen(false);
     const choice = pendingChoice.current;

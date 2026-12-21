@@ -1,4 +1,3 @@
-/** CONTRACT(skkuverse-server): skkuverse-server/docs/reference/notices-api.md */
 import type { NoticeAudience } from './notice-audience.types';
 import type { NoticeBriefAnswer } from './notice-brief.types';
 import type { NoticeRefs } from './notice-refs.types';
@@ -15,7 +14,6 @@ export interface NoticeSource {
 
 export interface NoticeImage {
   url: string;
-  /** WHY: the notice's page, which the file proxy sends as the Referer to a host that blocks hotlinks. */
   referer: string;
 }
 
@@ -23,12 +21,10 @@ export interface NoticeListItem {
   sourceId: string;
   articleNo: number;
   title: string;
-  /** WHY: the title without its board brackets, dates and translation; null when the server stored none, and on a bookmark. */
   listTitle: string | null;
   department: string | null;
   date: string;
   views: number;
-  /** WHY: null when the body has no image, and on a bookmark, which stores none. */
   image: NoticeImage | null;
 }
 
@@ -43,7 +39,6 @@ export interface NoticeAttachment {
   url: string;
 }
 
-/** WHY: only keys whose copy is also bundled as an old-server fallback; the server ships copy for new keys. */
 export type ExcludeReasonKey =
   | 'loginRequired'
   | 'noWebsite'
@@ -57,9 +52,7 @@ export interface TabSource {
   campus: string | null;
   college: string | null;
   noticeAvailable: boolean;
-  /** WHY: a plain string, not ExcludeReasonKey: the server may add keys this build does not know. */
   excludeReason: string | null;
-  /** WHY: null from servers older than the field. */
   excludeReasonText: string | null;
 }
 
@@ -89,7 +82,6 @@ export interface NoticeTabsConfig {
   tabs: NoticeTab[];
 }
 
-/** WHY: `date` keeps the board's own format, so it may carry a time. */
 export interface NoticeCopy {
   sourceId: string;
   articleNo: number;

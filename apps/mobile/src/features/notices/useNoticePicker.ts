@@ -24,7 +24,6 @@ interface PickerSection {
   data: TabSource[];
 }
 
-// WHY: a static map keeps the key inside the TranslationKey union, which a built string would leave.
 const CAMPUS_HEADER_KEY: Record<Campus, TranslationKey> = {
   hssc: 'campus.hssc',
   nsc: 'campus.nsc',
@@ -54,8 +53,6 @@ export function useNoticePicker(tabKey: string) {
   const primaryDeptId = useSettingsStore((s) => s.primaryDeptId);
   const preferredCampus = useSettingsStore((s) => s.preferredCampus);
 
-  // WHY: snapshot what is STORED, once at mount, never resolvePickerSelection(): its display fallback
-  // (sources[0]) seeded into the buffer got saved as the user's intent, and that department never left.
   const [originalIds] = useState<string[]>(() => {
     if (!tab || tab.tabMode !== 'picker' || !tab.picker) return [];
     const validIds = new Set(tab.picker.sources.map((sc) => sc.id));
@@ -64,7 +61,6 @@ export function useNoticePicker(tabKey: string) {
   const [pending, setPending] = useState<string[]>(originalIds);
   const [query, setQuery] = useState('');
 
-  // WHY: an unsupported department that vanished from search read as a broken app, so it shows greyed.
   const sources = useMemo<TabSource[]>(
     () =>
       tab?.tabMode === 'picker' && tab.picker
@@ -98,7 +94,6 @@ export function useNoticePicker(tabKey: string) {
 
   const sections = useMemo<PickerSection[]>(() => {
     if (!tab || filtered.length === 0) return [];
-    // WHY: the server-side functions kept outside this repository use 'dept' too, so a rename is one coordinated change.
     if (tab.key === 'dept') {
       const primary = primaryDeptId
         ? sources.find((s) => s.id === primaryDeptId) ?? null
@@ -120,7 +115,6 @@ export function useNoticePicker(tabKey: string) {
       });
       return out;
     }
-    // WHY: 'both' gets its own section, so a dual-campus source is not filed under one campus.
     const otherCampus: Campus = preferredCampus === 'hssc' ? 'nsc' : 'hssc';
     const bothBucket: TabSource[] = [];
     const userBucket: TabSource[] = [];
@@ -164,7 +158,6 @@ export function useNoticePicker(tabKey: string) {
   const handleToggle = (id: string) => {
     setPending((prev) => {
       if (prev.includes(id)) {
-        // WHY: an empty selection is allowed while editing; the confirm button blocks committing it.
         return prev.filter((x) => x !== id);
       }
       if (prev.length >= maxSelection) return prev;
@@ -176,8 +169,6 @@ export function useNoticePicker(tabKey: string) {
   const [saveFailed, setSaveFailed] = useState(false);
   const canConfirm = pending.length > 0 && !saving;
 
-  // WHY: await the write and dismiss only on success; a fire-and-forget save hid failed writes. The
-  // spinner can last seconds in a wifi dead spot, since the promise settles on server ack.
   const handleConfirm = async () => {
     if (!canConfirm || !tab || !subscriptionUid) return;
     logNoticesContentSelect({
@@ -187,14 +178,12 @@ export function useNoticePicker(tabKey: string) {
     setSaving(true);
     setSaveFailed(false);
     try {
-      // WHY: a self-heal seed recreates the document with the user's real picks, not an empty one.
       await setPickerSelectionRemote(subscriptionUid, tab.key, pending, {
         pickerSelections: { [tab.key]: pending },
         onboarded: true,
       });
       router.back();
     } catch (e) {
-      // WHY: Crashlytics triage queries depend on this label.
       logHandledError('notifications/picker-set', e);
       setSaveFailed(true);
     } finally {
@@ -203,7 +192,6 @@ export function useNoticePicker(tabKey: string) {
   };
 
   const handleClose = () => {
-    // WHY: a dismiss mid-write would reopen the silent-failure hole this screen closes.
     if (saving) return;
     logNoticesContentSelect({
       content_type: 'picker_close',

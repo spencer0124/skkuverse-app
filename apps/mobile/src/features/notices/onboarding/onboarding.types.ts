@@ -8,11 +8,8 @@ export interface OnboardingState {
   primaryDeptId: string | null;
   interestDeptIds: string[];
   userName: string | null;
-  // WHY: null until step 5 is answered; false skips step 6.
   notificationsAccepted: boolean | null;
-  // WHY: reused at finalize, since assembling twice exposes the tabsConfig race.
   seededPickerSelections: Record<string, string[]> | null;
-  /** WHY: frozen at mount; read live, signing in mid-wizard would change the ladder under the user. */
   skipLogin: boolean;
 }
 

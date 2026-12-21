@@ -1,15 +1,9 @@
 import type { Campus } from '@skkuverse/shared';
 import type { ExcludeReasonKey, NoticeTab } from './notices.types';
 
-/**
- * WHY: the sources[0] fallback stays so a first-time user never sees a blank tab, but for 'dept' and
- * 'general' it shows a department the user never chose after a failed save, so callers pass `onFallback`.
- * Campus defaults are an onboarding seed only, never merged here.
- */
 export function resolvePickerSelection(
   tab: NoticeTab,
   stored: string[] | undefined,
-  /** WHY: injected rather than imported, so this module stays dependency-free. */
   onFallback?: () => void,
 ): string[] {
   if (!tab.picker) return [];
@@ -30,7 +24,6 @@ export function resolvePickerSelection(
   return [picker.sources[0].id];
 }
 
-/** WHY: common defaults come first, so the server's order holds (lib-all stays at the top). */
 export function computeOnboardingPickerSeed(
   tab: NoticeTab,
   campus: Campus,

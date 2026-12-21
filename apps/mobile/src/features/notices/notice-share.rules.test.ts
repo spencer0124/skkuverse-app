@@ -1,8 +1,3 @@
-/**
- * What the notice detail's share button hands the share sheet and logs, read through the real
- * parser: the notice's own share link when the detail carries one on skkuverse.com, the article
- * link otherwise. The log names the notice by `<sourceId>/<articleNo>`, never by its code.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import detail from './__fixtures__/notice-detail.json';
@@ -35,18 +30,14 @@ const cases = [
 
 describe('toNoticeShare', () => {
   it.each(cases)('on iOS, shares $url for a detail with $name, logged as the notice', ({ notice, url }) => {
-    // Act
     const share = toNoticeShare(notice, 'ios');
 
-    // Assert
     expect(share).toEqual({ itemId: ITEM_ID, content: { url, message: TITLE } });
   });
 
   it.each(cases)('on Android, shares $url inside the text for a detail with $name, logged as the notice', ({ notice, url }) => {
-    // Act
     const share = toNoticeShare(notice, 'android');
 
-    // Assert
     expect(share).toEqual({ itemId: ITEM_ID, content: { message: `${TITLE}\n${url}` } });
   });
 });

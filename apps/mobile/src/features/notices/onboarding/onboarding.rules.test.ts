@@ -1,12 +1,3 @@
-/**
- * Onboarding wizard step machine.
- *
- * The ladder is 1 campus → 2 primary dept → 3 interest depts → 4 login →
- * 5 notification → 6 categories → 7 completion. Only three transitions are not
- * a plain ±1, and all three are covered here: they are the ones that can strand
- * a user on a page with no way forward.
- */
-
 import { describe, expect, it } from 'vitest';
 import { initialState, reducer } from './onboarding.rules';
 import type { OnboardingState, OnboardingStep } from './onboarding.types';
@@ -29,8 +20,6 @@ describe('reducer — login step skip', () => {
   });
 
   it('PREV from 5 jumps back to 3 when the login page was skipped', () => {
-    // Without this mirror, back from the notification page lands on a login
-    // page the user never saw and does not need.
     expect(reducer(at(5, { skipLogin: true }), { type: 'PREV' }).step).toBe(3);
   });
 
@@ -57,8 +46,6 @@ describe('reducer — declined-notifications skip', () => {
   });
 
   it('is not shadowed by the login skip — both can be active at once', () => {
-    // A user who signed in via the intro AND declined notifications takes both
-    // detours: 7 → 5 here, then 5 → 3 on the next PREV.
     const state = at(7, { notificationsAccepted: false, skipLogin: true });
     const back = reducer(state, { type: 'PREV' });
     expect(back.step).toBe(5);
@@ -80,7 +67,6 @@ describe('reducer — clamping', () => {
 
 describe('reducer — skipLogin is inert outside navigation', () => {
   it('survives the selection actions untouched', () => {
-    // The flag is frozen at mount; nothing in the wizard may recompute it.
     let state = at(1, { skipLogin: true });
     state = reducer(state, { type: 'SET_CAMPUS', campus: 'hssc' });
     state = reducer(state, { type: 'SET_PRIMARY_DEPT', deptId: 'cs' });

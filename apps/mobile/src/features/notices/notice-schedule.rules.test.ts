@@ -22,14 +22,12 @@ import type {
 } from './notice-schedule.types';
 
 const kst = (iso: string) => new Date(`${iso}+09:00`);
-// 2026-11-26 is a Thursday.
 const NOW = kst('2026-11-26T14:00:00');
 
 function entry(overrides: Partial<NoticeScheduleEntry> = {}): NoticeScheduleEntry {
   return { id: 'x', title: 'x', status: 'scheduled', occurrences: [], omittedCount: 0, ...overrides };
 }
 
-/** WHY: the server fills `occurrences` for a plain item with its own span, so a test spells the span once. */
 function plain(start?: NoticeSchedulePoint, end?: NoticeSchedulePoint): NoticeScheduleEntry {
   return entry({ start, end, occurrences: [{ start, end }] });
 }
@@ -56,10 +54,8 @@ describe('decideSchedulePhase', () => {
     ['a start-only time already gone today', plain(at('2026-11-26', '09:00')), 'past'],
     ['a start-only time still ahead today', plain(at('2026-11-26', '18:00')), 'ongoing'],
   ])('reads %s', (_name, input, expected) => {
-    // Act
     const phase = decideSchedulePhase(input, NOW);
 
-    // Assert
     expect(phase).toBe(expected);
   });
 
@@ -71,10 +67,8 @@ describe('decideSchedulePhase', () => {
     ['a deadline of 14:01 today, open', plain(undefined, at('2026-11-26', '14:01')), 'ongoing'],
     ['a deadline with no time today', plain(undefined, at('2026-11-26')), 'ongoing'],
   ])('reads %s', (_name, input, expected) => {
-    // Act
     const phase = decideSchedulePhase(input, NOW);
 
-    // Assert
     expect(phase).toBe(expected);
   });
 
@@ -85,23 +79,18 @@ describe('decideSchedulePhase', () => {
     ['a point that starts tomorrow', plain({ date: '2026-11-27', latest: '2026-12-05' }), 'upcoming'],
     ['a deadline that falls some day in a range', plain(undefined, { date: '2026-11-20', latest: '2026-11-25' }), 'past'],
   ])('decides on the latest day for %s', (_name, input, expected) => {
-    // Act
     const phase = decideSchedulePhase(input, NOW);
 
-    // Assert
     expect(phase).toBe(expected);
   });
 
   it('reads KST, not UTC, at an instant where the two are on different days', () => {
-    // Arrange
     const justAfterMidnight = kst('2026-11-27T00:30:00');
     const deadline = plain(undefined, at('2026-11-26', '24:00'));
     const lateEvening = plain(at('2026-11-26', '22:00'), at('2026-11-26', '23:59'));
 
-    // Act
     const phases = [deadline, lateEvening].map((input) => decideSchedulePhase(input, justAfterMidnight));
 
-    // Assert
     expect(phases).toEqual(['past', 'past']);
   });
 
@@ -123,15 +112,12 @@ describe('decideSchedulePhase', () => {
       ['an occurrence today, before its time', weekly(['2026-11-04', '2026-11-26'], 0), 'ongoing'],
       ['an occurrence today with another still to come', weekly(['2026-11-26', '2026-12-03'], 0), 'ongoing'],
     ])('reads %s', (_name, input, expected) => {
-      // Act
       const phase = decideSchedulePhase(input, NOW);
 
-      // Assert
       expect(phase).toBe(expected);
     });
 
     it('reads today as passed once its occurrence ended and only later ones remain', () => {
-      // Arrange
       const evening = kst('2026-11-26T21:30:00');
       const series = entry({
         rrule: { freq: 'weekly', byDay: ['TH'] },
@@ -141,15 +127,12 @@ describe('decideSchedulePhase', () => {
         ],
       });
 
-      // Act
       const phase = decideSchedulePhase(series, evening);
 
-      // Assert
       expect(phase).toBe('upcoming');
     });
 
     it('reads the day a skipped date falls on as upcoming, not ongoing', () => {
-      // Arrange
       const span = entry({
         start: at('2026-11-24'),
         end: at('2026-11-30'),
@@ -160,22 +143,17 @@ describe('decideSchedulePhase', () => {
         ],
       });
 
-      // Act
       const phase = decideSchedulePhase(span, NOW);
 
-      // Assert
       expect(phase).toBe('upcoming');
     });
   });
 
   it('falls back to the entry itself when the server listed no occurrence', () => {
-    // Arrange
     const bare = entry({ start: at('2026-11-20'), end: at('2026-11-25'), occurrences: [] });
 
-    // Act
     const phase = decideSchedulePhase(bare, NOW);
 
-    // Assert
     expect(phase).toBe('past');
   });
 });
@@ -194,18 +172,14 @@ describe('toScheduleDateLabel', () => {
       { kind: 'range', from: { kind: 'day', date: day(11, 30, 1) }, to: { kind: 'day', date: day(12, 4, 5) } },
     ],
   ])('names %s', (_name, span, expected) => {
-    // Act
     const label = toScheduleDateLabel(span, NOW);
 
-    // Assert
     expect(label).toEqual(expected);
   });
 
   it('keeps a range endpoint a plain day, even when it is today', () => {
-    // Act
     const label = toScheduleDateLabel({ start: at('2026-11-26'), end: at('2026-11-30') }, NOW);
 
-    // Assert
     expect(label).toEqual({
       kind: 'range',
       from: { kind: 'day', date: day(11, 26, 4) },
@@ -214,13 +188,11 @@ describe('toScheduleDateLabel', () => {
   });
 
   it('reads an end alone as a deadline, relative when it is near', () => {
-    // Act
     const labels = [
       toScheduleDateLabel({ end: at('2026-11-26', '24:00') }, NOW),
       toScheduleDateLabel({ end: at('2026-12-06', '24:00') }, NOW),
     ];
 
-    // Assert
     expect(labels).toEqual([
       { kind: 'deadline', to: { kind: 'relative', day: 'today' } },
       { kind: 'deadline', to: { kind: 'day', date: day(12, 6, 0) } },
@@ -235,10 +207,8 @@ describe('toScheduleDateLabel', () => {
       { kind: 'day', date: day(12, 3, 4) },
     ],
   ])('ignores %s', (_name, span, expected) => {
-    // Act
     const label = toScheduleDateLabel(span, NOW);
 
-    // Assert
     expect(label).toEqual(expected);
   });
 
@@ -262,10 +232,8 @@ describe('toScheduleDateLabel', () => {
       ['the whole month', '2026-12-01', '2026-12-31', { kind: 'month', year: null, month: 12 }],
       ['the whole of February', '2027-02-01', '2027-02-28', { kind: 'month', year: 2027, month: 2 }],
     ])('names %s', (_name, date, latest, expected) => {
-      // Act
       const label = toScheduleDateLabel(point(date, latest), NOW);
 
-      // Assert
       expect(label).toEqual(expected);
     });
 
@@ -285,21 +253,17 @@ describe('toScheduleDateLabel', () => {
       ['a latest day equal to the date', '2026-12-02', '2026-12-02', { kind: 'day', date: day(12, 2, 3) }],
       ['a latest day before the date', '2026-12-09', '2026-12-02', { kind: 'day', date: day(12, 9, 3) }],
     ])('falls back for %s', (_name, date, latest, expected) => {
-      // Act
       const label = toScheduleDateLabel(point(date, latest), NOW);
 
-      // Assert
       expect(label).toEqual(expected);
     });
 
     it('labels a range from a day to a period', () => {
-      // Act
       const label = toScheduleDateLabel(
         { start: at('2026-11-30'), end: { date: '2026-12-21', latest: '2026-12-31' } },
         NOW,
       );
 
-      // Assert
       expect(label).toEqual({
         kind: 'range',
         from: { kind: 'day', date: day(11, 30, 1) },
@@ -308,10 +272,8 @@ describe('toScheduleDateLabel', () => {
     });
 
     it('labels a deadline that has a latest day', () => {
-      // Act
       const label = toScheduleDateLabel({ end: { date: '2026-12-21', latest: '2026-12-31' } }, NOW);
 
-      // Assert
       expect(label).toEqual({ kind: 'deadline', to: { kind: 'tenDays', year: null, month: 12, tenDays: 'late' } });
     });
   });
@@ -342,10 +304,8 @@ describe('toScheduleDateLabel', () => {
         { kind: 'repeat', freq: 'weekly', weekdays: [3], until: day(12, 16, 3) },
       ],
     ])('names %s', (_name, input, expected) => {
-      // Act
       const label = toScheduleDateLabel(input, NOW);
 
-      // Assert
       expect(label).toEqual(expected);
     });
   });
@@ -361,49 +321,38 @@ describe('toScheduleTimeText', () => {
     ['an end before its start', { start: at('2026-12-02', '17:00'), end: at('2026-12-02', '15:00') }, '17:00'],
     ['a range with a time at each end', { start: at('2026-12-01', '09:00'), end: at('2026-12-05', '18:00') }, '09:00–18:00'],
   ])('reads %s', (_name, span, expected) => {
-    // Act
     const text = toScheduleTimeText(span);
 
-    // Assert
     expect(text).toBe(expected);
   });
 });
 
 describe('toScheduleWhen', () => {
   it('attaches an end time alone to the last day of a range', () => {
-    // Act
     const when = toScheduleWhen({ start: at('2026-09-23'), end: at('2026-10-13', '17:00') }, NOW);
 
-    // Assert
     expect(when).toEqual({ kind: 'range', from: { kind: 'day', date: day(9, 23, 3) }, fromTime: null, to: { kind: 'day', date: day(10, 13, 2) }, toTime: '17:00' });
   });
 
   it('attaches each time to its own day when a range spans days', () => {
-    // Act
     const when = toScheduleWhen({ start: at('2026-09-23', '10:00'), end: at('2026-10-13', '17:00') }, NOW);
 
-    // Assert
     expect(when).toMatchObject({ kind: 'range', fromTime: '10:00', toTime: '17:00' });
   });
 
   it('joins the times after the day when both fall on one day', () => {
-    // Act
     const when = toScheduleWhen({ start: at('2026-11-13', '16:00'), end: at('2026-11-13', '18:00') }, NOW);
 
-    // Assert
     expect(when).toEqual({ kind: 'at', date: { kind: 'day', date: day(11, 13, 5) }, time: '16:00–18:00' });
   });
 
   it('attaches the time to the day of a deadline', () => {
-    // Act
     const when = toScheduleWhen({ end: at('2026-10-13', '17:00') }, NOW);
 
-    // Assert
     expect(when).toEqual({ kind: 'deadline', to: { kind: 'day', date: day(10, 13, 2) }, time: '17:00' });
   });
 
   it('keeps the relative day and the repeat rule, with the time after them', () => {
-    // Act & Assert
     expect(toScheduleWhen({ start: at('2026-11-26', '15:00') }, NOW)).toEqual({
       kind: 'at',
       date: { kind: 'relative', day: 'today' },
@@ -415,20 +364,16 @@ describe('toScheduleWhen', () => {
   });
 
   it('drops an end before its start, and its time with it', () => {
-    // Act
     const when = toScheduleWhen({ start: at('2026-10-13', '17:00'), end: at('2026-10-01', '09:00') }, NOW);
 
-    // Assert
     expect(when).toEqual({ kind: 'at', date: { kind: 'day', date: day(10, 13, 2) }, time: '17:00' });
   });
 });
 
 describe('toScheduleDay', () => {
   it('drops the year in the current year only', () => {
-    // Act
     const days = [toScheduleDay('2026-11-25', NOW), toScheduleDay('2027-01-04', NOW)];
 
-    // Assert
     expect(days).toEqual([day(11, 25, 3), day(1, 4, 1, 2027)]);
   });
 });
@@ -447,10 +392,8 @@ describe('hasScheduleDetail', () => {
     ['an unpinned place', { ...plain(once), place: { text: '온라인', name: null, mapTarget: null } }, false],
     ['omitted occurrences', { ...plain(once), omittedCount: 4 }, true],
   ])('is %s', (_name, input, expected) => {
-    // Act
     const result = hasScheduleDetail(input);
 
-    // Assert
     expect(result).toBe(expected);
   });
 });
@@ -467,10 +410,8 @@ describe('toScheduleMetaLine', () => {
     ['a date beside an empty place', '16:30', blank, { lead: '16:30', place: null, text: '16:30' }],
     ['nothing', null, undefined, null],
   ])('splits %s', (_name, when, place, expected) => {
-    // Act
     const result = toScheduleMetaLine(when, place);
 
-    // Assert
     expect(result).toEqual(expected);
   });
 });
@@ -491,7 +432,6 @@ describe('toScheduleWindow', () => {
   const ids = (prefix: string, from: number, to: number) =>
     Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${from + i}`);
 
-  /** WHY: an item reads as its id, an expander as `<fold>+<hidden>`, and `^` marks it open. */
   const shape = (rows: NoticeScreenScheduleRow[]) =>
     rows.map((row) => (row.kind === 'item' ? row.item.id : `${row.fold}+${row.hiddenCount}${row.isExpanded ? '^' : ''}`));
 
@@ -524,10 +464,8 @@ describe('toScheduleWindow', () => {
     ],
     ['an open fold with too few rows to fold', aheadItems(4), ['more'], ids('u', 1, 4)],
   ])('lays out %s', (_name, schedule, expanded, expected) => {
-    // Act
     const rows = toScheduleWindow({ schedule, now: NOW, expandedFolds: new Set(expanded) });
 
-    // Assert
     expect(shape(rows)).toEqual(expected);
   });
 });

@@ -9,7 +9,6 @@ import {
 import { logOnboardingStep } from '@/platform/analytics';
 import type { OnboardingAction } from '../onboarding.types';
 
-// WHY: the funnel already charts these `detail` values; a different string breaks its series.
 const ONBOARDING_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, string>> = {
   DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
   CANCELLED: 'cancelled',
@@ -18,13 +17,9 @@ const ONBOARDING_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, string>> = 
 export function useWizardSignIn(dispatch: Dispatch<OnboardingAction>) {
   const { t } = useT();
   const [loginLoading, setLoginLoading] = useState(false);
-  // WHY: a ref, not state: two taps in one render both read state as false, and Android then
-  // rejects the first flow with IN_PROGRESS while the second flow's sheet is still open.
   const signInInFlight = useRef(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  // WHY: no `classifyAndRestoreOnboarding` here; the wizard always writes a fresh seed, even over
-  // an onboarded user. A returning user restores from the landing's or the login screen's entry.
   const handleSignIn = useCallback(async () => {
     if (signInInFlight.current) return;
     signInInFlight.current = true;
@@ -43,7 +38,6 @@ export function useWizardSignIn(dispatch: Dispatch<OnboardingAction>) {
         action: 'signin_error',
         detail: ONBOARDING_ERROR_DETAIL[code] ?? code,
       });
-      // WHY: the domain case keeps the wizard's own headline; every other failure says what went wrong.
       const key = signInErrorMessageKey(code);
       if (code === 'DOMAIN_NOT_ALLOWED') setLoginError(t('onboarding.oauthErrorTitle'));
       else if (key) setLoginError(t(key));

@@ -1,4 +1,3 @@
-// SEE: docs/decisions/0020-app-architecture.md (D1): one client for the server's /notices module.
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -42,7 +41,6 @@ export function noticeListQueryOptions({ sourceId, q, enabled = true }: NoticeLi
     readonly unknown[],
     string | null
   >({
-    // WHY: q is part of the key, so two searches never share a cache.
     queryKey: [...NOTICE_LIST_KEY, sourceId, { q: q ?? '' }],
     initialPageParam: null,
     queryFn: async ({ pageParam }) => {
@@ -60,9 +58,6 @@ export function noticeListQueryOptions({ sourceId, q, enabled = true }: NoticeLi
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
     enabled: enabled && sourceId.length > 0,
     staleTime: 2 * 60_000,
-    // WHY: the previous query's results stay up while a new q goes through
-    // debounce and network, so the SectionList chain root never unmounts
-    // (iOS 26 minimize) and the skeleton does not flash on every keystroke.
     placeholderData: keepPreviousData,
   });
 }
@@ -72,7 +67,6 @@ export function multiSourceNoticeListQueryOptions({
   q,
   enabled = true,
 }: MultiSourceNoticeListInputs) {
-  // WHY: sorted, so the cache key does not depend on the caller's order.
   const sortedKey = sourceIds.slice().sort().join(',');
 
   return infiniteQueryOptions<
@@ -102,12 +96,10 @@ export function multiSourceNoticeListQueryOptions({
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
     enabled: enabled && sourceIds.length > 0,
     staleTime: 2 * 60_000,
-    // WHY: as the single-source list: the chain root stays mounted across q changes.
     placeholderData: keepPreviousData,
   });
 }
 
-/** WHY: the error is the `AppFailure`, so the detail can tell a deleted notice's 404 from the rest. */
 export function noticeDetailQueryOptions(sourceId: string | null, articleNo: number | null) {
   return queryOptions<NoticeDetail, AppFailure>({
     queryKey: [...NOTICE_DETAIL_KEY, sourceId, articleNo],
@@ -124,7 +116,6 @@ export function noticeDetailQueryOptions(sourceId: string | null, articleNo: num
   });
 }
 
-/** WHY: throws the `AppFailure`, so the opener can tell a code that names no notice from one it could not reach. */
 export async function fetchNoticeByShareCode(shareCode: string): Promise<NoticeDetail> {
   const result = await safeGet(ApiEndpoints.noticeByShareCode(shareCode), (envelope) =>
     parseOrThrow(noticeDetailSchema, envelope.data, 'GET /v2/notices/share/:code'),
@@ -133,7 +124,6 @@ export async function fetchNoticeByShareCode(shareCode: string): Promise<NoticeD
   throw result.failure;
 }
 
-/** WHY: the server does not send the next detail wire yet, so a debug build opens these dummies by their notice path. */
 export function dummyNoticeDetail(sourceId: string, articleNo: number): NoticeDetail | null {
   if (!__DEV__) return null;
   const raw = dummyDetails.find((detail) => detail.sourceId === sourceId && detail.articleNo === articleNo);
@@ -150,8 +140,6 @@ export function noticeTabsQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    // CONTRACT(skkuverse-server): skkuverse-server/src/notices/tabs/notices-tabs.constants.ts sends
-    // `Cache-Control: private, max-age=3600`.
     staleTime: 60 * 60_000,
   });
 }

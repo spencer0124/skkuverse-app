@@ -1,8 +1,3 @@
-/**
- * WHY: a saved notice that 404s shows its cached fields and a remove action, not a dead end; other 404s
- * stay plain, as the server's notices API decided.
- */
-
 import { View } from 'react-native';
 import { TrashIcon } from 'phosphor-react-native';
 import {

@@ -19,8 +19,6 @@ export function NoticeBodyScreen({ sourceId, articleNo }: Props) {
   const vm = useNoticeBodyScreen(sourceId, articleNo);
   const { status } = vm;
 
-  // WHY: one Stack.Screen at a stable position, so the loading, error and success branches never
-  // unregister and re-register the header.
   return (
     <View style={styles.container}>
       <Stack.Screen options={HEADER_OPTIONS} />

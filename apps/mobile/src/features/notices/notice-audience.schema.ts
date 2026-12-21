@@ -17,7 +17,6 @@ const audienceSchema = z.object({
   }),
 });
 
-/** WHY: a missing, unreadable or empty audience reads as none and never fails the notice; an unknown code drops that code alone. */
 export const noticeAudienceSchema = audienceSchema
   .nullable()
   .catch(null)

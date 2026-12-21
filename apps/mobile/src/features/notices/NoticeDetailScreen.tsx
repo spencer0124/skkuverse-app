@@ -50,8 +50,6 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
     titleOpacity: collapsing.opacity,
   });
 
-  // WHY: one Stack.Screen at a stable position, so the loading, error and success branches never
-  // unregister and re-register the header.
   return (
     <View style={styles.container}>
       <Stack.Screen options={headerOptions} />
@@ -119,7 +117,6 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
             </Fragment>
           ))}
           <Border variant="height16" />
-          {/* WHY: maxHeight reserves the slot, since a late load pushing content is a misclick. */}
           <InlineBanner unitId={AdUnitIds.noticeDetailBanner} maxHeight={250} />
         </ScrollView>
       )}

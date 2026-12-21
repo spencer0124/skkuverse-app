@@ -1,10 +1,8 @@
 import type { MarkdownLinkAction } from './markdown-link.rules';
 import type { NoticeContact, NoticeContactSpan, NoticeRefContact, NoticeTextSegment } from './notice-refs.types';
 
-/** WHY: below a full local number the digits alone match years, counts and ids, so a shorter value matches only as sent. */
 const MIN_DIGITS_FOR_LOOSE_MATCH = 7;
 const MAX_SEPARATORS_BETWEEN_DIGITS = 3;
-/** EVIDENCE: notices type the hyphen as an en dash too (skku-notice03/141723), and the server's value has a plain one. */
 const PHONE_SEPARATOR = `[-\\u2010-\\u2015\\u2212\\uFF0D.()\\s]{0,${MAX_SEPARATORS_BETWEEN_DIGITS}}`;
 const DIGIT = /\d/;
 const EMAIL_LOCAL_CHAR = /[A-Za-z0-9._%+-]/;
@@ -66,10 +64,6 @@ function toEmailSpans(text: string, contact: NoticeContact): NoticeContactSpan[]
   return toSpans(text, new RegExp(escapeRegExp(value), 'gi'), contact).filter((span) => isEmailBounded(text, span));
 }
 
-/**
- * WHY: it only finds where the server's own values sit in the text, never a contact the server did not extract;
- * where two overlap, the earlier and then the longer wins, and an exact match beats a digits-only one.
- */
 export function toContactSpans(text: string, contacts: NoticeContact[]): NoticeContactSpan[] {
   const candidates = contacts
     .flatMap((contact) => (contact.kind === 'phone' ? toPhoneSpans(text, contact) : toEmailSpans(text, contact)))
@@ -100,7 +94,6 @@ function toContactKey({ kind, value }: NoticeContact): string {
   return `${kind}:${value}`;
 }
 
-/** WHY: a mail or phone link in the body is the same contact as its text, so it takes the same choice. */
 export function toLinkContact(action: MarkdownLinkAction, contacts: NoticeContact[]): NoticeContact | null {
   if (action.kind !== 'copy') return null;
   if (action.contact === 'mailto') {
@@ -114,13 +107,11 @@ export function toLinkContact(action: MarkdownLinkAction, contacts: NoticeContac
   return null;
 }
 
-/** WHY: a personal mobile number is never offered on its own row, found in the body or not. */
 export function isMobileNumber(value: string): boolean {
   const digits = toDigits(value);
   return digits.startsWith('010') || (value.trim().startsWith('+') && digits.startsWith('8210'));
 }
 
-/** WHY: a contact the body shows is acted on in its sentence, which says what it is for, so only the rest get a row. */
 export function toListedRefs<T extends RefContacts>(refs: T, bodyMarkdown: string | null): T {
   const found = new Set(
     toContactSpans(bodyMarkdown ?? '', toNoticeContacts(refs)).map(({ contact }) => toContactKey(contact)),

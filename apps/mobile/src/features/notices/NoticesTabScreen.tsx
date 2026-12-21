@@ -1,9 +1,3 @@
-/**
- * QUIRK(rnscreens): no outer View; each branch returns the list (or a Fragment led by it), since the
- * minimize finder sees only RNSScreen's subviews[0].
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md ("How the notices tab applies it")
- */
-
 import { NoticeListPanel } from './NoticeListPanel';
 import { NoticeSelector } from './NoticeSelector';
 import { NoticesTabStrip } from './components/NoticesTabStrip';
@@ -24,8 +18,6 @@ export function NoticesTabScreen() {
     pickerSelectorLabel,
   } = useNoticesTabScreen();
 
-  // QUIRK(rnscreens): the skeleton has no scroll view, so the finder returns nil until the root swaps to
-  // the list, which re-fires `mountChildComponentView(index==0)` and finds it.
   if (!activeTab) {
     if (isLoading) return <NoticeListSkeleton />;
     if (isError || !hasValidTabs) {

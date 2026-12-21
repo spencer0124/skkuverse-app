@@ -15,7 +15,6 @@ export function NoticeViewAllButton({ onPress }: Props) {
     <>
       <Border variant="full" />
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} bg="layerDefault">
-        {/* WHY: the whole box is the target, so the label inside must not take the touch as a second button. */}
         <View pointerEvents="none">
           <TextButton typography="t6" variant="arrow" color="neutralMuted" style={styles.label}>
             {label}

@@ -21,7 +21,6 @@ export function useNoticesSettings() {
     (s) => s.enableSheetDismissedThisSession,
   );
 
-  // WHY: reads the OS status on focus, so a change made in the OS settings heals on return.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -34,7 +33,6 @@ export function useNoticesSettings() {
     }, [setPermissionStatus]),
   );
 
-  // WHY: the dismissal is session-scoped in the store, so closing the sheet once silences it on both screens.
   const enableSheetRef = useRef<SheetRef>(null);
   useEffect(() => {
     const notGranted =
@@ -88,7 +86,6 @@ export function useNoticesSettings() {
     [t],
   );
 
-  // WHY: undefined is on, as the functions derive it.
   const isNoticeTabOn = useCallback(
     (key: string): boolean => preferences.noticeTabEnabled?.[key] !== false,
     [preferences.noticeTabEnabled],

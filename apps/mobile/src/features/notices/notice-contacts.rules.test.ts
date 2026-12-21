@@ -54,20 +54,16 @@ describe('toContactSpans', () => {
       ['help@skku.edu', '02-760-1234'],
     ],
   ])('matches %s', (_case, text, contacts, expected) => {
-    // Act & Assert
     expect(matchedTexts(text, contacts)).toEqual(expected);
   });
 });
 
 describe('toTextSegments', () => {
   it('splits the text around each contact and keeps every character', () => {
-    // Arrange
     const contact = phone('02-760-1234');
 
-    // Act
     const segments = toTextSegments('문의 02)760-1234 로', [contact]);
 
-    // Assert
     expect(segments).toEqual([
       { kind: 'text', text: '문의 ' },
       { kind: 'contact', text: '02)760-1234', contact },
@@ -76,7 +72,6 @@ describe('toTextSegments', () => {
   });
 
   it('is one text segment when nothing matches', () => {
-    // Act & Assert
     expect(toTextSegments('문의 없음', [phone('02-760-1234')])).toEqual([{ kind: 'text', text: '문의 없음' }]);
   });
 });
@@ -93,7 +88,6 @@ describe('toLinkContact', () => {
     ['tel:027609999', null],
     ['https://skku.edu', null],
   ])('reads %s as %o', (href, expected) => {
-    // Act & Assert
     expect(toLinkContact(markdownLinkAction(href), contacts)).toEqual(expected);
   });
 });
@@ -107,14 +101,12 @@ describe('isMobileNumber', () => {
     ['031-290-0100', false],
     ['070-1234-5678', false],
   ])('reads %s as %s', (value, expected) => {
-    // Act & Assert
     expect(isMobileNumber(value)).toBe(expected);
   });
 });
 
 describe('toListedRefs', () => {
   it('lists only the contacts the body does not show, never a mobile number, and keeps the rest of the refs', () => {
-    // Arrange
     const refs = {
       attachments: [{ name: 'a.pdf', url: 'https://example.edu/a.pdf' }],
       links: [{ url: 'https://apply.example.edu', domain: 'apply.example.edu' }],
@@ -123,10 +115,8 @@ describe('toListedRefs', () => {
     };
     const body = '문의: 02)760-1234, [메일](mailto:help@skku.edu), 담당 010-1234-5678';
 
-    // Act
     const listed = toListedRefs(refs, body);
 
-    // Assert
     expect(listed).toEqual({
       attachments: refs.attachments,
       links: refs.links,
@@ -136,10 +126,8 @@ describe('toListedRefs', () => {
   });
 
   it('lists every non-mobile contact when there is no body', () => {
-    // Arrange
     const refs = { phones: [{ value: '02-760-1234' }, { value: '010-1234-5678' }], emails: [{ value: 'help@skku.edu' }] };
 
-    // Act & Assert
     expect(toListedRefs(refs, null)).toEqual({
       phones: [{ value: '02-760-1234' }],
       emails: [{ value: 'help@skku.edu' }],

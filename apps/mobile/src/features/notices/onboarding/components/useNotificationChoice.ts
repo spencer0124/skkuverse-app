@@ -36,8 +36,6 @@ export function useNotificationChoice({
 }: UseNotificationChoiceInputs) {
   const { t } = useT();
 
-  // WHY: advance only after the seed succeeds. Advancing on a failed seed left step 6's toggles
-  // failing silently and step 7's finalize hitting NOT_FOUND, a permanently broken wizard.
   const prepareCategoryStepInFlight = useRef(false);
   const prepareCategoryStep = useCallback(async () => {
     if (prepareCategoryStepInFlight.current) return;
@@ -45,7 +43,6 @@ export function useNotificationChoice({
     try {
       const uid = authStore.getState().uid;
       if (!uid || !campus || !tabsConfig) {
-        // WHY: after the login step all three must exist; a silent return leaves only a dead button.
         logHandledError(
           'onboarding/prepare-category-precondition',
           new Error(
@@ -61,8 +58,6 @@ export function useNotificationChoice({
         tabsConfig,
       });
       try {
-        // EVIDENCE: the seed is among the app's first Firestore writes and fails on a cold App Check
-        // token, mostly on Android's Play Integrity path; withRetry's backoff absorbs it.
         await withRetry(() =>
           seedOnboardingPreferences(uid, picker, {
             enabled: true,
@@ -83,7 +78,6 @@ export function useNotificationChoice({
 
   const decline = useCallback(() => {
     dispatch({ type: 'DECLINE_NOTIFICATIONS' });
-    // WHY: two NEXTs, 5 to 7: a declined user was never seeded, so step 6 is skipped.
     dispatch({ type: 'NEXT' });
     dispatch({ type: 'NEXT' });
   }, [dispatch]);
@@ -102,8 +96,6 @@ export function useNotificationChoice({
     },
   });
 
-  // WHY: a granted OS permission still registers the token (master off, so nothing sends). Read
-  // the OS status fresh: useAppInit's refresh is gated on onboardingCompleted, so the cache is stale.
   const handleSkipNotifications = useCallback(async () => {
     logOnboardingStep({ step: 'notification', action: 'skip' });
     try {
@@ -115,7 +107,6 @@ export function useNotificationChoice({
         );
       }
     } catch (err) {
-      // WHY: a failed check only skips the token registration.
       logHandledError('onboarding/skip-check-permission', err);
     }
     decline();

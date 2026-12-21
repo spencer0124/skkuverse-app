@@ -37,21 +37,16 @@ export function useOnboarding() {
   const router = useRouter();
   const { t } = useT();
   const color = useSemanticColors();
-  // WHY: `skipLogin` is decided once, at mount. A live `isAnonymous` flips the moment step 4
-  // succeeds, which would re-route NEXT and PREV mid-wizard.
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const auth = authStore.getState();
     const signedIn = !auth.isAnonymous && !!auth.uid;
     return {
       ...initialState,
       skipLogin: signedIn,
-      // WHY: a skipped login never dispatches SET_USER, so step 7 would greet the generic fallback name.
       userName: signedIn ? (auth.displayName ?? '') : null,
     };
   });
 
-  // EVIDENCE: unloaded, the first keyboard of a launch (step 2's search) jumped the CTA instead of animating it, iOS 26.5 sim.
-  // WHY: at mount, while step 1 shows no text field, so the preload's hidden field cannot take a real field's focus.
   useEffect(() => {
     KeyboardController.preload();
   }, []);
@@ -71,7 +66,6 @@ export function useOnboarding() {
     refetch: refetchTabs,
   } = useNoticeTabs();
   const deptList: TabSource[] = useMemo(() => {
-    // WHY: the server-side functions kept outside this repository use 'dept' too, so a rename is one coordinated change.
     const deptTab = tabsConfig?.tabs.find((t) => t.key === 'dept');
     return deptTab?.picker?.sources ?? [];
   }, [tabsConfig]);
@@ -89,14 +83,11 @@ export function useOnboarding() {
     dispatch,
   });
 
-  // WHY: `completeOnboarding()` opens the gate only after the Firestore write succeeds; the reverse
-  // order left a ghost state (local done, no server doc) where the dept picker failed forever.
   const handleComplete = useCallback(async () => {
     if (!state.campus) return;
     logOnboardingStep({ step: 'completion', action: 'complete' });
     const campus: Campus = state.campus;
 
-    // WHY: asking for the session also retries a lost anonymous sign-in, so the next tap usually finds one.
     const session = requireSession();
     const uid = 'uid' in session ? session.uid : null;
     const decision = decideOnboardingCompletion({
@@ -105,8 +96,6 @@ export function useOnboarding() {
     });
 
     if (decision === 'abort-no-uid' || !uid) {
-      // WHY: no uid is a failed write, never a fall-through to completeOnboarding (the ghost state).
-      // No later self-heal fixes it: Android's linkWithCredential keeps the uid, so onAuthStateChanged never fires.
       logHandledError(
         'onboarding/complete-no-uid',
         new Error('uid null at onboarding completion'),
@@ -144,7 +133,6 @@ export function useOnboarding() {
       return;
     }
 
-    // WHY: reaching here means the Firestore write succeeded; never move this call above the branches.
     useSettingsStore.getState().completeOnboarding({
       campus,
       primaryDeptId: state.primaryDeptId,
@@ -174,7 +162,6 @@ export function useOnboarding() {
     dispatch({ type: 'NEXT' });
   }, []);
 
-  // WHY: the browser's result is ignored; closing it is itself the decision to skip.
   const handleUnsupportedDept = useCallback(async () => {
     logOnboardingStep({ step: 'primary_dept', action: 'go_dept_survey' });
     await openInAppBrowser(UNSUPPORTED_DEPT_SURVEY_URL, {

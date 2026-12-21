@@ -17,7 +17,6 @@ import type { TabSource } from '../../notices.types';
 
 interface Props {
   campus: Campus;
-  // WHY: null when the user had no department on the previous step.
   primaryDeptId: string | null;
   sources: TabSource[];
   selectedIds: string[];
@@ -121,7 +120,6 @@ export function InterestDeptStep({
             <DeptRow
               name={item.name}
               selected={isSelected}
-              // WHY: the cap applies only to supported rows; an unsupported tap opens an explanation, not a selection.
               disabled={!unsupported && atMax && !isSelected}
               unsupported={unsupported}
               variant="checkbox"
@@ -178,7 +176,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     gap: SdsSpacing.x2,
   },
   pinnedTag: {
-    // WHY: the CTA green at 12% over bg.positiveWeak, since no role is a tint of a tint.
     backgroundColor: withAlpha(color.bg.brandSolid, 0.12),
     paddingHorizontal: SdsSpacing.x1_5,
     paddingVertical: SdsSpacing.x0_5,

@@ -55,8 +55,6 @@ export function useNoticesTabScreen() {
         ? resolvePickerSelection(
             activeTab,
             pickerSelections[activeTab.key],
-            // WHY: the dept tab's sources[0] fallback is right for a first-time user and the sign of a
-            // silently failed save for anyone else, so it is reported instead of waiting for a support message.
             () =>
               logHandledError(
                 'notices/picker-fallback-first-source',

@@ -1,7 +1,6 @@
 /**
- * QUIRK(react-native-screens): fullScreenModal, not formSheet: a formSheet's SectionList never scrolls
- * (software-mansion/react-native-screens#2424). Revisit once #2424 is fixed. The modal needs its own
- * SafeAreaProvider: the root one measures another view controller, so the first paint loses the top inset.
+ * fullScreenModal, not formSheet: a formSheet's SectionList never scrolls
+ * (software-mansion/react-native-screens#2424).
  */
 
 import {
@@ -56,8 +55,6 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* QUIRK(ios): fullScreenModal covers the status bar, so the header absorbs `insets.top` itself;
-          titleWrap mirrors this padding inline. */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable
           bg="transparent"
@@ -73,9 +70,6 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
           style={[styles.titleWrap, { top: insets.top + 8, bottom: 10 }]}
           pointerEvents="none"
         >
-          {/* QUIRK(yoga): the absolute box spans only the content row; anchored to the outer edge, it
-              centers the title above the X and done buttons. Baseline alignment lives on an inner row,
-              since on the same View it overrode the centering. */}
           <View style={styles.titleRow}>
             <Txt
               typography="t7"
@@ -146,7 +140,6 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
           value={query}
           onChangeText={setQuery}
           placeholder={
-            // WHY: the server-side functions kept outside this repository use 'dept' too, so a rename is one coordinated change.
             tab?.key === 'dept'
               ? t('onboarding.deptSearchPlaceholder')
               : t('notices.picker.searchPlaceholder')
@@ -164,8 +157,6 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
           const isSelected = pending.includes(item.id);
           const atMax = pending.length >= maxSelection;
           if (!item.noticeAvailable) {
-            // WHY: a source retired after the user picked it stays selected and deselects like any other;
-            // tapping it again opens the sheet that explains why it cannot be re-added.
             return (
               <DeptRow
                 name={item.name}
@@ -237,14 +228,12 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
         source={unsupportedTapped}
         umbrella={umbrella}
         onAccept={(alt) => {
-          // WHY: add-only; accepting the umbrella never removes one already picked.
           if (!pending.includes(alt.id)) handleToggle(alt.id);
           setUnsupportedTapped(null);
         }}
         onDismiss={() => setUnsupportedTapped(null)}
       />
 
-      {/* WHY: a failed write keeps the modal open, and retry re-runs the same save. */}
       <Toast
         open={saveFailed}
         text={t('notices.picker.saveFailed')}
@@ -285,7 +274,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     borderRadius: SdsRadius.full,
   },
   titleWrap: {
-    // WHY: top and bottom are set inline, mirroring the header's content row, not the safe-area inset.
     position: 'absolute',
     left: 0,
     right: 0,

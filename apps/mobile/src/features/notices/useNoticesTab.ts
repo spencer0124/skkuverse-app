@@ -17,13 +17,8 @@ export function useNoticesTab() {
 
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
-  // WHY: a ref, not state: two taps in one render both read state as false, and Android then
-  // rejects the first flow with IN_PROGRESS while the second flow's sheet is still open.
   const signInInFlight = useRef(false);
 
-  // WHY: one half of a dual write; restoreOnboardingFromPreferences, run by useAppInit's preferences
-  // listener, restores the same 'dept' mirror. Both are required: this one closes the flicker window
-  // right after sign-in. Never change one alone.
   async function handleExistingAccountSignIn() {
     if (signInInFlight.current) return;
     signInInFlight.current = true;

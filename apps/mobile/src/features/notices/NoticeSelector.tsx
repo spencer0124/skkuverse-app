@@ -12,7 +12,6 @@ export function NoticeSelector({ label, onPress }: Props) {
   const color = useSemanticColors();
   const styles = useStyles();
   return (
-    // WHY: the line under the row sits outside the press, so the full-width row shrinks its content (PRESS-10).
     <View style={styles.surface}>
     <Pressable onPress={onPress} bg="neutralMuted" scaleScope="content" style={styles.row} contentStyle={styles.content}>
       <Txt

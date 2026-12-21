@@ -27,7 +27,6 @@ const goodItem = {
   omittedCount: 0,
 };
 
-/** WHY: the v1 item the server sent before v2, which this build drops. */
 const v1Item = {
   id: 'a1',
   title: '설명회',
@@ -44,29 +43,22 @@ const v1Item = {
 
 describe('noticeDetailSchema schedule', () => {
   it('keeps what it draws of the schedule the server serves: a series, a deadline, a gap, parts and a latest day', () => {
-    // Act
     const detail = noticeDetailSchema.parse(scheduleDetail.data);
 
-    // Assert
     expect(detail.schedule).toEqual(scheduleDetail.data.schedule.map(({ rdate: _rdate, gaps: _gaps, ...read }) => read));
   });
 
   it('keeps a plain item as the server sent it', () => {
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [goodItem] });
 
-    // Assert
     expect(detail.schedule).toEqual([goodItem]);
   });
 
   it('keeps an omitted count of null for a series with no end', () => {
-    // Arrange
     const endless = { ...goodItem, rrule: { freq: 'daily' }, omittedCount: null };
 
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [endless] });
 
-    // Assert
     expect(detail.schedule).toEqual([endless]);
   });
 
@@ -76,28 +68,22 @@ describe('noticeDetailSchema schedule', () => {
     ['absent, from an older server', undefined],
     ['not a list', { id: 'a1' }],
   ])('reads %s as no schedule and never fails the screen', (_name, schedule) => {
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule });
 
-    // Assert
     expect(detail.schedule).toBeNull();
     expect(detail.title).toBe('t');
   });
 
   it('reads a v1 schedule as no schedule without failing the screen', () => {
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [v1Item, { ...v1Item, id: 'a2' }] });
 
-    // Assert
     expect(detail.schedule).toBeNull();
     expect(detail.title).toBe('t');
   });
 
   it('keeps a v2 item beside a v1 one in the same list', () => {
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [v1Item, goodItem] });
 
-    // Assert
     expect(detail.schedule).toEqual([goodItem]);
   });
 
@@ -111,15 +97,12 @@ describe('noticeDetailSchema schedule', () => {
     ['no omitted count', { ...goodItem, omittedCount: undefined }],
     ['a negative omitted count', { ...goodItem, omittedCount: -1 }],
   ])('drops an item with %s and keeps the rest', (_name, bad) => {
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [bad, goodItem] });
 
-    // Assert
     expect(detail.schedule).toEqual([goodItem]);
   });
 
   it('drops a malformed occurrence, a part and a skipped day and keeps their item', () => {
-    // Arrange
     const raw = {
       ...goodItem,
       exdate: ['2026-12-09', 'not a day'],
@@ -127,10 +110,8 @@ describe('noticeDetailSchema schedule', () => {
       parts: [{ ...goodItem, id: 'p1', status: 'postponed' }, { ...goodItem, id: 'p2', occurrences: goodItem.occurrences }],
     };
 
-    // Act
     const detail = noticeDetailSchema.parse({ ...base, schedule: [raw] });
 
-    // Assert
     expect(detail.schedule).toEqual([
       {
         ...goodItem,
@@ -145,10 +126,8 @@ describe('the dummy briefs', () => {
   it.each(dummyBriefs.filter((brief) => brief.schedule !== null).map((brief) => [`${brief.sourceId}/${brief.articleNo}`, brief.schedule] as const))(
     'carry a schedule the parser reads whole, in %s',
     (_id, schedule) => {
-      // Act
       const detail = noticeDetailSchema.parse({ ...base, schedule });
 
-      // Assert
       expect(detail.schedule).toEqual(schedule);
     },
   );

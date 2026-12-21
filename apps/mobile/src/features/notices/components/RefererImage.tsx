@@ -10,9 +10,7 @@ interface RefererImageProps {
   referer?: string;
   hintWidth?: number;
   hintHeight?: number;
-  /** WHY: `fill` scales a smaller image up to the container, where `natural` never draws it past its own width. */
   sizing?: 'natural' | 'fill';
-  /** WHY: `hidden` leaves no box where an image could not load, where `alt` says it could not. */
   failure?: 'alt' | 'hidden';
   onPress?: () => void;
 }
@@ -34,8 +32,6 @@ export function RefererImage({
     if (referer) h.Referer = referer;
     return h;
   }, [referer]);
-  // WHY: a result stamped with another request reads as "nothing yet", so a new uri or referer starts
-  // clean in the same render, with no effect resetting state behind it.
   const request = `${referer ?? ''}\n${uri}`;
   const [measured, setMeasured] = useState<{ request: string; w: number; h: number } | null>(
     null,
@@ -76,7 +72,6 @@ export function RefererImage({
     );
   }
 
-  // WHY: the hint reserves the exact area before the size fetch returns.
   const dimSource = size ?? (hintWidth && hintHeight ? { w: hintWidth, h: hintHeight } : null);
 
   if (!dimSource) {

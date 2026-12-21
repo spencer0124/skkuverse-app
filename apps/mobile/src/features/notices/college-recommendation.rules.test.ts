@@ -64,15 +64,10 @@ describe('recommendCollegeMates', () => {
   it('returns all sources as `others` when primary has no college', () => {
     const { recommended, others } = recommendCollegeMates(main, all);
     expect(recommended).toEqual([]);
-    // primary itself is in `all` but recommendCollegeMates only filters when
-    // primary has a college — when primary's college is null, no split runs
-    // and the whole list returns. (Caller should still avoid showing primary.)
     expect(others).toEqual(all);
   });
 
   it('preserves source order within each bucket', () => {
-    // Reverse the order of inputs and check that order is still preserved
-    // relative to the input sequence.
     const reversed = [...all].reverse();
     const { recommended, others } = recommendCollegeMates(cse, reversed);
     expect(recommended.map((s) => s.id)).toEqual(['electronics-undergrad', 'sw-undergrad']);
@@ -93,8 +88,6 @@ describe('findCollegeUmbrella', () => {
   });
 
   it('skips siblings that share the college but whose name does not match', () => {
-    // electronics-undergrad shares the college but its name does not contain
-    // "소프트웨어융합대학" — must not be returned as the umbrella.
     const result = findCollegeUmbrella(cse, all);
     expect(result?.id).not.toBe('electronics-undergrad');
   });
@@ -109,9 +102,6 @@ describe('findCollegeUmbrella', () => {
 
   it('refuses unsupported entries as umbrellas', () => {
     const malformedAll = [med, ...all];
-    // Even if the unsupported entry were a perfect name match, never propose
-    // it as the alternative — we'd be replacing one unsupported pick with
-    // another.
     const fakePrimary = dept({
       id: 'med-undergrad',
       name: '의과대학(학부생)',

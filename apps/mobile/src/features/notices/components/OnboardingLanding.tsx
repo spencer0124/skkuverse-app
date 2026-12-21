@@ -7,19 +7,15 @@ import { NoticePreviewCard } from '@/components/previews/NoticePreviewCard';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { useOnboardingLanding } from './useOnboardingLanding';
 
-// QUIRK(ios): iOS 26's floating Liquid Glass tab bar is not in safeAreaInsets, while the JSX tab bar
-// elsewhere is, so only iOS 26 absorbs it.
 const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
 interface Props {
   onStartPress: () => void;
   onExistingAccountPress: () => void;
-  /** WHY: both CTAs disable while a sign-in is in flight, against a double tap. */
   loading?: boolean;
   signInError?: string | null;
 }
 
-// WHY: NoticePreviewCard is shared with the first-launch intro, so the two surfaces cannot drift.
 export function OnboardingLanding({
   onStartPress,
   onExistingAccountPress,

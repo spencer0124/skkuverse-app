@@ -9,7 +9,6 @@ const crawlable: TabSource = {
   college: '소프트웨어융합대학',
   noticeAvailable: true,
   excludeReason: null,
-  // Biconditional with excludeReason: no reason, no copy to resolve.
   excludeReasonText: null,
 };
 
@@ -56,8 +55,6 @@ describe('isUnsupportedSource', () => {
   });
 
   it('false for inconsistent state (defensive — codegen should reject)', () => {
-    // noticeAvailable=false but no reason — codegen prevents this, but the
-    // predicate stays conservative and refuses to flag without a reason.
     const malformed: TabSource = {
       ...unsupported,
       excludeReason: null,

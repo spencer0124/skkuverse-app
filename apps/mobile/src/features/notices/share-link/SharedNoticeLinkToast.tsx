@@ -9,11 +9,9 @@ const MESSAGE_KEYS = {
   unavailable: 'notices.sharedLink.unavailable',
 } as const satisfies Record<SharedNoticeFailure, TranslationKey>;
 
-/** WHY: at the top, for the reason `UnopenableGameToast` gives: from the root layout's slot it cannot see the bottom. */
 export function SharedNoticeLinkToast() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  // WHY: kept after close, so the text stays put while the toast slides out.
   const [failure, setFailure] = useState<SharedNoticeFailure>('unavailable');
 
   useEffect(

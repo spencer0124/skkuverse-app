@@ -39,7 +39,6 @@ export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
 interface UseNoticeDetailScreenInputs {
   sourceId: string;
   articleNo: number;
-  /** WHY: a notice pushed back by closing a place it opened is the same visit, so it logs no second view. */
   source: string | undefined;
   reviewIcon: ReactNode;
 }
@@ -86,15 +85,12 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     });
   }, [unsaveBookmark, router, t]);
 
-  // WHY: keyed on whether the notice has loaded, so a background refetch does not log a second view.
   const isLoaded = data !== undefined;
   useEffect(() => {
     if (!isLoaded || isPageReturn(source)) return;
     logNoticeView({ sourceId, articleNo });
   }, [isLoaded, source, sourceId, articleNo]);
 
-  // QUIRK(ios): a new `data` reference would rebuild the header options, and react-native-screens
-  // re-applying the bar items is the window in which UIBarButtonItem flashes its title. Read at call time.
   const dataRef = useRef(data);
   useEffect(() => {
     dataRef.current = data;
@@ -136,7 +132,6 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     sourceAfterDismiss.current = url;
     setSourcesOpen(false);
   }, []);
-  // QUIRK(gorhom-bottom-sheet): a modal presented over the open sheet stacks under it, so the source opens only once the sheet has dismissed.
   const onSourcesDismiss = useCallback(() => {
     setSourcesOpen(false);
     const url = sourceAfterDismiss.current;
@@ -159,7 +154,6 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
           : 'detail_attachment_download',
         item_id: a.name,
       });
-      // WHY: the in-app browser cannot draw hwp, doc or zip, so those go straight to download.
       openAttachment(a.url, previewable ? 'inline' : 'download', a.name);
     },
     [openAttachment],

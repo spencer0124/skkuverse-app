@@ -16,7 +16,6 @@ function toKstDate(ms: number): string {
   return new Date(startOfLocalDay(new Date(ms)) + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_LENGTH);
 }
 
-/** WHY: `postedAt` is a KST day, sent as a bare date or as KST midnight; either reads as the same calendar day here. */
 function toPostedKstDate(postedAt: string): string | null {
   const ms = Date.parse(postedAt);
   return Number.isNaN(ms) ? null : toKstDate(ms);
@@ -53,7 +52,6 @@ export function hasNoticeBriefRefs(brief: NoticeBrief): boolean {
   );
 }
 
-/** WHY: a notice with no brief but an attachment usually says no more than "see the attachment", so a line points there. */
 export function hasAttachmentNote(brief: NoticeBrief): boolean {
   return brief.answer === null && brief.refs.attachments.length > 0;
 }
@@ -62,15 +60,10 @@ function hasBulletsPart(brief: NoticeBrief): boolean {
   return brief.answer !== null || hasAttachmentNote(brief);
 }
 
-/** WHY: the way to the full text follows the bullets when there are some, and closes the page when there are none. */
 export function hasViewAllUnderBullets(brief: NoticeBrief, hasFullBody: boolean): boolean {
   return hasFullBody && hasBulletsPart(brief);
 }
 
-/**
- * WHY: the audience and the timeline read as one block under the title, so no divider parts them; the images
- * ride under the bullets, or take the full text's place at the end when there are none.
- */
 export function toNoticeBriefParts(brief: NoticeBrief, hasFullBody: boolean): NoticeBriefPartSlot[] {
   const shown: Record<NoticeBriefPart, boolean> = {
     audience: brief.audience !== null,
@@ -96,7 +89,6 @@ export interface ToNoticeBriefInputs {
   boardName: string | null;
 }
 
-/** WHY: a brief with no bullets reads as none; the server sends null for it too. */
 function toAnswer(brief: NoticeDetail['brief']): NoticeBrief['answer'] {
   return brief !== null && brief.bullets.length > 0 ? brief : null;
 }

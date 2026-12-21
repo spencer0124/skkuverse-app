@@ -1,6 +1,5 @@
 import type { OnboardingStepKey } from '@/platform/analytics.types';
 
-// WHY: closing the in-app browser on this survey advances the wizard.
 export const UNSUPPORTED_DEPT_SURVEY_URL = 'https://forms.gle/2ivj12dpZ7SRKZN9A';
 
 export const STEP_KEYS: Record<number, OnboardingStepKey> = {

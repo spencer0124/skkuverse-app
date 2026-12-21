@@ -13,18 +13,12 @@ import { DEV_ALWAYS_SHOW } from '@/features/feedback/feedback.constants';
 import { classifyBookmarkToggleError } from './bookmark-errors.rules';
 import type { NoticeDetail } from './notices.types';
 
-/** WHY: outcomes, not throws: a tap is fire-and-forget, so only outcomes that need UX are signaled. */
 export type ToggleOutcome = 'saved' | 'removed' | 'auth-required' | 'failed';
 
-/** WHY: read at fire time through a ref, so a new callback from the caller never invalidates the toggle's memo. */
 export interface UseBookmarkOptions {
   onReviewEligible?: (count: number) => void;
 }
 
-/**
- * WHY: a permanent error (PERMISSION_DENIED, INVALID_ARGUMENT, FAILED_PRECONDITION, auth or App Check)
- * reverts; a transient one keeps the optimistic state and trusts the offline queue and the listener.
- */
 export function useBookmark(
   sourceId: string,
   articleNo: number,
@@ -76,16 +70,11 @@ export function useBookmark(
             logHandledError('bookmarks/save-permanent', err);
             return 'failed';
           }
-          // WHY: still a delight; the listener reconciles if the queue later rejects the write.
           maybeFireReviewPrompt();
           return 'saved';
         }
       }
 
-      /**
-       * WHY: only a new save that makes a second or later bookmark; requestAnimationFrame waits out the
-       * icon flip so the sheet does not overlap the capsule transition.
-       */
       function maybeFireReviewPrompt() {
         const opts = optsRef.current;
         if (!opts?.onReviewEligible) return;
@@ -100,7 +89,6 @@ export function useBookmark(
     [key, sourceId, articleNo],
   );
 
-  /** WHY: the tombstone has no live NoticeDetail for `toggle()`; an entry already gone is 'removed'. */
   const unsave = useCallback(async (): Promise<ToggleOutcome> => {
     const auth = authStore.getState();
     if (auth.isAnonymous || !auth.uid) return 'auth-required';

@@ -9,8 +9,6 @@ export function useWizardBack(step: OnboardingStep, dispatch: Dispatch<Onboardin
   const router = useRouter();
   const [showExitDialog, setShowExitDialog] = useState(false);
 
-  // QUIRK(react-native): the exit dialog is an in-tree overlay, not a native Modal, so BACK reaches
-  // this handler while it is open, and there BACK means "stay", like the dimmer.
   useEffect(() => {
     const handler = BackHandler.addEventListener('hardwareBackPress', () => {
       if (showExitDialog) {

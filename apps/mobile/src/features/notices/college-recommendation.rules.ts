@@ -25,10 +25,6 @@ export function recommendCollegeMates(
   return { recommended, others };
 }
 
-/**
- * WHY: the umbrella's name contains the college's name, which leaves out sibling departments, and it must
- * be available itself: an unsupported source is never offered an unsupported alternative.
- */
 export function findCollegeUmbrella(
   primary: TabSource,
   all: readonly TabSource[],

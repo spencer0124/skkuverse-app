@@ -1,8 +1,3 @@
-/**
- * WHY: every occurrence keeps the text's own casing (`m[0]`, not the query), and the query is
- * escaped, so "." stays literal and "[" never throws.
- */
-
 export interface HighlightSegment {
   text: string;
   matched: boolean;

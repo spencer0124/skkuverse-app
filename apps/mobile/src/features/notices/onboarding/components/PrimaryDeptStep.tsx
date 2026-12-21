@@ -31,7 +31,6 @@ export function PrimaryDeptStep({
   const [unsupportedTapped, setUnsupportedTapped] = useState<TabSource | null>(null);
 
   const departments = useMemo(() => {
-    // WHY: the server may send a null campus for an any-campus entry.
     const filtered = sourceDepartments.filter(
       (d) => d.campus === campus || d.campus === 'both' || d.campus == null,
     );
