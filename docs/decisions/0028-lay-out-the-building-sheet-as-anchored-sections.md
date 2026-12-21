@@ -1,114 +1,155 @@
----
-title: Lay Out the Building Sheet as Anchored Sections
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-12-20
-audience: public
----
+# 0028. 건물 sheet는 anchor chip으로 이동하는 section 목록
 
-# 0028. Lay Out the Building Sheet as Anchored Sections
+- 문제: sheet의 주 목적은 강의실 찾기, 층 행은 방 수만 보여 펼쳐야 내용을 앎, HSSC 층 지도는 글자 link뿐
+- 결정: 고정 header와 anchor chip 아래 section을 정해진 순서로, 각 데이터는 server ADR 0025
 
-> What the map tab's building sheet shows, in what order, and how a student jumps to a room. The data each section reads is `skkuverse-server/docs/decisions/0025-building-detail-floor-labels-and-facilities.md`. Read both before you change the building sheet.
+| ID | 결정 |
+| --- | --- |
+| D1 | section과 순서 |
+| D2 | header |
+| D3 | anchor chip과 검색 |
+| D4 | 캘린더 |
+| D5 | 실내 지도 |
+| D6 | 층별 안내 |
+| D7 | 편의시설 |
 
-## Status
+## 결정
 
-Accepted 2026-12-19, by the owner. It follows the design review of the mockup "건물 시트 목업". <!-- conventions:allow-korean: the mockup's title -->
+### D1. section과 순서
 
-Amended 2026-12-20, by the owner, after a review on a device. The chips follow the shuttle schedule's day picker (D3). The calendar link opens a page of the building (D4). A floor row is always one line, and an expanded floor opens with a table of its facts (D6). In place of a grey band, a hairline separates the sections (D1). The sheet opens at the middle detent and tops out as a page, and its header and chip row are fixed (D2, D3).
+- 결정: section 순서와 표시 조건
+  - header: 항상
+  - anchor chip과 검색: 항상
+  - 캘린더: 이번 주 그 건물의 일정이 있을 때
+  - 실내 지도: HSSC 층 지도에 있는 건물
+  - 층별 안내: 층이 있을 때
+  - 편의시설: 편의시설 행이 있을 때
+  - 접근성: 항상
+  - 건물 정보: 항상, 설명 전문
+- 결정: section 사이는 16 px 빈 틈, 가운데 hairline(`stroke.neutralWeak`), line sheet와 같음
+- 결정: section 제목은 모두 `t7`(17 px) bold
+- 결정: sheet는 `mid`에서 열리고 맨 위는 `page`, ADR 0024 D2
+- 근거: content surface는 모든 단계에서 glass, 회색 띠는 glass 위 불투명 띠
 
-## Context
+### D2. header
 
-- The sheet's main job is to help a student reach a room, usually for a class. Search already opens the sheet on the room's floor, expands it and scrolls to the room.
-- A floor row says only how many rooms it has, so a reader expands floors to learn what is on them.
-- The HSSC floor map is the app's strongest piece of building data, and the sheet links to it only by text.
+- 결정: `displayNo`를 담은 속 빈 ring
+  - ring 폭 3 px, 숫자 검정
+  - HSSC 층 지도에 있는 건물은 그 HSSC 노선 색, 없으면 SDS 회색 stroke role
+  - HSSC 층 지도 소속: campus가 HSSC이고 이름이 지도에 있음
+  - 두 campus에 같은 이름의 학생회관이 있어 이름만으로 부족
+- 결정: 제목은 `<campus> <이름>`(예: `인사캠 수선관`), 22 px bold 검정 한 style
+  - campus label에 다른 크기·색 없음
+  - 제목 아래 meta 줄 없음
+- 결정: header는 line sheet의 header, 목록 위에 고정, 목록 scroll에 반응하지 않음
+  - page로 오르면 제목 22→16 px, ring 30→26 px, header 아래 여백 0
+  - line sheet header와 같은 `pageProgress`가 구동
+  - 상세를 불러오는 동안 닫기 button만 있는 같은 행, ring과 제목이 와도 움직임 없음
+  - native-tabs card는 page가 없어 전체 크기 유지
 
-## Decision
+### D3. anchor chip과 검색
 
-### D1. Sections and their order
+- 결정: chip은 `캘린더`, `실내 지도`, `층별 안내`, `편의시설`, `접근성`, `건물 정보`, 맨 앞에 검색 button
+  - section이 보일 때만 그 chip 표시
+- 결정: chip을 탭하면 그 section으로 scroll
+  - chip 행은 header 아래, 목록 밖에 고정, 그 아래 line sheet의 고정 hairline(`stroke.neutralWeak`)
+  - 보이는 section의 chip이 켜짐
+  - `page` 아래에서는 목록이 잠김, 탭은 sheet의 list hold로 목록을 이동
+  - `page`에서는 목록 자체를 scroll
+- 결정: chip 모양은 셔틀 시간표의 요일 선택기
+  - 켜짐: `neutralInverted`로 채운 pill, 반전 글자
+  - 꺼짐: 평범한 neutral 글자
+  - 모든 chip에 1 pt 외곽선, 켜짐 `neutralContrast`, 꺼짐 `neutralMuted`
+  - 켜진 chip이 옮겨도 행 크기 불변
+  - 검색 button은 늘 꺼진 chip
+  - SDS `Chip`에 반전 채움과 plain 상태 없음, `Pressable`·`Txt`로 그리고 lint 예외
+- 결정: 검색 button은 chip 행을 field로 바꿈
+  - placeholder `어떤 강의실을 찾으시나요?`, `취소` button
+  - 뒤 목록은 흐려지고 keyboard가 열림
+  - sheet가 `page` 아래면 `page`로 올림, field와 결과가 keyboard 위에 남음
+  - 이미 `page`면 유지, 검색을 닫아도 내리지 않음
+- 결정: 검색 범위는 층별 안내와 편의시설만
+  - `GET /building/search?q=<query>&skkuId=<skkuId>`, 결과는 층별 묶음, server ADR 0025 D3
+  - 앱에 matching 규칙 없음
+  - 전역 검색과 같은 `SEARCH_DEBOUNCE_MS` debounce 요청
+  - 방 결과 탭: 층을 펼치고 방으로 scroll
+  - 편의시설 결과 탭: 그 방이 목록에 있으면 같은 동작, 없으면 그 층 행으로 scroll
+  - 층별 안내에 행이 없는 층의 결과는 그리되 탭 반응 없음
+- 결정: chip 탭과 건물 안 검색은 `item_action`(`section`·`search`), 검색어는 analytics로 보내지 않음
+- 감수: 결과마다 network 대기, debounce된 keystroke마다 요청 하나
+- 기각: 방 종류 filter chip(`공부`, `프린트`, `학과사무실`)
+  - 방 data에 종류 없음
+- 기각: 기기에서 검색 filtering
+  - server ADR 0006 순위 규칙이 두 벌, 전역 결과와 건물 안 결과가 어긋날 수 있음
 
-| Order | Section | Shown when |
-| --- | --- | --- |
-| 1 | Header | Always |
-| 2 | Anchor chips with search | Always |
-| 3 | Calendar (캘린더) | The building has schedule entries this week <!-- conventions:allow-korean: the section's name --> |
-| 4 | Indoor map (실내 지도) | The building is on the HSSC floor map <!-- conventions:allow-korean: the section's name --> |
-| 5 | Floor guide (층별 안내) | The building has floors <!-- conventions:allow-korean: the section's name --> |
-| 6 | Facilities (편의시설) | The building has facility rows <!-- conventions:allow-korean: the section's name --> |
-| 7 | Accessibility (접근성) | Always <!-- conventions:allow-korean: the section's name --> |
-| 8 | Building info (건물 정보) | Always, with the full description <!-- conventions:allow-korean: the section's name --> |
+### D4. 캘린더
 
-An empty 16 px gap with a hairline across its middle separates the sections, the line sheet's own (`stroke.neutralWeak`). A grey band is an opaque strip over the glass. The sheet's content surface is glass at every detent, because the host draws the solid fill itself at the top. Every section heading uses the same style: 17 px, bold, line height 25 px.
+- 결정: 행마다 날짜 tile, 제목, meta 줄
+  - tile은 `오늘`, `내일` 또는 요일 위에 날짜
+  - tile은 Calendar 앱 icon 같은 둥근 사각형, hairline 안에 요일 단어 `critical`, 날짜 `neutral`
+  - meta는 `<시각> · <장소>`(예: `오후 4시 · 61901호`), 구분자 `·`는 층 label과 같음
+  - 끝났거나 취소된 행은 흐리게
+  - "이번 주" 제목 없음
+- 결정: sheet는 그 건물의 이번 주 항목을 모두 표시, 상한 없음
+  - 전체 목록은 건물마다 가까운 몇 개만, 여기서 자르면 나머지에 닿을 수 없음
+- 결정: 행 아래 가운데 `캘린더 보기 ›` text link가 그 건물의 page를 엶
+  - page는 그 주 그 건물의 occurrence를 날짜순 일별로 묶음, sheet와 같은 행
+  - page는 공유 week query를 읽고 요청을 더하지 않음
 
-### D2. Header
+### D5. 실내 지도
 
-- A hollow ring with the building's `displayNo` inside. The ring is 3 px wide, the fill is white and the number is black.
-  - A building on the HSSC floor map takes its HSSC line color for the ring.
-  - A building that is not on that map takes the SDS grey stroke role.
-  - A building is on that map when its campus is HSSC and its name is one the map names. Each campus has a student center of that name, so the name alone is not enough.
-- Then the title `<campus> <name>`, such as `인사캠 수선관`, in one style: 22 px, bold, black. The campus label gets no other size or color. <!-- conventions:allow-korean: an example title -->
-- The header is the line sheet's. It is fixed above the list and never reacts to the list's scroll. As the sheet rises to its page, the title shrinks from 22 px to the page's 16 px, the ring from 30 to 26 px and the space under the header to nothing. The same `pageProgress` that drives the line sheet's header drives this one. While the detail loads, the header is the same row with only the close button, so nothing moves when the ring and title arrive. The native-tabs card has no page and keeps the full size.
-- No meta line under the title.
+- 결정: 연결된 건물 한 행, 각각 ring badge와 이름(예: `(2) 법학관   (62) 수선관(별관)`)
+  - 연결 제목 없음
+- 결정: 그 아래 HSSC 층 지도의 16:9 crop, 건물 중심(`BUILDING_CENTERS`), ⤢ icon
+  - 이미지 전체가 층 지도를 엶, 별도 text link 없음
+- 기각: 썸네일 아래 "건물 지도" button
+  - 이미지가 link
 
-### D3. Anchor chips and search
+### D6. 층별 안내
 
-- The chips are `캘린더`, `실내 지도`, `층별 안내`, `편의시설`, `접근성` and `건물 정보`, with a search button first. A chip appears only when its section does. <!-- conventions:allow-korean: the chip labels -->
-- A tap scrolls to the section. The row is pinned under the header, outside the list, with the line sheet's fixed hairline under it (`stroke.neutralWeak`). The chip of the section in view is black. Below the sheet's page the list is locked, so a tap moves the list through the sheet's list hold, and on the page it scrolls the list itself.
-- A chip follows the shuttle schedule's day picker. When on it is a pill filled with `neutralInverted` and carries inverted text, and when off it carries plain neutral text. Every chip has a 1 pt outline, `neutralContrast` on the filled one and `neutralMuted` on the others, so the row keeps its size when the active chip moves. The search button is a chip that is never on. SDS `Chip` has no inverted fill and no plain state, so the row is drawn with `Pressable` and `Txt` under a lint exception.
-- The search button turns the chip row into a field with the placeholder `어떤 강의실을 찾으시나요?` and a `취소` button. The list behind the field dims, and the keyboard opens. <!-- conventions:allow-korean: the field's copy -->
-- The search covers the floor guide and the facilities only. It sends `GET /building/search?q=<query>&skkuId=<skkuId>` and draws the hits grouped by floor (server ADR 0025, D3). The app holds no matching rules.
-- A tap on a room hit expands the floor and scrolls to the room. A tap on a facility hit does the same when its room is listed, and otherwise scrolls to its floor's row.
-- A hit whose floor has no row in the floor guide is drawn but does not respond to a tap.
-- The search button raises the sheet to its page when the sheet is below it, so the field and its hits stay above the keyboard. A sheet already on its page stays there, and closing the search does not lower it.
+- 결정: 행은 가장 낮은 층부터, server 순서
+- 결정: 행은 늘 한 줄
+  - 층 tile(`1F`)과 label이 앞, 편의시설 icon·연결 pill·`›`는 오른쪽 세로 가운데
+  - 오른쪽 묶음은 줄바꿈 없음
+  - label은 남은 폭, 최대 2줄 뒤 말줄임
+- 결정: label은 그 층 학과를 `·`로 이음, 없으면 층 이름, server ADR 0025 D1
+  - subtitle 없음, 영어에서는 층 이름
+- 결정: 편의시설 종류마다 16 px icon, `neutralSubtle`, 촘촘히, server ADR 0025 D2 종류 순서
+  - 앞 3개까지, 나머지는 같은 role의 `+N`
+  - `other`는 icon 없음, 행에 그리지 않음
+  - icon은 탭 대상 아님, 행 탭이 층을 펼침
+  - 묶음의 accessibility label은 그린 3개가 아닌 모든 종류(`프린터`)
+  - icon은 `phosphor-react-native`, 딱 맞는 것이 없으면(자판기) 가장 가까운 것
+- 결정: 연결 하나인 층은 회색 pill `→ <대상 이름> <층>`(예: `→ 수선관(별관) 1F`)
+  - 탭하면 대상 건물의 그 층
+  - 연결 둘 이상은 pill 하나 `→ 2곳`(영어 `→ 2 places`), 탭하면 층을 펼침
+- 결정: 펼친 층은 방 위에 그 층의 사실 표로 시작
+  - 외곽선과 작은 radius(`SdsRadius.r2`), 행 사이·label 열과 값 열 사이 hairline
+  - 모든 선 `stroke.neutralWeak`
+  - cell 채움 없음, sheet가 낮은 단계에서 glass (design-usage COLOR-12)
+  - label 열은 고정 폭, label `fg.neutralMuted`, 값 `fg.neutral`
+- 결정: 표의 행은 `.rules`의 data, 층의 새 사실은 view 없이 행 하나
+  - 층에 있는 편의시설 종류마다 행 하나, server ADR 0025 D2 순서
+  - label은 icon 없는 종류 label, `other`는 server label마다 행 하나
+  - 값은 `<이름> <방 코드>`, 종류를 반복할 뿐인 이름은 생략, 한 종류의 장소는 `·`로 이음
+  - server가 두 번 보낸 장소는 한 번
+  - 이름 댈 것 없는 종류는 `있음`, 접근성 행과 같은 말
+  - 연결 둘 이상인 층은 마지막 행 `연결통로`, `<대상 이름> <층>`마다 그 건물 그 층을 여는 탭 대상
+  - 연결 하나인 층은 이 행 없음, 행의 pill이 이미 엶
+  - 편의시설 행은 탭 대상 아님
+  - 편의시설이 없고 연결이 둘 미만인 층은 표 없음
+- 결정: 이어서 모든 방, 코드 먼저, 코드 순, 자르지 않음
+- 기각: 층 행마다 방 수나 편의시설 subtitle
+  - 적은 정보에 행 높이 2배
+- 기각: 층 행 위 편의시설 badge 줄
+  - 둘째 chip 행으로 읽힘
+- 기각: label 있는 편의시설 chip(`프린터`)
+  - 연결 chip 옆에서 층 label을 자름(`미술학…`)
+- 기각: 펼친 층 안에만 편의시설 chip
+  - 층을 펼쳐야 프린터가 있는 줄 앎
+- 기각: 위층부터
+  - server 순서는 낮은 층 먼저, 건물은 지상에서 들어감
 
-### D4. Calendar
+### D7. 편의시설
 
-- Each row has a date tile, then a title and a meta line.
-- The date tile shows `오늘`, `내일` or the weekday above the day of the month. <!-- conventions:allow-korean: the tile's day words -->
-- The meta line shows `<time> · <place>`, such as `오후 4시 · 61901호`. The separator is `·`, the floor label's separator too. <!-- conventions:allow-korean: an example meta line -->
-- A text link `캘린더 보기 ›`, centered under the rows, opens a page of this building (`app/map/building/[skkuId]/calendar.tsx`). The page lists every occurrence the week holds for the building, grouped by day in date order, with the same row as the sheet. It reads the shared week query and adds no request. <!-- conventions:allow-korean: the link's copy -->
-- The date tile is a white rounded square like the Calendar app's icon, with the day word in `critical` above and the day of the month in `neutral` below, inside a hairline. A row that is over or cancelled is muted.
-- No "this week" heading.
-
-### D5. Indoor map
-
-- One row of the connected buildings, each a ring badge and a name, such as `(2) 법학관   (62) 수선관(별관)`. No heading for the connections. <!-- conventions:allow-korean: example building names -->
-- Below the row is a 16:9 crop of the HSSC floor map, centered on the building (`BUILDING_CENTERS`), with a ⤢ icon. The whole image opens the floor map. No separate text link.
-
-### D6. Floor guide
-
-- Rows go from the lowest floor up, in the server's order.
-- A row is always one line. The floor tile (`1F`) and the label come first, and the facility icons, the connection pill and `›` sit at the right, centered vertically. The right group never wraps. The label takes what is left and wraps to at most two lines before an ellipsis. The owner chose this on 2026-12-20, over a group that dropped to a second line.
-- The label is the floor's departments joined by `·`, or the floor name when there are none (server ADR 0025, D1). There is no subtitle. In English the label is the floor name.
-- Each kind of facility is a bare 16 px icon in the `neutralSubtle` role, set close and in the kind order of server ADR 0025, D2. A row draws no more than the first three, and `+N` in the same role stands for the rest. `other` has no icon, so a row never draws it. The icons are not tap targets, since a tap on the row expands the floor. The accessibility label of the group names every kind (`프린터`), not only the three drawn. <!-- conventions:allow-korean: an example label -->
-- A floor with one connection shows a grey pill with an arrow and `<target name> <floor>`, such as `→ 수선관(별관) 1F`, and a tap opens that floor of the target building. A floor with two or more shows one pill, `→ 2곳` (`→ 2 places` in English), and a tap expands the floor. <!-- conventions:allow-korean: example pill copy -->
-- An expanded floor starts with a small table of its facts, above its rooms. It is drawn as a table, with an outer border and a small radius (`SdsRadius.r2`), and a hairline between rows and between the label column and the value column, every line in `stroke.neutralWeak`. No cell paints a fill, since the sheet is glass at its lower detents (design-usage COLOR-12). The label column has a fixed width so the values line up. Labels are `fg.neutralMuted` and values `fg.neutral`. The owner asked for explicit borders on 2026-12-20.
-- The rows are data, decided in `floor-guide.rules.ts`, so a new fact about a floor is one more row there and no new view.
-  - A facility kind present on the floor is one row, in the kind order of server ADR 0025, D2. The label is the kind's label with no icon, and `other` takes its own server label, one row for each label. The value is `<name> <room code>`, leaving out a name that only repeats the kind, and a kind's places are joined by `·`. A place the server sends twice is listed once. A kind with nothing to name reads `있음`, the word of the accessibility rows. <!-- conventions:allow-korean: the table's value copy -->
-  - A floor with two or more connections gets a last row, `연결통로`, that lists each `<target name> <floor>` as a tap target which opens that building on that floor. A floor with one connection gets no row, since the pill on its row already opens it. <!-- conventions:allow-korean: the row's label -->
-  - The facility rows are not tap targets. A floor with no facility and fewer than two connections draws no table.
-- Then it lists every room, code first, in code order. The list is never cut.
-
-### D7. Facilities
-
-Label and value rows in the accessibility section's style, such as `프린터   1층 · 5층`. <!-- conventions:allow-korean: an example row -->
-
-## Rejected
-
-- **Filter chips by room kind (`공부`, `프린트`, `학과사무실`).** The room data has no kind. The anchor chips replaced them. <!-- conventions:allow-korean: the rejected chips' labels -->
-- **Filtering the search on the device.** The ranking rules of `skkuverse-server/docs/decisions/0006-building-search-relevance-ranking.md` would exist twice, and the global and the in-building results could disagree. The app should only draw. Filtering on the device has one advantage, results with no network wait. The sheet gives it up and sends one request for each debounced keystroke.
-- **A subtitle with the room count or the facilities on every floor row.** It doubles the row for little information.
-- **A line of facility badges above the floor rows.** It read as a second chip row.
-- **Labeled facility chips (`프린터`).** Next to a connection chip they cut the floor label (`미술학…`). <!-- conventions:allow-korean: the rejected chip's copy -->
-- **Facility chips inside the expanded floor only.** A reader learns that a floor has a printer only after expanding it.
-- **Floors from the top down.** The server's order is lowest first, and buildings are entered from the ground.
-- **A "building map" button under the thumbnail.** The image is the link.
-
-## Consequences
-
-- The sheet reads the new detail fields of server ADR 0025. A released app ignores them.
-- `onConnectionTap` passes the target floor as well as the building, so the target opens on that floor.
-- The in-building search is a debounced request, like the global search, and both read the 500 ms wait from `SEARCH_DEBOUNCE_MS` (`apps/mobile/src/features/map/building/building.constants.ts`). The sheet never sends the query to analytics.
-- The anchor chip tap and the in-building search have their own analytics events (`docs/explanation/analytics.md`). A facility icon chip is not a tap target, and a tap on the row expands the floor.
-- Each facility kind takes its icon from `phosphor-react-native`, the app's icon set. Where no icon fits exactly, as with the vending machine, the closest one stands in.
-- The floor guide lists every calendar entry of the building inline, since the full list shows only the nearest few of each building, so a cap here would leave the rest unreachable.
+- 결정: 접근성 section style의 label·값 행(예: `프린터   1층 · 5층`)
