@@ -1,190 +1,123 @@
----
-title: Host Mini Games on Their Own Origins and Check Their Scores on the Server
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-27
-audience: internal
----
+# 0021. mini game은 자기 origin에서 host, 점수는 서버가 검사
 
-# 0021. Host mini games on their own origins and check their scores on the server
+- 문제: 앱 asset으로 묶은 game은 추가마다 여러 곳 수정, 수정마다 앱 OTA, mini app과 다른 protocol
+- 결정: game은 skkuverse-mini의 정적 site, 앱은 URL로 host, 결과는 callable로 제출
 
-> Why a mini game is now a static site in skkuverse-mini that the app hosts by URL, why games
-> get a trust list, a registry and grants of their own, and why the app sends a leaderboard
-> result to a callable function instead of writing the entry itself. Read this before adding a
-> game, before changing what a game page may ask the host for, or before changing how a result
-> reaches a board.
+| ID | 결정 |
+| --- | --- |
+| D1 | game은 skkuverse-mini의 정적 site |
+| D2 | 신뢰는 종류마다 따로 |
+| D3 | protocol은 `@skkuverse/miniapp` 하나 |
+| D4 | run과 결과는 callable로 |
+| D5 | registry가 노출 결정, 끄는 switch도 registry |
+| D6 | run의 가치를 보여 주는 화면은 native |
+| D8 | page는 native API에 닿지 않음 (App Store guideline 4.7) |
 
-## Status
+## 결정
 
-Accepted on 2026-10-22. Supersedes [0009](0009-bundle-games-into-the-app.md). Games moved one
-at a time, with bundled and hosted games side by side, until the last step removed the bundled
-pages on 2026-10-22: the app now hosts every game, and bundled pages exist only in builds
-already installed. Which games open is whatever skkuverse-server's `games` dataset lists.
+### D1. game은 skkuverse-mini의 정적 site
 
-## Context
+- 결정: game마다 skkuverse-mini의 정적 site, origin `<id>.game.skkuverse.com`
+  - script는 같은 origin의 hash 붙은 파일
+  - game과 mini app은 CLI, spec과 rule ID, id namespace 하나를 공유
+  - `/m/<id>` link와 analytics item id는 두 종류 중 하나만 가리킴
+- 결정: 기기에서 지키는 경계는 host의 grant (D2)
+  - page는 배포 권한이 있는 사람이 바꿀 수 있음
+- 결정: game 수정은 skkuverse-mini 배포만, host의 first-party config가 그대로면 앱 OTA 없음
+- 근거: mini app은 앱마다 폴더 하나, 검사, 배포, 서버 registry를 이미 갖춤
+- 감수: hosted game의 첫 실행은 network 필요
+  - HTML은 재검증, web view cache로 offline 실행 불가
+  - host는 retry 상태 표시, `game.ready`를 보내지 않은 page는 run 시작 없음
 
-ADR 0009 made each game an app asset: a workspace package built into one HTML string, loaded
-from that string by a native screen that speaks `packages/game-host` to it. The app wrote
-leaderboard entries to Firestore itself. Repeating that for four games showed the cost:
+### D2. 신뢰는 종류마다 따로
 
-- **Adding a game touched a dozen places outside it.** Root scripts, the CI embed drift check,
-  the ESLint list of game pages, every consumer of the game ids, and the backend. The game-page
-  lint list had already drifted and named only two of the four.
-- **Every game edit was a full app OTA**, carrying every game.
-- **Games spoke a second protocol** next to the mini-app one: `window.__host` with `game:*`
-  and `host:*` messages.
+- 결정: 신뢰를 주는 것은 mini app과 game이 공유하지 않음
+  - `GET /app/config` origin 목록: mini app은 `webview.bridgeOrigins`·`miniapps.origins`, game은 `games.origins`
+  - `games.origins`는 origin → id map
+  - 서버 코드: `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN`, `GAME_ID_BY_FIRST_PARTY_ORIGIN`
+  - registry: `GET /miniapps`, `GET /games`·`GET /games/:id`
+  - host: mini-app shell, game 화면 (`/games/[id]`)
+  - grant: mini-app method만, `game.*` notification만 (`GAME_GRANTS`)
+- 결정: game origin은 mini-app 목록에 없음
+  - mini-app shell, `openWebView`의 mini-app routing, 서버 shell-manifest poller가 game origin을 보지 않음
+- 결정: game 화면은 message를 보낸 문서의 origin으로 grant 판단
+  - 연 id에 `games.origins`가 대응한 origin과 대조
+  - 그 origin 밖 navigation 거부
+  - 모든 request에 `unsupported` 응답
+- 결정: mini-app shell은 mini-app method만 grant하는 타입, `game.*`는 버림
+- 결정: 새 game origin은 서버가 목록에 올리기 전까지 grant 없음 (umbrella ADR 0005 네 번째 불변식)
+- 결정: registry 항목은 열지 여부와 위치만
+  - id, 그 id에 대응한 origin의 `entryUrl`, `enabled`, `minHostProtocol`
+  - 제목, 문구, overlay, 색, 점수 형식, board는 앱의 first-party config
+  - 이 build에 config 없는 항목은 무시
+- 감수: 새 game은 first-party config를 담을 앱 release 필요
+- 기각: `.mini.` 아래 game, 공유 origin map에 kind flag
+  - 모든 소비자가 game 제외를 배워야 함, 하나라도 놓치면 game이 모든 mini-app grant 획득
 
-The owner wants to make games repeatedly and, later, to open the platform. Mini apps already
-had the right shape in skkuverse-mini: one folder per app, a check, `pnpm ship` to Cloudflare
-Pages, and a server registry. The miniapp protocol had also grown the envelope 0009 lacked
-(requests with exactly one response, host events). The reasons 0009 gave for bundling were the
-missing protocol and the missing way to post a score, and both are gone.
+### D3. protocol은 `@skkuverse/miniapp` 하나
 
-## Decision
+- 결정: game은 miniapp envelope의 `game.*` namespace 사용
+  - page notification: `game.ready`, `game.start`, `game.phase`, `game.layout`, `game.haptic`, `game.over`
+  - host event: `game.init`, `game.pause`, `game.resume`, `game.sound`, `game.reset`, `game.restart`, `game.revive`
+  - envelope version 불변
+- 결정: `game.init`이 host의 game protocol(`GAME_PROTOCOL`) 전달
+  - 더 새 host용 page는 이 host에 없는 것을 없음으로 처리
+  - registry `minHostProtocol`은 host가 비켜 갈 수 없는 page 변경용
+- 결정: page는 `@skkuverse/miniapp/game`의 `bootGame`으로 시작
+  - game 코드 전에 page guard 설치
+  - 정해진 시간 동안 `window.skkuverse`를 기다린 뒤 `game.ready`
+  - `game.init` 전에는 run 시작 없음
+- 결정: host는 content load 전과 load 끝에 bootstrap 주입
+  - Android는 첫 주입을 곧 교체할 문서에서 실행 가능
+- 근거: miniapp envelope에 응답이 정확히 하나인 request와 host event가 이미 있음
 
-### 1. A game is a static site in skkuverse-mini
+### D4. run과 결과는 callable로
 
-Each game is a folder `games/<id>/` in skkuverse-mini, built with Vite to a static site with
-hashed same-origin scripts and deployed by `pnpm ship <id>` to the Pages project `game-<id>`,
-served at `<id>.game.skkuverse.com`. `ship` writes the game headers, which allow scripts,
-connections and media from the game's own origin only (`tools/miniapp-cli/src/platform.ts` in
-skkuverse-mini). Games and mini apps share the CLI, the spec with its rule IDs and one id
-namespace, so a `/m/<id>` link or an analytics item id names either kind and never both.
+- 결정: 앱은 run과 board 항목을 쓰지 않음, callable 둘을 호출
+  - 앱은 `users/{uid}/gameRuns`와 `leaderboards/{gameId}/scores`를 읽기만 함
+- 결정: `startRun`: run을 arm할 때 `{ gameId, runId }`로 호출, 로그인한 계정 그대로
+  - run id는 앱이 정함, arm은 동기
+  - uid가 바뀐 sign-in 뒤 `claimRun`으로 run 이동
+- 결정: `submitScore`: 항목 field와 page가 지정한 scoring version으로 호출
+  - 반환된 rank 표시
+  - 오류 code마다 제출 상태 하나
+- 결정: page가 `game.over`에 scoring version `<gameId>@<n>` 지정, host는 읽지 않고 전달
+- 감수: callable이 run과 board 사이에 위치, cold start가 rank를 늦춤
+  - 쓰기는 결과 panel이 뜬 뒤
+- 기각: 클라이언트가 board 항목 쓰기
+  - 클라이언트가 쓴 결과는 클라이언트만큼만 신뢰
 
-The CSP is defence in depth. Whoever can deploy the Pages project can change the page, so the
-boundary that holds on the device is the host's grants.
+### D5. registry가 노출 결정, 끄는 switch도 registry
 
-### 2. Trust is per kind
+- 결정: 앱은 game id를 세 상태 중 하나로 결정
+  - Hosted: 목록에 있음, enabled, `minHostProtocol`이 host protocol 이하, `entryUrl` page를 엶
+  - Hidden: 목록에 있으나 disabled이거나 너무 새것
+  - Unknown: 목록에 없음, 또는 registry 불통에 cache 없음
+  - Hidden과 Unknown은 tile 없음, link는 home
+- 결정: `entryUrl`은 https이고 그 id에 `games.origins`가 대응한 origin일 때만 엶
+  - tile과 열기가 같은 판단, 탭해도 안 열리는 game의 tile 없음
+- 결정: registry 응답 전 도착한 탭과 link는 응답을 기다림
+  - mini-app 상세와 같은 read timeout과 cache 사본
+- 결정: game을 끄는 switch는 registry 항목의 disable이나 삭제 하나
+  - registry cache 수명 안에 반영
+  - page는 unpublish 없이 숨김
+  - 잘못된 앱 번들은 여느 OTA처럼 rollback
+- 감수: registry가 목록에 올려야 앱이 game 표시
+  - registry를 못 읽고 cache도 없는 build는 game tile 없음, game link는 home
 
-Nothing that grants trust is shared between the two kinds.
+### D6. run의 가치를 보여 주는 화면은 native
 
-| | Mini app | Game |
-| --- | --- | --- |
-| Origin list in `GET /app/config` | `webview.bridgeOrigins`, `miniapps.origins` | `games.origins`, an origin → id map |
-| Server code | `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN` | `GAME_ID_BY_FIRST_PARTY_ORIGIN` (skkuverse-server `src/infra/origins.ts`) |
-| Registry | `GET /miniapps` | `GET /games`, `GET /games/:id` |
-| App host | The mini-app shell | The game screen (`/games/[id]`) |
-| Grants | Mini-app methods only | `game.*` notifications only (`GAME_GRANTS`) |
+- 결정: 결과 panel, 광고 보상 revive, overlay, 문구, board, Hall of Fame, player profile은 앱에 둠
+  - game source import 없음
+- 결정: page는 `game.ready`와 `game.layout`으로 host가 위에 그릴 사각형 보고
+  - suika 제목은 page가 보고한 사각형에 배치
 
-A game origin is never in a mini-app list, so the mini-app shell, `openWebView`'s mini-app
-routing and the server's shell-manifest poller never see one. The game screen decides each
-message's grant from the origin of the document that posted it, checked against the origin
-`games.origins` maps to the opened id. It refuses navigation away from that origin and answers
-any request `unsupported`. The mini-app shell is typed to grant mini-app methods alone, so it
-drops `game.*`. Umbrella ADR 0005's
-fourth invariant applies to games too: a new game origin grants nothing until the server lists
-it.
+### D8. page는 native API에 닿지 않음 (App Store guideline 4.7)
 
-An entry in the games registry says whether and where a game opens, and nothing else. It has an
-id, the `entryUrl` on the origin mapped to that id, an `enabled` flag and a `minHostProtocol`.
-Its title, copy, overlay, colours, score format and board live in the app's first-party
-config. An entry the build has no config for is ignored, so a new game still needs an app
-release until a later change makes the host config manifest-driven.
-
-*Alternative:* games under `.mini.` with a kind flag on the shared origin map. Every consumer
-would have to learn to exclude games, and one miss hands a game every mini-app grant.
-
-### 3. One protocol, in `@skkuverse/miniapp`
-
-Games speak the miniapp envelope, under a `game.*` namespace added in `@skkuverse/miniapp`
-0.4.0 (0.4.1 adds the bootstrap's origin gate and bootGame's late-host search). The page notifies `game.ready`, `game.start`, `game.phase`, `game.layout`, `game.haptic`
-and `game.over`. The host sends the events `game.init`, `game.pause`, `game.resume`,
-`game.sound`, `game.reset`, `game.restart` and `game.revive`. The envelope version is
-unchanged. `game.init` carries the host's game protocol (`GAME_PROTOCOL`), so a page built for a
-newer host treats what this one lacks as absent. `minHostProtocol` in the registry is kept for a
-page change a host cannot degrade around.
-
-A page boots through `bootGame` from `@skkuverse/miniapp/game`. It installs the page guard
-(moved there from `packages/game-host`) before the game's code runs, then keeps trying, for a
-bounded time, until `window.skkuverse` exists before it sends `game.ready`. It starts no run
-before `game.init`. The host injects its bootstrap before content loads and again when loading
-ends, since Android can run the first injection on a document it then replaces. A hosted page
-cannot use the old channel: a `game:*` message has no method, so it never parses.
-
-`window.__host`, the `game:*`/`host:*` messages and `packages/game-host` served only the
-bundled pages and were removed with them.
-
-### 4. Runs and results go through callables
-
-The app writes neither a run nor a board entry. It calls two callable functions and only reads
-`users/{uid}/gameRuns` and `leaderboards/{gameId}/scores`:
-
-- **`startRun`**. The app calls it with `{ gameId, runId }` when it arms a run, under
-  whatever account is signed in. The app picks the run id itself, so arming a run stays
-  synchronous. After a sign-in that changes the uid, the app calls `claimRun` to move the run.
-- **`submitScore`**. The app calls it with the entry's fields and the scoring version the page
-  names, and shows the rank it returns. The app maps each error code onto a
-  submission state ([in-app-games.md](../explanation/in-app-games.md#getting-a-result-on-the-board)).
-
-A page names its scoring version, `<gameId>@<n>`, in `game.over`, and the host passes it
-through unread. While a build still bundled a page, that page's version came from the
-first-party config. Every build with this path submits every ranked result through
-`submitScore`, bundled or hosted.
-
-*Alternative:* keep client writes. A result written by the client is only as trustworthy as the
-client, and every scoring change would still need a backend deploy beside the page.
-
-### 5. The registry controls exposure, and rollback follows from it
-
-The app resolves a game id to one of three states:
-
-| State | When | What opens |
-| --- | --- | --- |
-| Hosted | Listed, enabled, `minHostProtocol` within this host's game protocol | The page at `entryUrl` |
-| Hidden | Listed but disabled or too new | Nothing. No tile is shown, and a link opens home |
-| Unknown | Not listed, or the registry unreachable with nothing cached | Nothing. No tile is shown, and a link opens home |
-
-During the migration a fourth state, bundled, opened a build's own copy of an unlisted game,
-and of any bundled game while the registry was unreachable with nothing cached. It went with
-the bundled pages.
-
-A tap or a link that arrives before the registry has answered waits for it, with the read
-timeout and the cached copy a mini-app detail uses.
-
-Rollback follows from the states. During the migration, a game whose registry entry was removed
-went back to its bundled page. With the bundled pages gone, disabling or removing the entry
-hides the game, and that is the only switch. It takes effect within the registry's cache
-lifetime, and it hides the game without unpublishing its page. A bad app bundle is rolled back
-as any OTA is.
-
-### 6. What a run is worth stays native
-
-The result panel, the revive offer with its rewarded ad, the overlays, the copy, the board, the
-Hall of Fame and the player profile stay in the app and import no game source. A page reports a
-rectangle the host draws over in `game.ready` and `game.layout`, and suika's title is placed in
-the rectangle its page reports.
-
-### 7. Release
-
-The change is JS-only (no native module), so it reaches players by OTA, verified on a beta
-build first. Binaries up to 3.6.0 run expo-updates and keep their bundled games.
-An Android check on a physical device gates the first hosted release, since the bootstrap's
-timing on a remote page is not verified there.
-
-### 8. App Store guideline 4.7
-
-Guideline 4.7 allows an app to offer HTML5 mini apps and mini games that are not embedded in the
-binary, and forbids exposing native platform APIs to that software without Apple's permission.
-The games are first-party HTML5 pages. A page never reaches a native API. It sends semantic
-notifications (a haptic style, a phase, a result), and the host decides what each one does.
-Sign-in, ads, storage and the board stay with the host. A haptic and an ad-gated revive are
-host features a page asks for by name, which is how this decision reads 4.7. Before a game
-method is added, check that it does not give a page a device capability.
-
-## Consequences
-
-- **A game change is a `pnpm ship` in skkuverse-mini**, with no app OTA, as long as the host's
-  first-party config for it does not change. A new game still needs an app release for that
-  config.
-- **A hosted game's first open needs the network.** The HTML is revalidated, so the web view's
-  cache does not make it open offline. The host shows a retry state, and no run starts on a page
-  that never said ready. subway-typing, played on the subway, migrates last for this reason.
-- **A callable sits between a run and its board line.** A cold start can delay the result's rank.
-  The write already happens after the result panel rises.
-- **A game had a bundled and a hosted page during the migration.** `packages/game-host`, the
-  game packages and their embed checks went with the last bundled page (2026-10-22).
-  The app hosts every game; bundled pages live on only in installed builds: binaries up to
-  3.6.0, and a store binary's embedded bundle, which hot-updater falls back to after a rollback.
-- **The registry must list a game before the app shows it.** With nothing bundled, a build that
-  cannot read the registry and has no cached copy shows no game tile, and a game link opens home.
+- 결정: game은 binary 밖 first-party HTML5 page
+- 결정: page는 semantic notification만 보냄 (haptic 종류, phase, 결과)
+  - 각 notification의 동작은 host가 결정
+  - sign-in, 광고, storage, board는 host
+  - haptic과 광고 조건 revive는 page가 이름으로 요청하는 host 기능
+- 결정: game method 추가 전 page에 기기 기능을 주지 않는지 확인
+- 근거: guideline 4.7은 binary 밖 HTML5 mini app·mini game 허용, Apple 허가 없는 native API 노출 금지
