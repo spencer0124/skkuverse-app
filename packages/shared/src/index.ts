@@ -26,7 +26,7 @@ export {
 export { SdsTypo, wantedSans } from './tokens/textStyles';
 export { resolveWantedSansFace, type WantedSansFace } from './tokens/fontFace';
 export { SDS_SPACING_STEPS, SdsSpacing, type SdsSpacingStep } from './tokens/spacing';
-export { SdsRadius } from './tokens/radius';
+export { SDS_RADIUS_STEPS, SdsRadius, type SdsRadiusStep } from './tokens/radius';
 export { SdsShadows, type SdsShadowLevel } from './tokens/shadows';
 export { SdsDuration, SdsCurves } from './tokens/duration';
 

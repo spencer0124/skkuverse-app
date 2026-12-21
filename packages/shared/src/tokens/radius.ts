@@ -12,6 +12,10 @@ const scale = {
   full: 9999,
 } as const;
 
+export type SdsRadiusStep = keyof typeof scale;
+
+export const SDS_RADIUS_STEPS = Object.keys(scale) as readonly SdsRadiusStep[];
+
 export const SdsRadius = {
   ...scale,
   /** @deprecated Use `r1`. */

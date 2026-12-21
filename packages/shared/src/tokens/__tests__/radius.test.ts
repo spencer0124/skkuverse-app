@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SdsRadius } from '../radius';
+import { SDS_RADIUS_STEPS, SdsRadius } from '../radius';
 
 const ALIASES = {
   xs: 'r1',
@@ -45,6 +45,10 @@ describe('SdsRadius', () => {
       expect(steps[i][1], `${steps[i][0]} vs ${steps[i - 1][0]}`).toBeGreaterThan(steps[i - 1][1]);
     }
     expect(steps.at(-1)![0]).toBe('full');
+  });
+
+  it('lists the steps and no alias, smallest first, full last', () => {
+    expect(SDS_RADIUS_STEPS).toEqual(steps.map(([name]) => name));
   });
 
   it('keeps each TDS name at the value of its step', () => {
