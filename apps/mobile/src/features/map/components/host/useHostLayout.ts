@@ -216,7 +216,6 @@ export function useHostLayout({
       containerHeight: sheetContainerHeight,
       controlsBottom,
       floatInset,
-      visibleMapReady,
       modalCardBottomGap,
       sheetContentBottom,
       detentMeasure,
@@ -228,7 +227,6 @@ export function useHostLayout({
       sheetContainerHeight,
       controlsBottom,
       floatInset,
-      visibleMapReady,
       modalCardBottomGap,
       sheetContentBottom,
       detentMeasure,
@@ -241,6 +239,7 @@ export function useHostLayout({
   return {
     layout,
     visibleMapKnown,
+    visibleMapReady,
     handleRootLayout,
     modalCardBottomGap,
     handleSafeAreaChange,

@@ -14,8 +14,11 @@ import {
 import { boundsForPadding, distinctCommand, frameOf, moveCamera, type MapPadding } from '../../camera-move.rules';
 import { DEFAULT_CAMERA_DEFAULTS } from '../../map.constants';
 import type { MapChipCamera, MapConfig, MapTabId } from '../../map-config.types';
-import type { MapTaskAction } from '../../map-task.rules';
+import type { MapTaskState } from '../../sheet-stack.types';
+import { topEntry, type MapTaskAction } from '../../map-task.rules';
+import { heldFrameStep, holdsFrame, type HeldSheetFrame } from '../../sheet-frame.rules';
 import { stopMarkerShapeAt, type StopMarkerShape } from '../canvas/task-marker.rules';
+import { useLatest } from './useLatest';
 import { useStableHandler } from './useStableHandler';
 
 export type FitSpace = { band: MapPadding; padding: MapPadding; size: { width: number; height: number } };
@@ -24,6 +27,8 @@ interface UseCameraDriverInputs {
   mapRef: React.RefObject<NaverMapViewRef | null>;
   mapConfig: MapConfig | null;
   activeTab: MapTabId;
+  activeTask: MapTaskState;
+  visibleMapReady: boolean;
   dispatchTask: (tab: MapTabId, action: MapTaskAction) => void;
   mapTouchHandlers: Record<'onTouchStart' | 'onTouchMove' | 'onTouchEnd' | 'onTouchCancel', (e: GestureResponderEvent) => void>;
   fitSpace: React.RefObject<FitSpace | null>;
@@ -33,6 +38,8 @@ export function useCameraDriver({
   mapRef,
   mapConfig,
   activeTab,
+  activeTask,
+  visibleMapReady,
   dispatchTask,
   mapTouchHandlers,
   fitSpace,
@@ -98,8 +105,18 @@ export function useCameraDriver({
 
   const markFramed = useStableHandler(() => dispatchTask(activeTab, { type: 'framed' }));
 
+  const activeTop = topEntry(activeTask)?.id ?? null;
+  const frameOwnerRef = useLatest({ tab: activeTab, top: activeTop, visibleMapReady });
+  const heldFrame = useRef<HeldSheetFrame | null>(null);
+
   const moveTo = useCallback(
     (target: MapChipCamera, { request }: { request: CameraRequestKind | null }) => {
+      const { tab, top, visibleMapReady: ready } = frameOwnerRef.current;
+      if (holdsFrame(request, ready)) {
+        heldFrame.current = { tab, top, kind: 'move', target };
+        return;
+      }
+      if (request === 'sheet') heldFrame.current = null;
       if (request) {
         applyCameraRequest({ type: 'raise', kind: request, at: Date.now() });
         cameraTaken.current = true;
@@ -111,11 +128,17 @@ export function useCameraDriver({
         command: commandCamera,
       });
     },
-    [commandCamera, getCurrentCamera, markFramed, applyCameraRequest, mapRef],
+    [commandCamera, getCurrentCamera, markFramed, applyCameraRequest, mapRef, frameOwnerRef],
   );
 
   const fitBounds = useCallback(
     (points: readonly (LatLng | null)[], { request }: { request: CameraRequestKind | null }) => {
+      const { tab, top, visibleMapReady: ready } = frameOwnerRef.current;
+      if (holdsFrame(request, ready)) {
+        heldFrame.current = { tab, top, kind: 'fit', points };
+        return;
+      }
+      if (request === 'sheet') heldFrame.current = null;
       const frame = frameOf(points);
       if (!frame) return;
       if (frame.kind === 'point') {
@@ -140,8 +163,19 @@ export function useCameraDriver({
         });
       });
     },
-    [moveTo, cameraDefaults, markFramed, applyCameraRequest, mapRef, fitSpace],
+    [moveTo, cameraDefaults, markFramed, applyCameraRequest, mapRef, fitSpace, frameOwnerRef],
   );
+
+  useEffect(() => {
+    const held = heldFrame.current;
+    if (!held) return;
+    const step = heldFrameStep(held, { tab: activeTab, top: activeTop, visibleMapReady });
+    if (step === 'keep') return;
+    heldFrame.current = null;
+    if (step === 'drop') return;
+    if (held.kind === 'move') moveTo(held.target, { request: 'sheet' });
+    else fitBounds(held.points, { request: 'sheet' });
+  }, [activeTab, activeTop, visibleMapReady, moveTo, fitBounds]);
 
   const holdCamera = useCallback(() => {
     if (lastCamera.current) commandCamera(lastCamera.current);

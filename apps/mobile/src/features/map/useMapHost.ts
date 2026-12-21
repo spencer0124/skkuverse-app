@@ -76,6 +76,7 @@ export function useMapHost({
   const {
     layout,
     visibleMapKnown,
+    visibleMapReady,
     handleRootLayout,
     modalCardBottomGap,
     handleSafeAreaChange,
@@ -128,7 +129,7 @@ export function useMapHost({
     moveTo,
     fitBounds,
     holdCamera,
-  } = useCameraDriver({ mapRef, mapConfig, activeTab, dispatchTask, mapTouchHandlers, fitSpace });
+  } = useCameraDriver({ mapRef, mapConfig, activeTab, activeTask, visibleMapReady, dispatchTask, mapTouchHandlers, fitSpace });
   const canvasLive = useCanvasPresence(holdCamera, holdTrackingMode);
 
   const {

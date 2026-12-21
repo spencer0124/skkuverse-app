@@ -40,14 +40,13 @@ export function useStopSheet(
   const nowMs = useNow(1000);
   const rows = useMemo(() => (page ? toStopSheetRows(page, nowMs + clockOffsetMs) : []), [page, nowMs, clockOffsetMs]);
 
-  const { visibleMapReady } = layout;
   const framedEntry = useRef<number | null>(null);
   useEffect(() => {
     const coords = page?.stop.coords;
-    if (!visibleMapReady || framedEntry.current === entry.id || !coords || !mapConfig) return;
+    if (framedEntry.current === entry.id || !coords || !mapConfig) return;
     framedEntry.current = entry.id;
     moveTo(toStopCamera(coords, mapConfig.cameraDefaults.markerFocus), { request: 'sheet' });
-  }, [visibleMapReady, entry.id, page, mapConfig, moveTo]);
+  }, [entry.id, page, mapConfig, moveTo]);
 
   const lens = useMemo<MapOverlayLens | null>(() => {
     const stop = page?.stop;

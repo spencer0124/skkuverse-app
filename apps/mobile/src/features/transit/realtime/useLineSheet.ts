@@ -144,17 +144,16 @@ export function useLineSheet(
     () => routeFramePoints(routeOverlays, groupId, lineStations),
     [routeOverlays, groupId, lineStations],
   );
-  const { visibleMapReady } = layout;
   const { framing } = presentation;
   const framed = useRef<FramedAt | null>(null);
   useEffect(() => {
-    if (!visibleMapReady || framing.kind !== 'fit' || framePoints.every((p) => p === null)) return;
+    if (framing.kind !== 'fit' || framePoints.every((p) => p === null)) return;
     const last = framed.current;
     if (last?.entry === entry.id && last.detent === entry.detent) return;
     framed.current = { entry: entry.id, detent: entry.detent };
     if (restoreOwnsFraming(entry.framed, last)) return;
     fitBounds(framePoints, { request: 'sheet' });
-  }, [visibleMapReady, framing.kind, entry.id, entry.detent, entry.framed, framePoints, fitBounds]);
+  }, [framing.kind, entry.id, entry.detent, entry.framed, framePoints, fitBounds]);
 
   const title = config?.label;
   const directions = screen?.directions;

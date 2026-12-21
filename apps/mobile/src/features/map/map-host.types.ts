@@ -44,7 +44,6 @@ export interface MapLayout {
   containerHeight: number;
   controlsBottom: number;
   floatInset: number;
-  visibleMapReady: boolean;
   modalCardBottomGap: number | null;
   sheetContentBottom: number;
   detentMeasure: Readonly<Record<MapTabId, DetentMeasure>>;
