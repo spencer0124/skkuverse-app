@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { modalCardBottomGapOf } from './map-layout.rules';
+
+vi.mock('@skkuverse/sds', () => ({ GLASS_BUTTON_GROUP_SIZE: 44, GLASS_CHIP_HEIGHT: 39 }));
 
 describe('modalCardBottomGapOf: where a portalled card floats, in window terms', () => {
   it('has no gap without glass, where the card attaches to the bottom', () => {
