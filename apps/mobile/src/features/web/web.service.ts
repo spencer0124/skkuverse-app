@@ -266,7 +266,6 @@ interface SduiAction {
   actionType: ActionType;
   actionValue: string;
   webviewTitle?: string;
-  webviewColor?: string;
   source?: EntrySource;
   origin?: PageOrigin;
 }

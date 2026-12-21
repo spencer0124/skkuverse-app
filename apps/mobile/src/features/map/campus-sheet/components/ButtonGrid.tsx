@@ -41,7 +41,6 @@ export function ButtonGrid({ section }: Props) {
                   actionType: item.actionType,
                   actionValue: item.actionValue,
                   webviewTitle: item.webviewTitle,
-                  webviewColor: item.webviewColor,
                   source: 'sdui',
                 });
               }}
