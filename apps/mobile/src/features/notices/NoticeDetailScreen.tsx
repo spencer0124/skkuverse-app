@@ -6,6 +6,7 @@ import { useT, SdsSpacing } from '@skkuverse/shared';
 import { Border, Toast, useSemanticColors, createThemedStyles } from '@skkuverse/sds';
 import { InlineBanner } from '@/features/ads/InlineBanner';
 import { AdUnitIds } from '@/platform/ads';
+import { isPageReturn } from '@/platform/analytics.rules';
 import { ReviewPromptHost } from '@/features/feedback/ReviewPromptHost';
 import { NoticeListSkeleton } from './NoticeListSkeleton';
 import { NoticeEmptyState } from './NoticeEmptyState';
@@ -36,7 +37,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
   const vm = useNoticeDetailScreen({
     sourceId,
     articleNo,
-    source,
+    isPageReturn: isPageReturn(source),
     reviewIcon: <BookmarkSimpleIcon size={32} color={color.fg.brandContrast} weight="fill" />,
   });
   const parts = vm.status === 'ready' ? toNoticeBriefParts(vm.notice, vm.hasFullBody) : [];
