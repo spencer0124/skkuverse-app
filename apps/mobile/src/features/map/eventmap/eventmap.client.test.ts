@@ -15,3 +15,11 @@ describe('place details query key', () => {
     expect(options.enabled).toBe(false);
   });
 });
+
+describe('place details freshness', () => {
+  it('holds the details no longer than the overlays they describe, max-age=60 on the festival route', () => {
+    const options = placeDetailsQueryOptions('/map/overlays/event');
+
+    expect(options.staleTime).toBe(60_000);
+  });
+});

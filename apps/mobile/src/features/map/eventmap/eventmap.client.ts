@@ -2,10 +2,9 @@ import { queryOptions } from '@tanstack/react-query';
 import { parseOrThrow, safeGet } from '@skkuverse/shared';
 import { placeDetailsSchema } from './place-detail.schema';
 import type { PlaceDetail } from './place-detail.types';
+import { LAYER_OVERLAYS_STALE_MS } from '../map.client';
 
 export const PLACE_DETAILS_KEY = ['eventmap', 'place', 'details'] as const;
-
-const OVERLAYS_STALE_TIME_MS = 60_000;
 
 export function placeDetailsQueryOptions(overlayEndpoint: string | null) {
   const endpoint = overlayEndpoint === null ? null : `${overlayEndpoint}/details`;
@@ -19,6 +18,6 @@ export function placeDetailsQueryOptions(overlayEndpoint: string | null) {
       throw result.failure;
     },
     enabled: endpoint !== null,
-    staleTime: OVERLAYS_STALE_TIME_MS,
+    staleTime: LAYER_OVERLAYS_STALE_MS,
   });
 }

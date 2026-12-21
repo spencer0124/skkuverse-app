@@ -9,7 +9,7 @@ export const MAP_CONFIG_KEY = ['map', 'config'] as const;
 
 const MAP_CONFIG_STALE_MS = 5 * 60_000;
 const MAP_CONFIG_GC_MS = 30 * 60_000;
-const LAYER_OVERLAYS_STALE_MS = 60_000;
+export const LAYER_OVERLAYS_STALE_MS = 60_000;
 
 export const MAP_LAYER_OVERLAYS_KEY = ['map', 'layer', 'overlays'] as const;
 
