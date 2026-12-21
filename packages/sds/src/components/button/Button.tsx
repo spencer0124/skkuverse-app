@@ -120,8 +120,7 @@ export const Button = forwardRef<View, ButtonProps & PointerEvents>(function But
     dot1.value = pulse;
     dot2.value = withDelay(150, pulse);
     dot3.value = withDelay(300, pulse);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts the pulse when loading flips; the dots are shared values
-  }, [loading]);
+  }, [loading, dot1, dot2, dot3]);
 
   const dotStyle1 = useAnimatedStyle(() => ({ opacity: dot1.value }));
   const dotStyle2 = useAnimatedStyle(() => ({ opacity: dot2.value }));

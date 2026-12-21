@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, type ReactNode } from 'react';
+import React, { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
   runOnJS,
@@ -52,8 +52,8 @@ function ToastMain({
   const mounted = useSharedValue(false);
   const timerRef = useRef<ToastTimer | null>(null);
 
-  useEffect(() => {
-    if (open) {
+  const syncOpen = useEffectEvent((isOpen: boolean) => {
+    if (isOpen) {
       mounted.value = true;
       opacity.value = withTiming(1, { duration: SdsDuration.normal });
       translateY.value = withSpring(0, springConfig('quick'), (finished) => {
@@ -76,11 +76,13 @@ function ToastMain({
         },
       );
     }
+  });
 
+  useEffect(() => {
+    syncOpen(open);
     return () => {
       timerRef.current?.cancel();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- shows or hides when open flips alone; a new callback, button or position waits for the next flip
   }, [open]);
 
   const containerStyle = useAnimatedStyle(() => ({
