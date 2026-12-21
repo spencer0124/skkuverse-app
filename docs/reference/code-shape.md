@@ -3,7 +3,7 @@ title: Code Shape Rules
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-21
 audience: public
 ---
 
@@ -79,7 +79,7 @@ audience: public
 
 ## Tests
 
-ADR 0020 D9 sets where tests live and their shape. These rules add to it.
+ADR 0020 D9 sets how each kind of file is tested (tables for pure files, the boundary for I/O files, vitest for new tests) and where server fixtures live. These rules add to it.
 
 - <a id="shape-37"></a>**SHAPE-37** · Write the test for a behavior change or a bug fix first, and watch it fail on its assertion rather than on an import or a `TypeError`. A test that never failed proves nothing.
 - <a id="shape-38"></a>**SHAPE-38** · Assert the returned value or the final state. Assert a call only when the call is the behavior, such as a navigation, a write or a send. Call assertions break on a rename and pass on a wrong result.

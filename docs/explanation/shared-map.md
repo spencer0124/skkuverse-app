@@ -79,7 +79,7 @@ has none: that is how a focused stop keeps the direction its line gave it.
 Every entry records the camera last settled over it (`rememberCamera`). A pop or a dismiss that
 reveals it jumps the map back (`cameraOnReveal`, then `decideRestore`), unless a locate press or a
 chip tap still waits for its camera. A tab switch restores nothing, because the shared camera is
-what carries a place from one tab into the other (ADR 0022 rule 2).
+what carries a place from one tab into the other (ADR 0022 D1).
 
 The camera is the visible map. The host pads the SDK's content area by the top chrome, the focused
 tab's sheet and the tab bar (`visibleMapPadding`), and the SDK keeps the visible map still when the
@@ -97,7 +97,7 @@ and a request made in the app opens on top like a pin (`decideLinkArrival`).
 
 ### A place a page opened returns to the page
 
-A page above the tabs can name itself as a place's origin (`PageOrigin`, ADR 0022 d7). The page
+A page above the tabs can name itself as a place's origin (`PageOrigin`, ADR 0022 D7). The page
 passes it itself, because by the time a service runs, the route in front is no longer the page.
 Only the user's own close of that entry pushes the page back (`decideClose`). Leaving the tab drops
 every origin on both map tabs, keyed on the focused route rather than the host's map tab, which
@@ -121,7 +121,7 @@ a kind it does not own (`keyOf`, `fromPlace`, `layersFromFeed`).
 
 ## What the shared shell rebuilds
 
-The shell owes what NativeTabs gave for free (ADR 0023 decision 3), decided in
+The shell owes what NativeTabs gave for free (ADR 0023 D3), decided in
 `apps/mobile/src/bootstrap/tab-bar.rules.ts`. Each item below names the trap, where there is one:
 
 - **The tab slot.** `TabSlot` keeps `detachInactiveScreens={false}`, because the default native

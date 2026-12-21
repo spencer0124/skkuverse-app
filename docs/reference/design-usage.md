@@ -412,7 +412,7 @@ A modal route mounts its own `SafeAreaProvider`, for the reason `apps/mobile/app
 
 ## Accessibility
 
-- <a id="a11y-01"></a>**A11Y-01** · Measure contrast with WCAG 2.x at the AA thresholds, one for body text and a lower one for large or bold text and icons. WCAG 2.x is the standard, as [ADR 0011 §2](../decisions/0011-adopt-seed-color-token-structure.md#2-contrast-is-designed-for-both-modes-and-measured-with-wcag-2x) records. Enforced for the role pairs by `packages/shared/src/tokens/__tests__/semanticColors.test.ts`, which holds the thresholds.
+- <a id="a11y-01"></a>**A11Y-01** · Measure contrast with WCAG 2.x at the AA thresholds, one for body text and a lower one for large or bold text and icons. WCAG 2.x is the standard, as ADR 0011 D2 records. Enforced for the role pairs by `packages/shared/src/tokens/__tests__/semanticColors.test.ts`, which holds the thresholds.
 - <a id="a11y-02"></a>**A11Y-02** · Reach the floor for small secondary text by color, not by making it bold.
 - <a id="a11y-03"></a>**A11Y-03** · Never let color alone tell the user something. Pair it with text or an icon.
 - <a id="a11y-04"></a>**A11Y-04** · Make every touch target 44×44pt where possible and never smaller than 24×24pt, extending a small visual with `hitSlop`. Not enforced yet. SDS adds no slop itself.
@@ -466,10 +466,10 @@ Rules that apply with nothing in SDS to follow them yet:
 
 ## Exceptions
 
-A rule that does not apply takes one of the forms the [ratchet how-to](../how-to/work-under-the-lint-ratchet.md#a-rule-does-not-apply-here) lists. Disable one line with a reason, add an entry with a reason to `scripts/eslint/sds-exceptions.cjs`, or narrow the rule's `files` scope in `eslint.config.js`. [ADR 0016](../decisions/0016-ratchet-lint-debt-with-bulk-suppressions.md) §5 explains why there are no others.
+A rule that does not apply takes one of the forms the [ratchet how-to](../how-to/work-under-the-lint-ratchet.md#a-rule-does-not-apply-here) lists. Disable one line with a reason, add an entry with a reason to `scripts/eslint/sds-exceptions.cjs`, or narrow the rule's `files` scope in `eslint.config.js`. [ADR 0016 D5](../decisions/0016-ratchet-lint-debt-with-bulk-suppressions.md) explains why there are no others.
 
 - A role that exists is never an exception. A map tint, a web view background and the status bar take a role's value too.
-- When no role fits, add the role ([ADR 0015](../decisions/0015-name-component-apis-in-seed-vocabulary.md) §3). Do not disable the rule.
+- When no role fits, add the role ([ADR 0015 D3](../decisions/0015-name-component-apis-in-seed-vocabulary.md)). Do not disable the rule.
 - A review rule has no disable. Breaking one is a decision for the review, recorded in the commit message.
 - Never move or rename a file so that a rule stops matching it.
 

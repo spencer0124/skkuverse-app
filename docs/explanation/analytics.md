@@ -3,7 +3,7 @@ title: Analytics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-20
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -45,8 +45,8 @@ answer is never passed, are tagged at `NotifPerm` and `syncNotificationPermissio
 
 The rules every change keeps (`track()` and `EventMap` only, `useViewTracking` for a sheet, ids
 never emails or location, `markTabSwitch`, the params only the shared-map shell sends, a game's
-telemetry never submitted) are in [`CLAUDE.md`](../../CLAUDE.md) ("Key Technical Details") and the
-comments in `apps/mobile/src/platform/analytics*.ts`. This section adds what they leave out.
+telemetry never submitted) are in [`CLAUDE.md`](../../CLAUDE.md) ("Key Technical Details"). This
+section adds what it leaves out.
 
 Reach for the reusable events first. They exist so that a new feature needs no new event name, and
 so that sources and dwell times compare across features:

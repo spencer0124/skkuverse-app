@@ -3,7 +3,7 @@ title: FCM Notifications Architecture
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -57,9 +57,11 @@ the derived fields, `subscribedTopics` and `derivedAt`.
 | Android, background or quit | FCM, on the payload's `channelId`, which must be the channel the app would pick | RNFB |
 
 A push names its kind in `data.type`, and the app routes `notice` and `miniapp`
-([miniapp-notification-payload.md](../reference/miniapp-notification-payload.md)). What keeps a
-notification from showing, routing or counting twice is in comments in
-`apps/mobile/src/bootstrap/`.
+([miniapp-notification-payload.md](../reference/miniapp-notification-payload.md)). A tap routes once.
+`consumeNotificationResponse` (`apps/mobile/src/bootstrap/notifications/notifications.service.ts`)
+skips a notification FCM drew, because RNFB already routes that tap, and it keeps the response ids
+it handled in MMKV, because Android replays every pending response to each listener that registers
+and again after a reload.
 
 ## Delivery and open metrics
 

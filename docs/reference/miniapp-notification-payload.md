@@ -12,7 +12,7 @@ audience: internal
 > The wire contract for mini-app push as a device reads it: the FCM `data` map, the Android channel,
 > what a tap opens, and the subscription intent. The sender is deployed apart from the app, so the app's
 > reading has to be right before its binary or OTA goes out. The architecture is
-> [ADR 0006](../decisions/0006-miniapp-webview-push-architecture.md), decisions 6 to 8.
+> [ADR 0006](../decisions/0006-miniapp-webview-push-architecture.md), D6 to D8.
 
 ## The FCM `data` map
 
@@ -55,7 +55,7 @@ the only code that resolves a tap, the same for a quit-state launch, a warm tap 
   `webview` for a mini app's own pages, which then open under its name and badge.
 - **A map destination.** Beside `route` `/campus`, a valid `chipId` (`CHIP_ID_RE`) or `placeId`
   (`parseMapPlaceRef`), each checked alone, opens on the map tab
-  ([ADR 0022](../decisions/0022-places-open-on-the-map-intents-start-in-transit.md) decision 7).
+  ([ADR 0022](../decisions/0022-places-open-on-the-map-intents-start-in-transit.md) D7).
 - **Anything else opens the sender by id** through `pendingMiniAppLink`: no action, an unknown
   `actionType`, `content`, or a value of the wrong shape. The fallback never reads `actionValue`, so
   no uninterpreted string reaches a URL opener. The consumer looks the id up in the registry, which

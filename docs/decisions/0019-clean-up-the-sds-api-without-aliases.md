@@ -5,16 +5,16 @@
 
 | ID | 결정 |
 | --- | --- |
-| D1 | rename은 codemod로 한 번에, alias 없음 |
+| D1 | rename은 모든 호출을 한 번에 옮김, alias 없음 |
 | D2 | lint가 막던 우회는 type이 막고 임시 규칙 삭제 |
 | D3 | 쓰지 않는 것은 공개 API에서 제거 |
 | D4 | 제품이 정한 동작 |
 
 ## 결정
 
-### D1. rename은 codemod로 한 번에, alias 없음
+### D1. rename은 모든 호출을 한 번에 옮김, alias 없음
 
-- 결정: codemod가 각 type 변경과 같은 commit에서 모든 호출을 이동
+- 결정: 각 type 변경과 같은 commit에서 모든 호출을 이동
   - 옛 prop 이름은 type error, 찾을 alias와 제거 기한 없음
 - 결정: component별 새 이름
   - Button `type` → `tone`(`brand`, `critical`, `neutral`)
@@ -55,7 +55,7 @@
   - `@skkuverse/shared` export의 TDS 색 이름 `SdsColors`, `resolveSdsColors`
   - catalog 밖 importer가 없는 component, 목록 아닌 기준으로 판단, 그것만 쓰던 dependency 포함
 - 결정: TDS 색 이름은 palette 파일에 남음
-  - icon export script와 codemod가 파일을 직접 import
+  - icon export script가 파일을 직접 import
 - 결정: state catalog가 export된 모든 component와 모든 recipe의 variant map 렌더
   - catalog가 렌더하지 않는 새 component, variant, tone은 검사 실패
 

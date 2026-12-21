@@ -153,12 +153,12 @@
 - 결정: React 파일은 주 export 이름 (`HomeScreen.tsx`, `useHome.ts`)
 - 결정: 그 밖 파일은 kebab-case `<base>.<role>.ts`
   - role: `.service`, `.client`, `.repository`, `.store`, `.schema`, `.rules`, `.types`, `.constants`, `.test`, `.generated`
-  - data·service·store 파일의 base는 폴더 이름 (`home.client.ts`)
+  - data·service·store 파일의 base는 폴더 이름 (`games.client.ts`)
   - 순수 파일의 base는 폴더 이름이나 주제 (`chips.rules.ts`)
 - 결정: `.rules`가 모든 순수 로직 (판단, 변환, reducer)
   - bus, notices, map, games 코드에서 rule과 mapper 경계는 대부분 판단 문제
 - 결정: 타입과 query options 접두어, query key 첫 원소는 기능의 domain 명사
-  - 대개 폴더 이름: `HomeLayout`, `homeLayoutQueryOptions`, `['home', 'layout']`
+  - 대개 폴더 이름: `GameRegistryEntry`, `gameIndexQueryOptions`, `['games', 'index']`
   - 폴더가 화면 면이면 resource의 domain 명사: `web/`의 `MiniAppIndexEntry`, `['miniapp', 'index']`
   - 화면 면은 여러 종류의 데이터를 담음
 - 결정: 타입 이름
@@ -191,7 +191,7 @@
   - `arch/platform-sdk`: 공용 native SDK는 `platform` wrapper만 runtime import
   - `arch/sibling-import`: D2 형제 규칙
   - `arch/zod-usage`, `arch/tolerant-schema`, `arch/schema-cast`: D6
-  - `arch/file-size`: hook, view, route, service, data, platform 파일의 줄 예산 (ADR 0025)
+  - `arch/file-size`: hook, view, route, service, data, platform 파일의 빈 줄 아닌 줄 예산, 주석 포함 (ADR 0025 D1)
 - 결정: `arch/layer-imports` 세부
   - route, screen, component는 `.client`·`.repository`·`.store`, Firestore, Functions, MMKV, axios 접근 금지
   - route는 기능 private 파일 import 금지
@@ -270,7 +270,7 @@
   - `retiredCacheKeys`는 첫 성공 쓰기에서 삭제
 - 결정: 원본 payload를 저장하고 읽을 때 parse
   - parse한 값의 cache는 parser 입력이어야 함, transform이 깨뜨림
-  - home cache가 왕복에서 link tile 전부 손실
+  - 옛 home cache가 왕복에서 link tile 전부 손실
   - 새 번들이 옛 번들이 저장한 field를 읽음
   - 응답보다 오래 남으면 안 되는 값은 `toCopy`로 뺀 서버 모양 사본 저장
 - 결정: cache는 query의 seed, 실패한 fetch의 답 아님
@@ -280,7 +280,7 @@
   - `parse`가 throw하면 cache read는 `null`, 이 build가 못 읽는 사본은 seed 없음
   - React Query는 이미 가진 data 유지
 - 결정: 이 helper로 만든 query options는 `.client` (D12)
-  - home은 repository와 service 없음, `homeLayoutQueryOptions`는 `home.client.ts`
+  - 예: `gameIndexQueryOptions`는 `games.client.ts`
 - 결정: cache하면 안 되는 source는 cache 없음
   - 실시간 버스 위치, 낡은 위치는 오도
 - 근거: 실패한 `queryFn`이 cache를 반환하면 실패가 새 성공으로 기록, stale time 내내 refetch 없음

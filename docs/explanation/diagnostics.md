@@ -3,7 +3,7 @@ title: Diagnostics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-17
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -100,8 +100,10 @@ error must not be pushed out. The GA4 events go on past that.
 
 ## What a slow request says
 
-A `slow_request` is one API call that kept the app waiting for `SLOW_REQUEST_MS` or more. Its comment in
-`diagnostics-requests.rules.ts` holds the measurement behind the value.
+A `slow_request` is one API call that kept the app waiting for `SLOW_REQUEST_MS` or more
+(`diagnostics-requests.rules.ts`). The value comes from the launch's config request in 954
+`app_ready` events, read on 2026-12-16: its median was 0.4 s and 1% took 3 s or more, 0.7% on iOS
+and 2.1% on Android. Every timeout is past that too, the shortest being 4 s.
 
 - **`ms` is the caller's whole wait**: the token, each attempt, the pause before the retry and the
   download. It is not the server's own time.
