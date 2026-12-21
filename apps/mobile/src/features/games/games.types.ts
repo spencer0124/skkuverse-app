@@ -34,7 +34,7 @@ export interface FirstPartyGame {
   leaderboard: LeaderboardSpec | null;
   details?(stats: GameStats, tpl: Translate): ResultDetail[];
   hasRevive: boolean;
-  pauses: boolean;
+  shouldPauseOnBack: boolean;
   keyboard: boolean;
   sound: boolean;
   background: string;

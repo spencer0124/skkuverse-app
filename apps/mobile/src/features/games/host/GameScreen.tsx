@@ -224,17 +224,17 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     [navigation, settleNow, sessionRef],
   );
 
-  const pauses = game.pauses;
+  const shouldPauseOnBack = game.shouldPauseOnBack;
   useFocusEffect(
     useCallback(() => {
-      if (!pauses) return;
+      if (!shouldPauseOnBack) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         if (sessionRef.current.phase !== 'running') return false;
         shell.current?.send({ type: 'pause' });
         return true;
       });
       return () => sub.remove();
-    }, [pauses, sessionRef]),
+    }, [shouldPauseOnBack, sessionRef]),
   );
 
   const openBoard = () => {

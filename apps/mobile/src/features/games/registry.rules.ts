@@ -36,7 +36,7 @@ const CONFIG = {
     score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: { maxEntry: 99999 },
     hasRevive: true,
-    pauses: true,
+    shouldPauseOnBack: true,
     keyboard: false,
     sound: true,
     background: '#073E32',
@@ -56,7 +56,7 @@ const CONFIG = {
       return rows;
     },
     hasRevive: false,
-    pauses: false,
+    shouldPauseOnBack: false,
     keyboard: true,
     sound: true,
     background: '#FFFFFF',
@@ -78,7 +78,7 @@ const CONFIG = {
       return rows;
     },
     hasRevive: false,
-    pauses: true,
+    shouldPauseOnBack: true,
     keyboard: false,
     sound: true,
     background: '#FFFFFF',
@@ -99,7 +99,7 @@ const CONFIG = {
       return rows;
     },
     hasRevive: true,
-    pauses: true,
+    shouldPauseOnBack: true,
     keyboard: false,
     sound: true,
     background: '#CC8C52',
@@ -121,7 +121,7 @@ const CONFIG = {
       return rows;
     },
     hasRevive: false,
-    pauses: true,
+    shouldPauseOnBack: true,
     keyboard: false,
     sound: true,
     background: '#9FD6FF',
@@ -141,7 +141,7 @@ const CONFIG = {
       return rows;
     },
     hasRevive: false,
-    pauses: true,
+    shouldPauseOnBack: true,
     keyboard: false,
     sound: true,
     background: '#000000',

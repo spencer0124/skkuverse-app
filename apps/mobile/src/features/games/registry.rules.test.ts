@@ -22,7 +22,7 @@ describe('flags and colours', () => {
       order: game.score.order,
       leaderboard: game.leaderboard && { maxEntry: game.leaderboard.maxEntry },
       revives: game.hasRevive,
-      pauses: game.pauses,
+      pauses: game.shouldPauseOnBack,
       keyboard: game.keyboard,
       sound: game.sound,
       background: game.background,
