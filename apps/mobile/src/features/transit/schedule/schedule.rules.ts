@@ -2,9 +2,9 @@ import {
   kstMinutesOfDay,
   type TranslationKey,
 } from '@skkuverse/shared';
-import { decidingTime } from './schedule-config.rules';
+import { lastScheduledBoardingTime } from './schedule-config.rules';
 import type { TimetableLayout } from './schedule.types';
-import type { BusService, ScheduleEntry, RouteBadge, SmartSchedule } from '../transit.types';
+import type { BusService, ScheduleEntry, RouteBadge, SequenceStop, SmartSchedule } from '../transit.types';
 
 type Sequences = BusService['stopSequences'];
 
@@ -23,7 +23,7 @@ export function getNextBus(
   if (!isToday) return entries[0];
 
   const nowMinutes = kstMinutesOfDay(now);
-  return entries.find((entry) => minutesOf(decidingTime(entry, sequences)) > nowMinutes);
+  return entries.find((entry) => minutesOf(lastScheduledBoardingTime(entry, sequences)) > nowMinutes);
 }
 
 export function isPastBus(
@@ -32,7 +32,7 @@ export function isPastBus(
   sequences: Sequences | undefined,
   now: number,
 ): boolean {
-  return isPastTime(decidingTime(entry, sequences), isToday, now);
+  return isPastTime(lastScheduledBoardingTime(entry, sequences), isToday, now);
 }
 
 export function isPastTime(time: string, isToday: boolean, now: number): boolean {
@@ -58,6 +58,18 @@ export function decideStopDotTone({ layout, isToday, isNext, past, hollow }: Dec
   if (!isToday) return 'otherDay';
   if (past) return 'past';
   return isNext ? 'next' : 'upcoming';
+}
+
+export function hasTrafficEstimate(entry: ScheduleEntry, stop: SequenceStop, time: string | null): boolean {
+  return !!entry.eta && stop.timing === 'estimated' && time !== null;
+}
+
+export function hasCrowdingData(entries: readonly ScheduleEntry[]): boolean {
+  return entries.some((entry) => entry.crowding !== 'unknown');
+}
+
+export function decodeNoteLineBreaks(note: string | null | undefined): string | undefined {
+  return note?.replace(/\\n/g, '\n');
 }
 
 export function hasMultipleRouteTypes(entries: ScheduleEntry[]): boolean {

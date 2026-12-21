@@ -4,11 +4,9 @@ import { useT, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Border, TextButton, createThemedStyles } from '@skkuverse/sds';
 import { track } from '@/platform/analytics';
 import type { PlacedAttachments, RunAttachment, RunAttachmentKind } from './run-attachments.rules';
+import { DOT_COLUMN, RAIL } from './schedule.constants';
 import type { OnStationPress } from './schedule.types';
 import { TossfaceRuns } from '@/components/TossfaceRuns';
-
-const DOT_COLUMN = 16;
-const RAIL = { left: 7, width: 2 } as const;
 
 interface RunAttachmentsProps {
   group: PlacedAttachments;

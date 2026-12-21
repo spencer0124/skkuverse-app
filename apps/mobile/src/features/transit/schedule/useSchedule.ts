@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import {
   kstDate,
   useEngagementStore,
-  useSettingsStore,
   useT,
 } from '@skkuverse/shared';
 import {
@@ -12,11 +11,14 @@ import {
   logBusServiceSwitch,
   track,
 } from '@/platform/analytics';
+import type { LogBusRouteOpenInputs } from '@/platform/analytics.types';
 import { asEntrySource, isPageReturn } from '@/platform/analytics.rules';
 import { openMapPlace } from '@/features/web/web.service';
 import { useNow } from '@/platform/clock';
 import { useTransitLoadError } from '../components/useTransitLoadError';
 import { useScheduleRefresh } from './useScheduleRefresh';
+import { useOnce } from './components/useOnce';
+import { useRememberedService } from './components/useRememberedService';
 import { toDayView } from './day-view.rules';
 import { getNextBus } from './schedule.rules';
 import type { OnStationPress, ScheduleSection } from './schedule.types';
@@ -50,25 +52,21 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
 
   const returning = isPageReturn(source);
 
-  useEffect(() => {
-    if (!config || !groupId || returning) return;
-    logBusRouteOpen({
-      routeId: groupId,
-      routeLabel: config.label,
-      screenType: 'schedule',
-      source: asEntrySource(source),
-    });
-  }, [config?.label, groupId]); // eslint-disable-line react-hooks/exhaustive-deps -- one open per route, not per change of entry source
+  const routeOpen: LogBusRouteOpenInputs | undefined =
+    config && groupId && !returning
+      ? { routeId: groupId, routeLabel: config.label, screenType: 'schedule', source: asEntrySource(source) }
+      : undefined;
+  useOnce(routeOpen?.routeId, () => {
+    if (routeOpen) logBusRouteOpen(routeOpen);
+  });
 
-  useEffect(() => {
-    if (!returning) useEngagementStore.getState().incrementInjaShuttleVisit();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per mount; a mount's source does not change
+  useOnce(returning ? undefined : 'visit', () => {
+    useEngagementStore.getState().incrementInjaShuttleVisit();
+  });
 
   const isChips = screenConfig?.serviceSelector === 'chips';
   const [tappedServiceId, setTappedServiceId] = useState<string | null>(null);
-  const remembered = useSettingsStore((s) =>
-    isChips && groupId && tappedServiceId === null ? s.lastServiceByGroup[groupId] : undefined,
-  );
+  const remembered = useRememberedService(groupId, isChips, tappedServiceId);
   const [activeSection, setActiveSection] = useState<ScheduleSection>('timetable');
   const routeTappedFromBoardingRef = useRef(false);
   const resolved = screenConfig
@@ -91,23 +89,20 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     setTappedServiceId(serviceId);
   };
 
-  useEffect(() => {
-    if (isChips && groupId && tappedServiceId) {
-      useSettingsStore.getState().setLastService(groupId, tappedServiceId);
-    }
-  }, [isChips, groupId, tappedServiceId]);
-
   const shownServiceId = currentService?.serviceId;
   const shownSource = resolved?.source;
   const skipFirstView = useRef(returning);
-  useEffect(() => {
-    if (!groupId || !shownServiceId || !shownSource) return;
+  const serviceView =
+    groupId && shownServiceId && shownSource
+      ? { route_id: groupId, service_id: shownServiceId, source: shownSource }
+      : undefined;
+  useOnce(serviceView && `${serviceView.route_id}|${serviceView.service_id}`, () => {
     if (skipFirstView.current) {
       skipFirstView.current = false;
       return;
     }
-    track('bus_service_view', { route_id: groupId, service_id: shownServiceId, source: shownSource });
-  }, [groupId, shownServiceId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per service, not per source change
+    if (serviceView) track('bus_service_view', serviceView);
+  });
 
   const {
     scheduleQuery: { data: schedule, isError: scheduleError, refetch: refetchSchedule },

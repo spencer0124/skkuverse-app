@@ -6,7 +6,7 @@ import {
   placeAttachments,
   toAttachmentInstanceId,
   toLineAttachments,
-  toRunKey,
+  toEtaRunKey,
   TRANSFER_PRIORITY,
   type PlacedAttachments,
   type RunAttachment,
@@ -240,15 +240,15 @@ describe('toLineAttachments: the line of the drawn run each box hangs under', ()
 
 describe('run keys and instance ids', () => {
   it("names a run as the server's ETA does: service, route type, listed day, scheduled departure", () => {
-    expect(toRunKey(SERVICE, DAY, EVENING)).toBe('commute-gangnam-yangjae|down|2026-10-19|17:00');
+    expect(toEtaRunKey(SERVICE, DAY, EVENING)).toBe('commute-gangnam-yangjae|down|2026-10-19|17:00');
   });
 
   it('tells apart the Friday 인자셔틀 runs that leave at the same time on two routes', () => {
     const friday = '2026-10-23';
     const regular = run('regular', ['08:00', null]);
     const hakbu = run('hakbu', ['08:00', null]);
-    expect(toRunKey('campus-inja', friday, regular)).toBe('campus-inja|regular|2026-10-23|08:00');
-    expect(toRunKey('campus-inja', friday, regular)).not.toBe(toRunKey('campus-inja', friday, hakbu));
+    expect(toEtaRunKey('campus-inja', friday, regular)).toBe('campus-inja|regular|2026-10-23|08:00');
+    expect(toEtaRunKey('campus-inja', friday, regular)).not.toBe(toEtaRunKey('campus-inja', friday, hakbu));
   });
 
   it('sends a view once per attachment instance', () => {

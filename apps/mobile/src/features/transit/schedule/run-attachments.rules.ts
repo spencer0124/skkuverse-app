@@ -80,24 +80,15 @@ export function placeAttachments(
   now: number,
   run: RunRef,
 ): PlacedAttachments[] {
-  const runKey = toRunKey(run.serviceId, run.date, entry);
+  const runKey = toEtaRunKey(run.serviceId, run.date, entry);
   const departAt = toKstInstant(run.date, entry.time);
   if (departAt === null) return [];
   const anchorOrder = (anchor: RunAttachmentAnchor) =>
     anchor.level === 'run' ? -1 : (stops?.findIndex(({ stop }) => stop.stopId === anchor.stopId) ?? -1);
-  const referenceAt = ({ anchor, window }: RunAttachment): number | null => {
-    if (window.from === 'departure') return departAt;
-    if (anchor.level === 'run') return null;
-    const time = stops?.find(({ stop }) => stop.stopId === anchor.stopId)?.time ?? null;
-    const at = time === null ? null : toKstInstant(run.date, time);
-    if (at === null) return null;
-    return time! < entry.time ? at + DAY_MS : at;
-  };
-
   const showing = candidates
     .filter((a) => a.anchor.level === 'run' || anchorOrder(a.anchor) >= 0)
     .filter((a) => {
-      const at = referenceAt(a);
+      const at = toWindowReference(a, stops, run.date, departAt);
       return at !== null && now >= at + a.window.startMin * MINUTE_MS && now <= at + a.window.endMin * MINUTE_MS;
     })
     .sort((a, b) => b.priority - a.priority);
@@ -114,6 +105,21 @@ export function placeAttachments(
     groups.set(key, group);
   }
   return [...groups.values()].sort((a, b) => a.order - b.order).map(({ anchor, items }) => ({ anchor, items }));
+}
+
+function toWindowReference(
+  { anchor, window }: RunAttachment,
+  stops: readonly RunStop[] | null,
+  date: string,
+  departAt: number,
+): number | null {
+  if (window.from === 'departure') return departAt;
+  if (anchor.level === 'run') return null;
+  const stopTime = stops?.find(({ stop }) => stop.stopId === anchor.stopId)?.time ?? null;
+  const stopAt = stopTime === null ? null : toKstInstant(date, stopTime);
+  if (stopAt === null) return null;
+  const isNextDay = stopAt < departAt;
+  return isNextDay ? stopAt + DAY_MS : stopAt;
 }
 
 export function toLineAttachments(
@@ -143,7 +149,7 @@ function toKstInstant(date: string, hhmm: string): number | null {
   return midnightUtc - KST_OFFSET_MS + minutes * MINUTE_MS;
 }
 
-export function toRunKey(serviceId: string, date: string, entry: Pick<ScheduleEntry, 'routeType' | 'time'>): string {
+export function toEtaRunKey(serviceId: string, date: string, entry: Pick<ScheduleEntry, 'routeType' | 'time'>): string {
   return `${serviceId}|${entry.routeType}|${date}|${entry.time}`;
 }
 

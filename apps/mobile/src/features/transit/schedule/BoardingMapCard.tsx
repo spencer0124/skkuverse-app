@@ -14,7 +14,7 @@ import {
   type CardPoint,
 } from './boarding-map.rules';
 import { BOARDING_MAP_IMAGES } from './boarding-map-image.constants';
-import { pickBoardingMapImage } from './boarding-map-image.rules';
+import { pickPinOnlyCardImage } from './boarding-map-image.rules';
 import { useAppLanguage } from './components/useAppLanguage';
 import type { BoardingStop, StopMap } from '../transit.types';
 
@@ -38,7 +38,7 @@ export function BoardingMapCard({ stop, onPress, accessibilityLabel }: BoardingM
   const [isImageFailed, setImageFailed] = useState(false);
 
   const { coords, map } = stop;
-  const image = isImageFailed ? null : pickBoardingMapImage(BOARDING_MAP_IMAGES, coords, map, lang);
+  const image = isImageFailed ? null : pickPinOnlyCardImage(BOARDING_MAP_IMAGES, coords, map, lang);
   const layout =
     width > 0
       ? layoutCard(coords, map, fitCamera(cardPoints(coords, map), width, CARD_HEIGHT, CAMERA_PADDING), width, CARD_HEIGHT)

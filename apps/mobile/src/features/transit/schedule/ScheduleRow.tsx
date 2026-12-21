@@ -6,8 +6,9 @@ import { toLineAttachments, type PlacedAttachments } from './run-attachments.rul
 import { RunAttachments } from './RunAttachments';
 import { EstimateMark } from './components/EstimateMark';
 import { TossfaceRuns } from '@/components/TossfaceRuns';
-import { decideStopDotTone, getRouteBadge, isPastTime, type StopDotTone } from './schedule.rules';
-import { SHOW_CROWDING, STOP_DOT, TIMETABLE_COLUMNS } from './schedule.constants';
+import { decideStopDotTone, decodeNoteLineBreaks, getRouteBadge, hasTrafficEstimate, isPastTime } from './schedule.rules';
+import type { StopDotTone } from './schedule.rules';
+import { DOT_COLUMN, RAIL, STOP_DOT, TIMETABLE_COLUMNS } from './schedule.constants';
 import type { OnStationPress, TimetableLayout } from './schedule.types';
 import type { RunStop } from './schedule-config.rules';
 import type { ScheduleEntry, RouteBadge } from '../transit.types';
@@ -27,6 +28,7 @@ interface ScheduleRowProps {
   layout?: TimetableLayout;
   attachments?: readonly PlacedAttachments[];
   runKey?: string;
+  showCrowding?: boolean;
   onStationPress: OnStationPress;
 }
 
@@ -42,6 +44,7 @@ export function ScheduleRow({
   layout = 'v1',
   attachments,
   runKey = '',
+  showCrowding = false,
   onStationPress,
 }: ScheduleRowProps) {
   const color = useSemanticColors();
@@ -145,7 +148,7 @@ export function ScheduleRow({
           sectioned={sectioned}
         />
 
-        {SHOW_CROWDING && <CrowdingCell crowding={entry.crowding} past={isPast} />}
+        {showCrowding && <CrowdingCell crowding={entry.crowding} past={isPast} />}
       </View>
       {attachmentsUnder(0, !multi)}
 
@@ -154,7 +157,7 @@ export function ScheduleRow({
         const attached = lineAttachments[k + 1].length > 0;
         const past = isPast || (time !== null && isPastTime(time, isToday, now));
         const hollow = stop.action === 'alight';
-        const estimated = !!entry.eta && stop.timing === 'estimated' && time !== null;
+        const hasEstimate = hasTrafficEstimate(entry, stop, time);
         const timeColor = past ? 'disabled' : 'neutral';
         return (
           <Fragment key={k}>
@@ -168,7 +171,7 @@ export function ScheduleRow({
                 below={!last}
                 padBelow={STOP_PAD}
               />
-              {estimated ? (
+              {hasEstimate ? (
                 <View
                   style={[sectioned ? styles.gridTimeCell : styles.time, styles.estimatedTime]}
                   accessible
@@ -191,21 +194,9 @@ export function ScheduleRow({
               )}
               {sectioned ? null : <View style={styles.nextBadgeSlot} />}
               {showBadge && <View style={sectioned ? styles.gridRoute : styles.routeBadgeSlot} />}
-              {sectioned ? (
-                <View style={styles.gridCount} />
-              ) : (
-                <Txt
-                  typography="t3"
-                  fontWeight="semiBold"
-                  style={styles.hidden}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  {busUnit}
-                </Txt>
-              )}
+              {sectioned ? <View style={styles.gridCount} /> : <BusCountSpacer sizedBy={busUnit} />}
               <Notes text={note} past={past} extraMargin={!showBadge} sectioned={sectioned} />
-              {SHOW_CROWDING && <View style={styles.crowding} />}
+              {showCrowding && <View style={styles.crowding} />}
             </View>
             {attachmentsUnder(k + 1, last)}
           </Fragment>
@@ -226,7 +217,7 @@ function Notes({
   extraMargin: boolean;
   sectioned: boolean;
 }) {
-  const notes = text?.replace(/\\n/g, '\n');
+  const notes = decodeNoteLineBreaks(text);
   if (sectioned) {
     return (
       <Txt
@@ -248,6 +239,20 @@ function Notes({
       style={[styles.notes, extraMargin && styles.notesExtraMargin]}
     >
       {notes ? <TossfaceRuns text={notes} /> : '—'}
+    </Txt>
+  );
+}
+
+function BusCountSpacer({ sizedBy }: { sizedBy: string }) {
+  return (
+    <Txt
+      typography="t3"
+      fontWeight="semiBold"
+      style={styles.hidden}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {sizedBy}
     </Txt>
   );
 }
@@ -330,15 +335,15 @@ const styles = StyleSheet.create({
     paddingBottom: STOP_PAD,
   },
   dotColumn: {
-    width: 16,
+    width: DOT_COLUMN,
     alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
   },
   rail: {
     position: 'absolute',
-    left: 7,
-    width: 2,
+    left: RAIL.left,
+    width: RAIL.width,
   },
   dot: {
     width: STOP_DOT.size,

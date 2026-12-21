@@ -3,7 +3,7 @@ import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { busGroupSchema } from '../bus-config.schema';
 import type { BoardingStop, ScheduleEntry, ScheduleScreenConfig, SequenceStop } from '../transit.types';
 import {
-  decidingTime,
+  lastScheduledBoardingTime,
   resolveScheduleService,
   routesForDay,
   routeTypesForDay,
@@ -20,7 +20,7 @@ function screenOf(envelope: unknown): ScheduleScreenConfig {
   return group.screen;
 }
 
-describe('runStops and decidingTime', () => {
+describe('runStops and lastScheduledBoardingTime', () => {
   const service = screenOf(commute).services.find((s) => s.serviceId === 'commute-gangnam-yangjae')!;
   const entry = (patch: Partial<ScheduleEntry>): ScheduleEntry => ({
     index: 1,
@@ -60,14 +60,14 @@ describe('runStops and decidingTime', () => {
   });
 
   it('decides on the last scheduled boarding stop, never an estimated one', () => {
-    expect(decidingTime(entry({}), service.stopSequences)).toBe('07:45');
+    expect(lastScheduledBoardingTime(entry({}), service.stopSequences)).toBe('07:45');
     expect(
-      decidingTime(entry({ routeType: 'down', time: '17:00', stopTimes: ['17:00', null, '18:20'] }), service.stopSequences),
+      lastScheduledBoardingTime(entry({ routeType: 'down', time: '17:00', stopTimes: ['17:00', null, '18:20'] }), service.stopSequences),
     ).toBe('17:00');
   });
 
   it('falls back to the entry time for a v1 row', () => {
-    expect(decidingTime(entry({ stopTimes: undefined }), service.stopSequences)).toBe('07:40');
+    expect(lastScheduledBoardingTime(entry({ stopTimes: undefined }), service.stopSequences)).toBe('07:40');
   });
 });
 

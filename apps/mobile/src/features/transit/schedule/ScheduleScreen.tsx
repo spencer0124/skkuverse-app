@@ -1,5 +1,5 @@
-import type { RefObject } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import type { ReactElement, RefObject } from 'react';
+import { Platform, ScrollView, View, type ViewProps } from 'react-native';
 import { Stack } from 'expo-router';
 import { InfoIcon } from 'phosphor-react-native';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -135,7 +135,7 @@ export function ScheduleScreen({
         <ServiceChips
           services={screenConfig.services}
           selectedId={currentService?.serviceId}
-          onSelect={selectService}
+          onSelectInTransition={selectService}
         />
       ) : Platform.OS === 'ios' && GLASS_AVAILABLE ? (
         <NativeSegmentedControl
@@ -150,7 +150,7 @@ export function ScheduleScreen({
       ) : (
         <SegmentedControl value={currentService?.serviceId ?? ''} onValueChange={selectService}>
           {screenConfig.services.map((service) => (
-            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3" style={busToggleItemStyle}>
+            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3" style={nativeHeightItemStyle}>
               <TossfaceRuns text={service.label} />
             </SegmentedControl.Item>
           ))}
@@ -230,6 +230,54 @@ export function ScheduleScreen({
     );
 
   if (sectioned && currentService && screenConfig) {
+    const sectionedChildren: { element: ReactElement; sticky: boolean }[] = [
+      {
+        sticky: true,
+        element: (
+          <View
+            key="pinned"
+            style={styles.pinned}
+            onLayout={(e) => (pinnedHeightRef.current = e.nativeEvent.layout.height)}
+          >
+            {dayNotices}
+            {dayGrid ? <View style={styles.sectionDayGrid}>{dayGrid}</View> : null}
+          </View>
+        ),
+      },
+      {
+        sticky: false,
+        element: (
+          <SectionCard key="timetable" style={styles.section}>
+            {timetable}
+          </SectionCard>
+        ),
+      },
+      { sticky: true, element: <StickyBoundary key="boundary" /> },
+      {
+        sticky: false,
+        element: (
+          <View
+            key="boarding"
+            style={styles.boardingWrapper}
+            onLayout={(e) => {
+              boardingYRef.current = e.nativeEvent.layout.y;
+              land('layout');
+            }}
+          >
+            <SectionCard style={[styles.section, styles.boardingSection]}>
+              <BoardingSection
+                service={currentService}
+                stops={screenConfig.stops}
+                routeBadges={screenConfig.routeBadges}
+                entries={dayView.body.kind === 'runs' ? dayView.body.entries : undefined}
+                onStationPress={openStation}
+              />
+            </SectionCard>
+          </View>
+        ),
+      },
+    ];
+
     return (
       <View style={styles.container}>
         {stackScreen}
@@ -247,40 +295,12 @@ export function ScheduleScreen({
           innerViewRef={innerViewRef as RefObject<View>}
           style={styles.scrollView}
           contentContainerStyle={[styles.sectionedContent, refreshFab && styles.fabClearance]}
-          stickyHeaderIndices={SECTIONED_STICKY_HEADERS}
+          stickyHeaderIndices={sectionedChildren.flatMap(({ sticky }, index) => (sticky ? [index] : []))}
           onScroll={onSectionScroll}
           onScrollBeginDrag={cancelLanding}
           scrollEventThrottle={32}
         >
-          <View
-            style={styles.pinned}
-            onLayout={(e) => (pinnedHeightRef.current = e.nativeEvent.layout.height)}
-          >
-            {dayNotices}
-            {dayGrid ? <View style={styles.sectionDayGrid}>{dayGrid}</View> : null}
-          </View>
-
-          <SectionCard style={styles.section}>{timetable}</SectionCard>
-
-          <View />
-
-          <View
-            style={styles.boardingWrapper}
-            onLayout={(e) => {
-              boardingYRef.current = e.nativeEvent.layout.y;
-              land('layout');
-            }}
-          >
-            <SectionCard style={[styles.section, styles.boardingSection]}>
-              <BoardingSection
-                service={currentService}
-                stops={screenConfig.stops}
-                routeBadges={screenConfig.routeBadges}
-                entries={dayView.body.kind === 'runs' ? dayView.body.entries : undefined}
-                onStationPress={openStation}
-              />
-            </SectionCard>
-          </View>
+          {sectionedChildren.map(({ element }) => element)}
         </ScrollView>
 
         {refreshFab}
@@ -320,9 +340,11 @@ export function ScheduleScreen({
 
 
 
-const SECTIONED_STICKY_HEADERS = [0, 2];
+function StickyBoundary(props: ViewProps) {
+  return <View {...props} />;
+}
 
-const busToggleItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
+const nativeHeightItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
 
 const useStyles = createThemedStyles(({ color }) => ({
   container: {

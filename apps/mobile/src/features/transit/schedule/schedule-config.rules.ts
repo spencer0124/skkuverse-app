@@ -43,7 +43,7 @@ export function runStops(
   return sequence.map((stop, k) => ({ stop, time: times[k], note: stop.note ?? null }));
 }
 
-export function decidingTime(entry: ScheduleEntry, sequences: BusService['stopSequences']): string {
+export function lastScheduledBoardingTime(entry: ScheduleEntry, sequences: BusService['stopSequences']): string {
   const stops = runStops(entry, sequences);
   if (!stops) return entry.time;
   let last = entry.time;

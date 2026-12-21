@@ -8,13 +8,17 @@ export interface BoardingMapImages<Source> {
 
 const COORD_TOLERANCE_DEG = 1e-6;
 
-export function pickBoardingMapImage<Source>(
+function isPinOnlyCard(map: CardMap): boolean {
+  return map.markers.length === 0 && map.paths.length === 0;
+}
+
+export function pickPinOnlyCardImage<Source>(
   entries: readonly BoardingMapImages<Source>[],
   coords: LatLng,
   map: CardMap,
   lang: AppLanguage,
 ): Source | null {
-  if (map.markers.length > 0 || map.paths.length > 0) return null;
+  if (!isPinOnlyCard(map)) return null;
   const entry = entries.find(
     (e) =>
       Math.abs(e.coords.lat - coords.lat) <= COORD_TOLERANCE_DEG &&

@@ -10,16 +10,16 @@ const PARENT_INSET = SdsSpacing.gutter;
 interface ServiceChipsProps {
   services: BusService[];
   selectedId: string | undefined;
-  onSelect: (serviceId: string) => void;
+  onSelectInTransition: (serviceId: string) => void;
 }
 
-export function ServiceChips({ services, selectedId, onSelect }: ServiceChipsProps) {
+export function ServiceChips({ services, selectedId, onSelectInTransition }: ServiceChipsProps) {
   const [shownId, showId] = useOptimistic(selectedId);
 
   const select = (serviceId: string) =>
     startTransition(() => {
       showId(serviceId);
-      onSelect(serviceId);
+      onSelectInTransition(serviceId);
     });
 
   return (
