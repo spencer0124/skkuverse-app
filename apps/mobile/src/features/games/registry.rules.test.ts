@@ -21,7 +21,7 @@ describe('flags and colours', () => {
       homeEmoji: game.homeEmoji,
       order: game.score.order,
       leaderboard: game.leaderboard && { maxEntry: game.leaderboard.maxEntry },
-      revives: game.revives,
+      revives: game.hasRevive,
       pauses: game.pauses,
       keyboard: game.keyboard,
       sound: game.sound,

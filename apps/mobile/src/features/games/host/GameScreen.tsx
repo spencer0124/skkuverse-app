@@ -78,7 +78,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const profile = useUserProfile(uid && !isAnonymous ? uid : null);
   const auto = useAutoSubmit({ gameId, session, dispatch, profile });
   const { logGame, startPlay, endPlay } = usePlayTracking({ gameId, source, session });
-  const revive = useReviveOffer({ revives: game.revives, session, sessionRef, dispatch, shell, logGame });
+  const revive = useReviveOffer({ hasRevive: game.hasRevive, session, sessionRef, dispatch, shell, logGame });
   const [stageRect, setStageRect] = useState<GameRect | null>(null);
 
   const armed = useRef<{ uid: string; at: number } | null>(null);
@@ -258,7 +258,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   };
 
   const offerShown = session.offer === 'open' || session.offer === 'watching' || session.offer === 'closed';
-  const showOffer = game.revives && !!over && over.revivesLeft > 0 && offerShown;
+  const showOffer = game.hasRevive && !!over && over.revivesLeft > 0 && offerShown;
 
   return (
     <View style={[styles.root, { backgroundColor: game.background }]}>

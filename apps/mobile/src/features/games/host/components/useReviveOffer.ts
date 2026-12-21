@@ -8,7 +8,7 @@ import { useRewardedRevive } from './useRewardedRevive';
 const REVIVE_WATCHDOG_MS = 3000;
 
 interface UseReviveOfferInputs {
-  revives: boolean;
+  hasRevive: boolean;
   session: SessionState;
   sessionRef: RefObject<SessionState>;
   dispatch: Dispatch<SessionEvent>;
@@ -16,8 +16,8 @@ interface UseReviveOfferInputs {
   logGame(action: GameAction, detail?: string): void;
 }
 
-export function useReviveOffer({ revives, session, sessionRef, dispatch, shell, logGame }: UseReviveOfferInputs) {
-  const ad = useRewardedRevive(AdUnitIds.gameRevive, revives);
+export function useReviveOffer({ hasRevive, session, sessionRef, dispatch, shell, logGame }: UseReviveOfferInputs) {
+  const ad = useRewardedRevive(AdUnitIds.gameRevive, hasRevive);
 
   const withdrawOfferIfAdNotReady = useEffectEvent(() => {
     if (ad.status === 'ready') return;

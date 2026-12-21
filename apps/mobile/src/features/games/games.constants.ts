@@ -9,7 +9,7 @@ export function isGameId(id: string): id is GameId {
   return (GAME_IDS as readonly string[]).includes(id);
 }
 
-export const REVIVING_GAME_IDS: readonly GameId[] = GAME_IDS.filter((id) => FIRST_PARTY_GAMES[id].revives);
+export const REVIVING_GAME_IDS: readonly GameId[] = GAME_IDS.filter((id) => FIRST_PARTY_GAMES[id].hasRevive);
 
 export interface GameTile {
   titleKey: TranslationKey;

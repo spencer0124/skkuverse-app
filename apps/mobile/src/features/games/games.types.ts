@@ -33,7 +33,7 @@ export interface FirstPartyGame {
   score: ScoreSpec;
   leaderboard: LeaderboardSpec | null;
   details?(stats: GameStats, tpl: Translate): ResultDetail[];
-  revives: boolean;
+  hasRevive: boolean;
   pauses: boolean;
   keyboard: boolean;
   sound: boolean;

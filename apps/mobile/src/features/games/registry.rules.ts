@@ -35,7 +35,7 @@ const CONFIG = {
       hit === 'wave' ? 'game.waveRun.hit.wave' : hit === 'bus' ? 'game.waveRun.hit.bus' : 'game.waveRun.hit.ripple',
     score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: { maxEntry: 99999 },
-    revives: true,
+    hasRevive: true,
     pauses: true,
     keyboard: false,
     sound: true,
@@ -55,7 +55,7 @@ const CONFIG = {
       if (stats.typos !== undefined) rows.push({ labelKey: 'game.subwayTyping.typos', value: tpl('game.subwayTyping.typosValue', stats.typos) });
       return rows;
     },
-    revives: false,
+    hasRevive: false,
     pauses: false,
     keyboard: true,
     sound: true,
@@ -77,7 +77,7 @@ const CONFIG = {
       if (stats.secondsLeft) rows.push({ labelKey: 'game.appleGame.secondsLeft', value: tpl('game.appleGame.secondsLeftValue', stats.secondsLeft) });
       return rows;
     },
-    revives: false,
+    hasRevive: false,
     pauses: true,
     keyboard: false,
     sound: true,
@@ -98,7 +98,7 @@ const CONFIG = {
       if (stats.watermelons) rows.push({ labelKey: 'game.suikaGame.watermelons', value: t('game.suikaGame.watermelonsValue', stats.watermelons) });
       return rows;
     },
-    revives: true,
+    hasRevive: true,
     pauses: true,
     keyboard: false,
     sound: true,
@@ -120,7 +120,7 @@ const CONFIG = {
       if (campus) rows.push({ labelKey: 'game.buildingStack.campus', value: t(campus) });
       return rows;
     },
-    revives: false,
+    hasRevive: false,
     pauses: true,
     keyboard: false,
     sound: true,
@@ -140,7 +140,7 @@ const CONFIG = {
       if (stats.total !== undefined) rows.push({ labelKey: 'game.biggerBuilding.total', value: t('game.biggerBuilding.totalValue', stats.total) });
       return rows;
     },
-    revives: false,
+    hasRevive: false,
     pauses: true,
     keyboard: false,
     sound: true,
