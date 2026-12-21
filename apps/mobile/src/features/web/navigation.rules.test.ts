@@ -198,7 +198,7 @@ test('a start URL on no mapped origin makes that origin the app\'s own', () => {
 test("a start URL on a sibling app's origin does not make it this app's own", () => {
   const own = toMiniAppOwnOrigins(`${BOOTH_BOX}/`, 'playlist', MINIAPP_ORIGINS);
 
-  expect(own.includes(BOOTH_BOX)).toBe(false);
+  expect(own).not.toContain(BOOTH_BOX);
 });
 
 test('with no config yet, the start URL\'s origin alone is the app\'s own', () => {
