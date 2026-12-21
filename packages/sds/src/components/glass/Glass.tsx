@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { SdsRadius, SdsShadows, SdsSpacing } from '@skkuverse/shared';
+import { SdsRadius, SdsShadows, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
 import { createThemedStyles, useSemanticColors } from '../../core/theme';
 import { Txt } from '../txt';
 import { Pressable } from '../pressable';
@@ -100,7 +100,10 @@ export function GlassIconButton({
 
 export const GLASS_BUTTON_GROUP_SIZE = 44;
 
-export const GLASS_CHIP_HEIGHT = 39;
+const GLASS_CHIP_PADDING_VERTICAL = 9;
+const GLASS_CHIP_TYPOGRAPHY = 't4';
+
+export const GLASS_CHIP_HEIGHT = GLASS_CHIP_PADDING_VERTICAL * 2 + SdsTypeScale[GLASS_CHIP_TYPOGRAPHY].lineHeight;
 
 export interface GlassButtonGroupItem {
   key: string;
@@ -176,7 +179,7 @@ export function GlassChip({
     >
       {icon ? <View style={styles.chipIcon}>{icon}</View> : null}
       <Txt
-        typography="t4"
+        typography={GLASS_CHIP_TYPOGRAPHY}
         fontWeight="semibold"
         color={selected ? 'onBrandSolid' : accent ? 'brand' : 'neutral'}
         numberOfLines={1}
@@ -253,8 +256,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x1_5,
     paddingHorizontal: SdsSpacing.x3_5,
-    // eslint-disable-next-line sds/no-spacing-literal -- the floating glass chip's height, GLASS_CHIP_HEIGHT (9 + t4's 21 + 9); the iOS 26 glass pill is drawn to its own metrics
-    paddingVertical: 9,
+    paddingVertical: GLASS_CHIP_PADDING_VERTICAL,
   },
   chipIcon: {
     marginLeft: -SdsSpacing.x0_5,

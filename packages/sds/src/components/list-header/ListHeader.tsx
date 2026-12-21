@@ -86,7 +86,7 @@ function TitleParagraph({
 
 interface RightTextProps {
   children: ReactNode;
-  typography?: TypographyKeys;
+  typography?: 't3' | 't5';
   color?: FgColorName;
   style?: StyleProp<TxtStyle>;
 }
@@ -106,7 +106,7 @@ function RightText({ children, typography = 't3', color, style }: RightTextProps
 
 interface RightArrowProps {
   children: ReactNode;
-  typography?: TypographyKeys;
+  typography?: 't3' | 't5';
   color?: FgColorName;
   onPress?: (event: GestureResponderEvent) => void;
   style?: StyleProp<ViewStyle>;

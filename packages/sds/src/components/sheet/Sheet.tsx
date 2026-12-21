@@ -5,10 +5,9 @@ import React, {
   useImperativeHandle,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from 'react';
-import { BackHandler, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,7 +16,6 @@ import Animated, {
   type WithTimingConfig,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWindowDimensions } from 'react-native';
 import GorhomBottomSheet, {
   BottomSheetBackdrop,
   BottomSheetFlatList,
@@ -45,6 +43,7 @@ import {
 import { sheetChromeAt, sheetPageRamp, SHEET_FLOAT_INSET, type SheetCardKind } from './chrome';
 import { AttachedSheetBackground } from './AttachedSheetBackground';
 import { SheetCardClip } from './SheetCardClip';
+import { useSheetBackDismiss } from './useSheetBackDismiss';
 import { StuckSheetBackground } from './StuckSheetBackground';
 import { ExpandableSheetBackground } from './ExpandableSheetBackground';
 import { SHEET_HANDLE_HEIGHT, SheetHandle, type SheetHandleA11y } from './SheetHandle';
@@ -160,32 +159,7 @@ function SheetRoot(
 
   const isModal = presentation === 'modal';
 
-  const [up, setUp] = useState(false);
-  const handleAnimate = useCallback((_from: number, to: number) => {
-    if (to >= 0) setUp(true);
-  }, []);
-  const handleChange = useCallback(
-    (i: number) => {
-      setUp(i >= 0);
-      onChange?.(i);
-    },
-    [onChange],
-  );
-  const handleDismiss = useCallback(() => {
-    setUp(false);
-    onDismiss?.();
-  }, [onDismiss]);
-
-  // Android: gorhom ignores the back button, and back handlers run newest first, so a stacked sheet closes before the one under it
-  // and a screen's own handler waits until no sheet is up.
-  useEffect(() => {
-    if (Platform.OS !== 'android' || !isModal || !up) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      ownRef.current?.dismiss?.();
-      return true;
-    });
-    return () => sub.remove();
-  }, [isModal, up]);
+  const { handleAnimate, handleChange, handleDismiss } = useSheetBackDismiss({ isModal, dismiss: ownRef, onChange, onDismiss });
 
   const ownIndex = useSharedValue(-1);
   const ownPosition = useSharedValue(0);

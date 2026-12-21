@@ -81,9 +81,9 @@ export function bottomCornerRadius(topRadius: number, bottomGap: number): number
 export type SheetCardKind = 'attached' | 'floating' | 'travelling';
 
 export interface SheetCardShape {
-  top: number;
-  bottom: number;
-  gap: number | null;
+  readonly top: number;
+  readonly bottom: number;
+  readonly gap: number | null;
 }
 
 const ATTACHED_CARD: SheetCardShape = { top: SHEET_RADIUS_ATTACHED, bottom: 0, gap: null };
@@ -146,7 +146,8 @@ export function sheetContentClip(
   );
   const handle = frame.handleHeight > 0 ? frame.handleHeight : 0;
   const top = card.top > handle ? card.top - handle : 0;
-  if (card.gap === null || frame.contentHeight <= 0) return { top, bottom: card.bottom, overhang: 0 };
+  const bodyEndsAtCard = card.gap === null;
+  if (bodyEndsAtCard || frame.contentHeight <= 0) return { top, bottom: card.bottom, overhang: 0 };
   const contentBottom = frame.bodyTop + handle + frame.contentHeight;
   const cardBottom = frame.containerHeight - card.gap;
   const overhang = contentBottom > cardBottom ? contentBottom - cardBottom : 0;

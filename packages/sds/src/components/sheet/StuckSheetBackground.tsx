@@ -6,9 +6,9 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { GlassView } from 'expo-glass-effect';
 import { useResolvedScheme } from '../../core/ColorSchemeProvider';
 import { createThemedStyles } from '../../core/theme';
-import { GLASS_AVAILABLE, glassFloatShadow } from '../glass';
+import { glassFloatShadow } from '../glass';
 import { fillAt, sheetCardShape } from './chrome';
-import { AttachedSheetBackground, sheetBackgroundA11y } from './AttachedSheetBackground';
+import { sheetBackgroundA11y } from './AttachedSheetBackground';
 import { useSheetMotion } from './useSheetMotion';
 
 interface StuckSheetBackgroundProps {
@@ -27,10 +27,6 @@ export function StuckSheetBackground({
   fillByIndex = null,
 }: StuckSheetBackgroundProps) {
   const scheme = useResolvedScheme();
-  if (!GLASS_AVAILABLE) {
-    return <AttachedSheetBackground style={style} pointerEvents={pointerEvents} announces={announces} />;
-  }
-
   const shape = sheetCardShape('floating', 0, 0, false, bottomGap);
   const corners = {
     borderTopLeftRadius: shape.top,

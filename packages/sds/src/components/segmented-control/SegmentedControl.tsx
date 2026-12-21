@@ -35,7 +35,6 @@ const TRACK_INSET = segmentedTrackInset({ spacing: SdsSpacing });
 interface SegmentedContextValue {
   value: string;
   onValueChange: (value: string) => void;
-  registerItem: (value: string, index: number) => void;
 }
 
 const SegmentedContext = createContext<SegmentedContextValue | null>(null);
@@ -120,10 +119,8 @@ function SegmentedControlRoot({
   const indicatorRadius =
     typeof trackRadius === 'number' ? Math.max(0, trackRadius - padding) : SdsRadius.r2;
 
-  const registerItem = useCallback((_value: string, _index: number) => {}, []);
-
   return (
-    <SegmentedContext.Provider value={{ value, onValueChange, registerItem }}>
+    <SegmentedContext.Provider value={{ value, onValueChange }}>
       <View
         style={[styles.track, style]}
         onLayout={handleLayout}
