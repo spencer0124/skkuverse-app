@@ -3,11 +3,13 @@ import type {
   SCHEDULE_FREQUENCIES,
   SCHEDULE_STATUSES,
   SCHEDULE_WEEKDAYS,
+  SUNDAY_ZERO_WEEKDAYS,
 } from './notice-schedule.constants';
 
 export type NoticeScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 export type NoticeScheduleFrequency = (typeof SCHEDULE_FREQUENCIES)[number];
 export type NoticeScheduleWeekday = (typeof SCHEDULE_WEEKDAYS)[number];
+export type SundayZeroWeekday = (typeof SUNDAY_ZERO_WEEKDAYS)[number];
 
 export interface NoticeSchedulePoint {
   date: string;
@@ -57,10 +59,10 @@ export type NoticeScreenScheduleRow =
   | { kind: 'expander'; fold: NoticeScheduleFold; hiddenCount: number; isExpanded: boolean };
 
 export interface NoticeScheduleDay {
-  year: number | null;
+  otherYear: number | null;
   month: number;
   day: number;
-  weekday: number;
+  weekday: SundayZeroWeekday;
 }
 
 export type NoticeScheduleTenDays = 'early' | 'mid' | 'late';
@@ -69,16 +71,16 @@ export type NoticeSchedulePointLabel =
   | { kind: 'relative'; day: 'today' | 'tomorrow' | 'yesterday' }
   | { kind: 'day'; date: NoticeScheduleDay }
   | { kind: 'dayRange'; from: NoticeScheduleDay; to: NoticeScheduleDay }
-  | { kind: 'month'; year: number | null; month: number }
-  | { kind: 'tenDays'; year: number | null; month: number; tenDays: NoticeScheduleTenDays }
-  | { kind: 'week'; year: number | null; month: number; week: number }
-  | { kind: 'lastWeek'; year: number | null; month: number };
+  | { kind: 'month'; otherYear: number | null; month: number }
+  | { kind: 'tenDays'; otherYear: number | null; month: number; tenDays: NoticeScheduleTenDays }
+  | { kind: 'week'; otherYear: number | null; month: number; week: number }
+  | { kind: 'lastWeek'; otherYear: number | null; month: number };
 
 export type NoticeScheduleDateLabel =
   | NoticeSchedulePointLabel
   | { kind: 'range'; from: NoticeSchedulePointLabel; to: NoticeSchedulePointLabel }
   | { kind: 'deadline'; to: NoticeSchedulePointLabel }
-  | { kind: 'repeat'; freq: NoticeScheduleFrequency; weekdays: number[]; until: NoticeScheduleDay | null };
+  | { kind: 'repeat'; freq: NoticeScheduleFrequency; weekdays: SundayZeroWeekday[]; until: NoticeScheduleDay | null };
 
 export type NoticeScheduleWhen =
   | { kind: 'at'; date: Exclude<NoticeScheduleDateLabel, { kind: 'range' | 'deadline' }>; time: string | null }

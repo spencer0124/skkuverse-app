@@ -33,6 +33,12 @@ describe('localDate', () => {
 
     expect(days).toBe(11);
   });
+
+  it('turns an unparsable instant into NaN instead of throwing', () => {
+    const start = startOfLocalDay(new Date('not a date'));
+
+    expect(start).toBeNaN();
+  });
 });
 
 describe('startOfNextLocalDay', () => {

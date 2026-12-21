@@ -4,6 +4,7 @@ import {
   SCHEDULE_KEPT_AHEAD_ROWS,
   SCHEDULE_KEPT_PAST_ROWS,
   SCHEDULE_WEEKDAYS,
+  SUNDAY_ZERO_WEEKDAYS,
 } from './notice-schedule.constants';
 import type {
   NoticeScheduleDateLabel,
@@ -17,8 +18,10 @@ import type {
   NoticeSchedulePointLabel,
   NoticeScheduleRrule,
   NoticeScheduleSpan,
+  NoticeScheduleWeekday,
   NoticeScheduleWhen,
   NoticeScreenScheduleRow,
+  SundayZeroWeekday,
 } from './notice-schedule.types';
 
 const MS_PER_DAY = 86_400_000;
@@ -33,8 +36,8 @@ function dayMs(date: string): number {
   return Date.UTC(year, month - 1, day);
 }
 
-function weekdayOf(date: string): number {
-  return new Date(dayMs(date)).getUTCDay();
+function weekdayOf(date: string): SundayZeroWeekday {
+  return SUNDAY_ZERO_WEEKDAYS[new Date(dayMs(date)).getUTCDay()];
 }
 
 function lastDayOfMonth(year: number, month: number): number {
@@ -91,7 +94,7 @@ export function decideSchedulePhase(entry: NoticeScheduleEntry, now: Date): Noti
 
 function toDay(date: string, todayYear: number): NoticeScheduleDay {
   const [year, month, day] = date.split('-').map(Number);
-  return { year: year === todayYear ? null : year, month, day, weekday: weekdayOf(date) };
+  return { otherYear: year === todayYear ? null : year, month, day, weekday: weekdayOf(date) };
 }
 
 export function toScheduleDay(date: string, now: Date): NoticeScheduleDay {
@@ -107,13 +110,15 @@ function toPeriodLabel(point: NoticeSchedulePoint, todayYear: number): NoticeSch
   if (sameMonth) {
     const from = first.day;
     const to = last.day;
-    if (from === 1 && to === lastOfMonth) return { kind: 'month', year: first.year, month };
-    if (to - from === DAYS_PER_WEEK - 1 && to === lastOfMonth) return { kind: 'lastWeek', year: first.year, month };
-    if (from === 1 && to === 10) return { kind: 'tenDays', year: first.year, month, tenDays: 'early' };
-    if (from === 11 && to === 20) return { kind: 'tenDays', year: first.year, month, tenDays: 'mid' };
-    if (from === 21 && to === lastOfMonth) return { kind: 'tenDays', year: first.year, month, tenDays: 'late' };
+    if (from === 1 && to === lastOfMonth) return { kind: 'month', otherYear: first.otherYear, month };
+    if (to - from === DAYS_PER_WEEK - 1 && to === lastOfMonth) {
+      return { kind: 'lastWeek', otherYear: first.otherYear, month };
+    }
+    if (from === 1 && to === 10) return { kind: 'tenDays', otherYear: first.otherYear, month, tenDays: 'early' };
+    if (from === 11 && to === 20) return { kind: 'tenDays', otherYear: first.otherYear, month, tenDays: 'mid' };
+    if (from === 21 && to === lastOfMonth) return { kind: 'tenDays', otherYear: first.otherYear, month, tenDays: 'late' };
     if (to - from === DAYS_PER_WEEK - 1 && (from - 1) % DAYS_PER_WEEK === 0) {
-      return { kind: 'week', year: first.year, month, week: (from - 1) / DAYS_PER_WEEK + 1 };
+      return { kind: 'week', otherYear: first.otherYear, month, week: (from - 1) / DAYS_PER_WEEK + 1 };
     }
   }
   return { kind: 'dayRange', from: first, to: last };
@@ -132,12 +137,19 @@ function toPointLabel(point: NoticeSchedulePoint, now: Date, isRelativeAllowed: 
   return { kind: 'day', date: toDay(point.date, todayYear) };
 }
 
-function weekdaysOf(rrule: NoticeScheduleRrule, start: NoticeSchedulePoint | undefined): number[] {
+function byMondayFirst(a: NoticeScheduleWeekday, b: NoticeScheduleWeekday): number {
+  return SCHEDULE_WEEKDAYS.indexOf(a) - SCHEDULE_WEEKDAYS.indexOf(b);
+}
+
+function toSundayZeroWeekday(code: NoticeScheduleWeekday): SundayZeroWeekday {
+  return SUNDAY_ZERO_WEEKDAYS[(SCHEDULE_WEEKDAYS.indexOf(code) + 1) % DAYS_PER_WEEK];
+}
+
+function weekdaysOf(rrule: NoticeScheduleRrule, start: NoticeSchedulePoint | undefined): SundayZeroWeekday[] {
   if (rrule.freq === 'daily') return [];
   const byDay = rrule.byDay ?? [];
   if (byDay.length === 0) return start === undefined ? [] : [weekdayOf(start.date)];
-  const numbers = byDay.map((code) => (SCHEDULE_WEEKDAYS.indexOf(code) + 1) % DAYS_PER_WEEK);
-  return [...new Set(numbers)].sort((a, b) => (a || DAYS_PER_WEEK) - (b || DAYS_PER_WEEK));
+  return [...new Set(byDay)].sort(byMondayFirst).map(toSundayZeroWeekday);
 }
 
 function isSamePoint(a: NoticeSchedulePoint, b: NoticeSchedulePoint): boolean {
@@ -198,7 +210,7 @@ export function hasScheduleDetail(entry: NoticeScheduleItem): boolean {
 }
 
 export interface NoticeScheduleMetaLine {
-  lead: string | null;
+  textBeforePlace: string | null;
   place: NoticeSchedulePlace | null;
   text: string;
 }
@@ -209,10 +221,10 @@ export function toScheduleMetaLine(
 ): NoticeScheduleMetaLine | null {
   const whenText = when === '' ? null : when;
   const shownPlace = place !== undefined && place.text !== '' ? place : null;
-  if (shownPlace === null) return whenText === null ? null : { lead: whenText, place: null, text: whenText };
-  if (whenText === null) return { lead: null, place: shownPlace, text: shownPlace.text };
-  const lead = `${whenText}${META_SEPARATOR}`;
-  return { lead, place: shownPlace, text: `${lead}${shownPlace.text}` };
+  if (shownPlace === null) return whenText === null ? null : { textBeforePlace: whenText, place: null, text: whenText };
+  if (whenText === null) return { textBeforePlace: null, place: shownPlace, text: shownPlace.text };
+  const textBeforePlace = `${whenText}${META_SEPARATOR}`;
+  return { textBeforePlace, place: shownPlace, text: `${textBeforePlace}${shownPlace.text}` };
 }
 
 export interface ToScheduleWindowInputs {
@@ -235,16 +247,23 @@ function toFolded(
   return fold === 'past' ? [expander, ...hidden] : [...hidden, expander];
 }
 
+function splitAtFirstLive(rows: readonly ScheduleItemRow[]): {
+  leadingPast: readonly ScheduleItemRow[];
+  fromFirstLive: readonly ScheduleItemRow[];
+} {
+  const firstLiveIndex = rows.findIndex((row) => row.phase !== 'past');
+  const splitIndex = firstLiveIndex === -1 ? rows.length : firstLiveIndex;
+  return { leadingPast: rows.slice(0, splitIndex), fromFirstLive: rows.slice(splitIndex) };
+}
+
 export function toScheduleWindow({ schedule, now, expandedFolds }: ToScheduleWindowInputs): NoticeScreenScheduleRow[] {
   const rows = schedule.map((item): ScheduleItemRow => ({ kind: 'item', item, phase: decideSchedulePhase(item, now) }));
-  const firstLive = rows.findIndex((row) => row.phase !== 'past');
-  const pastCount = firstLive === -1 ? rows.length : firstLive;
-  const keptPastFrom = Math.max(0, pastCount - SCHEDULE_KEPT_PAST_ROWS);
-  const ahead = rows.slice(pastCount);
+  const { leadingPast, fromFirstLive } = splitAtFirstLive(rows);
+  const foldedPastCount = Math.max(0, leadingPast.length - SCHEDULE_KEPT_PAST_ROWS);
   return [
-    ...toFolded('past', rows.slice(0, keptPastFrom), expandedFolds),
-    ...rows.slice(keptPastFrom, pastCount),
-    ...ahead.slice(0, SCHEDULE_KEPT_AHEAD_ROWS),
-    ...toFolded('more', ahead.slice(SCHEDULE_KEPT_AHEAD_ROWS), expandedFolds),
+    ...toFolded('past', leadingPast.slice(0, foldedPastCount), expandedFolds),
+    ...leadingPast.slice(foldedPastCount),
+    ...fromFirstLive.slice(0, SCHEDULE_KEPT_AHEAD_ROWS),
+    ...toFolded('more', fromFirstLive.slice(SCHEDULE_KEPT_AHEAD_ROWS), expandedFolds),
   ];
 }

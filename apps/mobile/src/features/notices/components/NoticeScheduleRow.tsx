@@ -50,7 +50,7 @@ function ScheduleMeta({ meta, lineBreakStrategyIOS, onMapPress }: ScheduleMetaPr
   const link = place?.link ?? null;
   return (
     <Txt typography="t4" color="neutralSubtle" lineBreakStrategyIOS={lineBreakStrategyIOS}>
-      {meta.lead}
+      {meta.textBeforePlace}
       {place !== null && link === null ? place.text : null}
       {place !== null && link !== null ? (
         <Txt

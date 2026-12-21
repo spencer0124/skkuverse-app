@@ -43,7 +43,7 @@ export interface NoticeSchedulePlaceModel {
 }
 
 export interface NoticeScheduleMetaModel {
-  lead: string | null;
+  textBeforePlace: string | null;
   place: NoticeSchedulePlaceModel | null;
   text: string;
 }

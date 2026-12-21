@@ -19,10 +19,11 @@ import type {
   NoticeSchedulePoint,
   NoticeScheduleSpan,
   NoticeScreenScheduleRow,
+  SundayZeroWeekday,
 } from './notice-schedule.types';
 
 const kst = (iso: string) => new Date(`${iso}+09:00`);
-const NOW = kst('2026-11-26T14:00:00');
+const THURSDAY_NOW = kst('2026-11-26T14:00:00');
 
 function entry(overrides: Partial<NoticeScheduleEntry> = {}): NoticeScheduleEntry {
   return { id: 'x', title: 'x', status: 'scheduled', occurrences: [], omittedCount: 0, ...overrides };
@@ -33,8 +34,13 @@ function plain(start?: NoticeSchedulePoint, end?: NoticeSchedulePoint): NoticeSc
 }
 
 const at = (date: string, time?: string): NoticeSchedulePoint => (time === undefined ? { date } : { date, time });
-const day = (month: number, dayOfMonth: number, weekday: number, year: number | null = null): NoticeScheduleDay => ({
-  year,
+const day = (
+  month: number,
+  dayOfMonth: number,
+  weekday: SundayZeroWeekday,
+  otherYear: number | null = null,
+): NoticeScheduleDay => ({
+  otherYear,
   month,
   day: dayOfMonth,
   weekday,
@@ -54,7 +60,7 @@ describe('decideSchedulePhase', () => {
     ['a start-only time already gone today', plain(at('2026-11-26', '09:00')), 'past'],
     ['a start-only time still ahead today', plain(at('2026-11-26', '18:00')), 'ongoing'],
   ])('reads %s', (_name, input, expected) => {
-    const phase = decideSchedulePhase(input, NOW);
+    const phase = decideSchedulePhase(input, THURSDAY_NOW);
 
     expect(phase).toBe(expected);
   });
@@ -67,7 +73,7 @@ describe('decideSchedulePhase', () => {
     ['a deadline of 14:01 today, open', plain(undefined, at('2026-11-26', '14:01')), 'ongoing'],
     ['a deadline with no time today', plain(undefined, at('2026-11-26')), 'ongoing'],
   ])('reads %s', (_name, input, expected) => {
-    const phase = decideSchedulePhase(input, NOW);
+    const phase = decideSchedulePhase(input, THURSDAY_NOW);
 
     expect(phase).toBe(expected);
   });
@@ -79,7 +85,7 @@ describe('decideSchedulePhase', () => {
     ['a point that starts tomorrow', plain({ date: '2026-11-27', latest: '2026-12-05' }), 'upcoming'],
     ['a deadline that falls some day in a range', plain(undefined, { date: '2026-11-20', latest: '2026-11-25' }), 'past'],
   ])('decides on the latest day for %s', (_name, input, expected) => {
-    const phase = decideSchedulePhase(input, NOW);
+    const phase = decideSchedulePhase(input, THURSDAY_NOW);
 
     expect(phase).toBe(expected);
   });
@@ -112,7 +118,7 @@ describe('decideSchedulePhase', () => {
       ['an occurrence today, before its time', weekly(['2026-11-04', '2026-11-26'], 0), 'ongoing'],
       ['an occurrence today with another still to come', weekly(['2026-11-26', '2026-12-03'], 0), 'ongoing'],
     ])('reads %s', (_name, input, expected) => {
-      const phase = decideSchedulePhase(input, NOW);
+      const phase = decideSchedulePhase(input, THURSDAY_NOW);
 
       expect(phase).toBe(expected);
     });
@@ -143,7 +149,7 @@ describe('decideSchedulePhase', () => {
         ],
       });
 
-      const phase = decideSchedulePhase(span, NOW);
+      const phase = decideSchedulePhase(span, THURSDAY_NOW);
 
       expect(phase).toBe('upcoming');
     });
@@ -152,7 +158,7 @@ describe('decideSchedulePhase', () => {
   it('falls back to the entry itself when the server listed no occurrence', () => {
     const bare = entry({ start: at('2026-11-20'), end: at('2026-11-25'), occurrences: [] });
 
-    const phase = decideSchedulePhase(bare, NOW);
+    const phase = decideSchedulePhase(bare, THURSDAY_NOW);
 
     expect(phase).toBe('past');
   });
@@ -172,13 +178,13 @@ describe('toScheduleDateLabel', () => {
       { kind: 'range', from: { kind: 'day', date: day(11, 30, 1) }, to: { kind: 'day', date: day(12, 4, 5) } },
     ],
   ])('names %s', (_name, span, expected) => {
-    const label = toScheduleDateLabel(span, NOW);
+    const label = toScheduleDateLabel(span, THURSDAY_NOW);
 
     expect(label).toEqual(expected);
   });
 
   it('keeps a range endpoint a plain day, even when it is today', () => {
-    const label = toScheduleDateLabel({ start: at('2026-11-26'), end: at('2026-11-30') }, NOW);
+    const label = toScheduleDateLabel({ start: at('2026-11-26'), end: at('2026-11-30') }, THURSDAY_NOW);
 
     expect(label).toEqual({
       kind: 'range',
@@ -189,8 +195,8 @@ describe('toScheduleDateLabel', () => {
 
   it('reads an end alone as a deadline, relative when it is near', () => {
     const labels = [
-      toScheduleDateLabel({ end: at('2026-11-26', '24:00') }, NOW),
-      toScheduleDateLabel({ end: at('2026-12-06', '24:00') }, NOW),
+      toScheduleDateLabel({ end: at('2026-11-26', '24:00') }, THURSDAY_NOW),
+      toScheduleDateLabel({ end: at('2026-12-06', '24:00') }, THURSDAY_NOW),
     ];
 
     expect(labels).toEqual([
@@ -207,7 +213,7 @@ describe('toScheduleDateLabel', () => {
       { kind: 'day', date: day(12, 3, 4) },
     ],
   ])('ignores %s', (_name, span, expected) => {
-    const label = toScheduleDateLabel(span, NOW);
+    const label = toScheduleDateLabel(span, THURSDAY_NOW);
 
     expect(label).toEqual(expected);
   });
@@ -216,23 +222,23 @@ describe('toScheduleDateLabel', () => {
     const point = (date: string, latest: string): NoticeScheduleSpan => ({ start: { date, latest } });
 
     it.each<[string, string, string, NoticeScheduleDateLabel]>([
-      ['the first ten days', '2026-12-01', '2026-12-10', { kind: 'tenDays', year: null, month: 12, tenDays: 'early' }],
-      ['the middle ten days', '2026-12-11', '2026-12-20', { kind: 'tenDays', year: null, month: 12, tenDays: 'mid' }],
-      ['the rest of a 31-day month', '2026-12-21', '2026-12-31', { kind: 'tenDays', year: null, month: 12, tenDays: 'late' }],
-      ['the rest of a 30-day month', '2026-11-21', '2026-11-30', { kind: 'tenDays', year: null, month: 11, tenDays: 'late' }],
-      ['the rest of February', '2027-02-21', '2027-02-28', { kind: 'tenDays', year: 2027, month: 2, tenDays: 'late' }],
-      ['the rest of a leap February', '2028-02-21', '2028-02-29', { kind: 'tenDays', year: 2028, month: 2, tenDays: 'late' }],
-      ['the first week', '2026-12-01', '2026-12-07', { kind: 'week', year: null, month: 12, week: 1 }],
-      ['the second week', '2026-12-08', '2026-12-14', { kind: 'week', year: null, month: 12, week: 2 }],
-      ['the third week', '2026-12-15', '2026-12-21', { kind: 'week', year: null, month: 12, week: 3 }],
-      ['the fourth week', '2026-12-22', '2026-12-28', { kind: 'week', year: null, month: 12, week: 4 }],
-      ['the last seven days of a 31-day month', '2026-12-25', '2026-12-31', { kind: 'lastWeek', year: null, month: 12 }],
-      ['the last seven days of a 30-day month', '2026-11-24', '2026-11-30', { kind: 'lastWeek', year: null, month: 11 }],
-      ['the last seven days of February, which is also its fourth week', '2027-02-22', '2027-02-28', { kind: 'lastWeek', year: 2027, month: 2 }],
-      ['the whole month', '2026-12-01', '2026-12-31', { kind: 'month', year: null, month: 12 }],
-      ['the whole of February', '2027-02-01', '2027-02-28', { kind: 'month', year: 2027, month: 2 }],
+      ['the first ten days', '2026-12-01', '2026-12-10', { kind: 'tenDays', otherYear: null, month: 12, tenDays: 'early' }],
+      ['the middle ten days', '2026-12-11', '2026-12-20', { kind: 'tenDays', otherYear: null, month: 12, tenDays: 'mid' }],
+      ['the rest of a 31-day month', '2026-12-21', '2026-12-31', { kind: 'tenDays', otherYear: null, month: 12, tenDays: 'late' }],
+      ['the rest of a 30-day month', '2026-11-21', '2026-11-30', { kind: 'tenDays', otherYear: null, month: 11, tenDays: 'late' }],
+      ['the rest of February', '2027-02-21', '2027-02-28', { kind: 'tenDays', otherYear: 2027, month: 2, tenDays: 'late' }],
+      ['the rest of a leap February', '2028-02-21', '2028-02-29', { kind: 'tenDays', otherYear: 2028, month: 2, tenDays: 'late' }],
+      ['the first week', '2026-12-01', '2026-12-07', { kind: 'week', otherYear: null, month: 12, week: 1 }],
+      ['the second week', '2026-12-08', '2026-12-14', { kind: 'week', otherYear: null, month: 12, week: 2 }],
+      ['the third week', '2026-12-15', '2026-12-21', { kind: 'week', otherYear: null, month: 12, week: 3 }],
+      ['the fourth week', '2026-12-22', '2026-12-28', { kind: 'week', otherYear: null, month: 12, week: 4 }],
+      ['the last seven days of a 31-day month', '2026-12-25', '2026-12-31', { kind: 'lastWeek', otherYear: null, month: 12 }],
+      ['the last seven days of a 30-day month', '2026-11-24', '2026-11-30', { kind: 'lastWeek', otherYear: null, month: 11 }],
+      ['the last seven days of February, which is also its fourth week', '2027-02-22', '2027-02-28', { kind: 'lastWeek', otherYear: 2027, month: 2 }],
+      ['the whole month', '2026-12-01', '2026-12-31', { kind: 'month', otherYear: null, month: 12 }],
+      ['the whole of February', '2027-02-01', '2027-02-28', { kind: 'month', otherYear: 2027, month: 2 }],
     ])('names %s', (_name, date, latest, expected) => {
-      const label = toScheduleDateLabel(point(date, latest), NOW);
+      const label = toScheduleDateLabel(point(date, latest), THURSDAY_NOW);
 
       expect(label).toEqual(expected);
     });
@@ -253,7 +259,7 @@ describe('toScheduleDateLabel', () => {
       ['a latest day equal to the date', '2026-12-02', '2026-12-02', { kind: 'day', date: day(12, 2, 3) }],
       ['a latest day before the date', '2026-12-09', '2026-12-02', { kind: 'day', date: day(12, 9, 3) }],
     ])('falls back for %s', (_name, date, latest, expected) => {
-      const label = toScheduleDateLabel(point(date, latest), NOW);
+      const label = toScheduleDateLabel(point(date, latest), THURSDAY_NOW);
 
       expect(label).toEqual(expected);
     });
@@ -261,20 +267,20 @@ describe('toScheduleDateLabel', () => {
     it('labels a range from a day to a period', () => {
       const label = toScheduleDateLabel(
         { start: at('2026-11-30'), end: { date: '2026-12-21', latest: '2026-12-31' } },
-        NOW,
+        THURSDAY_NOW,
       );
 
       expect(label).toEqual({
         kind: 'range',
         from: { kind: 'day', date: day(11, 30, 1) },
-        to: { kind: 'tenDays', year: null, month: 12, tenDays: 'late' },
+        to: { kind: 'tenDays', otherYear: null, month: 12, tenDays: 'late' },
       });
     });
 
     it('labels a deadline that has a latest day', () => {
-      const label = toScheduleDateLabel({ end: { date: '2026-12-21', latest: '2026-12-31' } }, NOW);
+      const label = toScheduleDateLabel({ end: { date: '2026-12-21', latest: '2026-12-31' } }, THURSDAY_NOW);
 
-      expect(label).toEqual({ kind: 'deadline', to: { kind: 'tenDays', year: null, month: 12, tenDays: 'late' } });
+      expect(label).toEqual({ kind: 'deadline', to: { kind: 'tenDays', otherYear: null, month: 12, tenDays: 'late' } });
     });
   });
 
@@ -304,7 +310,7 @@ describe('toScheduleDateLabel', () => {
         { kind: 'repeat', freq: 'weekly', weekdays: [3], until: day(12, 16, 3) },
       ],
     ])('names %s', (_name, input, expected) => {
-      const label = toScheduleDateLabel(input, NOW);
+      const label = toScheduleDateLabel(input, THURSDAY_NOW);
 
       expect(label).toEqual(expected);
     });
@@ -329,42 +335,42 @@ describe('toScheduleTimeText', () => {
 
 describe('toScheduleWhen', () => {
   it('attaches an end time alone to the last day of a range', () => {
-    const when = toScheduleWhen({ start: at('2026-09-23'), end: at('2026-10-13', '17:00') }, NOW);
+    const when = toScheduleWhen({ start: at('2026-09-23'), end: at('2026-10-13', '17:00') }, THURSDAY_NOW);
 
     expect(when).toEqual({ kind: 'range', from: { kind: 'day', date: day(9, 23, 3) }, fromTime: null, to: { kind: 'day', date: day(10, 13, 2) }, toTime: '17:00' });
   });
 
   it('attaches each time to its own day when a range spans days', () => {
-    const when = toScheduleWhen({ start: at('2026-09-23', '10:00'), end: at('2026-10-13', '17:00') }, NOW);
+    const when = toScheduleWhen({ start: at('2026-09-23', '10:00'), end: at('2026-10-13', '17:00') }, THURSDAY_NOW);
 
     expect(when).toMatchObject({ kind: 'range', fromTime: '10:00', toTime: '17:00' });
   });
 
   it('joins the times after the day when both fall on one day', () => {
-    const when = toScheduleWhen({ start: at('2026-11-13', '16:00'), end: at('2026-11-13', '18:00') }, NOW);
+    const when = toScheduleWhen({ start: at('2026-11-13', '16:00'), end: at('2026-11-13', '18:00') }, THURSDAY_NOW);
 
     expect(when).toEqual({ kind: 'at', date: { kind: 'day', date: day(11, 13, 5) }, time: '16:00–18:00' });
   });
 
   it('attaches the time to the day of a deadline', () => {
-    const when = toScheduleWhen({ end: at('2026-10-13', '17:00') }, NOW);
+    const when = toScheduleWhen({ end: at('2026-10-13', '17:00') }, THURSDAY_NOW);
 
     expect(when).toEqual({ kind: 'deadline', to: { kind: 'day', date: day(10, 13, 2) }, time: '17:00' });
   });
 
   it('keeps the relative day and the repeat rule, with the time after them', () => {
-    expect(toScheduleWhen({ start: at('2026-11-26', '15:00') }, NOW)).toEqual({
+    expect(toScheduleWhen({ start: at('2026-11-26', '15:00') }, THURSDAY_NOW)).toEqual({
       kind: 'at',
       date: { kind: 'relative', day: 'today' },
       time: '15:00',
     });
     expect(
-      toScheduleWhen({ start: at('2026-12-01', '18:00'), rrule: { freq: 'weekly', byDay: ['TU'] } }, NOW),
+      toScheduleWhen({ start: at('2026-12-01', '18:00'), rrule: { freq: 'weekly', byDay: ['TU'] } }, THURSDAY_NOW),
     ).toEqual({ kind: 'at', date: { kind: 'repeat', freq: 'weekly', weekdays: [2], until: null }, time: '18:00' });
   });
 
   it('drops an end before its start, and its time with it', () => {
-    const when = toScheduleWhen({ start: at('2026-10-13', '17:00'), end: at('2026-10-01', '09:00') }, NOW);
+    const when = toScheduleWhen({ start: at('2026-10-13', '17:00'), end: at('2026-10-01', '09:00') }, THURSDAY_NOW);
 
     expect(when).toEqual({ kind: 'at', date: { kind: 'day', date: day(10, 13, 2) }, time: '17:00' });
   });
@@ -372,7 +378,7 @@ describe('toScheduleWhen', () => {
 
 describe('toScheduleDay', () => {
   it('drops the year in the current year only', () => {
-    const days = [toScheduleDay('2026-11-25', NOW), toScheduleDay('2027-01-04', NOW)];
+    const days = [toScheduleDay('2026-11-25', THURSDAY_NOW), toScheduleDay('2027-01-04', THURSDAY_NOW)];
 
     expect(days).toEqual([day(11, 25, 3), day(1, 4, 1, 2027)]);
   });
@@ -403,11 +409,11 @@ describe('toScheduleMetaLine', () => {
   const blank: NoticeSchedulePlace = { text: '', name: null, mapTarget: null };
 
   it.each<[string, string | null, NoticeSchedulePlace | undefined, ReturnType<typeof toScheduleMetaLine>]>([
-    ['a date and a place', '12월 15일 (화) 16:30까지', pinned, { lead: '12월 15일 (화) 16:30까지 · ', place: pinned, text: '12월 15일 (화) 16:30까지 · 국제관 90213호' }],
-    ['a date alone', '12월 15일 (화)', undefined, { lead: '12월 15일 (화)', place: null, text: '12월 15일 (화)' }],
-    ['a place alone', null, pinned, { lead: null, place: pinned, text: '국제관 90213호' }],
-    ['an empty date beside a place', '', pinned, { lead: null, place: pinned, text: '국제관 90213호' }],
-    ['a date beside an empty place', '16:30', blank, { lead: '16:30', place: null, text: '16:30' }],
+    ['a date and a place', '12월 15일 (화) 16:30까지', pinned, { textBeforePlace: '12월 15일 (화) 16:30까지 · ', place: pinned, text: '12월 15일 (화) 16:30까지 · 국제관 90213호' }],
+    ['a date alone', '12월 15일 (화)', undefined, { textBeforePlace: '12월 15일 (화)', place: null, text: '12월 15일 (화)' }],
+    ['a place alone', null, pinned, { textBeforePlace: null, place: pinned, text: '국제관 90213호' }],
+    ['an empty date beside a place', '', pinned, { textBeforePlace: null, place: pinned, text: '국제관 90213호' }],
+    ['a date beside an empty place', '16:30', blank, { textBeforePlace: '16:30', place: null, text: '16:30' }],
     ['nothing', null, undefined, null],
   ])('splits %s', (_name, when, place, expected) => {
     const result = toScheduleMetaLine(when, place);
@@ -464,7 +470,7 @@ describe('toScheduleWindow', () => {
     ],
     ['an open fold with too few rows to fold', aheadItems(4), ['more'], ids('u', 1, 4)],
   ])('lays out %s', (_name, schedule, expanded, expected) => {
-    const rows = toScheduleWindow({ schedule, now: NOW, expandedFolds: new Set(expanded) });
+    const rows = toScheduleWindow({ schedule, now: THURSDAY_NOW, expandedFolds: new Set(expanded) });
 
     expect(shape(rows)).toEqual(expected);
   });
