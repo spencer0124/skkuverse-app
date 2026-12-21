@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
-import { isLineExpand, isPlaced, toLineSections, toLineStations } from './line.rules';
+import { isPlaced, isUserExpandedToPage, restoreOwnsFraming, toLineSections, toLineStations } from './line.rules';
 import { busStopsSchema } from '../stops.schema';
 import { busGroupSchema } from '../bus-config.schema';
 import stopsFixture from '../__fixtures__/bus-stops-hssc-shuttle-and-poles.json';
@@ -76,6 +76,21 @@ describe('toLineStations', () => {
   });
 });
 
+describe('toLineStations: a pole a line lists twice', () => {
+  it('reads where the pole heads from the line\u2019s first entry at it, for the station at the later index', () => {
+    const stops = STOPS.map((s) =>
+      s.id === 'seoul-01592'
+        ? { ...s, routes: [{ ...s.routes[0]!, towards: { ko: '첫 항목', en: 'first' } }, s.routes[1]!] }
+        : s,
+    );
+    const laterVisit = { ...HYEHWA_STATION, index: 30 };
+
+    const [joined] = toLineStations('jongro07', [laterVisit], stops);
+
+    expect(joined?.towards).toStrictEqual({ ko: '첫 항목', en: 'first' });
+  });
+});
+
 describe('toLineSections', () => {
   it('makes one section per served direction, starting at the row of its first station', () => {
     const screen = realtimeScreen(jongro07Directions.data);
@@ -100,6 +115,18 @@ describe('toLineSections', () => {
     });
   });
 
+  it('lists the sections top to bottom of the line, whatever order the directions are served in', () => {
+    const screen = realtimeScreen(jongro07Directions.data);
+    const reversed = { ...screen, directions: [...screen.directions].reverse() };
+
+    const sections = toLineSections(reversed);
+
+    expect(sections.map((s) => [s.id, s.firstRow])).toStrictEqual([
+      ['100900043', 0],
+      ['100900220', 2],
+    ]);
+  });
+
   it('gives no section to a direction with no station in the list', () => {
     const screen = realtimeScreen(hsscAlightOnly.data);
 
@@ -114,17 +141,32 @@ describe('toLineSections', () => {
   });
 });
 
-describe('isLineExpand: the full-height measurement', () => {
+describe('isUserExpandedToPage: the full-height measurement', () => {
   it('counts the sheet reaching its top detent', () => {
-    expect(isLineExpand('page', false)).toBe(true);
+    expect(isUserExpandedToPage('page', false)).toBe(true);
   });
 
   it.each(['min', 'mid'] as const)('does not count %s', (detent) => {
-    expect(isLineExpand(detent, false)).toBe(false);
+    expect(isUserExpandedToPage(detent, false)).toBe(false);
   });
 
   it('does not count a sheet a screen reader opened at the top: the user did not drag it there', () => {
-    expect(isLineExpand('page', true)).toBe(false);
+    expect(isUserExpandedToPage('page', true)).toBe(false);
+  });
+});
+
+describe('restoreOwnsFraming: a view mounted over an entry that already framed', () => {
+  const framedAt = { entry: 3, detent: 'mid' } as const;
+
+  it('leaves the camera to the restore on the first framing, when the entry had already framed', () => {
+    expect(restoreOwnsFraming(true, null)).toBe(true);
+  });
+
+  it.each([
+    ['an entry that has not framed yet', false, null],
+    ['a view that has framed itself since mounting', true, framedAt],
+  ])('does not leave it for %s', (_name, entryFramed, last) => {
+    expect(restoreOwnsFraming(entryFramed, last)).toBe(false);
   });
 });
 

@@ -16,5 +16,7 @@ export function withoutSectionTitles(sections: readonly TransitSection[]): Trans
 }
 
 export function isRootPullDown(from: MapDetent, to: MapDetent, opening: MapDetent): boolean {
-  return MAP_DETENT_RANK[from] >= MAP_DETENT_RANK[opening] && MAP_DETENT_RANK[to] < MAP_DETENT_RANK[opening];
+  const startedAtOrAboveOpening = MAP_DETENT_RANK[from] >= MAP_DETENT_RANK[opening];
+  const endedBelowOpening = MAP_DETENT_RANK[to] < MAP_DETENT_RANK[opening];
+  return startedAtOrAboveOpening && endedBelowOpening;
 }

@@ -48,6 +48,10 @@ export function trackedProgress(position: VehiclePosition, atMs: number): number
 
 export const SNAP_AFTER_MS = 30_000;
 
+function hasTickGap(lastTickMs: number, nowMs: number): boolean {
+  return nowMs - lastTickMs > SNAP_AFTER_MS;
+}
+
 export function resumedAt({
   foregroundAtMs,
   lastTickMs,
@@ -57,7 +61,7 @@ export function resumedAt({
   lastTickMs: number;
   nowMs: number;
 }): number {
-  return nowMs - lastTickMs > SNAP_AFTER_MS ? Math.max(foregroundAtMs, nowMs) : foregroundAtMs;
+  return hasTickGap(lastTickMs, nowMs) ? Math.max(foregroundAtMs, nowMs) : foregroundAtMs;
 }
 
 export interface PlanStamp {
@@ -90,7 +94,7 @@ export function isAwaitingFreshPoll({
   return nowMs - resumedAtMs < FRESH_POLL_WAIT_MS;
 }
 
-export const RESET_DROP_PT = STATION_ROW_HEIGHT * 2;
+export const NEW_TRIP_DROP_PT = STATION_ROW_HEIGHT * 2;
 
 export const LEAP_PT = STATION_ROW_HEIGHT / 4;
 
@@ -107,6 +111,10 @@ export interface MarkerPlan {
   state: MarkerPlanState;
 }
 
+function gapBehindTarget(targetTop: number, drawnTop: number): number {
+  return Math.max(0, targetTop - drawnTop);
+}
+
 function remainingDebt(debt: number, debtAtMs: number, nowMs: number, spreadMs: number): number {
   return debt * Math.max(0, 1 - (nowMs - debtAtMs) / spreadMs);
 }
@@ -116,16 +124,16 @@ export function planMarker(
   targetTop: number,
   nowMs: number,
   spreadMs: number,
-  standing = false,
+  mayGlideBack = false,
 ): MarkerPlan {
-  if (!state || state.displayed - targetTop >= RESET_DROP_PT) {
+  if (!state || state.displayed - targetTop >= NEW_TRIP_DROP_PT) {
     return {
       top: targetTop,
       glide: false,
       state: { displayed: targetTop, target: targetTop, debt: 0, debtAtMs: nowMs },
     };
   }
-  if (standing && targetTop < state.displayed) {
+  if (mayGlideBack && targetTop < state.displayed) {
     return {
       top: targetTop,
       glide: true,
@@ -138,14 +146,14 @@ export function planMarker(
       state.displayed,
       state.target - remainingDebt(debt, debtAtMs, nowMs, spreadMs),
     );
-    debt = Math.max(0, targetTop - current);
+    debt = gapBehindTarget(targetTop, current);
     debtAtMs = nowMs;
   }
   const top = Math.max(state.displayed, targetTop - remainingDebt(debt, debtAtMs, nowMs, spreadMs));
   return { top, glide: true, state: { displayed: top, target: targetTop, debt, debtAtMs } };
 }
 
-export const LOOKAHEAD_MS = 1000;
+export const GLIDE_MS = 1000;
 
 export const SLOW_AFTER_MS = 120_000;
 
@@ -176,13 +184,18 @@ export interface MarkerTarget {
   standing: boolean;
 }
 
+function ageSinceChecked(position: VehiclePosition, nowMs: number): number {
+  return nowMs - position.checkedAtMs;
+}
+
 export function markerTarget(
   position: VehiclePosition,
   trajectory: readonly TrajectoryKnot[] | null,
   line: LineShape,
   serverNowMs: number,
 ): MarkerTarget {
-  const ageMs = serverNowMs + LOOKAHEAD_MS - position.checkedAtMs;
+  const glideEndMs = serverNowMs + GLIDE_MS;
+  const ageMs = ageSinceChecked(position, glideEndMs);
   const atMs = position.checkedAtMs + agedOffsetMs(ageMs);
   const dimmed = ageMs > SLOW_AFTER_MS;
   const last = Math.max(0, line.lastStationIndex);
@@ -206,7 +219,7 @@ export function planTrajectoryMarker(
   targetTop: number,
   nowMs: number,
 ): MarkerPlan {
-  if (!state || state.displayed - targetTop >= RESET_DROP_PT) {
+  if (!state || state.displayed - targetTop >= NEW_TRIP_DROP_PT) {
     return {
       top: targetTop,
       glide: false,
@@ -223,6 +236,6 @@ export function planTrajectoryMarker(
   return {
     top,
     glide: true,
-    state: { displayed: top, target: targetTop, debt: Math.max(0, targetTop - top), debtAtMs: nowMs },
+    state: { displayed: top, target: targetTop, debt: gapBehindTarget(targetTop, top), debtAtMs: nowMs },
   };
 }

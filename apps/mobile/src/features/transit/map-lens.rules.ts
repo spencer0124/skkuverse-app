@@ -97,6 +97,10 @@ export function toFocusedPlacePin(place: { id: string; name: string; coords: Lat
   });
 }
 
+function sameInEveryLanguage(text: string): I18nText {
+  return { ko: text, en: text, zh: text };
+}
+
 function mapText(text: I18nText, f: (s: string) => string): I18nText {
   return { ko: f(text.ko), en: f(text.en), ...(text.zh !== undefined && { zh: f(text.zh) }) };
 }
@@ -113,13 +117,15 @@ interface PlacePinInputs {
   tap: MapOverlay['tap'];
 }
 
+const PIN_CAMPUS_WHEN_UNSERVED: Campus = 'hssc';
+
 function placePin({ role, id, layerId, campus, text, subtitle, order, coords, tap }: PlacePinInputs): TaskOverlay {
   return {
     kind: 'marker',
     role,
     id,
     layerId,
-    campus: campus ?? 'hssc',
+    campus: campus ?? PIN_CAMPUS_WHEN_UNSERVED,
     text,
     subtitle,
     hours: [],
@@ -187,7 +193,7 @@ export function toStationPlaces(stations: readonly SubwayStation[]): MapPlace[] 
       ? [
           {
             id,
-            name: { ko: title, en: title, zh: title },
+            name: sameInEveryLanguage(title),
             coords,
             layers: {},
           },
@@ -217,8 +223,9 @@ export function routeFramePoints(
   return path ? path.line : stations.map((s) => s.coords);
 }
 
-export function directionOnMap(directions: readonly RealtimeDirection[], selectedId: string | null): RealtimeDirection | null {
-  if (directions.length < 2) return null;
+export function isolatedDirection(directions: readonly RealtimeDirection[], selectedId: string | null): RealtimeDirection | null {
+  const hasSiblingDirection = directions.length >= 2;
+  if (!hasSiblingDirection) return null;
   return directions.find((d) => d.id === selectedId) ?? null;
 }
 
@@ -239,7 +246,7 @@ export function lineMapOverlays({
   towardsLabel,
   routeColor,
 }: LineMapInputs): TaskOverlay[] {
-  const shown = directionOnMap(directions, selectedDirectionId);
+  const shown = isolatedDirection(directions, selectedDirectionId);
   const onMap = shown
     ? stations.filter((s) => s.station.index >= shown.fromIndex && s.station.index <= shown.toIndex)
     : stations;

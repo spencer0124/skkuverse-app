@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNow } from '@/platform/clock';
 import { useRouter } from 'expo-router';
 import { logBusContentSelect, logBusRouteOpen } from '@/platform/analytics';
@@ -21,15 +21,17 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
   const isRealtime = config?.screenType === 'realtime';
   const screenConfig = isRealtime ? config.screen : undefined;
 
+  const openedGroupId = useRef<string | null>(null);
   useEffect(() => {
-    if (!config || !groupId) return;
+    if (!config || !groupId || openedGroupId.current === groupId) return;
+    openedGroupId.current = groupId;
     logBusRouteOpen({
       routeId: groupId,
       routeLabel: config.label,
       screenType: 'realtime',
       source: asEntrySource(source),
     });
-  }, [config?.label, groupId]); // eslint-disable-line react-hooks/exhaustive-deps -- one open per route, not per change of entry source
+  }, [config, groupId, source]);
 
   const { data: live, dataUpdatedAt, refetch } = useLiveGroup(
     screenConfig?.liveEndpoint,
@@ -48,7 +50,7 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
     nowMs,
   );
   const vehicles = useMemo(() => live?.vehicles.filter(isPlaced) ?? [], [live]);
-  const noInfo = live?.updatedAtMs === null;
+  const pollerStopped = live?.updatedAtMs === null;
 
   const infoUrl = screenConfig ? toInfoUrl(screenConfig.features) : undefined;
 
@@ -70,7 +72,7 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
     configLoading,
     screenConfig,
     vehicles,
-    noInfo,
+    pollerStopped,
     dataUpdatedAt,
     resumedAtMs,
     awaitingFreshPoll,

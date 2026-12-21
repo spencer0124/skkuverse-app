@@ -4,7 +4,7 @@ import type { LinkAction, TransitLine } from './transit.types';
 
 export const nullableTextSchema = text.nullable().catch(null);
 
-export const optionalStringSchema = z.string().optional().catch(undefined);
+export const optionalStringKeepingEmptySchema = z.string().optional().catch(undefined);
 
 export const campusSchema = openEnum(CAMPUSES).transform((campus) => campus ?? null);
 
@@ -45,8 +45,10 @@ export function wholeList<T extends z.ZodType>(item: T, where: string, minLength
 
 const isObject = (raw: unknown): raw is object => raw !== null && typeof raw === 'object';
 
+const readArrayAsNoFields = (raw: unknown) => (Array.isArray(raw) ? {} : raw);
+
 function listItem<T extends z.ZodType>(item: T) {
-  return z.preprocess((raw) => (Array.isArray(raw) ? {} : raw), item);
+  return z.preprocess(readArrayAsNoFields, item);
 }
 
 export interface ServedList {
@@ -64,12 +66,17 @@ function listShape({ where, keepsCache = false }: ServedList) {
 
 const everyItemDropped = (where: string) => `${where}: every served item dropped`;
 
+function readsAtLeastOneItem(item: z.ZodType, list: ServedList) {
+  const each = listItem(item);
+  return (items: unknown[] | null | undefined) =>
+    !list.keepsCache || !items?.length || items.some((raw) => each.safeParse(raw).success);
+}
+
 function innerListsOf(inner: Record<string, ServedList & { item: z.ZodType }>) {
-  const shapes = Object.entries(inner).map(([key, { item, ...list }]) => {
-    const each = listItem(item);
-    const readsOne = (items: unknown[]) => items.some((raw) => each.safeParse(raw).success);
-    return [key, listShape(list).refine((items) => !list.keepsCache || !items?.length || readsOne(items), everyItemDropped(list.where))];
-  });
+  const shapes = Object.entries(inner).map(([key, { item, ...list }]) => [
+    key,
+    listShape(list).refine(readsAtLeastOneItem(item, list), everyItemDropped(list.where)),
+  ]);
   const lists = listItem(z.object(Object.fromEntries(shapes)));
   return (items: readonly unknown[] | null | undefined, ctx: z.RefinementCtx) => {
     items?.forEach((raw, index) => {

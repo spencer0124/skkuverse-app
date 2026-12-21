@@ -17,14 +17,20 @@ interface StationRowProps {
   showsStopDetails?: boolean;
 }
 
+function useDotFill() {
+  const semantic = useSemanticColors();
+  return useSurface() === 'glass' ? semantic.bg.transparent : semantic.bg.layerDefault;
+}
+
 export function StationRow({ station, themeColor, arrival: served, onPress, showsStopDetails = false }: StationRowProps) {
   const semantic = useSemanticColors();
-  const plate = useSurface() === 'glass' ? semantic.bg.transparent : semantic.bg.layerDefault;
+  const dotFill = useDotFill();
   const styles = useStyles();
   const translate = useT();
   const { t } = translate;
   const color = hexToColor(themeColor, semantic.bg.dataBrand);
-  const arrival = showsStopDetails && station.isPassThrough ? undefined : stationLine(station, served);
+  const passThroughBadge = showsStopDetails && station.isPassThrough;
+  const arrival = passThroughBadge ? undefined : stationLine(station, served);
   const arrivalText = arrival ? formatArrivalText(arrival.text, translate) : undefined;
 
   const body = (
@@ -38,13 +44,13 @@ export function StationRow({ station, themeColor, arrival: served, onPress, show
         />
 
         {station.isRotationStation ? (
-          <View style={[styles.rotationBadge, { borderColor: color, backgroundColor: plate }]}>
+          <View style={[styles.rotationBadge, { borderColor: color, backgroundColor: dotFill }]}>
             <Txt typography="t1" fontWeight="bold" style={{ color }}>
               {t('transit.turn')}
             </Txt>
           </View>
         ) : (
-          <View style={[styles.dot, { borderColor: color, backgroundColor: plate }]}>
+          <View style={[styles.dot, { borderColor: color, backgroundColor: dotFill }]}>
             <View style={[styles.dotInner, { backgroundColor: color }]} />
           </View>
         )}
@@ -62,7 +68,7 @@ export function StationRow({ station, themeColor, arrival: served, onPress, show
           <Txt typography="t5" fontWeight="bold" style={styles.stationName} numberOfLines={1}>
             {station.name}
           </Txt>
-          {showsStopDetails && station.isPassThrough && (
+          {passThroughBadge && (
             <Badge size="xsmall" color="warning" backgroundColor="warningWeak">
               {t('realtime.arrival.passThrough')}
             </Badge>

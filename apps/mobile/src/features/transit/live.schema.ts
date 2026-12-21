@@ -17,9 +17,12 @@ export const liveOperationSchema = openEnum(['running', 'ended', 'noData'], 'run
 
 const nullableNumberSchema = z.number().nullable().catch(null);
 
-const arrivalStatusSchema = openEnum(['arriving', 'enRoute', 'waitingToDepart', 'scheduled', 'unknown', 'atStop'], 'unknown').transform(
-  (status): ArrivalStatus => (status === 'atStop' ? 'arriving' : status),
-);
+const LEGACY_AT_STOP_STATUS = 'atStop';
+
+const arrivalStatusSchema = openEnum(
+  ['arriving', 'enRoute', 'waitingToDepart', 'scheduled', 'unknown', LEGACY_AT_STOP_STATUS],
+  'unknown',
+).transform((status): ArrivalStatus => (status === LEGACY_AT_STOP_STATUS ? 'arriving' : status));
 
 export const liveArrivalSchema = z
   .object({

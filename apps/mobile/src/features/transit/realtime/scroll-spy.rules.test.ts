@@ -6,7 +6,7 @@ import {
   sectionOffsets,
   spyReduce,
   tabPressScroll,
-  tapScrollY,
+  landingY,
   type SpyState,
 } from './scroll-spy.rules';
 
@@ -133,18 +133,18 @@ describe('spyReduce: a tab tap holds the tab while its scroll runs', () => {
   });
 });
 
-describe('tapScrollY', () => {
+describe('landingY', () => {
   it('scrolls to the section’s offset when the list can bring it to the top', () => {
-    expect(tapScrollY(400, 2000, 600)).toBe(400);
+    expect(landingY(400, 2000, 600)).toBe(400);
   });
 
   it('stops at the end of the list rather than past it', () => {
-    expect(tapScrollY(400, 800, 600)).toBe(200);
-    expect(tapScrollY(400, 500, 600)).toBe(0);
+    expect(landingY(400, 800, 600)).toBe(200);
+    expect(landingY(400, 500, 600)).toBe(0);
   });
 
   it('scrolls to the offset before the list has been measured', () => {
-    expect(tapScrollY(400, 0, 0)).toBe(400);
+    expect(landingY(400, 0, 0)).toBe(400);
   });
 });
 
@@ -152,38 +152,38 @@ describe('listBottomPadding: the footer that lets the last direction reach the t
   const row = STATION_ROW_HEIGHT;
   const base = 100;
   const viewport = 700;
-  const maxScroll = (body: number, padding: number) => body + padding - viewport;
+  const maxScroll = (rowsHeight: number, padding: number) => rowsHeight + padding - viewport;
 
   it('pads a short line exactly enough for its last section to scroll to the top', () => {
-    const list = { viewport, body: 11 * row, sectionOffsets: [0, 6 * row] };
+    const list = { viewport, rowsHeight: 11 * row, sectionOffsets: [0, 6 * row] };
 
     const padding = listBottomPadding(base, list);
 
-    expect(maxScroll(list.body, padding)).toBe(6 * row);
-    expect(tapScrollY(6 * row, list.body + padding, viewport)).toBe(6 * row);
+    expect(maxScroll(list.rowsHeight, padding)).toBe(6 * row);
+    expect(landingY(6 * row, list.rowsHeight + padding, viewport)).toBe(6 * row);
   });
 
   it('adds nothing to a long line whose last section already fills the viewport', () => {
-    const list = { viewport, body: 60 * row, sectionOffsets: [0, 30 * row] };
+    const list = { viewport, rowsHeight: 60 * row, sectionOffsets: [0, 30 * row] };
 
     expect(listBottomPadding(base, list)).toBe(base);
   });
 
   it('adds nothing to a line of one section, which has no tab to press', () => {
-    const list = { viewport, body: 4 * row, sectionOffsets: [0] };
+    const list = { viewport, rowsHeight: 4 * row, sectionOffsets: [0] };
 
     expect(listBottomPadding(base, list)).toBe(base);
   });
 
   it('keeps what the sheet needs under the last row when that is more', () => {
-    const list = { viewport, body: 11 * row, sectionOffsets: [0, 10 * row] };
+    const list = { viewport, rowsHeight: 11 * row, sectionOffsets: [0, 10 * row] };
 
     expect(listBottomPadding(viewport, list)).toBe(viewport);
   });
 
   it('is the base until both the viewport and the list are measured, so no viewport-tall gap flashes', () => {
-    expect(listBottomPadding(base, { viewport: 0, body: 11 * row, sectionOffsets: [0, 6 * row] })).toBe(base);
-    expect(listBottomPadding(base, { viewport, body: 0, sectionOffsets: [0, 6 * row] })).toBe(base);
+    expect(listBottomPadding(base, { viewport: 0, rowsHeight: 11 * row, sectionOffsets: [0, 6 * row] })).toBe(base);
+    expect(listBottomPadding(base, { viewport, rowsHeight: 0, sectionOffsets: [0, 6 * row] })).toBe(base);
   });
 });
 

@@ -66,6 +66,8 @@ export function liveGroupQueryOptions(liveEndpoint: string | undefined, refreshI
   });
 }
 
+const BUS_STOPS_MAX_AGE_MS = 5 * 60_000;
+
 export function busStopsQueryOptions() {
   return queryOptions<BusStop[]>({
     queryKey: BUS_STOPS_KEY,
@@ -76,7 +78,7 @@ export function busStopsQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: 5 * 60_000,
+    staleTime: BUS_STOPS_MAX_AGE_MS,
     gcTime: 30 * 60_000,
   });
 }
@@ -108,6 +110,8 @@ type SmartScheduleSnapshot = ConditionalSnapshot<SmartSchedule>;
 
 const selectSchedule = (snapshot: SmartScheduleSnapshot) => snapshot.data;
 
+const SMART_SCHEDULE_STALE_TIME_WITHIN_MAX_AGE_MS = 30_000;
+
 export interface SmartScheduleOptions {
   refetchIntervalMs?: number | false;
 }
@@ -133,13 +137,13 @@ export function smartScheduleQueryOptions(endpoint: string | undefined, options:
     },
     select: selectSchedule,
     enabled: !!endpoint,
-    staleTime: 30_000,
+    staleTime: SMART_SCHEDULE_STALE_TIME_WITHIN_MAX_AGE_MS,
     refetchInterval: options.refetchIntervalMs ?? false,
     refetchIntervalInBackground: false,
   });
 }
 
-const LAYOUT_STALE_TIME = 5 * 60 * 1000;
+const TRANSIT_LAYOUT_MAX_AGE_MS = 5 * 60 * 1000;
 
 export function transitLayoutQueryOptions() {
   return queryOptions<TransitLayout>({
@@ -151,6 +155,6 @@ export function transitLayoutQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: LAYOUT_STALE_TIME,
+    staleTime: TRANSIT_LAYOUT_MAX_AGE_MS,
   });
 }

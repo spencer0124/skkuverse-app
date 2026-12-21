@@ -18,16 +18,16 @@ import { useNow } from '@/platform/clock';
 import { useAwaitingFreshPoll } from './components/useAwaitingFreshPoll';
 import { useRealtimeArrivals } from './components/useRealtimeArrivals';
 import { useResumedAt } from './components/useResumedAt';
-import { isPlaced, toLineSections, toLineStations } from './line.rules';
+import { isPlaced, restoreOwnsFraming, toLineSections, toLineStations, type FramedAt } from './line.rules';
 import { STATION_ROW_HEIGHT } from './marker-geometry.rules';
 import {
   SPY_OFFSET,
   activeSectionAt,
+  landingY,
   listBottomPadding,
   sectionOffsets,
   spyReduce,
   tabPressScroll,
-  tapScrollY,
   type SpyEvent,
   type SpyState,
 } from './scroll-spy.rules';
@@ -58,7 +58,8 @@ export function useLineSheet(
 
   const { data: config, isLoading: configLoading, isError: configError, refetch } = useBusConfig(groupId);
   const screen = config?.screenType === 'realtime' ? config.screen : undefined;
-  const failed = (configError || (config !== undefined && !screen)) && !configLoading;
+  const isScheduleGroup = config?.screenType === 'schedule';
+  const failed = (configError || isScheduleGroup) && !configLoading;
   const loadError = useTransitLoadError('bus_config', groupId, failed, refetch);
   const { data: stops } = useBusStops();
 
@@ -84,7 +85,7 @@ export function useLineSheet(
   const [spy, setSpy] = useState<SpyState>({ kind: 'following', section: 0 });
   const dispatchSpy = useCallback((event: SpyEvent) => setSpy((state) => spyReduce(state, event)), []);
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
-  const measured = useRef({ content: 0, viewport: 0, y: 0 });
+  const measured = useRef({ content: 0, y: 0 });
   const { listScrolls } = presentation;
   const { holdListAt } = sheet;
 
@@ -113,12 +114,11 @@ export function useLineSheet(
   }, []);
   const [viewportHeight, setViewportHeight] = useState(0);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
-    measured.current.viewport = e.nativeEvent.layout.height;
     setViewportHeight(e.nativeEvent.layout.height);
   }, []);
-  const [bodyHeight, setBodyHeight] = useState(0);
-  const onBodyLayout = useCallback((e: LayoutChangeEvent) => {
-    setBodyHeight(e.nativeEvent.layout.height);
+  const [rowsHeight, setRowsHeight] = useState(0);
+  const onRowsLayout = useCallback((e: LayoutChangeEvent) => {
+    setRowsHeight(e.nativeEvent.layout.height);
   }, []);
 
   const onSelectDirection = useCallback(
@@ -126,14 +126,14 @@ export function useLineSheet(
       const section = sections.findIndex((s) => s.id === id);
       if (section < 0) return;
       track('item_action', { view: 'line_sheet', item_id: groupId, action: 'direction', target: id });
-      const { content, viewport, y: fromY } = measured.current;
-      const y = tapScrollY(offsets[section]!, content, viewport);
+      const { content, y: fromY } = measured.current;
+      const y = landingY(offsets[section]!, content, viewportHeight);
       dispatchSpy({ type: 'tap', section, y, fromY });
       const press = tabPressScroll(listScrolls, y);
       if (press.kind === 'scroll') scrollRef.current?.scrollTo({ y: press.y, animated: true });
       else holdListAt(press.y);
     },
-    [groupId, sections, offsets, listScrolls, dispatchSpy, holdListAt],
+    [groupId, sections, offsets, viewportHeight, listScrolls, dispatchSpy, holdListAt],
   );
   const activeSectionId = sections[spy.section]?.id ?? null;
   const spies = sections.length > 1;
@@ -146,13 +146,13 @@ export function useLineSheet(
   );
   const { visibleMapReady } = layout;
   const { framing } = presentation;
-  const framed = useRef<{ entry: number; detent: typeof entry.detent } | null>(null);
+  const framed = useRef<FramedAt | null>(null);
   useEffect(() => {
     if (!visibleMapReady || framing.kind !== 'fit' || framePoints.every((p) => p === null)) return;
     const last = framed.current;
     if (last?.entry === entry.id && last.detent === entry.detent) return;
     framed.current = { entry: entry.id, detent: entry.detent };
-    if (last === null && entry.framed) return;
+    if (restoreOwnsFraming(entry.framed, last)) return;
     fitBounds(framePoints, { request: 'sheet' });
   }, [visibleMapReady, framing.kind, entry.id, entry.detent, entry.framed, framePoints, fitBounds]);
 
@@ -243,10 +243,10 @@ export function useLineSheet(
     resumedAtMs,
     awaitingFreshPoll,
     nowMs,
-    onBodyLayout,
+    onRowsLayout,
     bottomPadding: listBottomPadding(Math.max(layout.sheetContentBottom, tabBarInset + REFRESH_FAB_CLEARANCE), {
       viewport: viewportHeight,
-      body: bodyHeight,
+      rowsHeight,
       sectionOffsets: offsets,
     }),
     refreshBottomInset: tabBarInset,

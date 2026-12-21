@@ -1,4 +1,5 @@
 
+import type { ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -13,6 +14,15 @@ import { useTransitTab } from './useTransitTab';
 const NEEDS_MANUAL_TOP_INSET =
   !(Platform.OS === 'ios' && isLiquidGlassAvailable());
 
+function ChainRootWithOverlays({ children, overlays }: { children: ReactNode; overlays: ReactNode }) {
+  return (
+    <>
+      {children}
+      {overlays}
+    </>
+  );
+}
+
 export function TransitTabScreen() {
   const styles = useStyles();
   const { t } = useT();
@@ -24,7 +34,14 @@ export function TransitTabScreen() {
   });
 
   return (
-    <>
+    <ChainRootWithOverlays
+      overlays={
+        <>
+          <View pointerEvents="none" style={[styles.statusBarBand, { height: insets.top }]} />
+          <ReviewPromptHost {...reviewHost} />
+        </>
+      }
+    >
       <ScrollView
         style={styles.container}
         contentContainerStyle={[styles.content, { paddingTop: topInset }]}
@@ -48,9 +65,7 @@ export function TransitTabScreen() {
         </>
       )}
     </ScrollView>
-      <View pointerEvents="none" style={[styles.statusBarBand, { height: insets.top }]} />
-      <ReviewPromptHost {...reviewHost} />
-    </>
+    </ChainRootWithOverlays>
   );
 }
 

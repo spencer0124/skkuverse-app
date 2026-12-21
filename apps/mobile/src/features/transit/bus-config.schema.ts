@@ -3,7 +3,7 @@ import { finiteNumber, openEnum, openUnionArray, optionalText, parsedBy, text, t
 import {
   integerSchema,
   latLngSchema,
-  optionalStringSchema,
+  optionalStringKeepingEmptySchema,
   servedList,
   wholeList,
   type ServedList,
@@ -51,8 +51,8 @@ const realtimeStationSchema = z
   .object({
     index: finiteNumber,
     name: z.string(),
-    subtitle: optionalStringSchema,
-    stationNumber: optionalStringSchema,
+    subtitle: optionalStringKeepingEmptySchema,
+    stationNumber: optionalStringKeepingEmptySchema,
     directionId: optionalText,
     isFirstStation: z.boolean().catch(false),
     isLastStation: z.boolean().catch(false),
@@ -161,8 +161,10 @@ const sequenceStopSchema = z
       ({ ...stop, ...(stopId && { stopId }), ...(detail && { detail }), ...(note && { note }) }) satisfies SequenceStop,
   );
 
+const wholeSequenceOrDropped = wholeList(sequenceStopSchema, 'bus.stopSequences').optional().catch(undefined);
+
 const stopSequencesSchema = z
-  .record(z.string(), wholeList(sequenceStopSchema, 'bus.stopSequences').optional().catch(undefined))
+  .record(z.string(), wholeSequenceOrDropped)
   .transform((sequences) => {
     const read = Object.entries(sequences).flatMap(([routeType, stops]) => (stops ? [[routeType, stops] as const] : []));
     return read.length > 0 ? Object.fromEntries(read) : undefined;
@@ -171,7 +173,7 @@ const stopSequencesSchema = z
 
 const REFRESH_TARGETS: readonly RefreshTarget[] = ['traffic', 'crowding'];
 
-const DEFAULT_REFRESH_INTERVAL_SEC = 60;
+const ESTIMATES_MAX_AGE_SEC = 60;
 
 const MIN_REFRESH_INTERVAL_SEC = 15;
 
@@ -185,7 +187,7 @@ const serviceRefreshSchema = z
       .number()
       .positive()
       .transform((sec) => Math.max(sec, MIN_REFRESH_INTERVAL_SEC))
-      .catch(DEFAULT_REFRESH_INTERVAL_SEC),
+      .catch(ESTIMATES_MAX_AGE_SEC),
   })
   .refine(({ targets }) => targets.length > 0)
   .optional()
@@ -219,7 +221,7 @@ const scheduleScreenSchema = z
   .object({
     stops: tolerantArray(boardingStopSchema, 'bus.stops').catch([]),
     services: servedList(busServiceSchema, { where: 'bus.services', keepsCache: true }),
-    defaultServiceId: optionalStringSchema,
+    defaultServiceId: optionalStringKeepingEmptySchema,
     serviceSelector: openEnum(['segmented', 'chips'], 'segmented'),
     routeBadges: servedList(routeBadgeSchema, { where: 'bus.routeBadges' }),
     features: featuresSchema,
@@ -236,21 +238,33 @@ const scheduleScreenSchema = z
     } satisfies ScheduleScreenConfig;
   });
 
+const isPresentWithoutFields = (raw: unknown) => raw != null && (typeof raw !== 'object' || Array.isArray(raw));
+
 function screenOf<T extends z.ZodType>(screen: T) {
-  return z.preprocess((raw) => (raw != null && (typeof raw !== 'object' || Array.isArray(raw)) ? {} : raw), screen);
+  return z.preprocess((raw) => (isPresentWithoutFields(raw) ? {} : raw), screen);
 }
 
 const groupFields = { id: z.string(), label: z.string(), visibility: visibilitySchema, card: cardSchema };
 
-export const busGroupSchema = z.union([
-  z.object({ ...groupFields, screenType: z.literal('schedule'), screen: screenOf(scheduleScreenSchema) }),
-  z.object({
-    ...groupFields,
-    screenType: z
-      .unknown()
-      .optional()
-      .refine((type) => type !== 'schedule', { abort: true })
-      .transform(() => 'realtime' as const),
-    screen: screenOf(realtimeScreenSchema),
-  }),
-]) satisfies z.ZodType<BusGroup>;
+const scheduleGroupSchema = z.object({
+  ...groupFields,
+  screenType: z.literal('schedule'),
+  screen: screenOf(scheduleScreenSchema),
+});
+
+const realtimeGroupSchema = z.object({
+  ...groupFields,
+  screenType: z.literal('realtime'),
+  screen: screenOf(realtimeScreenSchema),
+});
+
+function readAnyScreenTypeButScheduleAsRealtime(raw: unknown): unknown {
+  if (raw === null || typeof raw !== 'object') return raw;
+  const group: Record<string, unknown> = { ...raw };
+  return group.screenType === 'schedule' ? raw : { ...group, screenType: 'realtime' };
+}
+
+export const busGroupSchema = z.preprocess(
+  readAnyScreenTypeButScheduleAsRealtime,
+  z.union([scheduleGroupSchema, realtimeGroupSchema]),
+) satisfies z.ZodType<BusGroup>;

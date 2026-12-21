@@ -29,14 +29,12 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     handleSduiAction({ ...item.action, source: 'tab' });
   };
 
-  const review = useReviewPrompt({
+  const { triggerIfEligible: triggerShuttleReview, host: reviewHost } = useReviewPrompt({
     reason: 'inja_shuttle',
     minInstallAgeMs: SEVEN_DAYS_MS,
     title: t('feedback.reviewPrompt.shuttleTitle'),
     icon: reviewIcon,
   });
-
-  const { triggerIfEligible: triggerShuttleReview } = review;
 
   useFocusEffect(
     useCallback(() => {
@@ -51,5 +49,5 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     }, [triggerShuttleReview]),
   );
 
-  return { data, isLoading, isError, groups, loadError, openRow, reviewHost: review.host };
+  return { data, isLoading, isError, groups, loadError, openRow, reviewHost };
 }

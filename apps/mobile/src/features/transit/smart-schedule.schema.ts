@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { finiteNumber, openEnum, text } from '@skkuverse/shared';
-import { linkActionSchema, optionalStringSchema, servedList, wholeList, type ServedList } from './transit.schema';
+import { linkActionSchema, optionalStringKeepingEmptySchema, servedList, wholeList, type ServedList } from './transit.schema';
 import type { DaySchedule, ScheduleEntry, ScheduleNotice, SmartSchedule } from './transit.types';
 
 const noticeSchema = z
@@ -30,7 +30,7 @@ const entrySchema = z
     time: z.string(),
     routeType: z.string(),
     busCount: finiteNumber.catch(1),
-    notes: optionalStringSchema,
+    notes: optionalStringKeepingEmptySchema,
     stopTimes: stopTimesSchema.optional().catch(undefined),
     eta: etaSchema.optional().catch(undefined),
     crowding: openEnum(['unknown', 'spacious', 'crowded', 'full'], 'unknown'),
@@ -48,7 +48,7 @@ const daySchema = z
     date: z.string(),
     dayOfWeek: finiteNumber,
     display: z.string(),
-    label: optionalStringSchema,
+    label: optionalStringKeepingEmptySchema,
     notices: servedList(noticeSchema, NOTICES),
     schedule: servedList(entrySchema, ENTRIES),
   })
@@ -58,11 +58,11 @@ export const smartScheduleSchema = z
   .object({
     serviceId: z.string(),
     status: z.string(),
-    from: optionalStringSchema,
-    selectedDate: optionalStringSchema,
+    from: optionalStringKeepingEmptySchema,
+    selectedDate: optionalStringKeepingEmptySchema,
     days: servedList(daySchema, { where: 'bus.schedule.days', keepsCache: true, inner: { schedule: { ...ENTRIES, item: entrySchema } } }),
-    resumeDate: optionalStringSchema,
-    message: optionalStringSchema,
+    resumeDate: optionalStringKeepingEmptySchema,
+    message: optionalStringKeepingEmptySchema,
   })
   .transform(
     ({ from, selectedDate, resumeDate, message, ...schedule }) =>

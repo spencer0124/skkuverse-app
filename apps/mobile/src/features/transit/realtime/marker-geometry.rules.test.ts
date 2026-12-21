@@ -7,7 +7,7 @@ import {
   MAX_TRACKED_PROGRESS,
   PRE_DEPARTURE_CAP,
   PULSE_SIZE,
-  RESET_DROP_PT,
+  NEW_TRIP_DROP_PT,
   SLOW_AFTER_MS,
   STATION_ROW_HEIGHT,
   agedOffsetMs,
@@ -191,7 +191,7 @@ describe('planMarker', () => {
     const plans = run([[T0, 2000], [T0 + 1000, 19]]);
     expect(plans[1]!.top).toBe(19);
     expect(plans[1]!.glide).toBe(false);
-    expect(RESET_DROP_PT >= ROW * 2).toBeTruthy();
+    expect(NEW_TRIP_DROP_PT >= ROW * 2).toBeTruthy();
   });
 
   it('counts only a step bigger than a second of driving as a leap', () => {
@@ -467,6 +467,14 @@ describe('resumedAt — when the screen came back', () => {
     const now = FOREGROUND + 100_000;
 
     expect(resumedAt({ foregroundAtMs: FOREGROUND, lastTickMs: now - 70_000, nowMs: now })).toBe(now);
+  });
+
+  it('is the later of the foreground event and the tick a clock gap ends in, whichever came first', () => {
+    const now = FOREGROUND + 100_000;
+    const gapStart = now - 70_000;
+
+    expect(resumedAt({ foregroundAtMs: gapStart + 10_000, lastTickMs: gapStart, nowMs: now })).toBe(now);
+    expect(resumedAt({ foregroundAtMs: now + 5, lastTickMs: gapStart, nowMs: now })).toBe(now + 5);
   });
 
   it('never counts a gap within the snap bound as a return', () => {

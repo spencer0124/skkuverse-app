@@ -4,7 +4,7 @@ import { FOCUSED_PLACE_LAYER } from '@/features/map/map.constants';
 import type { MapOverlay } from '@/features/map/overlay.types';
 import jongro07Directions from './__fixtures__/bus-config-realtime-jongro07-directions.json';
 import {
-  directionOnMap,
+  isolatedDirection,
   lineMapOverlays,
   toDirectionLabels,
   toFocusedPlacePin,
@@ -157,26 +157,26 @@ describe('toDirectionLabels', () => {
   });
 });
 
-describe('directionOnMap: the direction whose stops the map draws', () => {
+describe('isolatedDirection: the direction whose stops the map draws', () => {
   const OUT = { id: 'out', label: '종로5가 방면', fromIndex: 0, toIndex: 15 };
   const BACK = { id: 'back', label: '명륜3가 방면', fromIndex: 16, toIndex: 30 };
 
   it('is the direction tab the list shows, on a line with two', () => {
-    expect(directionOnMap([OUT, BACK], 'back')).toBe(BACK);
-    expect(directionOnMap([OUT, BACK], 'out')).toBe(OUT);
+    expect(isolatedDirection([OUT, BACK], 'back')).toBe(BACK);
+    expect(isolatedDirection([OUT, BACK], 'out')).toBe(OUT);
   });
 
     it("is the selected tab on HSSC's loop as well, whose 하교 and 등교 are distinct stops", () => {
     const DOWN = { id: 'fromCampus', label: '하교', fromIndex: 0, toIndex: 5 };
     const UP = { id: 'toCampus', label: '등교', fromIndex: 6, toIndex: 10 };
-    expect(directionOnMap([DOWN, UP], 'toCampus')).toBe(UP);
+    expect(isolatedDirection([DOWN, UP], 'toCampus')).toBe(UP);
   });
 
   it('is none on a line with one direction or none, and before a tab is known', () => {
-    expect(directionOnMap([OUT], 'out')).toBeNull();
-    expect(directionOnMap([], null)).toBeNull();
-    expect(directionOnMap([OUT, BACK], null)).toBeNull();
-    expect(directionOnMap([OUT, BACK], 'gone')).toBeNull();
+    expect(isolatedDirection([OUT], 'out')).toBeNull();
+    expect(isolatedDirection([], null)).toBeNull();
+    expect(isolatedDirection([OUT, BACK], null)).toBeNull();
+    expect(isolatedDirection([OUT, BACK], 'gone')).toBeNull();
   });
 });
 

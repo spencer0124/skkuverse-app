@@ -55,15 +55,15 @@ export function tabPressScroll(atTop: boolean, y: number): TabPressScroll {
   return atTop ? { kind: 'scroll', y } : { kind: 'hold', y };
 }
 
-export function tapScrollY(offset: number, contentHeight: number, viewportHeight: number): number {
+export function landingY(offset: number, contentHeight: number, viewportHeight: number): number {
   if (viewportHeight <= 0) return offset;
   return Math.min(offset, Math.max(0, contentHeight - viewportHeight));
 }
 
-export type ListMeasure = { viewport: number; body: number; sectionOffsets: readonly number[] };
+export type ListMeasure = { viewport: number; rowsHeight: number; sectionOffsets: readonly number[] };
 
-export function listBottomPadding(base: number, { viewport, body, sectionOffsets }: ListMeasure): number {
+export function listBottomPadding(base: number, { viewport, rowsHeight, sectionOffsets }: ListMeasure): number {
   const lastSection = sectionOffsets.length > 1 ? sectionOffsets[sectionOffsets.length - 1] : undefined;
-  if (lastSection === undefined || viewport <= 0 || body <= 0) return base;
-  return Math.max(base, viewport - (body - lastSection));
+  if (lastSection === undefined || viewport <= 0 || rowsHeight <= 0) return base;
+  return Math.max(base, viewport - (rowsHeight - lastSection));
 }

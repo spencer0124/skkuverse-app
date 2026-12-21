@@ -13,6 +13,7 @@ import { BusIcon } from 'phosphor-react-native';
 import { LicensePlate } from './LicensePlate';
 import { PulseAnimation } from '../components/PulseAnimation';
 import {
+  GLIDE_MS,
   LEFT_PADDING,
   PLATE_GUTTER,
   PULSE_SIZE,
@@ -93,7 +94,7 @@ export function BusMarker({
     plan.current = next.state;
     animatedTop.value =
       next.glide && !reduceMotion
-        ? withTiming(next.top, { duration: 1000, easing: Easing.linear })
+        ? withTiming(next.top, { duration: GLIDE_MS, easing: Easing.linear })
         : next.top;
   }, [
     animatedTop,

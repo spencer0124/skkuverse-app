@@ -1,5 +1,5 @@
 import type { useT } from '@skkuverse/shared';
-import type { LiveArrival, LiveGroup, LiveVehicle, RealtimeStation } from './transit.types';
+import type { LiveArrival, LiveGroup, LiveStation, LiveVehicle, RealtimeStation } from './transit.types';
 
 export type ArrivalText =
   | { kind: 'minutes'; minutes: number; stopsAway: number | null }
@@ -59,7 +59,7 @@ function isWaitingElsewhere(arrival: LiveArrival): boolean {
   return arrival.status === 'waitingToDepart' && arrival.stopsAway !== 0;
 }
 
-function shownLine(arrivals: readonly LiveArrival[], nowMs: number): ArrivalLine | undefined {
+function pickBoardableLine(arrivals: readonly LiveArrival[], nowMs: number): ArrivalLine | undefined {
   const lines = arrivals.flatMap((arrival) => {
     const text = toArrivalText(arrival, nowMs);
     return text ? [{ arrival, line: { text, isLastRun: arrival.isLastRun } }] : [];
@@ -83,10 +83,14 @@ export function arrivalLines(
         ? { text: { kind: 'ended' as const }, isLastRun: false }
         : station.operation === 'noData'
           ? { text: { kind: 'noInfo' as const }, isLastRun: false }
-          : shownLine(station.arrivals, nowMs);
+          : pickBoardableLine(station.arrivals, nowMs);
     if (line) lines.set(station.stationIndex, line);
   }
   return lines;
+}
+
+export function stationArrival(station: LiveStation, nowMs: number): ArrivalLine | undefined {
+  return arrivalLines({ operation: 'running', stations: [station] }, nowMs).get(station.stationIndex);
 }
 
 export function stationLine(

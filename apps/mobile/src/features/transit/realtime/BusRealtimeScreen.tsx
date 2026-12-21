@@ -22,7 +22,7 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
     configLoading,
     screenConfig,
     vehicles,
-    noInfo,
+    pollerStopped,
     dataUpdatedAt,
     resumedAtMs,
     awaitingFreshPoll,
@@ -62,7 +62,7 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
 
       <TopInfoBar
         totalBuses={vehicles.length}
-        noInfo={noInfo}
+        pollerStopped={pollerStopped}
         serviceOver={arrivals.serviceOver}
       />
 

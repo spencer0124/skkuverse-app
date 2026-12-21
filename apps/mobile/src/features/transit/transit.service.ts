@@ -23,8 +23,12 @@ export function openTransitStation(stationId: string, line?: string, source: Ent
   openTransitSheet({ kind: 'subway_station', stationId, ...(line && { line }), source });
 }
 
+function isStationAskedByPage(ref: MapPlaceRef, origin: PageOrigin | undefined): boolean {
+  return origin !== undefined && ref.kind === 'subway_station';
+}
+
 export function openPlaceAsScreen(ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin): void {
-  if (!origin || ref.kind !== 'subway_station') {
+  if (!isStationAskedByPage(ref, origin)) {
     openMapAtPlace(ref, source);
     return;
   }
