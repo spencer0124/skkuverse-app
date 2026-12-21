@@ -3,6 +3,7 @@ import { MAP_DETENT_RANK, NAVER_LOGO_HEIGHT, NAVER_LOGO_MARGIN, type MapDetent }
 import {
   bodyRevealAt,
   contentBottomOf,
+  tabBarOverlapOf,
   coveredHeightAt,
   drivesBarAt,
   indexOfLevel,
@@ -230,6 +231,14 @@ describe('coveredHeightAt: the size table', () => {
   it('stands in with percentages before the container is measured', () => {
     const unmeasured = { ...PRO, containerHeight: 0 };
     expect(['min', 'mid', 'max'].map((level) => coveredHeightAt(level as MapDetent, 'world', unmeasured))).toEqual(['24%', '55%', '80%']);
+  });
+
+  it('knows the tab bar overlap once the safe area is measured or a tab bar reports its inset, and takes the larger', () => {
+    expect(tabBarOverlapOf(null, 0)).toBe(null);
+    expect(tabBarOverlapOf(0, 0)).toBe(0);
+    expect(tabBarOverlapOf(34, 0)).toBe(34);
+    expect(tabBarOverlapOf(null, 83)).toBe(83);
+    expect(tabBarOverlapOf(34, 83)).toBe(83);
   });
 
   it('clears the tab bar by 16, never by less than 32', () => {

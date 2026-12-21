@@ -55,6 +55,11 @@ export interface DetentMeasure {
   minFrame: number | null;
 }
 
+export function tabBarOverlapOf(safeAreaBottom: number | null, tabBarInset: number): number | null {
+  if (safeAreaBottom === null && tabBarInset <= 0) return null;
+  return Math.max(safeAreaBottom ?? 0, tabBarInset);
+}
+
 export function contentBottomOf(tabBarOverlap: number): number {
   return Math.max(SHEET_CONTENT_BOTTOM, tabBarOverlap + 16);
 }

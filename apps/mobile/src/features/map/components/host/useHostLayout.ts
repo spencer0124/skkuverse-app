@@ -12,7 +12,15 @@ import { settledControls, type MeasuredControls } from '../../controls-measure.r
 import { controlsBottomOf } from '../../map-layout.rules';
 import { topEntry } from '../../map-task.rules';
 import type { MapConfig, MapTabId } from '../../map-config.types';
-import { contentBottomOf, coveredAt, logoBandOf, stopsOf, type DetentMeasure, type RootSheet } from '../../sheet-detents.rules';
+import {
+  contentBottomOf,
+  coveredAt,
+  logoBandOf,
+  stopsOf,
+  tabBarOverlapOf,
+  type DetentMeasure,
+  type RootSheet,
+} from '../../sheet-detents.rules';
 import { framingDetentOf, presentationAt, profileOf } from '../../sheet-stack.rules';
 import type { MapTaskState } from '../../sheet-stack.types';
 import type { MapSheetViewTable } from '../../sheet-views.types';
@@ -80,20 +88,16 @@ export function useHostLayout({
     [windowHeight, sheetContainerHeight],
   );
 
-  const [measuredOverlap, setMeasuredOverlap] = useState<number | null>(null);
+  const [safeAreaBottom, setSafeAreaBottom] = useState<number | null>(null);
 
   const handleSafeAreaChange = useCallback(
-    ({ insets: measured }: { insets: { bottom: number } }) => setMeasuredOverlap(measured.bottom),
+    ({ insets: measured }: { insets: { bottom: number } }) => setSafeAreaBottom(measured.bottom),
     [],
   );
 
-  const providedInset = useTabBarInset();
+  const tabBarOverlap = tabBarOverlapOf(safeAreaBottom, useTabBarInset());
 
-  const tabBarOverlap = Math.max(measuredOverlap ?? 0, providedInset);
-
-  const overlapKnown = measuredOverlap !== null || providedInset > 0;
-
-  const sheetContentBottom = contentBottomOf(tabBarOverlap);
+  const sheetContentBottom = contentBottomOf(tabBarOverlap ?? 0);
 
   const top = topEntry(activeTask);
 
@@ -127,7 +131,7 @@ export function useHostLayout({
 
   const toolbarHeight = toolbar ? MAP_TOOLBAR_HEIGHT : MAP_CONTROL_HEIGHT;
 
-  const minFrame = overlapKnown ? SHEET_HANDLE_HEIGHT + sheetContentBottom : null;
+  const minFrame = tabBarOverlap === null ? null : SHEET_HANDLE_HEIGHT + sheetContentBottom;
 
   const detentMeasure = useMemo<Readonly<Record<MapTabId, DetentMeasure>>>(() => {
     const of = (chipRow: boolean): DetentMeasure => ({
@@ -169,7 +173,7 @@ export function useHostLayout({
         ? visibleMapPadding({
             controlsBottom,
             sheetRest,
-            tabBarInset: tabBarOverlap,
+            tabBarInset: tabBarOverlap ?? 0,
             margins: {
               top: framing.kind === 'fit' ? framing.margin.top : MAP_FRAME_MARGIN,
               bottom: framing.kind === 'fit' ? framing.margin.bottom : MAP_FRAME_MARGIN,
