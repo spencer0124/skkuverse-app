@@ -2,6 +2,7 @@ import { XIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
 import { GlassSurface, Pressable, Tossface, Txt, useSemanticColors, createThemedStyles } from '@skkuverse/sds';
 import type { MapChip } from '../../map-config.types';
+import { CHIP_ROW_HEIGHT } from '../../map-layout.constants';
 
 interface ActiveChipStripProps {
   chip: MapChip;
@@ -46,8 +47,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     borderRadius: SdsRadius.full,
     overflow: 'hidden',
     paddingHorizontal: SdsSpacing.x3_5,
-    // eslint-disable-next-line sds/no-spacing-literal -- GlassChip's own 9 (see Glass.tsx), so the strip stays the chip row's height; the iOS 26 glass pill is drawn to its own metrics
-    paddingVertical: 9,
+    paddingVertical: (CHIP_ROW_HEIGHT - LABEL_LINE_HEIGHT) / 2,
   },
   emoji: {
     lineHeight: LABEL_LINE_HEIGHT,
