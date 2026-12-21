@@ -30,7 +30,7 @@ export function stepCardExit(exits: CardExits, event: CardExitEvent): CardExitSt
     case 'gone':
       return { exits: { ...exits, gone: event.id }, ...NOTHING };
     case 'focus':
-      if (trip?.stage === 'leaving') return { exits: { ...exits, trip: { id: trip.id, stage: 'back' } }, ...NOTHING, present: trip.id };
+      if (trip?.stage === 'leaving') return { exits: { ...exits, trip: { id: trip.id, stage: 'back' } }, ...NOTHING };
       if (trip?.stage === 'away') return { exits: { ...exits, trip: null }, ...NOTHING, present: trip.id };
       return { exits, ...NOTHING };
     case 'dismiss': {
@@ -39,7 +39,7 @@ export function stepCardExit(exits: CardExits, event: CardExitEvent): CardExitSt
         return { exits: { ...exits, trip: { id, stage: 'away' } }, ...NOTHING, close: { kind: 'navigateAway', id } };
       }
       if (trip?.id === id && trip.stage === 'back') {
-        return { exits: { ...exits, trip: null }, ...NOTHING, close: { kind: 'navigateAway', id } };
+        return { exits: { ...exits, trip: null }, close: { kind: 'navigateAway', id }, release: false, present: id };
       }
       return {
         exits: { trip, gone: null },

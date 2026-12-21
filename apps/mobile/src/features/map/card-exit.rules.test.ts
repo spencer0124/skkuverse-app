@@ -20,6 +20,12 @@ describe('stepCardExit — a card that leaves for another screen comes back once
     expect(returned).toEqual({ close: null, release: false, present: CARD });
   });
 
+  it('on a fast round trip whose return lands before the dismissal, presents the card once the dismissal lands', () => {
+    const [, returned, dismissed] = run([{ kind: 'navigateAway', id: CARD }, { kind: 'focus' }, { kind: 'dismiss', id: CARD }]);
+    expect(returned.present).toBe(null);
+    expect(dismissed).toEqual({ close: { kind: 'navigateAway', id: CARD }, release: false, present: CARD });
+  });
+
   it('presents a card again only on its first return', () => {
     const steps = run([{ kind: 'navigateAway', id: CARD }, { kind: 'dismiss', id: CARD }, { kind: 'focus' }, { kind: 'focus' }]);
     expect(steps.map((s) => s.present)).toEqual([null, null, CARD, null]);
