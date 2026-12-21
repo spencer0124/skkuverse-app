@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useSettingsStore } from '@skkuverse/shared';
+import { useSettingsStore, type Campus } from '@skkuverse/shared';
 import {
   finalizeOnboardingAccepted,
   seedOnboardingPreferences,
@@ -16,7 +16,11 @@ vi.mock('@/features/notifications/notifications.service', () => ({
 }));
 
 const pickerSelections = { dept: ['cse', 'ee'] };
-const choices = { campus: 'hssc', primaryDeptId: 'cse', interestDeptIds: ['ee'] } as const;
+const choices: { campus: Campus; primaryDeptId: string; interestDeptIds: string[] } = {
+  campus: 'hssc',
+  primaryDeptId: 'cse',
+  interestDeptIds: ['ee'],
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
