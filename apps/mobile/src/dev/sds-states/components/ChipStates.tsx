@@ -3,10 +3,15 @@ import { View } from 'react-native';
 import { CaretDownIcon, LinkSimpleIcon } from 'phosphor-react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import {
+  CHIP_LABEL_TEXT,
   Chip,
   Txt,
+  chipFeedback,
+  chipSurface,
   chipVariantMap,
+  txtSlot,
   useResolvedScheme,
+  useStaticPressFeedback,
   type ChipSize,
   type ChipTone,
   type ChipVariant,
@@ -14,8 +19,7 @@ import {
 import { Group } from './Group';
 import { Row } from './Row';
 import { noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
-import { CHIP_LABEL_TEXT, chipCatalog, chipFeedback, chipSurface, txtSlot } from './catalog.rules';
+import { chipCatalog } from './catalog.rules';
 
 const { variant: VARIANTS, tone: TONES, size: SIZES } = chipVariantMap;
 
@@ -156,7 +160,7 @@ function StaticPressedChip({
 }) {
   const scheme = useResolvedScheme();
   const styles = chipCatalog.resolve(scheme, { variant, tone, size, selected, disabled: false });
-  const press = useStaticPress({
+  const press = useStaticPressFeedback({
     bg: chipSurface(variant, tone, selected),
     feedback: chipFeedback(selected),
   });

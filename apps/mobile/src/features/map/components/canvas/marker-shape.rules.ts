@@ -1,18 +1,12 @@
 import type { MarkerShape } from '../../map-config.types';
+import type { MarkerTap } from '../../overlay.types';
 import { DOT_CANVAS_RATIO, DOT_DIAMETER, PIN_HEIGHT, PIN_WIDTH } from './marker.constants';
-/**
- * WHY: the anchor has to move with the shape; a teardrop hangs by its tip and a disc by its centre, so
- * swapping the image alone slides the selected marker off its coordinate.
- */
 
-
-/** WHY: not `'pin'`, so a server predating `style.shape` gets the dot rather than the old look forever. */
 const DEFAULT_SHAPE: MarkerShape = 'dotThenPin';
 export interface MarkerGeometry {
   kind: 'pin' | 'dot';
-  /** WHY: for a dot this is the padded canvas, not the disc. */
-  width: number;
-  height: number;
+  canvasWidth: number;
+  canvasHeight: number;
   anchorY: number;
 }
 
@@ -44,14 +38,17 @@ export function resolveMarkerGeometry(
   if (kind === 'pin') {
     return {
       kind,
-      width: pinWidth,
-      height: style?.height ?? PIN_HEIGHT,
+      canvasWidth: pinWidth,
+      canvasHeight: style?.height ?? PIN_HEIGHT,
       anchorY: 1,
     };
   }
 
-  // WHY: a selected disc borrows the pin's width, so one wire field sizes the selected marker in either shape.
-  const visible = isSelected ? pinWidth : (style?.size ?? DOT_DIAMETER);
-  const canvas = visible * DOT_CANVAS_RATIO;
-  return { kind, width: canvas, height: canvas, anchorY: 0.5 };
+  const visibleDiameter = isSelected ? pinWidth : (style?.size ?? DOT_DIAMETER);
+  const canvas = visibleDiameter * DOT_CANVAS_RATIO;
+  return { kind, canvasWidth: canvas, canvasHeight: canvas, anchorY: 0.5 };
+}
+
+export function namesArea(tap: MarkerTap | null): boolean {
+  return tap?.kind === 'chip';
 }

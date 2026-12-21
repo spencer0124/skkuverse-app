@@ -5,10 +5,10 @@ import { createThemedStyles, Txt } from '@skkuverse/sds';
 interface TopInfoBarProps {
   totalBuses: number;
   serviceOver: boolean;
-  noInfo: boolean;
+  pollerStopped: boolean;
 }
 
-export function TopInfoBar({ totalBuses, serviceOver, noInfo }: TopInfoBarProps) {
+export function TopInfoBar({ totalBuses, serviceOver, pollerStopped }: TopInfoBarProps) {
   const styles = useStyles();
   const { t, tpl } = useT();
   return (
@@ -16,7 +16,7 @@ export function TopInfoBar({ totalBuses, serviceOver, noInfo }: TopInfoBarProps)
       <Txt typography="t2" style={styles.text}>
         {serviceOver
           ? t('realtime.serviceOver')
-          : noInfo
+          : pollerStopped
             ? t('realtime.arrival.noInfo')
             : tpl('realtime.infoBar', totalBuses)}
       </Txt>

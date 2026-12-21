@@ -6,13 +6,17 @@ import { SdsRadius, SdsShadows, SdsSpacing } from '@skkuverse/shared';
 import { createThemedStyles, useSemanticColors } from '../../core/theme';
 import { Txt } from '../txt';
 import { Pressable } from '../pressable';
+import {
+  GLASS_BUTTON_GROUP_SIZE,
+  GLASS_CHIP_PADDING_VERTICAL,
+  GLASS_CHIP_TYPOGRAPHY,
+} from './glassMetrics';
 
 export const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
-/** WHY: both halves are needed: `boxShadow` is the New Architecture path, the other props cover older renderers and Android elevation. */
 export const glassFloatShadow = {
   boxShadow: SdsShadows.glassFloat.boxShadow,
-  ...SdsShadows.glassFloat.legacy,
+  ...SdsShadows.glassFloat.shadowProps,
 } as const;
 
 export function GlassSurface({
@@ -27,16 +31,16 @@ export function GlassSurface({
   const styles = useStyles();
   if (GLASS_AVAILABLE) {
     return (
-      <GlassView style={style} glassEffectStyle="regular" isInteractive={interactive}>
+      <GlassView style={[style, styles.clip]} glassEffectStyle="regular" isInteractive={interactive}>
         {children}
       </GlassView>
     );
   }
-  return <View style={[style, styles.fallback]}>{children}</View>;
+  return <View style={[style, styles.fallback, styles.clip]}>{children}</View>;
 }
 
 /**
- * QUIRK(expo-glass-effect): a GlassView whose content resizes stays drawn at its first size or not at all, so the glass is a layer behind the content.
+ * A GlassView whose content resizes stays drawn at its first size or not at all, so the glass is a layer behind the content.
  * The shadow sits on an outer view so the rounded clip does not swallow it.
  */
 export function GlassCard({
@@ -99,11 +103,6 @@ export function GlassIconButton({
   );
 }
 
-export const GLASS_BUTTON_GROUP_SIZE = 44;
-
-/** WHY: 9pt padding either side of t4's 21pt line; `Txt` ignores Dynamic Type, so the height is fixed and callers lay out from it. */
-export const GLASS_CHIP_HEIGHT = 39;
-
 export interface GlassButtonGroupItem {
   key: string;
   icon: ReactNode;
@@ -111,13 +110,12 @@ export interface GlassButtonGroupItem {
   onPress: () => void;
 }
 
-/** WHY: the shadow is on the outer view and the rounded clip on the inner one, so the clip does not swallow the shadow. */
 export function GlassButtonGroup({
   items,
   glass = true,
 }: {
   items: readonly GlassButtonGroupItem[];
-  /** WHY: false under Reduce Transparency, which ADR 0023 §2 draws as the white pill; the caller reads the setting and passes it. */
+  /** False draws the white pill (Reduce Transparency); the caller reads the setting and passes it. */
   glass?: boolean;
 }) {
   const styles = useStyles();
@@ -148,7 +146,6 @@ export function GlassButtonGroup({
   );
 }
 
-/** WHY: a selected chip bypasses the glass: a brand fill behind translucent glass reads as a muddy tint rather than a pressed state. */
 export function GlassChip({
   icon,
   trailing,
@@ -180,7 +177,7 @@ export function GlassChip({
     >
       {icon ? <View style={styles.chipIcon}>{icon}</View> : null}
       <Txt
-        typography="t4"
+        typography={GLASS_CHIP_TYPOGRAPHY}
         fontWeight="semibold"
         color={selected ? 'onBrandSolid' : accent ? 'brand' : 'neutral'}
         numberOfLines={1}
@@ -203,9 +200,10 @@ export function GlassChip({
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
+  clip: { overflow: 'hidden' },
   fallback: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   cardClip: { overflow: 'hidden', flexShrink: 1 },
   cardSolid: { backgroundColor: color.bg.layerDefault },
@@ -215,12 +213,10 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // WHY: SEED's disabled opacity fades the whole button, since the icon is the caller's node.
   disabled: {
     opacity: 0.5,
   },
   iconBtn: {
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SdsRadius.full,
@@ -231,7 +227,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   groupSolid: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   groupClip: {
     flexDirection: 'row',
@@ -258,8 +254,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x1_5,
     paddingHorizontal: SdsSpacing.x3_5,
-    // eslint-disable-next-line sds/no-spacing-literal -- the floating glass chip's height, GLASS_CHIP_HEIGHT (9 + t4's 21 + 9); the iOS 26 glass pill is drawn to its own metrics
-    paddingVertical: 9,
+    paddingVertical: GLASS_CHIP_PADDING_VERTICAL,
   },
   chipIcon: {
     marginLeft: -SdsSpacing.x0_5,

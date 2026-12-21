@@ -1,25 +1,16 @@
-/**
- * WHY: the fill and the glass surfaces both follow the scheme SDS resolves (`useResolvedScheme()`), not the OS's 'auto',
- * so a sheet never turns half dark when dark mode switches on.
- */
-
 import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { createThemedStyles } from '../../core/theme';
 import { sheetCardShape } from './chrome';
 import { useSheetMotion } from './useSheetMotion';
 
-/**
- * WHY: replacing gorhom's `backgroundComponent` drops these unless they are re-declared, and a sheet silent to VoiceOver
- * is a regression no screenshot would catch.
- */
+/** Replacing gorhom's `backgroundComponent` drops these unless they are re-declared. */
 export const SHEET_BACKGROUND_A11Y = {
   accessible: true,
   accessibilityRole: 'adjustable',
   accessibilityLabel: 'Bottom Sheet',
 } as const;
 
-/** WHY: a sheet given an `accessibility` name speaks through its handle, so a second adjustable element behind the content would be noise. */
 const SHEET_BACKGROUND_SILENT = { accessible: false, importantForAccessibility: 'no' } as const;
 
 export function sheetBackgroundA11y(announces: boolean) {

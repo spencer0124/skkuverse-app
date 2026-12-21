@@ -1,8 +1,3 @@
-/**
- * QUIRK(react-native-marked): `<img>` is overridden because SKKU's image server 404s a request with no
- * Referer, and neither RN's `<Image>` nor the renderer's `Image.getSize` sends one.
- */
-
 import { Fragment, isValidElement, type ReactNode, useMemo } from 'react';
 import {
   type ImageStyle,
@@ -24,12 +19,12 @@ import { logNoticesContentSelect } from '@/platform/analytics';
 import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rules';
 import { toLinkContact, toTextSegments } from './notice-contacts.rules';
 import type { NoticeContact } from './notice-refs.types';
-import { toImageSizeHint } from './markdown-image.rules';
+import { parseCrawlerSizePrefix } from './markdown-image.rules';
+import { NOTICE_BODY_HORIZONTAL_INSET } from './notice-body.constants';
 import { RefererImage } from './components/RefererImage';
 
 interface Props {
   markdown: string | null;
-  /** WHY: sent as the image fetches' Referer. */
   sourceUrl?: string | null;
   onCopyText?: (text: string) => void;
   contacts?: NoticeContact[];
@@ -98,12 +93,12 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     _style?: ImageStyle,
     _title?: string,
   ) {
-    const { width, height, cleanAlt } = toImageSizeHint(alt);
+    const { width, height, altWithoutPrefix } = parseCrawlerSizePrefix(alt);
     return (
       <RefererImage
         key={`img-${uri}`}
         uri={uri}
-        alt={cleanAlt}
+        alt={altWithoutPrefix}
         containerWidth={this.containerWidth}
         referer={this.referer}
         hintWidth={width}
@@ -133,7 +128,7 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     );
   }
 
-  /** WHY: the library's own linked image opens any scheme through `Linking`, so it takes the same action as a text link. */
+  /** The library's own linked image opens any scheme through `Linking`, so it takes the same action as a text link. */
   override linkImage(
     href: string,
     imageUrl: string,
@@ -169,7 +164,6 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     this.onCopyText(action.value);
   }
 
-  // QUIRK(react-native): a Text cannot hold the image's animated skeleton, so a paragraph with an image is a View.
   override paragraph(children: ReactNode[], styles?: ViewStyle) {
     const hasImage = children.some(
       (child) => isValidElement(child) && (child.type === RefererImage || child.type === Pressable),
@@ -190,7 +184,6 @@ class NoticeRenderer extends Renderer implements RendererInterface {
   }
 }
 
-/** QUIRK(react-native-marked): it takes a plain style object, so the styles are built from roles, not createThemedStyles. */
 function markdownStylesFor(color: SemanticColors): MarkedStyles {
   const headingBase: TextStyle = {
     color: color.fg.neutral,
@@ -232,7 +225,7 @@ function markdownStylesFor(color: SemanticColors): MarkedStyles {
       borderRightWidth: 0.5,
       borderColor: color.stroke.neutralMuted,
     },
-    // QUIRK(react-native-marked): 8.3 spreads this over the surrounding text style, not under it, so the step is restated.
+    // react-native-marked 8.3 spreads this over the surrounding text style, not under it, so the step is restated.
     codespan: {
       ...SdsTypeScale.t6,
       // eslint-disable-next-line sds/no-font-family-literal -- a code span needs a monospace face, and SDS has no mono token yet
@@ -259,8 +252,7 @@ const NO_CONTACTS: NoticeContact[] = [];
 
 export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, onContactPress, onLinkOpen }: Props) {
   const { width } = useWindowDimensions();
-  // WHY: NoticeBodyScreen pads the body 20 on each side; a wider image overflows it.
-  const contentWidth = width - 40;
+  const contentWidth = width - NOTICE_BODY_HORIZONTAL_INSET * 2;
   const noop = useMemo(() => () => {}, []);
   const color = useSemanticColors();
   const markdownStyles = useMemo(() => markdownStylesFor(color), [color]);

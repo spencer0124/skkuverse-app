@@ -8,7 +8,7 @@ import { closeSheet } from '../map.service';
 import { useMapStore } from '../map.store';
 import type { MapTabId } from '../map-config.types';
 import type { MapSheetKind } from '../sheet-stack.types';
-import type { MapDetent } from '../sheet-detents.constants';
+import { REVEAL, type MapDetent } from '../sheet-detents.constants';
 import { indexOfLevel, levelAtIndex, nearestLevel, openingLevel, type MapSheetStops } from '../sheet-detents.rules';
 import {
   IDLE_HANDOFF,
@@ -19,6 +19,7 @@ import {
   type SheetHandoff,
 } from '../sheet-handoff.rules';
 import { decideSheetMove, tabSwitchSnap, toSheetStackLayout, type SeenSheet } from '../sheet-stack.rules';
+import { NO_CARD_EXITS, stepCardExit, type CardExitEvent, type CardExits } from '../card-exit.rules';
 import { useMapLayout } from '../useMapLayout';
 import { useMapRegistry } from '../useMapRegistry';
 import { useMapTask } from '../useMapTask';
@@ -36,32 +37,18 @@ export function useSheetStack(
   const dispatchTask = useMapStore((s) => s.dispatchTask);
   const sheetRef = useRef<SheetRef>(null);
 
-  /**
-   * QUIRK(gorhom-bottom-sheet): it retargets a running snap by index onto new snap points, so a report is read
-   * against the stops it holds when it lands, not its render's.
-   */
+  /** gorhom retargets a running snap by index onto new snap points. */
   const stopsNow = useRef(stops);
   useLayoutEffect(() => {
     stopsNow.current = stops;
   }, [stops]);
 
-  /**
-   * QUIRK(gorhom-bottom-sheet): it reports -1 until its first layout; seeded at 0 so the card floats from its
-   * first visible frame.
-   */
+  /** gorhom reports an index of -1 until its first layout. */
   const sheetIndex = useSharedValue(0);
 
-  /**
-   * QUIRK(react-native-reanimated): a zero-length `timing` finishes inside the worklet that starts it, so the next
-   * frame's snap starts from the outgoing tab's height (ADR 0022 d3). Under Reduce Motion the sheet stays put.
-   */
   const activeTab = useMapStore((s) => s.activeTab);
   const reducedMotion = useReducedMotion();
-  /**
-   * WHY: a chip can lower the hidden map tab's sheet a frame before the switch reads the index, so the live
-   * index would undo the reveal.
-   */
-  const aimed = useRef<MapDetent | null>(null);
+  const targetDetent = useRef<MapDetent | null>(null);
   const laidOut = useRef(false);
   const previousTab = useRef(activeTab);
   const { containerHeight } = layout;
@@ -74,8 +61,8 @@ export function useSheetStack(
       outgoingTop: sheetTop[previous].get(),
       ownTop: sheetTop[tab].get(),
       live: nearestLevel(stopsNow.current, sheetIndex.get()),
-      aimed: aimed.current,
-      reported: laidOut.current,
+      target: targetDetent.current,
+      laidOut: laidOut.current,
     });
     if (!snap) return;
     sheetRef.current?.snapToPosition(snap.startHeight, { duration: 0 });
@@ -85,13 +72,11 @@ export function useSheetStack(
     return () => cancelAnimationFrame(frame);
   }, [activeTab, tab, reducedMotion, sheetTop, containerHeight, sheetIndex]);
 
-  /** WHY: two sheets never stack. Refs, not state: a re-render per detent report would re-render the whole map. */
   const handoff = useRef<SheetHandoff>(IDLE_HANDOFF);
   const waitingModal = useRef<RefObject<SheetRef | null> | null>(null);
 
   const presentOverSheet = useCallback(
     (modal: RefObject<SheetRef | null>) => {
-      // WHY: the live index: a sheet still rising back from the previous card has reported nothing and reads as down.
       const live = sheetIndex.get();
       const { state, close, present } = requestHandoff(handoff.current, {
         closed: isClosedAt(live),
@@ -100,11 +85,9 @@ export function useSheetStack(
       handoff.current = state;
       if (close) {
         waitingModal.current = modal;
-        // WHY: short, since the card waits for it; the default spring read as a pause after the tap.
         sheetRef.current?.close(SHEET_HANDOFF_CLOSE);
       }
-      // WHY: `present` is optional on a SheetRef, and every card this hands off to is a modal.
-      if (present) modal.current?.present?.();
+      if (present) modal.current?.present();
     },
     [sheetIndex],
   );
@@ -115,14 +98,13 @@ export function useSheetStack(
     if (present) {
       const modal = waitingModal.current;
       waitingModal.current = null;
-      modal?.current?.present?.();
+      modal?.current?.present();
     }
   }, []);
 
-  const reported = useRef<{ id: number; detent: MapDetent } | null>(null);
+  const sheetReport = useRef<{ id: number; detent: MapDetent } | null>(null);
   const rootDetent = useRef<MapDetent | null>(null);
 
-  /** WHY: only a change is written, since the reducer returns a new task even for an equal detent. */
   const recordDetent = useCallback(
     (detent: MapDetent | null) => {
       if (!detent) return;
@@ -134,16 +116,15 @@ export function useSheetStack(
       }
       const top = topEntry(useMapStore.getState().tasks[tab]);
       if (!top || views[top.request.kind]?.presentation !== 'swap') return;
-      reported.current = { id: top.id, detent };
+      sheetReport.current = { id: top.id, detent };
       if (top.detent !== detent) dispatchTask(tab, { type: 'setDetent', detent });
     },
     [tab, views, dispatchTask, onRootDetent],
   );
 
-  // WHY: both on purpose: `onClose` must not be missed, and `sheetSettled` is idempotent for a closed report.
   const handleSheetChange = useCallback(
     (index: number) => {
-      aimed.current = null;
+      targetDetent.current = null;
       laidOut.current = true;
       const level = levelAtIndex(stopsNow.current, index);
       handleSheetSettled(level ?? 'closed');
@@ -160,66 +141,38 @@ export function useSheetStack(
     if (snapTo !== null) sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, snapTo));
   }, []);
 
-  /**
-   * WHY: the portal host paints after the navigator, so a card closes before navigating and announces it; two
-   * refs, since `onDismiss` is not guaranteed to fire before the return focus on a fast round trip.
-   */
-  const navigatedAway = useRef<number | null>(null);
-  const restoreOnFocus = useRef<number | null>(null);
-  const gone = useRef<number | null>(null);
-
-  const onNavigateAway = useCallback((id: number) => {
-    navigatedAway.current = id;
-    restoreOnFocus.current = id;
-  }, []);
-  const onCardGone = useCallback((id: number) => {
-    gone.current = id;
-  }, []);
-
-  const onCardDismiss = useCallback(
-    (id: number) => {
-      // WHY: keep the entry and skip the release, so the inline sheet stays down under the restored card;
-      // `restoreTo` survives for the eventual real dismiss.
-      if (navigatedAway.current === id) {
-        navigatedAway.current = null;
-        closeSheet(tab, { kind: 'navigateAway', id });
-        return;
-      }
-      const wasGone = gone.current === id;
-      gone.current = null;
-      closeSheet(tab, wasGone ? { kind: 'dataGone', id } : { kind: 'cardDismiss', id });
-      releaseSheet();
-    },
-    [tab, releaseSheet],
-  );
-
-  /**
-   * WHY: `useFocusEffect` fires once the pushed screen has slid away, on every focus, so the navigation arms the
-   * ref and this disarms it. `presentOverSheet`, never bare `present()`, to preserve `restoreTo`.
-   */
-  useFocusEffect(
-    useCallback(() => {
-      const id = restoreOnFocus.current;
-      if (id === null) return;
-      restoreOnFocus.current = null;
-      const entry = useMapStore.getState().tasks[tab].stack.find((e) => e.id === id);
+  const cardExits = useRef<CardExits>(NO_CARD_EXITS);
+  const exitCard = useCallback(
+    (event: CardExitEvent) => {
+      const { exits, close, release, present } = stepCardExit(cardExits.current, event);
+      cardExits.current = exits;
+      if (close) closeSheet(tab, close);
+      if (release) releaseSheet();
+      if (present === null) return;
+      const entry = useMapStore.getState().tasks[tab].stack.find((e) => e.id === present);
       const ref = entry && cardRefs.get(entry.request.kind);
       if (ref) presentOverSheet(ref);
-    }, [tab, presentOverSheet, cardRefs]),
+    },
+    [tab, releaseSheet, cardRefs, presentOverSheet],
   );
 
-  /** WHY: raising the sheet under a card would stack the two. */
+  const onNavigateAway = useCallback((id: number) => exitCard({ kind: 'navigateAway', id }), [exitCard]);
+  const onCardGone = useCallback((id: number) => exitCard({ kind: 'gone', id }), [exitCard]);
+  const onCardDismiss = useCallback((id: number) => exitCard({ kind: 'dismiss', id }), [exitCard]);
+  useFocusEffect(useCallback(() => exitCard({ kind: 'focus' }), [exitCard]));
+
   const snapTo = useCallback((detent: MapDetent) => {
     if (handoff.current.restoreTo !== null) return;
-    aimed.current = detent;
+    targetDetent.current = detent;
     sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, detent));
   }, []);
 
-  /**
-   * WHY: a move whose snap points changed in the same commit waits a frame, so gorhom snaps against the detents
-   * it now holds. Under a screen reader a sheet opens at its top.
-   */
   const screenReader = useScreenReader();
+  const lowerToReveal = useCallback(
+    () => snapTo(openingLevel(REVEAL, stopsNow.current, screenReader)),
+    [snapTo, screenReader],
+  );
+
   const seenSheet = useRef<SeenSheet | null>(null);
   const pendingMove = useRef<number | null>(null);
   useEffect(
@@ -233,7 +186,7 @@ export function useSheetStack(
     const { seen, move } = decideSheetMove(
       seenSheet.current,
       { layout: toSheetStackLayout(task, views), levels: stops.levels, snapKey, rootDetent: rootDetent.current },
-      reported.current,
+      sheetReport.current,
     );
     seenSheet.current = seen;
     if (move.kind === 'stay') return;
@@ -246,8 +199,7 @@ export function useSheetStack(
       snapTo(level);
       return;
     }
-    // WHY: a tab switch in the same commit reads the aim, not the live index.
-    aimed.current = level;
+    targetDetent.current = level;
     pendingMove.current = requestAnimationFrame(() => {
       pendingMove.current = null;
       snapTo(level);
@@ -264,5 +216,6 @@ export function useSheetStack(
     onCardGone,
     onNavigateAway,
     snapTo,
+    lowerToReveal,
   };
 }

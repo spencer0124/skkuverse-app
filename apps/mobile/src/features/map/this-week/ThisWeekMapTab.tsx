@@ -9,7 +9,7 @@ export function ThisWeekMapTab() {
   return (
     <MapSheetStack
       tab="map"
-      root={{ profile: 'thisWeekRoot', label: t('thisWeek.a11y.sheet'), body: <ThisWeekSheet /> }}
+      root={{ label: t('thisWeek.a11y.sheet'), body: <ThisWeekSheet /> }}
     />
   );
 }

@@ -1,6 +1,4 @@
-/** WHY: the one place a gorhom index becomes a level name and back; a worklet reads the per-index tables. */
-
-import type { SheetPosition, SheetStop } from '@skkuverse/sds';
+import type { CoveredStop, PageStop, SheetPosition } from '@skkuverse/sds';
 import {
   MAP_DETENT_RANK,
   MID_PERCENT,
@@ -30,18 +28,14 @@ export interface MapSheetStops {
   bodyReveal: readonly number[];
   fill: readonly number[];
   pageIndex: number;
-  /** WHY: only at a tab root's top level does gorhom let its list scroll; a pushed body drives only as a page. */
   barIndex: number;
 }
 
-/**
- * WHY: the native-tabs shell keeps the heights it had before the one scale (ADR 0024) until its own sign-off;
- * `__fixtures__/sheet-positions.golden.json` pins them; this path goes when that shell moves to the scale or retires.
- */
-export function toLegacyStops(
-  body: MapSheetProfile | null,
-  root: LegacyRootSheet,
-): MapSheetStops {
+function barIndexOf(pushedBody: boolean, levels: readonly MapDetent[]): number {
+  return pushedBody ? levels.indexOf('page') : levels.length - 1;
+}
+
+export function toLegacyStops(body: MapSheetProfile | null, root: LegacyRootSheet): MapSheetStops {
   const profile = body ?? root.profile;
   const { levels } = profile;
   const pageIndex = levels.indexOf('page');
@@ -51,7 +45,7 @@ export function toLegacyStops(
     bodyReveal: levels.map((level) => (profile.at[level].body === 'full' ? 1 : 0)),
     fill: levels.map((level) => fillOf(profile, level)),
     pageIndex,
-    barIndex: body ? pageIndex : levels.length - 1,
+    barIndex: barIndexOf(body !== null, levels),
   };
 }
 
@@ -61,11 +55,15 @@ export interface DetentMeasure {
   minFrame: number | null;
 }
 
+export function tabBarOverlapOf(safeAreaBottom: number | null, tabBarInset: number): number | null {
+  if (safeAreaBottom === null && tabBarInset <= 0) return null;
+  return Math.max(safeAreaBottom ?? 0, tabBarInset);
+}
+
 export function contentBottomOf(tabBarOverlap: number): number {
   return Math.max(SHEET_CONTENT_BOTTOM, tabBarOverlap + 16);
 }
 
-/** WHY: NAVER's terms forbid covering the logo, so `max` rests a margin under its band; only a page covers it. */
 export function logoBandOf(controlsBottom: number): { paddingTop: number; logoBottom: number; maxTop: number } {
   const logoBottom = controlsBottom + NAVER_LOGO_HEIGHT;
   return { paddingTop: controlsBottom - NAVER_LOGO_MARGIN, logoBottom, maxTop: logoBottom + NAVER_LOGO_MARGIN };
@@ -85,10 +83,23 @@ export function coveredHeightAt(level: MapDetent, chrome: 'world' | 'taskField',
   }
 }
 
-/**
- * WHY: a level that does not rise a point above the one below is left out; `openingIndex` is the root's for every
- * body, since gorhom snaps whenever its index prop changes.
- */
+interface LevelStop<Stop> {
+  level: MapDetent;
+  stop: Stop;
+}
+
+function withoutCrowdedStops(stops: readonly LevelStop<CoveredStop>[]): LevelStop<CoveredStop>[] {
+  const kept: LevelStop<CoveredStop>[] = [];
+  let below = -Infinity;
+  for (const entry of stops) {
+    const height = typeof entry.stop.height === 'number' ? entry.stop.height : null;
+    if (height !== null && kept.length > 0 && height < below + 1) continue;
+    if (height !== null) below = height;
+    kept.push(entry);
+  }
+  return kept;
+}
+
 export function toMapSheetStops(
   body: MapSheetProfile | null,
   root: MapSheetProfile,
@@ -96,36 +107,29 @@ export function toMapSheetStops(
   labels: Readonly<Record<MapDetent, string>>,
 ): MapSheetStops {
   const profile = body ?? root;
-  const stopOf = (level: MapDetent): SheetStop =>
-    level === 'page'
-      ? { kind: 'page', label: labels.page, fill: fillOf(profile, level) }
-      : { kind: 'covered', height: coveredHeightAt(level, profile.chrome, m), label: labels[level], fill: fillOf(profile, level) };
-  const all = profile.levels.map((level) => ({ level, stop: stopOf(level) }));
-  let kept: typeof all = [];
-  let below = -Infinity;
-  for (const entry of all) {
-    const height = entry.stop.kind === 'covered' && typeof entry.stop.height === 'number' ? entry.stop.height : null;
-    if (height !== null && kept.length > 0 && height < below + 1) continue;
-    if (height !== null) below = height;
-    kept.push(entry);
+  const covered: LevelStop<CoveredStop>[] = [];
+  let page: LevelStop<PageStop> | null = null;
+  for (const level of profile.levels) {
+    const fill = fillOf(profile, level);
+    if (level === 'page') page = { level, stop: { kind: 'page', label: labels.page, fill } };
+    else covered.push({ level, stop: { kind: 'covered', height: coveredHeightAt(level, profile.chrome, m), label: labels[level], fill } });
   }
-  // QUIRK(gorhom-bottom-sheet): it needs two stops, so a squeezed sheet keeps its lowest and its top.
-  if (kept.length < 2) kept = [all[0]!, all[all.length - 1]!];
-  const levels = kept.map((entry) => entry.level);
-  const [first, second, ...rest] = kept.map((entry) => entry.stop);
+  const [lowest, ...above] = withoutCrowdedStops(covered);
+  const top = page ?? above.pop() ?? covered[covered.length - 1];
+  const levels = [lowest.level, ...above.map((entry) => entry.level), top.level];
   const pageIndex = levels.indexOf('page');
-  const openingIndex = root.levels.indexOf(root.opening);
+  const rootOpeningIndex = root.levels.indexOf(root.opening);
   return {
     levels,
     position: {
       kind: 'stops',
-      stops: [first!, second!, ...rest],
-      initialIndex: Math.min(Math.max(openingIndex, 0), levels.length - 1),
+      stops: [lowest.stop, ...above.map((entry) => entry.stop), top.stop],
+      initialIndex: Math.min(Math.max(rootOpeningIndex, 0), levels.length - 1),
     },
     bodyReveal: levels.map((level) => (profile.at[level].body === 'full' ? 1 : 0)),
     fill: levels.map((level) => fillOf(profile, level)),
     pageIndex,
-    barIndex: body ? pageIndex : levels.length - 1,
+    barIndex: barIndexOf(body !== null, levels),
   };
 }
 
@@ -139,6 +143,11 @@ export function stopsOf(
 ): MapSheetStops {
   if (root.legacyPosition) return toLegacyStops(body, { profile: root.profile, position: root.legacyPosition });
   return toMapSheetStops(body, root.profile, table, labels);
+}
+
+export function sheetSurfaceOf(root: RootSheet, rootBodyShown: boolean): 'glass' | 'solid' {
+  const legacyBodyShown = root.legacyPosition !== null && !rootBodyShown;
+  return legacyBodyShown ? 'solid' : 'glass';
 }
 
 function fillOf(profile: MapSheetProfile, level: MapDetent): number {
@@ -203,7 +212,7 @@ export function parkTopOf(
   return locateAnchorTopOf(stops.position, sdsDetentAt(stops, park) ?? 'small', containerHeight, defaults, floatInset);
 }
 
-/** QUIRK(gorhom-bottom-sheet): the index is interpolated off the position, so a resting float can land a hair short. */
+/** gorhom's index is interpolated off the position, so a resting float can land a hair short. */
 const INDEX_TOLERANCE = 0.01;
 
 export function bodyRevealAt(index: number, reveal: readonly number[]): number {

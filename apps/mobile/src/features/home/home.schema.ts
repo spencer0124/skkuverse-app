@@ -1,4 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/ui/home/ writes this layout and publishes its fixtures as ui-home.homeLayout.
 import { z } from 'zod';
 import {
   bannerCarouselSchema,
@@ -11,7 +10,6 @@ import {
 import { DEFAULT_MINIAPP_FEED_LIMIT, HOME_LAYOUT_VERSION, MINIAPP_FEED_LIMIT_MAX } from './home.constants';
 import type { HomeLayout, HomeLayoutLinkTile, HomeLayoutMiniAppFeed, HomeLayoutTileGrid } from './home.types';
 
-// WHY: a link tile whose action this build cannot run is dropped; unlike a banner, it has nothing left to show.
 const knownActionTypeSchema = z
   .unknown()
   .transform(parseActionType)

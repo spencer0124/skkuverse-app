@@ -2,29 +2,19 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { mmkvStateStorage } from './mmkv-storage';
 
-/**
- * QUIRK(ios): the native review prompt's result is unobservable from JS, so this is what the user
- * tapped in the app's own sheet.
- */
+/** The native iOS review prompt's result is unobservable from JS, so this is what the user tapped in the app's own sheet. */
 export type ReviewPromptOutcome = 'positive' | 'negative' | 'dismissed';
 
-/**
- * WHY: keyed by surface, so declining one does not silence another; a positive outcome is global
- * (`hasGivenPositiveReview`) and never stored here.
- */
 export interface ReviewPromptHistoryEntry {
   lastShownAt: number;
   lastOutcome: 'negative' | 'dismissed' | null;
 }
 
 export interface EngagementState {
-  /** WHY: 0 is the unset sentinel; stamped once, never updated. */
-  firstLaunchAt: number;
+  firstLaunchAt: number | null;
   hasGivenPositiveReview: boolean;
   reviewPromptHistory: Record<string, ReviewPromptHistoryEntry>;
   injaShuttleVisitCount: number;
-  /** WHY: tells a return from the schedule screen apart from an unrelated tab focus; session-only. */
-  shuttlePromptArmed: boolean;
 }
 
 interface EngagementActions {
@@ -32,26 +22,20 @@ interface EngagementActions {
   markPromptShown: (reason: string) => void;
   setOutcome: (reason: string, outcome: ReviewPromptOutcome) => void;
   incrementInjaShuttleVisit: () => void;
-  consumeShuttleArm: () => void;
 }
 
 export type EngagementStore = EngagementState & EngagementActions;
 
-/**
- * WHY: kept apart from the settings store, so these signals change shape without forcing a settings
- * `migrate` branch.
- */
 export const useEngagementStore = create<EngagementStore>()(
   persist(
     (set, get) => ({
-      firstLaunchAt: 0,
+      firstLaunchAt: null,
       hasGivenPositiveReview: false,
       reviewPromptHistory: {},
       injaShuttleVisitCount: 0,
-      shuttlePromptArmed: false,
 
       initFirstLaunchIfNeeded: () => {
-        if (get().firstLaunchAt === 0) {
+        if (get().firstLaunchAt === null) {
           set({ firstLaunchAt: Date.now() });
         }
       },
@@ -69,7 +53,6 @@ export const useEngagementStore = create<EngagementStore>()(
 
       setOutcome: (reason, outcome) => {
         if (outcome === 'positive') {
-          // WHY: a positive outcome on any surface ends the prompt on every surface.
           set({ hasGivenPositiveReview: true });
         } else {
           set((s) => ({
@@ -84,17 +67,11 @@ export const useEngagementStore = create<EngagementStore>()(
         }
       },
 
-      incrementInjaShuttleVisit: () =>
-        set((s) => ({
-          injaShuttleVisitCount: s.injaShuttleVisitCount + 1,
-          shuttlePromptArmed: true,
-        })),
-
-      consumeShuttleArm: () => set({ shuttlePromptArmed: false }),
+      incrementInjaShuttleVisit: () => set((s) => ({ injaShuttleVisitCount: s.injaShuttleVisitCount + 1 })),
     }),
     {
       name: 'engagement',
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         const next = { ...(persisted as Record<string, unknown>) };
 
@@ -119,15 +96,18 @@ export const useEngagementStore = create<EngagementStore>()(
           }
           next.reviewPromptHistory = history;
           next.injaShuttleVisitCount = 0;
-          next.shuttlePromptArmed = false;
 
           delete next.reviewPromptOutcome;
           delete next.lastReviewPromptAt;
         }
 
+        if (version < 4) {
+          next.firstLaunchAt =
+            typeof next.firstLaunchAt === 'number' && next.firstLaunchAt > 0 ? next.firstLaunchAt : null;
+        }
+
         return next as unknown as EngagementStore;
       },
-      // WHY: `shuttlePromptArmed` is session-only.
       partialize: (state) => ({
         firstLaunchAt: state.firstLaunchAt,
         hasGivenPositiveReview: state.hasGivenPositiveReview,

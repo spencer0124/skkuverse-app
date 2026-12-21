@@ -7,7 +7,6 @@ interface Props {
   name: string;
   selected: boolean;
   disabled?: boolean;
-  /** WHY: greyed but still pressable, so an unsupported department can open its explanation. */
   unsupported?: boolean;
   variant: 'radio' | 'checkbox';
   onPress: () => void;
@@ -27,7 +26,6 @@ export function DeptRow({
   const brandStyles = useBrandStyles();
 
   return (
-    // WHY: the fill and the check show the selection, so a press only shrinks the row (PRESS-06).
     <Pressable
       bg={selected ? 'positiveWeak' : 'transparent'}
       feedback="scale"
@@ -53,7 +51,6 @@ export function DeptRow({
         {name}
       </Txt>
       {unsupported && (
-        // WHY: without a marker a greyed row reads as broken, not as "tap to learn why".
         <WarningCircleIcon
           size={16}
           color={color.fg.placeholder}

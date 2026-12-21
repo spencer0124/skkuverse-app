@@ -1,14 +1,3 @@
-/**
- * The stop data the line and stop sheets read (ADR 0022): `GET /bus/stops`
- * → `BusStop[]`, `GET /bus/stops/:stopId/arrivals` → `StopArrivals`, and the
- * realtime config's `directions`, `directionId`, `isAlightOnly` and `stopId`.
- *
- * The fixtures are skkuverse-server's produced contract fixtures (server
- * `38b8f9ea`, 2026-10-23): `bus-stop-list.busStopList/hssc-shuttle-and-poles`,
- * `bus-stop-arrivals.busStopArrivals/{seoul-01592,hssc-bus-lot,hssc-olympic-hall}`
- * and `bus-config.busGroup/realtime-{jongro07-directions,hssc-alight-only}`.
- * Every field asserted here was also read off the production API the same day.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { busStopsSchema, stopArrivalsSchema } from './stops.schema';
@@ -25,7 +14,6 @@ const at = (iso: string) => Date.parse(iso);
 type RawStop = Record<string, unknown> & { routes: Record<string, unknown>[] };
 type RawList = { stops: RawStop[] };
 
-/** The list fixture's `data` with its stops edited by `edit`. */
 function stopsWith(edit: (stops: RawStop[]) => void): unknown {
   const data = structuredClone(stopsFixture.data) as RawList;
   edit(data.stops);
@@ -36,10 +24,8 @@ const parseStops = (data: unknown) => parseOrThrow(busStopsSchema, data, 'GET /b
 
 describe('the stop list', () => {
   it('reads every stop of the server fixture in served order, with its coordinates, campus and routes', () => {
-    // Act
     const stops = parseStops(stopsFixture.data);
 
-    // Assert
     expect(stops.map((s) => s.id)).toStrictEqual([
       'hssc-hyehwa-exit1',
       'hssc-bus-lot',
@@ -74,10 +60,8 @@ describe('the stop list', () => {
   });
 
   it('reads a shuttle stop: no campus, null coordinates stay null, and a timetable route names its service', () => {
-    // Act
     const [hyehwaExit, busLotStop, jeongja] = parseStops(stopsFixture.data);
 
-    // Assert
     expect(hyehwaExit?.coords).toBeNull();
     expect(hyehwaExit?.campus).toBeNull();
     expect(busLotStop?.routes[0]).toStrictEqual({
@@ -92,31 +76,26 @@ describe('the stop list', () => {
   });
 
   it('reads a null `towards` as the line’s last station', () => {
-    // Act
     const stops = parseStops(
       stopsWith((stops) => {
         stops[4]!.routes[0]!.towards = null;
       }),
     );
 
-    // Assert
     expect(stops[4]?.routes[0]).toMatchObject({ kind: 'live', towards: null });
   });
 
   it('skips a route of a kind this build does not know and keeps the stop and its other routes', () => {
-    // Act
     const stops = parseStops(
       stopsWith((stops) => {
         stops[4]!.routes.unshift({ kind: 'bike', groupId: 'ddareungi' });
       }),
     );
 
-    // Assert
     expect(stops[4]?.routes.map((r) => r.groupId)).toStrictEqual(['jongro07', 'jongro08']);
   });
 
   it('drops a malformed route and a malformed stop alone', () => {
-    // Act
     const stops = parseStops(
       stopsWith((stops) => {
         stops[4]!.routes[0] = { kind: 'live', groupId: 'jongro07' };
@@ -124,13 +103,11 @@ describe('the stop list', () => {
       }),
     );
 
-    // Assert
     expect(stops.map((s) => s.id)).toStrictEqual(['hssc-bus-lot', 'jeongja-exit3', 'seoul-01881', 'seoul-01592']);
     expect(stops[3]?.routes.map((r) => r.groupId)).toStrictEqual(['jongro08']);
   });
 
   it('reads an unknown campus as none and an unknown action as boarding', () => {
-    // Act
     const stops = parseStops(
       stopsWith((stops) => {
         stops[4]!.campus = 'moon';
@@ -138,13 +115,11 @@ describe('the stop list', () => {
       }),
     );
 
-    // Assert
     expect(stops[4]?.campus).toBeNull();
     expect(stops[4]?.routes[0]?.action).toBe('board');
   });
 
   it('fails a payload with no stop list, so the query keeps what it had', () => {
-    // Act & Assert
     expect(() => parseStops({ stops: 'none' })).toThrow('GET /bus/stops');
     expect(() => parseStops(null)).toThrow('GET /bus/stops');
   });
@@ -157,7 +132,6 @@ const parsePage = (data: unknown, meta: unknown = META) =>
 
 type RawPage = { stop: Record<string, unknown>; routes: Record<string, unknown>[] };
 
-/** A page fixture's `data` edited by `edit`. */
 function pageWith(fixture: { data: unknown }, edit: (data: RawPage) => void): unknown {
   const data = structuredClone(fixture.data) as RawPage;
   edit(data);
@@ -166,10 +140,8 @@ function pageWith(fixture: { data: unknown }, edit: (data: RawPage) => void): un
 
 describe('a stop page', () => {
   it('reads the pole, its clock and each live line with its direction, arrivals and buses', () => {
-    // Act
     const page = parsePage(hyehwaPole.data);
 
-    // Assert
     expect(page.stop).toStrictEqual({
       id: 'seoul-01592',
       name: '혜화역1번출구',
@@ -205,10 +177,8 @@ describe('a stop page', () => {
   });
 
   it('reads a shuttle stop’s timetable entries as runs at this stop, with the day’s last run marked', () => {
-    // Act
     const page = parsePage(busLot.data);
 
-    // Assert
     expect(page.stop).toStrictEqual({ id: 'hssc-bus-lot', name: '학생회관 버스 주차장', coords: { lat: 37.587367, lng: 126.993643 } });
     expect(page.routes.map((r) => r.kind)).toStrictEqual(['timetable', 'timetable', 'live']);
     expect(page.routes[0]).toStrictEqual({
@@ -229,10 +199,8 @@ describe('a stop page', () => {
   });
 
   it('reads a drop-off-only stop from its live entry’s action, never from the name', () => {
-    // Act
     const page = parsePage(olympicHall.data);
 
-    // Assert
     expect(page.stop.name).toBe('올림픽기념국민생활관');
     expect(page.routes[0]).toMatchObject({
       kind: 'live',
@@ -244,7 +212,6 @@ describe('a stop page', () => {
   });
 
   it('reads a run’s time at a drop-off from its arrival fields, an estimate as one, and none as null', () => {
-    // Act
     const page = parsePage(
       pageWith(busLot, (data) => {
         const entry = data.routes[0]!;
@@ -274,7 +241,6 @@ describe('a stop page', () => {
       }),
     );
 
-    // Assert
     expect(page.routes[0]).toMatchObject({
       kind: 'timetable',
       action: 'alight',
@@ -286,7 +252,6 @@ describe('a stop page', () => {
   });
 
   it('reads a null direction and a null `towards` as served, and a missing clock as none', () => {
-    // Act
     const page = parsePage(
       pageWith(hyehwaPole, (data) => {
         data.routes[0]!.direction = null;
@@ -295,13 +260,11 @@ describe('a stop page', () => {
       {},
     );
 
-    // Assert
     expect(page.routes[0]).toMatchObject({ direction: null, towards: null });
     expect(page.serverNowMs).toBeUndefined();
   });
 
   it('skips an entry of a kind this build does not know, drops a malformed one alone, and keeps an empty list', () => {
-    // Act
     const page = parsePage(
       pageWith(hyehwaPole, (data) => {
         data.routes = [{ kind: 'bike', groupId: 'ddareungi' }, { kind: 'live', groupId: 'jongro07' }, ...data.routes];
@@ -309,13 +272,11 @@ describe('a stop page', () => {
     );
     const empty = parsePage(pageWith(hyehwaPole, (data) => void (data.routes = [])));
 
-    // Assert
     expect(page.routes.map((r) => r.groupId)).toStrictEqual(['jongro07', 'jongro08']);
     expect(empty.routes).toStrictEqual([]);
   });
 
   it('reads a stop without coordinates as null and an unknown operation as running', () => {
-    // Act
     const page = parsePage(
       pageWith(olympicHall, (data) => {
         delete data.stop.coords;
@@ -323,13 +284,11 @@ describe('a stop page', () => {
       }),
     );
 
-    // Assert
     expect(page.stop.coords).toBeNull();
     expect(page.routes[0]?.operation).toBe('running');
   });
 
   it('fails a page with no stop, so the query keeps what it had', () => {
-    // Act & Assert
     expect(() => parsePage({ routes: [] })).toThrow('GET /bus/stops/:stopId/arrivals');
     expect(() => parsePage(pageWith(hyehwaPole, (data) => void (data.stop = { id: 'seoul-01592' })))).toThrow(
       'GET /bus/stops/:stopId/arrivals',
@@ -349,10 +308,8 @@ function groupWith(fixture: { data: unknown }, edit: (data: RawGroup) => void): 
 
 describe('a realtime line’s directions and stops', () => {
   it('reads the directions and each station’s direction and stop page', () => {
-    // Act
     const group = parseGroup(jongro07Directions.data);
 
-    // Assert
     if (group.screenType !== 'realtime') throw new Error('expected a realtime group');
     expect(group.screen.directions).toStrictEqual([
       { id: '100900043', label: '이화사거리 방면', fromIndex: 0, toIndex: 12 },
@@ -368,10 +325,8 @@ describe('a realtime line’s directions and stops', () => {
   });
 
   it('reads drop-off-only from the flag, and a position without a page has no stop id', () => {
-    // Act
     const group = parseGroup(hsscAlightOnly.data);
 
-    // Assert
     if (group.screenType !== 'realtime') throw new Error('expected a realtime group');
     expect(group.screen.stations.map((s) => [s.index, s.isAlightOnly, s.stopId])).toStrictEqual([
       [3, true, 'hssc-olympic-hall'],
@@ -381,7 +336,6 @@ describe('a realtime line’s directions and stops', () => {
   });
 
   it('reads a server before the fields as one direction-less line that may be boarded everywhere', () => {
-    // Act
     const group = parseGroup(
       groupWith(jongro07Directions, (data) => {
         delete data.screen.directions;
@@ -393,7 +347,6 @@ describe('a realtime line’s directions and stops', () => {
       }),
     );
 
-    // Assert
     if (group.screenType !== 'realtime') throw new Error('expected a realtime group');
     expect(group.screen.directions).toStrictEqual([]);
     expect(group.screen.stations[0]).not.toHaveProperty('directionId');
@@ -402,14 +355,12 @@ describe('a realtime line’s directions and stops', () => {
   });
 
   it('drops a malformed direction alone and keeps the stations', () => {
-    // Act
     const group = parseGroup(
       groupWith(jongro07Directions, (data) => {
         data.screen.directions = [{ id: '100900043', label: '이화사거리 방면' }, ...(data.screen.directions as unknown[]).slice(1)];
       }),
     );
 
-    // Assert
     if (group.screenType !== 'realtime') throw new Error('expected a realtime group');
     expect(group.screen.directions.map((d) => d.id)).toStrictEqual(['100900220']);
     expect(group.screen.stations).toHaveLength(4);

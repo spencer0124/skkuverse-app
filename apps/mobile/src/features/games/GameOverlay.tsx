@@ -8,7 +8,6 @@ import { Overlay as SuikaGameOverlay } from './suika-game/Overlay';
 import { Overlay as BuildingStackOverlay } from './building-stack/Overlay';
 import { Overlay as BiggerBuildingOverlay } from './bigger-building/Overlay';
 
-// WHY: the registry is pure data, so the view each game supplies is mapped by id here.
 const OVERLAYS: Record<GameId, ComponentType<StageProps>> = {
   'wave-run': WaveRunOverlay,
   'subway-typing': SubwayTypingOverlay,

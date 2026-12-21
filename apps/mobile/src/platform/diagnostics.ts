@@ -20,18 +20,13 @@ const SENT_KEY = 'sent';
 
 let nonFatalsLeft = MAX_NON_FATALS_PER_RUN;
 
-/**
- * WHY: the release is recorded at once, so a bundle that dies before the first screen still owns its
- * exits; every source starts after the splash and `atLaunch` only reads, so diagnosing costs the launch
- * nothing.
- */
 export function startDiagnostics(release: ReleaseContext): void {
   let releases: readonly ReleaseStart[] = [];
   guarded('release', () => {
     releases = recordReleaseStart(release);
   });
   for (const source of SOURCES) guarded(source.name, () => source.atLaunch?.());
-  afterLaunch(() => {
+  afterSplashLiftEffects(() => {
     for (const source of SOURCES) guarded(source.name, () => run(source, releases));
   });
 }
@@ -54,7 +49,6 @@ function run(source: DiagnosticSource, releases: readonly ReleaseStart[]): void 
   if (__DEV__) console.log(`[diagnostics] ${source.name}: ${status}`);
 }
 
-/** WHY: marked before it is sent, so a crash in between loses one report rather than counting it twice. */
 function send({ dedupeKey, name, params, nonFatal }: DiagnosticReport): void {
   if (dedupeKey !== undefined) {
     mmkv.set(SENT_KEY, JSON.stringify(withSentKey(stored(SENT_KEY, sentKeysSchema), dedupeKey)));
@@ -88,16 +82,16 @@ function stored<T>(key: string, schema: z.ZodType<T[]>): readonly T[] {
   }
 }
 
-/** WHY: a timeout past the splash, so the effect that lifts it logs `app_ready` first. */
-function afterLaunch(start: () => void): void {
+function afterSplashLiftEffects(start: () => void): void {
+  const inLaterTask = () => setTimeout(start, 0);
   if (!useLaunchStore.getState().splashUp) {
-    setTimeout(start, 0);
+    inLaterTask();
     return;
   }
   const unsubscribe = useLaunchStore.subscribe(({ splashUp }) => {
     if (splashUp) return;
     unsubscribe();
-    setTimeout(start, 0);
+    inLaterTask();
   });
 }
 

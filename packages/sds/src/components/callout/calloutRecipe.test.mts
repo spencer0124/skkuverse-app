@@ -1,13 +1,3 @@
-/**
- * The Callout's recipe: SEED's shape, each tone on its weak surface with its
- * contrast text, and the role table Pressable reads.
- *
- * NOTE: the colors are a stand-in that answers every token with its own path
- * ('bg.neutralWeak'); the values are pinned in
- * packages/shared/src/tokens/__tests__/semanticColors.test.ts. Spacing and
- * radius are the real scales.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';
@@ -67,7 +57,6 @@ describe('calloutRecipe', () => {
       warning: ['bg.warningWeak', 'fg.warningContrast'],
       critical: ['bg.criticalWeak', 'fg.criticalContrast'],
       brand: ['bg.brandWeak', 'fg.brandContrast'],
-      // What a model wrote: fg.ai holds body contrast on bg.aiWeak by itself.
       ai: ['bg.aiWeak', 'fg.ai'],
     };
     for (const [tone, [surface, text]] of Object.entries(expected)) {

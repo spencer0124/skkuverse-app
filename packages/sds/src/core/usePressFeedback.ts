@@ -1,7 +1,3 @@
-/**
- * WHY: React Native's `Pressable` triggers it, not a gesture-handler worklet: it keeps screen reader activation, scroll cancellation, `hitSlop` and long press,
- * and works inside an RN `Modal`, where a gesture-handler gesture on Android needs a root view of its own (ADR 0014).
- */
 import {
   createContext,
   useCallback,
@@ -29,6 +25,7 @@ import {
 import { SdsCurves, SdsDuration, type BgColorName } from '@skkuverse/shared';
 import {
   calculateScaleFeedback,
+  heldBgToken,
   pressedBgToken,
   resolvePressFeedback,
   scopeScales,
@@ -42,8 +39,6 @@ import { useReduceMotion } from './useReduceMotion';
 
 export const PressableScopeContext = createContext(false);
 
-// WHY: the color and the scale share one progress, so they cannot drift apart; reduce motion is the policy's call, not Reanimated's `System` default, which would also snap the color.
-// Shared values go through `get()` / `set()`, the form the React Compiler lint (react-hooks/immutability) accepts.
 const [x1, y1, x2, y2] = SdsCurves.pressed;
 const PRESS_TIMING: WithTimingConfig = {
   duration: SdsDuration.fast,
@@ -52,7 +47,6 @@ const PRESS_TIMING: WithTimingConfig = {
 };
 
 export interface UsePressFeedbackOptions {
-  /** WHY: inside a glass sheet a layer role paints nothing and presses as `transparent` (`surfaceBg`), since the sheet already draws that layer. */
   bg?: PressableBgToken;
   disabledBg?: BgColorName;
   feedback?: PressFeedbackKind;
@@ -60,7 +54,6 @@ export interface UsePressFeedbackOptions {
   loading?: boolean;
   onPressIn?: PressableProps['onPressIn'];
   onPressOut?: PressableProps['onPressOut'];
-  /** WHY: the scale is measured from the trigger's layout, so a caller's own handler comes here; one set on the element replaces the measurement. */
   onLayout?: ViewProps['onLayout'];
 }
 
@@ -81,6 +74,24 @@ export interface PressFeedback {
   scope: boolean;
 }
 
+type PressPolicyOptions = Pick<UsePressFeedbackOptions, 'bg' | 'feedback' | 'disabled' | 'loading'>;
+
+function usePressPolicy({ bg: requestedBg, feedback = 'both', disabled = false, loading = false }: PressPolicyOptions) {
+  const color = useSemanticColors();
+  const reducedMotion = useReduceMotion();
+  const insideScalingPressable = useContext(PressableScopeContext);
+  const surface = useSurface();
+  const bg = requestedBg === undefined ? undefined : surfaceBg(requestedBg, surface);
+
+  const context = { feedback, hasSurface: bg !== undefined, reducedMotion, insideScalingPressable };
+  return {
+    color,
+    bg,
+    policy: resolvePressFeedback({ ...context, disabled, loading }),
+    scope: scopeScales(context),
+  };
+}
+
 export function usePressFeedback({
   bg: requestedBg,
   disabledBg,
@@ -91,15 +102,7 @@ export function usePressFeedback({
   onPressOut,
   onLayout,
 }: UsePressFeedbackOptions = {}): PressFeedback {
-  const color = useSemanticColors();
-  const reducedMotion = useReduceMotion();
-  const insideScalingPressable = useContext(PressableScopeContext);
-  const surface = useSurface();
-  const bg = requestedBg === undefined ? undefined : surfaceBg(requestedBg, surface);
-
-  const context = { feedback, hasSurface: bg !== undefined, reducedMotion, insideScalingPressable };
-  const policy = resolvePressFeedback({ ...context, disabled, loading });
-  const scope = scopeScales(context);
+  const { color, bg, policy, scope } = usePressPolicy({ bg: requestedBg, feedback, disabled, loading });
   const interactive = !(disabled || loading);
   const animates = policy.color || policy.scale;
 
@@ -107,7 +110,6 @@ export function usePressFeedback({
   const pressedScale = useSharedValue(1);
   const [held, setHeld] = useState(false);
 
-  // WHY: released mid-press when disabled or loading, and not brought back if the element turns interactive under the same finger (SEED Lynx's usePressTap).
   const [wasInteractive, setWasInteractive] = useState(interactive);
   if (wasInteractive !== interactive) {
     setWasInteractive(interactive);
@@ -123,7 +125,6 @@ export function usePressFeedback({
     (event: GestureResponderEvent) => {
       onPressIn?.(event);
       if (!interactive) return;
-      // WHY: the animation first: it runs on the UI thread and must not wait for the re-render the state below causes.
       if (animates) progress.set(withTiming(1, PRESS_TIMING));
       setHeld(true);
     },
@@ -154,7 +155,7 @@ export function usePressFeedback({
   const colorOn = policy.color;
   const scaleOn = policy.scale;
 
-  // QUIRK(react-native-reanimated): a key an animated style stops returning keeps its last value on the view, so this always returns the same keys.
+  // Reanimated: a key an animated style stops returning keeps its last value on the view, so this always returns the same keys.
   const surfaceAnimatedStyle = useAnimatedStyle((): SurfaceStyle => {
     if (rest === undefined || pressedColor === undefined) return {};
     return {
@@ -172,5 +173,27 @@ export function usePressFeedback({
     surfaceAnimatedStyle,
     targetAnimatedStyle,
     scope,
+  };
+}
+
+export interface StaticPressFeedback {
+  surface: string | undefined;
+  onLayout: (event: LayoutChangeEvent) => void;
+  scaleStyle: ScaleStyle | undefined;
+}
+
+/** `usePressFeedback` held at its pressed end, for a page that has to show that state without a touch. */
+export function useStaticPressFeedback(options: PressPolicyOptions = {}): StaticPressFeedback {
+  const { color, bg, policy } = usePressPolicy(options);
+  const [scale, setScale] = useState(1);
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setScale(calculateScaleFeedback(width, height));
+  }, []);
+  const held = heldBgToken(bg, policy);
+  return {
+    surface: held === undefined ? undefined : color.bg[held],
+    onLayout,
+    scaleStyle: policy.scale ? { transform: [{ scale }] } : undefined,
   };
 }

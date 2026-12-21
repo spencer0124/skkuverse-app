@@ -58,18 +58,15 @@ const useStyles = createThemedStyles(({ color }) => ({
   tabTitleWrap: {
     flex: 1,
     marginLeft: SdsSpacing.x4,
-    // WHY: the same 40pt envelope as the badge and `switchWrap`, so all three centre on one axis.
     height: 40,
     justifyContent: 'center',
   },
   tabTitleText: {
-    // QUIRK(react-native): alignItems centres boxes, not glyphs, and a lineHeight at or under fontSize drops
-    // leading only above (facebook/react-native#29507), so the default lineHeight stays and
-    // verticalAlign centres the glyph in its line box.
+    // alignItems centres boxes, not glyphs, and a lineHeight at or under fontSize drops leading only above
+    // (facebook/react-native#29507).
     verticalAlign: 'middle',
   },
   switchWrap: {
-    // WHY: the same envelope as `tabTitleWrap`, so the Switch and the label centre at one Y.
     height: 40,
     justifyContent: 'center',
   },

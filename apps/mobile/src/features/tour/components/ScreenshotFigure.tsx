@@ -6,12 +6,9 @@ import { createThemedStyles } from '@skkuverse/sds';
 
 interface Props {
   source: ImageSourcePropType;
-  /** WHY: the image's own width / height, so the frame hugs it and `cover` never crops. */
   aspect: number;
 }
 
-// WHY: sized from the measured gap, not `aspectRatio` or `contain`: a full screen is limited by the
-// gap's height, a cropped list by its width, and the rounded border must hug the image in both.
 export function ScreenshotFigure({ source, aspect }: Props) {
   const styles = useStyles();
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);

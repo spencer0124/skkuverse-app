@@ -14,8 +14,6 @@ describe('useNotificationStore.resetPreferences', () => {
     useNotificationStore.setState({ preferences: DEFAULT_PREFERENCES });
   });
 
-  // C7: after a uid change the previous account's subscription must not be
-  // shown as this one's while the new listener has yet to deliver.
   it('drops the previous account\'s preferences', () => {
     useNotificationStore.getState().setPreferences({
       ...DEFAULT_PREFERENCES,

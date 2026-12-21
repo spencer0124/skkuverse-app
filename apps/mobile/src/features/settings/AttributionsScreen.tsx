@@ -73,7 +73,6 @@ function AttributionRow({ entry }: { entry: AttributionEntry }) {
         {t(entry.nameKey)}
       </Txt>
       <Pressable
-        // SEE: docs/reference/design-usage.md PRESS-08
         bg="transparent"
         feedback="color"
         style={styles.linkPress}

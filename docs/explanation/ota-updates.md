@@ -3,7 +3,7 @@ title: OTA Updates
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-16
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -25,8 +25,11 @@ an old one. A production update targets the store versions the maintainers list 
 repository, so one update reaches every listed binary. When the target matches no installed
 build, the update reaches no device and nothing reports an error.
 [hot-updater](https://github.com/gronxb/hot-updater) is pinned exact in `apps/mobile/package.json`.
-The client may run ahead of its server only within the protocol generation that the
-`OTA_BASE_URL` comment in `apps/mobile/config/constants.js` names.
+The client may run ahead of its server only within one protocol generation. There is one OTA host
+per hot-updater protocol generation (`OTA_BASE_URL` in `apps/mobile/config/constants.js`). At the
+time of writing, clients 1.0.0-rc.31 to rc.35 share one catalog schema and artifact protocol on the
+current host. A client that needs a newer protocol gets a new host and a native build, so binaries
+built against the old host keep working unchanged.
 
 ## Channels
 

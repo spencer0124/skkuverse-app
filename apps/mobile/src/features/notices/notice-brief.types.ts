@@ -20,8 +20,7 @@ export interface NoticeBriefBoard {
 }
 
 export interface NoticeBriefAnswer {
-  /** WHY: the notice's language, not the reader's, so a screen reader speaks the bullets in it. */
-  language: NoticeBriefLanguage | null;
+  noticeLanguage: NoticeBriefLanguage | null;
   bullets: { text: string }[];
 }
 
@@ -45,8 +44,7 @@ export interface NoticeBrief {
   id: string;
   title: string;
   source: NoticeBriefSource;
-  /** WHY: the notice's own board first, then every identical copy in the server's order. */
-  sources: NoticeBriefBoard[];
+  alsoPostedOn: NoticeBriefBoard[];
   answer: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   body: NoticeBriefBody;

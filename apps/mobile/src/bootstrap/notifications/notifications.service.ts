@@ -28,7 +28,6 @@ export type NotificationData = NotificationTapData;
 
 type PushedAction = Omit<Extract<NotificationTap, { kind: 'sdui-action' }>, 'kind'>;
 
-// WHY: a breadcrumb, since a quit-state launch has no Metro console.
 export function resolveTap(data: NotificationData | undefined): NotificationTap {
   devLog('notificationTap.resolve', {
     type: data?.type ?? null,
@@ -37,10 +36,6 @@ export function resolveTap(data: NotificationData | undefined): NotificationTap 
   return resolveNotificationTap(data, getGameOrigins());
 }
 
-/**
- * QUIRK(expo-router): a push before the root navigator has a key is silently lost, so every destination is stashed
- * for the consumers in app/_layout.tsx, which drain it once navigation is ready.
- */
 export function applyTap(tap: NotificationTap): boolean {
   if (!tap) {
     devLog('notificationTap.exit', { result: false, reason: 'no-destination' });
@@ -68,7 +63,6 @@ export function applyTap(tap: NotificationTap): boolean {
       break;
 
     case 'map': {
-      // WHY: chip first, so the place opens over the chip's list.
       if (tap.chipId) pendingMapChipLink.set({ chipId: tap.chipId, source: 'push' });
       if (tap.place) pendingMapPlaceLink.set({ ...tap.place, source: 'push', tab: 'map' });
       const itemId = tap.place
@@ -83,19 +77,16 @@ export function applyTap(tap: NotificationTap): boolean {
   return true;
 }
 
-// WHY: inside the React tree only; it activates a tab first, so backing out of the pushed screen lands on that tab.
-// An sdui-action gets no tab: its destination is already a pushed screen or a route, and a tab would move where back lands.
 export function navigateFromNotification(data: NotificationData | undefined): boolean {
   const tap = resolveTap(data);
 
-  // QUIRK(expo-router): navigate reuses the (tabs) entry only while it is in front (expo/expo#35212) and stacks
+  // navigate reuses the (tabs) entry only while it is in front (expo/expo#35212) and stacks
   // a second tab shell under a pushed page; dismissTo pops back to the one entry.
   if (tap?.kind === 'notice') {
     router.dismissTo('/(tabs)/notices');
   } else if (tap?.kind === 'miniapp') {
     router.dismissTo('/(tabs)/home');
   }
-  // WHY: a map tap stashes before navigating, so a map tab already mounted takes the chip and place on this tap.
   if (tap?.kind === 'map') {
     const handled = applyTap(tap);
     router.dismissTo('/(tabs)/campus');
@@ -105,7 +96,6 @@ export function navigateFromNotification(data: NotificationData | undefined): bo
   return applyTap(tap);
 }
 
-// WHY: a tab is no screen to push; like the taps above, a route to one pops back to the one (tabs) entry.
 export function openPushedAction({ actionType, actionValue }: PushedAction): void {
   const tabPath = actionType === 'route' ? TAB_PATHS[actionValue] : undefined;
   if (tabPath) {
@@ -128,7 +118,6 @@ function readHandled(): string[] {
   }
 }
 
-// WHY: handled ids persist in MMKV, since the replay that matters most comes after a reload, which resets memory.
 export function consumeNotificationResponse(
   response: NotificationResponse,
 ): NotificationData | null {
@@ -147,14 +136,13 @@ export function consumeNotificationResponse(
 }
 
 /**
- * QUIRK(android): an app can never raise an existing channel's importance or sound, so a behaviour change ships
- * under a new id, retired here and changed in the server-side functions too.
+ * Android never lets an app raise an existing channel's importance or sound, so a behaviour change
+ * ships under a new channel id and the old one is retired here.
  */
 const RETIRED_CHANNELS: readonly { from: string; to: string }[] = [
   { from: 'miniapp_general', to: NotificationChannelId.MINIAPP },
 ];
 
-// QUIRK(expo-notifications): `sound: 'default'` logs an error, and a channel plays the system default anyway.
 const CHANNELS = [
   { id: NotificationChannelId.ESSENTIAL, name: '필수 알림' },
   { id: NotificationChannelId.SERVICES, name: '다른 서비스' },
@@ -189,12 +177,10 @@ export async function setupNotificationChannels(): Promise<void> {
   }
 }
 
-// WHY: a user's "off" carries to the successor first, created at NONE, which the HIGH setup after cannot raise.
 async function retireChannels(): Promise<void> {
   for (const { from, to } of RETIRED_CHANNELS) {
     const old = await getNotificationChannelAsync(from);
     if (!old) continue;
-    // QUIRK(expo-notifications): a switched-off channel reads as NONE, which is 2 in expo's enum, 0 in Android's.
     if (old.importance === AndroidImportance.NONE) {
       const successor = CHANNELS.find((ch) => ch.id === to);
       if (successor) {

@@ -10,14 +10,17 @@ interface RefererImageProps {
   referer?: string;
   hintWidth?: number;
   hintHeight?: number;
-  /** WHY: `fill` scales a smaller image up to the container, where `natural` never draws it past its own width. */
   sizing?: 'natural' | 'fill';
-  /** WHY: `hidden` leaves no box where an image could not load, where `alt` says it could not. */
   failure?: 'alt' | 'hidden';
   onPress?: () => void;
 }
 
-export function RefererImage({
+export function RefererImage(props: RefererImageProps) {
+  const requestKey = `${props.referer ?? ''}\n${props.uri}`;
+  return <RefererImageForRequest key={requestKey} {...props} />;
+}
+
+function RefererImageForRequest({
   uri,
   alt,
   containerWidth,
@@ -34,17 +37,9 @@ export function RefererImage({
     if (referer) h.Referer = referer;
     return h;
   }, [referer]);
-  // WHY: a result stamped with another request reads as "nothing yet", so a new uri or referer starts
-  // clean in the same render, with no effect resetting state behind it.
-  const request = `${referer ?? ''}\n${uri}`;
-  const [measured, setMeasured] = useState<{ request: string; w: number; h: number } | null>(
-    null,
-  );
-  const [loadedRequest, setLoadedRequest] = useState<string | null>(null);
-  const [failedRequest, setFailedRequest] = useState<string | null>(null);
-  const size = measured?.request === request ? { w: measured.w, h: measured.h } : null;
-  const loaded = loadedRequest === request;
-  const failed = failedRequest === request;
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,17 +48,17 @@ export function RefererImage({
       uri,
       headers,
       (w, h) => {
-        if (!cancelled) setMeasured({ request, w, h });
+        if (!cancelled) setSize({ w, h });
       },
       () => {
-        if (!cancelled) setFailedRequest(request);
+        if (!cancelled) setFailed(true);
       },
     );
 
     return () => {
       cancelled = true;
     };
-  }, [uri, headers, request]);
+  }, [uri, headers]);
 
   if (failed) {
     if (failure === 'hidden') return null;
@@ -76,7 +71,6 @@ export function RefererImage({
     );
   }
 
-  // WHY: the hint reserves the exact area before the size fetch returns.
   const dimSource = size ?? (hintWidth && hintHeight ? { w: hintWidth, h: hintHeight } : null);
 
   if (!dimSource) {
@@ -96,8 +90,8 @@ export function RefererImage({
           source={{ uri, headers }}
           accessibilityLabel={alt}
           resizeMode="contain"
-          onLoad={() => setLoadedRequest(request)}
-          onError={() => setFailedRequest(request)}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
           style={{ width: renderedWidth, height: renderedHeight }}
         />
       ) : null}

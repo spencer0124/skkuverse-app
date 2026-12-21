@@ -5,6 +5,7 @@ import { Toast, createThemedStyles } from '@skkuverse/sds';
 import { NoticeEmptyState } from './NoticeEmptyState';
 import { NoticeListSkeleton } from './NoticeListSkeleton';
 import { NoticeMarkdownView } from './NoticeMarkdownView';
+import { NOTICE_BODY_HORIZONTAL_INSET } from './notice-body.constants';
 import { NoticeContactSheet } from './components/NoticeContactSheet';
 import { useNoticeBodyScreen } from './useNoticeBodyScreen';
 
@@ -19,8 +20,6 @@ export function NoticeBodyScreen({ sourceId, articleNo }: Props) {
   const vm = useNoticeBodyScreen(sourceId, articleNo);
   const { status } = vm;
 
-  // WHY: one Stack.Screen at a stable position, so the loading, error and success branches never
-  // unregister and re-register the header.
   return (
     <View style={styles.container}>
       <Stack.Screen options={HEADER_OPTIONS} />
@@ -69,7 +68,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     paddingBottom: SdsSpacing.x8,
   },
   body: {
-    paddingHorizontal: SdsSpacing.gutter,
+    paddingHorizontal: NOTICE_BODY_HORIZONTAL_INSET,
     paddingTop: SdsSpacing.x4,
   },
 }));

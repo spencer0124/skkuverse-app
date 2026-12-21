@@ -1,8 +1,3 @@
-/**
- * WHY: the card paints its own fill, because the collapsed sheet is glass and a block without one is text
- * over a moving map.
- */
-
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import {
@@ -98,7 +93,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   copy: { flex: 1, justifyContent: 'center', gap: SdsSpacing.x0_5 },
   pillRow: { paddingHorizontal: SHEET_GUTTER, gap: SdsSpacing.x2 },
-  // WHY: a horizontal ScrollView otherwise expands into the summary's height.
+  // A horizontal ScrollView otherwise expands into the summary's height.
   pills: { flexGrow: 0 },
   pillBleed: { marginHorizontal: -SHEET_GUTTER },
   pill: {
@@ -106,7 +101,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x1_5,
     height: 36,
-    // WHY: no max width; a cut menu name is the one thing on the card worth reading, so the row scrolls instead.
     paddingHorizontal: SdsSpacing.x2,
     borderRadius: SdsRadius.full,
     backgroundColor: color.bg.neutralMuted,

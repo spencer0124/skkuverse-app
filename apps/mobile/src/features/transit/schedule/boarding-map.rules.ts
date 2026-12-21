@@ -34,17 +34,12 @@ export const STOP_END = 'stop';
 
 export const EXIT_DIAMETER_PT = 20;
 
-/** WHY: the arrowhead stops short of the pin or exit circle at a walk's end; a walk whose end marker was dropped is drawn whole. */
 export const ARROW_GAP_PT = { stop: 6, marker: EXIT_DIAMETER_PT / 2 + 3 } as const;
 
 export const ARROW_HEAD_PT = { length: 10, halfWidth: 5 } as const;
 
 const WORLD_PT = 512;
 
-/**
- * EVIDENCE: 512·2^18 pt span the world, so a 335 pt card at Seoul's latitude shows about 80 m across,
- * and an exit 10 m from its stop sits 42 pt from it: two marks, not one.
- */
 export const MAX_CARD_ZOOM = 18;
 
 function toWorld({ lat, lng }: LatLng): { x: number; y: number } {
@@ -99,7 +94,6 @@ function distance(a: CardPoint, b: CardPoint): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
-/** WHY: never cuts more than half the path, so a very short walk's arrow still points somewhere. */
 export function trimEnd(path: readonly CardPoint[], pt: number): CardPoint[] {
   if (path.length < 2 || pt <= 0) return [...path];
   let total = 0;
@@ -135,7 +129,6 @@ export function arrowGapPt(to: string, map: CardMap): number {
   return map.markers.some((m) => m.id === to) ? ARROW_GAP_PT.marker : 0;
 }
 
-/** WHY: a zero vector for a path with no length, so its head has no area rather than a NaN corner. */
 function headingAtEnd(path: readonly CardPoint[]): CardPoint {
   const end = path[path.length - 1];
   for (let i = path.length - 2; i >= 0; i--) {

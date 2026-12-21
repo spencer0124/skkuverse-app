@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// Flags first-launch code that changed since the latest store build. A fresh
-// install runs the bundle its store build embeds until its first update
-// applies, so a change to these paths reaches that launch only with a store
-// build, never with an OTA.
-//
-//   node scripts/store-baseline.mjs                 warn about each listed file changed since the record
-//   node scripts/store-baseline.mjs --set <commit>  record <commit> (default HEAD) as the latest store build
-//
-// store-baseline.json holds the public commit the latest store build's
-// bundle was built from, and the app version that commit's app.config.ts
-// names. The check only warns about changes. It fails when the record is
-// missing or broken, or when a listed path matches no file, so the list
-// cannot silently stop covering a renamed file.
-// SEE: docs/explanation/ota-updates.md
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 export const RECORD = 'store-baseline.json';
 
-/** Git pathspecs from the repository root. */
 export const FIRST_LAUNCH_PATHS = [
   'apps/mobile/src/bootstrap/InitGate.tsx',
   'apps/mobile/src/bootstrap/useAppInit.ts',
@@ -34,7 +19,6 @@ export const FIRST_LAUNCH_PATHS = [
 const SET = 'node scripts/store-baseline.mjs --set <commit>';
 const APP_CONFIG = 'apps/mobile/app.config.ts';
 
-/** A test file never reaches a bundle. */
 const ships = (path) => !/\.test\.[cm]?[jt]sx?$/.test(path);
 
 class RecordError extends Error {}
@@ -88,10 +72,6 @@ function readRecord(root) {
   return record;
 }
 
-/**
- * Each shipped file under FIRST_LAUNCH_PATHS that HEAD changed since it left the
- * recorded commit, with the number of HEAD's commits that touch it.
- */
 function check(root) {
   const record = readRecord(root);
   const unmatched = FIRST_LAUNCH_PATHS.filter((path) => git(root, 'ls-files', '--', path) === '');

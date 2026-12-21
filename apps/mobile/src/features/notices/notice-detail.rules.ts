@@ -14,8 +14,6 @@ export interface DecideNoticeDetailStateInputs<T> {
   bookmark: BookmarkEntry | null;
 }
 
-// WHY: the tombstone is only for a deleted notice the user saved; any other 404 keeps the plain
-// error and retry, as the server's notices API decision says.
 export function decideNoticeDetailState<T>({
   isLoading,
   isError,

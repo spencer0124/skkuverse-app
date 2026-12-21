@@ -3,7 +3,6 @@ import { markdownLinkAction } from './markdown-link.rules';
 
 describe('markdownLinkAction', () => {
   it('opens a web link in the browser', () => {
-    // Assert
     expect(markdownLinkAction('https://www.skku.edu/notice')).toEqual({
       kind: 'open',
       url: 'https://www.skku.edu/notice',
@@ -12,7 +11,6 @@ describe('markdownLinkAction', () => {
   });
 
   it('copies a mail or phone address without its scheme', () => {
-    // Assert
     expect(markdownLinkAction('mailto:help@example.com')).toEqual({
       kind: 'copy',
       value: 'help@example.com',
@@ -28,7 +26,6 @@ describe('markdownLinkAction', () => {
   it.each(['sms:01012345678', 'itms-services://?action=download-manifest', 'javascript:alert(1)', 'intent://x'])(
     'never opens %s',
     (href) => {
-      // Assert
       expect(markdownLinkAction(href)).toEqual({ kind: 'copy', value: href, contact: 'other' });
     },
   );

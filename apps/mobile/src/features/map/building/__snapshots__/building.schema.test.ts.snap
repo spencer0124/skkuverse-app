@@ -20,16 +20,18 @@ exports[`building fixtures > detail facility 1`] = `
       "filename": "EUWaNcMcMYUCmumaSXFe.jpg",
       "url": "https://www.skku.edu/_attach/image/2018/07/EUWaNcMcMYUCmumaSXFe.jpg",
     },
-    "lat": 37.584865,
-    "lng": 126.997131,
     "name": {
       "en": "Main Gate",
       "ko": "정문",
     },
+    "position": {
+      "lat": 37.584865,
+      "lng": 126.997131,
+    },
     "skkuId": 1,
-    "type": "facility",
   },
   "connections": [],
+  "facilities": [],
   "floors": [],
 }
 `;
@@ -61,14 +63,15 @@ exports[`building fixtures > detail with-connections 1`] = `
       "filename": "WdvZbhwLWznIHxqgvdLQ.jpg",
       "url": "https://www.skku.edu/_attach/image/2018/07/WdvZbhwLWznIHxqgvdLQ.jpg",
     },
-    "lat": 37.587361,
-    "lng": 126.994479,
     "name": {
       "en": "600th Anniversary Hall",
       "ko": "600주년기념관",
     },
+    "position": {
+      "lat": 37.587361,
+      "lng": 126.994479,
+    },
     "skkuId": 2,
-    "type": "building",
   },
   "connections": [
     {
@@ -89,8 +92,25 @@ exports[`building fixtures > detail with-connections 1`] = `
       },
     },
   ],
+  "facilities": [
+    {
+      "floor": "1층",
+      "id": "10501001",
+      "kind": "printer",
+      "label": {
+        "en": "Printer",
+        "ko": "프린터",
+      },
+      "name": {
+        "en": "Print Manager 600th Anniversary Hall 1F",
+        "ko": "프린트매니저 600주년기념관 1층",
+      },
+      "spaceCd": null,
+    },
+  ],
   "floors": [
     {
+      "departments": [],
       "floor": {
         "en": "B4",
         "ko": "지하4층",
@@ -115,6 +135,7 @@ exports[`building fixtures > detail with-connections 1`] = `
       ],
     },
     {
+      "departments": [],
       "floor": {
         "en": "B3",
         "ko": "지하3층",
@@ -174,14 +195,15 @@ exports[`building fixtures > search building-hit 1`] = `
         "filename": "JfYTKgbaCWwMVVsSljqZ.jpg",
         "url": "https://www.skku.edu/_attach/image/2018/07/JfYTKgbaCWwMVVsSljqZ.jpg",
       },
-      "lat": 37.587441,
-      "lng": 126.990506,
       "name": {
         "en": "Law School",
         "ko": "법학관",
       },
+      "position": {
+        "lat": 37.587441,
+        "lng": 126.990506,
+      },
       "skkuId": 3,
-      "type": "building",
     },
   ],
   "counts": {
@@ -196,6 +218,8 @@ exports[`building fixtures > search building-hit 1`] = `
       "total": 160,
     },
   },
+  "facilities": [],
+  "facilityCount": 0,
   "keyword": "법학관",
   "spaceCount": 100,
   "spaces": [
@@ -254,7 +278,51 @@ exports[`building fixtures > search empty 1`] = `
       "total": 0,
     },
   },
+  "facilities": [],
+  "facilityCount": 0,
   "keyword": "zzqx",
+  "spaceCount": 0,
+  "spaces": [],
+}
+`;
+
+exports[`building fixtures > search facility-hit 1`] = `
+{
+  "buildingCount": 0,
+  "buildings": [],
+  "counts": {
+    "building": {
+      "hssc": 0,
+      "nsc": 0,
+      "total": 0,
+    },
+    "space": {
+      "hssc": 0,
+      "nsc": 0,
+      "total": 0,
+    },
+  },
+  "facilities": [
+    {
+      "floor": {
+        "en": "1F",
+        "ko": "1층",
+      },
+      "id": "10501001",
+      "kind": "printer",
+      "label": {
+        "en": "Printer",
+        "ko": "프린터",
+      },
+      "name": {
+        "en": "Print Manager 600th Anniversary Hall 1F",
+        "ko": "프린트매니저 600주년기념관 1층",
+      },
+      "spaceCd": null,
+    },
+  ],
+  "facilityCount": 1,
+  "keyword": "프린트",
   "spaceCount": 0,
   "spaces": [],
 }
@@ -276,6 +344,8 @@ exports[`building fixtures > search space-hit 1`] = `
       "total": 2,
     },
   },
+  "facilities": [],
+  "facilityCount": 0,
   "keyword": "31214",
   "spaceCount": 2,
   "spaces": [

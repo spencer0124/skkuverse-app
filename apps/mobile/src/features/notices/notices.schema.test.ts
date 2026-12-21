@@ -1,5 +1,3 @@
-// The hand parsers' suite, moved onto the zod schemas with every input and
-// expected value unchanged.
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { noticeDetailSchema, noticePageSchema, noticeTabsSchema } from './notices.schema';
@@ -138,7 +136,6 @@ describe('parseTabsConfig', () => {
             sources: [{ id: 'lib-all', name: '본부', campus: null }],
             maxSelection: 3,
             defaultIds: ['lib-all'],
-            // campusDefaultIds intentionally omitted
           },
         },
       ],
@@ -177,8 +174,6 @@ describe('parseTabsConfig', () => {
       nsc: [],
     });
   });
-
-  // ── New TabSource fields (college / noticeAvailable / excludeReason) ──
 
   it('parses college, noticeAvailable, excludeReason on picker sources', () => {
     const raw = envelope({
@@ -291,7 +286,6 @@ describe('parseTabsConfig', () => {
   });
 
   it('defaults missing new fields safely (no crash, sensible values)', () => {
-    // Server response that pre-dates the schema bump.
     const raw = envelope({
       schemaVersion: 1,
       tabs: [
@@ -447,6 +441,13 @@ describe('parseNoticeDetail', () => {
       date,
       sourceUrl: `https://x/${sourceId}`,
     });
+    const parsedCopy = (sourceId: string, rawPostedAt: string) => ({
+      sourceId,
+      articleNo: 7,
+      sourceName: `${sourceId} board`,
+      rawPostedAt,
+      sourceUrl: `https://x/${sourceId}`,
+    });
     const raw = envelope({
       sourceId: 'a',
       articleNo: 1,
@@ -456,7 +457,10 @@ describe('parseNoticeDetail', () => {
       alsoPostedOn: [copy('b', '2026-04-01 09:30'), { sourceId: 'bad' }, copy('c', '2026-04-02')],
     });
 
-    expect(parseNoticeDetail(raw).alsoPostedOn).toEqual([copy('b', '2026-04-01 09:30'), copy('c', '2026-04-02')]);
+    expect(parseNoticeDetail(raw).alsoPostedOn).toEqual([
+      parsedCopy('b', '2026-04-01 09:30'),
+      parsedCopy('c', '2026-04-02'),
+    ]);
   });
 
   it('reads a missing or non-list alsoPostedOn as no copies', () => {

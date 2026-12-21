@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-// WHY: at module load, outside every error boundary, so hot-updater sees each launch to decide a rollback.
 import '@/platform/ota-init';
-// WHY: at module load too, before expo-router's first commit could hide the native splash on its own.
 import '@/platform/splash-init';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Stack } from 'expo-router';
@@ -30,8 +28,6 @@ import { PendingSduiActionConsumer } from '@/bootstrap/deep-links/PendingSduiAct
 import { UnopenableGameToast } from '@/features/web/UnopenableGameToast';
 import { SharedNoticeLinkToast } from '@/features/notices/share-link/SharedNoticeLinkToast';
 
-// WHY: registered at module load so the first SDUI `map` action already reaches map; web cannot import map.
-// Shared map opens a place as a sheet over the map; the native tabs have no map, so a station is a screen.
 registerMapPlaceOpener(SHELL === 'shared-map' ? openMapAtPlace : openPlaceAsScreen);
 
 export const unstable_settings = {
@@ -43,7 +39,6 @@ export default function RootLayout() {
   const headerOptions = useDefaultHeaderOptions();
   useNotificationHandler();
 
-  // WHY: app.config registers all four directions in Info.plist so lockAsync can rotate; the video gallery locks landscape temporarily.
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
   }, []);
@@ -54,19 +49,14 @@ export default function RootLayout() {
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-        {/* WHY: above InitGate, whose intro branch replaces children and renders FixedBottomCTA, which reads this provider on iOS. */}
         <KeyboardProvider>
         <SDSProvider>
-          {/* QUIRK(android): outside InitGate on purpose; the gate's branches (intro, ForceUpdateScreen) replace
-              children, and without a StatusBar there Android draws light icons on the intro's white background. */}
           <SchemeStatusBar />
           <QueryProvider>
             <InitGate>
               <BottomSheetModalProvider>
               <Stack screenOptions={headerOptions}>
-                {/* WHY: each tab owns a nested Stack for its header, so tab switches never toggle headerShown and shift content. */}
                 <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Skkuverse' }} />
-                {/* WHY: cold start never mounts app/index.tsx, but the title keeps a leaked entry from showing a blank row in the iOS long-press back menu. */}
                 <Stack.Screen
                   name="index"
                   options={{ headerShown: false, title: t('nav.home') }}
@@ -107,7 +97,6 @@ export default function RootLayout() {
                   name="miniapp-feed/[id]"
                   options={{ title: t('miniappFeed.title') }}
                 />
-                {/* WHY: RELEASE-GATE(debug-menu); remove this entry, app/settings/debug-logs.tsx, src/dev/debug-logs and the settings debug row before the App Store release. */}
                 <Stack.Screen
                   name="settings/debug-logs"
                   options={{ title: '디버깅 로그' }}
@@ -119,6 +108,10 @@ export default function RootLayout() {
                 <Stack.Screen
                   name="map/hssc-credit"
                   options={{ title: '인사캠 건물지도' }}
+                />
+                <Stack.Screen
+                  name="map/building/[skkuId]/calendar"
+                  options={{ title: t('building.calendar') }}
                 />
                 <Stack.Screen name="webview" />
                 <Stack.Screen name="mini-app" />
@@ -138,7 +131,6 @@ export default function RootLayout() {
                     presentation: 'modal',
                   }}
                 />
-                {/* WHY: the page takes every touch to the edges (wave-run's left half is its duck control), so no edge-swipe back. */}
                 <Stack.Screen
                   name="games/[id]/index"
                   options={{
@@ -147,7 +139,6 @@ export default function RootLayout() {
                     gestureEnabled: false,
                   }}
                 />
-                {/* WHY: transparent so what opened the Hall of Fame stays in view, dimmed. */}
                 <Stack.Screen
                   name="games/[id]/leaderboard"
                   options={{
@@ -188,7 +179,6 @@ export default function RootLayout() {
                     gestureEnabled: false,
                   }}
                 />
-                {/* QUIRK(react-native-screens): formSheet swallows the inner SectionList's vertical pan on Paper (software-mansion/react-native-screens#2424); revisit if fixed or after Fabric. */}
                 <Stack.Screen
                   name="notices/picker"
                   options={{
@@ -204,7 +194,6 @@ export default function RootLayout() {
               <PendingSduiActionConsumer />
               <UnopenableGameToast />
               <SharedNoticeLinkToast />
-              {/* WHY: a dev-host banner would belong here, after <Stack> and inside SafeAreaProvider; inside a tab's RNSScreen it becomes subviews[0] and kills iOS 26 NativeTabs minimize and contentInset. */}
               </BottomSheetModalProvider>
             </InitGate>
           </QueryProvider>

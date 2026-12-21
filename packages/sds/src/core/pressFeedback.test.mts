@@ -1,8 +1,3 @@
-/**
- * Press feedback decisions (ADR 0014): the distance-based scale, the
- * pressed pair of a surface, and when a press gives which feedback.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -11,6 +6,7 @@ import {
   CARD_PRESS_SCALE,
   CARD_PRESS_SCALE_DURATION,
   calculateScaleFeedback,
+  heldBgToken,
   pressedBgToken,
   resolvePressFeedback,
   scopeScales,
@@ -30,7 +26,6 @@ describe('calculateScaleFeedback', () => {
     assert.equal(SCALE_FEEDBACK_MIN_BASIS, 24);
   });
 
-  // The cases SEED Lynx's own test pins (useScaleFeedback.test.ts).
   it('measures from the height when the element is no wider than four times it', () => {
     close(calculateScaleFeedback(32, 32), 30 / 32);
     close(calculateScaleFeedback(120, 48), 46 / 48);
@@ -144,5 +139,29 @@ describe('the card press', () => {
 
   it('fills with a pressed pair, so it darkens on any layer', () => {
     assert.match(CARD_PRESS_FILL, /Pressed$/);
+  });
+});
+
+describe('heldBgToken', () => {
+  const policy = (color: boolean) => ({ color, scale: true });
+
+  it('holds the pressed role when the color moves', () => {
+    assert.equal(heldBgToken('brandSolid', policy(true)), 'brandSolidPressed');
+    assert.equal(heldBgToken('layerDefault', policy(true)), 'layerDefaultPressed');
+  });
+
+  it('holds the resting role when the color stays', () => {
+    assert.equal(heldBgToken('brandSolid', policy(false)), 'brandSolid');
+  });
+
+  it('is nothing without a surface', () => {
+    assert.equal(heldBgToken(undefined, policy(true)), undefined);
+  });
+
+  it('follows the policy of a pressable that only scales or never moves', () => {
+    const base = { hasSurface: true, disabled: false, loading: false, reducedMotion: false, insideScalingPressable: false };
+    assert.equal(heldBgToken('brandSolid', resolvePressFeedback({ ...base, feedback: 'scale' })), 'brandSolid');
+    assert.equal(heldBgToken('brandSolid', resolvePressFeedback({ ...base, feedback: 'both' })), 'brandSolidPressed');
+    assert.equal(heldBgToken('brandSolid', resolvePressFeedback({ ...base, feedback: 'none' })), 'brandSolid');
   });
 });

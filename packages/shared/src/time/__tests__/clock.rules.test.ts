@@ -1,7 +1,3 @@
-/**
- * The clock's scheduling (spec platform/device-clock): where the next aligned
- * tick falls, and how long one timer may wait for an edge.
- */
 import { describe, expect, it } from 'vitest';
 import { MAX_TIMER_DELAY_MS, toAlignedEdge, toArmDelay } from '../clock.rules';
 
@@ -15,10 +11,8 @@ describe('toAlignedEdge', () => {
     ['a fractional now, the boundary after it', 1_234.5, 1, 1_235],
     ['a minute, on the wall-clock minute', 1_700_000_012_345, 60_000, 1_700_000_040_000],
   ])('%s', (_name, now, everyMs, expected) => {
-    // Act
     const edge = toAlignedEdge(now, everyMs);
 
-    // Assert
     expect(edge).toBe(expected);
   });
 
@@ -27,7 +21,6 @@ describe('toAlignedEdge', () => {
     ['a negative period', -30_000],
     ['a non-finite period', Number.NaN],
   ])('%s has no edge', (_name, everyMs) => {
-    // Act & Assert
     expect(toAlignedEdge(60_000, everyMs)).toBeNull();
   });
 });
@@ -40,15 +33,12 @@ describe('toArmDelay', () => {
     ['an edge 40 days away, capped at the timer maximum', 40 * 86_400_000, 0, MAX_TIMER_DELAY_MS],
     ['an edge exactly at the maximum, the maximum', MAX_TIMER_DELAY_MS, 0, MAX_TIMER_DELAY_MS],
   ])('%s', (_name, edge, now, expected) => {
-    // Act
     const delay = toArmDelay(edge, now);
 
-    // Assert
     expect(delay).toBe(expected);
   });
 
   it('caps at the largest delay setTimeout honours, a signed 32-bit int', () => {
-    // Act & Assert
     expect(MAX_TIMER_DELAY_MS).toBe(2 ** 31 - 1);
   });
 });

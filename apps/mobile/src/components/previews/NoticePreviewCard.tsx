@@ -1,12 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { SparkleIcon } from 'phosphor-react-native';
-import { createThemedStyles, useSemanticColors, Txt } from '@skkuverse/sds';
+import { Badge, createThemedStyles, useSemanticColors, Txt } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 
-/**
- * WHY: the demo copy is hardcoded Korean, since one rich real example sells the summary better than a
- * placeholder; translate it before a launch outside Korea.
- */
 export function NoticePreviewCard() {
   const styles = useStyles();
   const color = useSemanticColors();
@@ -16,9 +12,16 @@ export function NoticePreviewCard() {
     <View style={styles.card}>
       <View style={styles.cardMeta}>
         <Txt typography="t1" fontWeight="medium" style={brandStyles.brandText}>교무팀</Txt>
-        <View style={styles.cardBadge}>
-          <Txt typography="t1" fontWeight="medium" style={styles.cardBadgeText}>D-3</Txt>
-        </View>
+        <Badge
+          size="small"
+          typography="t1"
+          fontWeight="medium"
+          color="criticalContrast"
+          backgroundColor="criticalWeak"
+          style={styles.cardBadge}
+        >
+          D-3
+        </Badge>
       </View>
       <Txt typography="t4" fontWeight="medium" color="neutral" style={styles.cardTitle}>
         2026학년도 1학기 복수전공 이수신청
@@ -71,14 +74,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     marginBottom: SdsSpacing.x2_5,
   },
   cardBadge: {
-    backgroundColor: color.bg.criticalWeak,
-    // WHY: the SDS small badge's metrics, kept in step with it by hand.
-    paddingVertical: SdsSpacing.x0_5,
-    paddingHorizontal: SdsSpacing.x1_5,
-    borderRadius: SdsRadius.r1_5,
-  },
-  cardBadgeText: {
-    color: color.fg.criticalContrast,
+    alignSelf: 'center',
   },
   cardTitle: {
     marginBottom: SdsSpacing.x3,

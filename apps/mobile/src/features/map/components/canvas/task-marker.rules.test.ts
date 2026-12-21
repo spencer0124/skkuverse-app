@@ -1,8 +1,3 @@
-/**
- * How a line's stop draws at the camera's zoom: a small dot in the route's
- * colour when zoomed out, the captioned stop pin when zoomed in.
- */
-
 import { describe, expect, it } from 'vitest';
 import { BUS_STOP_DOT, LABEL_BOX, ROUTE_STOP_DOT } from './marker.constants';
 import { directionLabelAnchor, directionLabelWidth, stopMarkerLook, stopMarkerShapeAt } from './task-marker.rules';
@@ -65,7 +60,6 @@ describe('stopMarkerLook: what the overlay draws for each shape', () => {
 });
 
 describe('directionLabelAnchor: the 방면 box floats just above the stop it is placed on, whatever its shape', () => {
-  /** How far the box's bottom edge sits above the coordinate, for an anchor. */
   const bottomAbovePoint = (anchorY: number) => (anchorY - 1) * LABEL_BOX.height;
 
   it('floats the gap above the top of a pin', () => {
@@ -102,7 +96,6 @@ describe('directionLabelWidth', () => {
   });
 
   it('fits the reference label close to the baked width, so the stretch keeps the border at 1 pt', () => {
-    // 이화사거리 방면: five syllables, a space, two syllables.
     const stretch = directionLabelWidth(15) / LABEL_BOX.bakedWidth;
     expect(stretch).toBeGreaterThan(0.9);
     expect(stretch).toBeLessThan(1.2);

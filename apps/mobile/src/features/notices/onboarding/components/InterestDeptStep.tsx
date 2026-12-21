@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
 import { SearchField, Toast, Txt, createThemedStyles } from '@skkuverse/sds';
 import {
+  MAX_INTEREST_DEPTS,
   useT,
   type Campus,
   SdsRadius,
   SdsSpacing,
   withAlpha,
 } from '@skkuverse/shared';
-import { MAX_INTEREST_DEPTS } from '../onboarding.rules';
+import { isOnCampus } from '../onboarding.rules';
 import { DeptRow } from '../DeptRow';
 import { logOnboardingStep } from '@/platform/analytics';
 import { isUnsupportedSource } from '../../source-filters.rules';
@@ -17,7 +18,6 @@ import type { TabSource } from '../../notices.types';
 
 interface Props {
   campus: Campus;
-  // WHY: null when the user had no department on the previous step.
   primaryDeptId: string | null;
   sources: TabSource[];
   selectedIds: string[];
@@ -48,9 +48,7 @@ export function InterestDeptStep({
 
   const candidates = useMemo(() => {
     const filtered = sourceDepartments.filter(
-      (d) =>
-        d.id !== primaryDeptId &&
-        (d.campus === campus || d.campus === 'both' || d.campus == null),
+      (d) => d.id !== primaryDeptId && isOnCampus(d, campus),
     );
     if (!query.trim()) return filtered;
     return filtered.filter((d) => d.name.includes(query.trim()));
@@ -121,7 +119,6 @@ export function InterestDeptStep({
             <DeptRow
               name={item.name}
               selected={isSelected}
-              // WHY: the cap applies only to supported rows; an unsupported tap opens an explanation, not a selection.
               disabled={!unsupported && atMax && !isSelected}
               unsupported={unsupported}
               variant="checkbox"
@@ -178,7 +175,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     gap: SdsSpacing.x2,
   },
   pinnedTag: {
-    // WHY: the CTA green at 12% over bg.positiveWeak, since no role is a tint of a tint.
     backgroundColor: withAlpha(color.bg.brandSolid, 0.12),
     paddingHorizontal: SdsSpacing.x1_5,
     paddingVertical: SdsSpacing.x0_5,

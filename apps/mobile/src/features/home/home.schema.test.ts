@@ -2,12 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_AUTO_ROTATE_SEC, DEFAULT_BANNER_ASPECT_RATIO } from '@skkuverse/shared';
 import { homeLayoutSchema } from './home.schema';
 
-/**
- * The server validates its own layout at boot; this side must instead degrade.
- * Every case is "the server sent something this build does not expect — does
- * the home screen still render?"
- */
-
 const image = {
   type: 'image',
   id: 'eskara',
@@ -202,7 +196,6 @@ describe('homeLayoutSchema — miniapp_feed', () => {
     expect(layout.sections[1]).toEqual(feed);
   });
 
-  // WHY: a parsed layout passed back through the parser must keep every section.
   it('round-trips through its own output', () => {
     const once = homeLayoutSchema.parse({ version: 1, sections: [feed] });
     const twice = homeLayoutSchema.parse(JSON.parse(JSON.stringify(once)));

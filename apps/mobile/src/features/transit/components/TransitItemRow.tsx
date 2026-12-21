@@ -1,18 +1,22 @@
 import { View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
-import { hexToColor, legibleOn, SdsRadius, SdsSpacing } from '@skkuverse/shared';
+import { hexToColor, legibleOn, SdsRadius, SdsSpacing, withAlpha } from '@skkuverse/shared';
 import { LineMarker } from '@/components/LineMarker';
 import { TransitGlyph } from './TransitGlyph';
 import { Pressable, createThemedStyles, useResolvedScheme, useSemanticColors, Txt } from '@skkuverse/sds';
 import type { TransitRowItem } from '../transit.types';
 
+export const TRANSIT_ROW = {
+  paddingHorizontal: SdsSpacing.gutter,
+  paddingVertical: SdsSpacing.x2_5,
+  gap: SdsSpacing.x3_5,
+} as const;
+
 export const TRANSIT_TITLE_INSET = SdsSpacing.gutter + SdsSpacing.x6 + SdsSpacing.x3_5;
 
-// WHY: any other glyph type is newer than this build and falls back to the default.
 const BUNDLED_GLYPHS = new Set(['shuttle', 'village', 'subway']);
 
-// WHY: in dark mode the badge color is lifted until its text holds 4.5:1 on this fill (`legibleOn`).
-const BADGE_FILL = 0x1f / 255;
+const BADGE_FILL_ALPHA = 0.12;
 
 interface TransitItemRowProps {
   item: TransitRowItem;
@@ -27,7 +31,7 @@ export function TransitItemRow({ item, onPress, inset = false, divider = true }:
   const styles = useStyles();
   const badgeColor = (hex: string) => {
     const served = hexToColor(hex, semantic.bg.dataBrand);
-    return scheme === 'dark' ? legibleOn(served, semantic.bg.layerDefault, { fill: BADGE_FILL }) : served;
+    return scheme === 'dark' ? legibleOn(served, semantic.bg.layerDefault, { fill: BADGE_FILL_ALPHA }) : served;
   };
   const badge = item.kind === 'subway' ? null : { text: item.icon.text, color: badgeColor(item.icon.color) };
   const glyph =
@@ -61,7 +65,7 @@ export function TransitItemRow({ item, onPress, inset = false, divider = true }:
                     style={[
                       styles.badge,
                       {
-                        backgroundColor: badge.color + '1F',
+                        backgroundColor: withAlpha(badge.color, BADGE_FILL_ALPHA),
                         borderColor: badge.color + '4D',
                       },
                     ]}
@@ -79,6 +83,12 @@ export function TransitItemRow({ item, onPress, inset = false, divider = true }:
               {item.subtitle}
             </Txt>
           )}
+
+          {item.kind === 'bus' && item.mark !== undefined && (
+            <Txt typography="t3" fontWeight="medium" color="warningContrast" numberOfLines={1}>
+              {item.mark}
+            </Txt>
+          )}
         </View>
 
         <CaretRightIcon size={20} color={semantic.fg.placeholder} />
@@ -90,8 +100,8 @@ export function TransitItemRow({ item, onPress, inset = false, divider = true }:
 
 const useStyles = createThemedStyles(({ color }) => ({
   row: {
-    paddingHorizontal: SdsSpacing.gutter,
-    paddingVertical: SdsSpacing.x2_5,
+    paddingHorizontal: TRANSIT_ROW.paddingHorizontal,
+    paddingVertical: TRANSIT_ROW.paddingVertical,
   },
   insetRow: {
     paddingLeft: TRANSIT_TITLE_INSET,
@@ -99,7 +109,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   rowContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SdsSpacing.x3_5,
+    gap: TRANSIT_ROW.gap,
   },
   content: {
     flex: 1,

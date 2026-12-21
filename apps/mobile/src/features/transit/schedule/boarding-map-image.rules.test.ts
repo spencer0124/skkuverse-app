@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardMap, LatLng } from './boarding-map.rules';
-import { pickBoardingMapImage, type BoardingMapImages } from './boarding-map-image.rules';
+import { pickPinOnlyCardImage, type BoardingMapImages } from './boarding-map-image.rules';
 
 const STOP: LatLng = { lat: 37.292298, lng: 126.975057 };
 const ENTRIES: BoardingMapImages<string>[] = [
@@ -15,15 +15,15 @@ function cardMap(overrides: Partial<CardMap> = {}): CardMap {
 const EXIT = { id: 'exit3', label: 'Exit 3', number: 3, coords: { lat: 37.2923, lng: 126.9751 } };
 const WALK = { from: 'exit3', to: 'stop', points: [EXIT.coords, STOP] };
 
-describe('pickBoardingMapImage', () => {
+describe('pickPinOnlyCardImage', () => {
   it('returns the still of the stop in the language asked for', () => {
-    expect(pickBoardingMapImage(ENTRIES, STOP, cardMap(), 'ko')).toBe('stop.ko');
-    expect(pickBoardingMapImage(ENTRIES, STOP, cardMap(), 'en')).toBe('stop.en');
-    expect(pickBoardingMapImage(ENTRIES, STOP, cardMap(), 'zh')).toBe('stop.zh');
+    expect(pickPinOnlyCardImage(ENTRIES, STOP, cardMap(), 'ko')).toBe('stop.ko');
+    expect(pickPinOnlyCardImage(ENTRIES, STOP, cardMap(), 'en')).toBe('stop.en');
+    expect(pickPinOnlyCardImage(ENTRIES, STOP, cardMap(), 'zh')).toBe('stop.zh');
   });
 
   it('tells two stops apart by their coordinates', () => {
-    expect(pickBoardingMapImage(ENTRIES, ENTRIES[1].coords, cardMap(), 'ko')).toBe('other.ko');
+    expect(pickPinOnlyCardImage(ENTRIES, ENTRIES[1].coords, cardMap(), 'ko')).toBe('other.ko');
   });
 
   it.each([
@@ -32,15 +32,15 @@ describe('pickBoardingMapImage', () => {
     ['just outside the tolerance', 1.1e-6, false],
   ])('matches %s', (_name, offset, matches) => {
     const moved = { lat: STOP.lat + offset, lng: STOP.lng - offset };
-    expect(pickBoardingMapImage(ENTRIES, moved, cardMap(), 'ko')).toBe(matches ? 'stop.ko' : null);
+    expect(pickPinOnlyCardImage(ENTRIES, moved, cardMap(), 'ko')).toBe(matches ? 'stop.ko' : null);
   });
 
   it('has no still for a stop it was not rendered for', () => {
-    expect(pickBoardingMapImage(ENTRIES, { lat: 37.5, lng: 127.0 }, cardMap(), 'ko')).toBeNull();
+    expect(pickPinOnlyCardImage(ENTRIES, { lat: 37.5, lng: 127.0 }, cardMap(), 'ko')).toBeNull();
   });
 
   it('has no still for a card with an exit or a walk, which the card draws itself', () => {
-    expect(pickBoardingMapImage(ENTRIES, STOP, cardMap({ markers: [EXIT] }), 'ko')).toBeNull();
-    expect(pickBoardingMapImage(ENTRIES, STOP, cardMap({ paths: [WALK] }), 'ko')).toBeNull();
+    expect(pickPinOnlyCardImage(ENTRIES, STOP, cardMap({ markers: [EXIT] }), 'ko')).toBeNull();
+    expect(pickPinOnlyCardImage(ENTRIES, STOP, cardMap({ paths: [WALK] }), 'ko')).toBeNull();
   });
 });

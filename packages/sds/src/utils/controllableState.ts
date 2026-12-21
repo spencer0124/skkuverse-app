@@ -1,5 +1,3 @@
-/** WHY: controllableState.test.mts loads this file under plain Node, so it imports nothing. */
-
 export function isControlled<T>(value: T | undefined): value is T {
   return value !== undefined;
 }

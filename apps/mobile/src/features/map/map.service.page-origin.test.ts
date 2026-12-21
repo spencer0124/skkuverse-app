@@ -1,10 +1,3 @@
-/**
- * A place a page opened, through the map's door (ADR 0022 d7, amended
- * 2026-10-27): it opens on the tab beneath the page, and the user's close of
- * it pushes the page back after the stack has changed. Runs the real service
- * against the real store; only the router, analytics, the settings store and
- * the web service are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from 'expo-router';
 import { markTabSwitch } from '@/platform/analytics';
@@ -20,7 +13,8 @@ vi.mock('expo-router', () => ({ router: { navigate: vi.fn(), dismissTo: vi.fn(),
 vi.mock('@/platform/analytics', () => ({ track: vi.fn(), markTabSwitch: vi.fn() }));
 vi.mock('@/platform/ota', () => ({ isPrereleaseBuild: () => false }));
 vi.mock('@/features/web/web.service', () => ({ handleSduiAction: vi.fn(), openWebView: vi.fn() }));
-vi.mock('@skkuverse/shared', () => ({
+vi.mock('@skkuverse/shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@skkuverse/shared')>()),
   useSettingsStore: { getState: () => ({ lastTab: settings.lastTab, preferredCampus: 'hssc' }) },
   createPendingSlot: <T,>() => {
     let value: T | null = null;
@@ -43,15 +37,14 @@ const LINE: MapSheetRequest = { kind: 'line', groupId: 'hssc', source: 'tab' };
 const View = () => null;
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 const VIEWS: Partial<MapSheetViewTable> = {
-  subway_station: { presentation: 'swap', View, profile: 'stop', label: 'map.sheet.a11y.list', keyOf },
-  line: { presentation: 'swap', View, profile: 'route', label: 'map.sheet.a11y.list', keyOf },
+  subway_station: { presentation: 'swap', View, profile: 'stop', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
+  line: { presentation: 'swap', View, profile: 'route', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
 };
 
 function opened(state: MapTaskState, request: MapSheetRequest, origin?: PageOrigin): MapTaskState {
   return reduceMapTask(state, { type: 'push', request, key: keyOf(request), layers: {}, detent: 'max', ...(origin && { origin }) });
 }
 
-/** The stack at the moment the page was pushed back. */
 let stackAtPush: readonly unknown[] | null = null;
 
 beforeEach(() => {
@@ -144,6 +137,35 @@ describe('openMapAtPlace with a page origin', () => {
   });
 });
 
+describe('the place link is queued before the router dismisses to its tab', () => {
+  let linkAtDismiss: unknown = null;
+
+  beforeEach(() => {
+    linkAtDismiss = null;
+    vi.mocked(router.dismissTo).mockImplementation(() => {
+      linkAtDismiss = mapPlaceLinkQueue.consume('map') ?? mapPlaceLinkQueue.consume('transit');
+    });
+  });
+
+  it('for a place opened from a page above the tabs', () => {
+    openMapAtPlace({ kind: 'subway_station', placeId: '0150' }, 'route_detail', ROUTE);
+
+    expect(linkAtDismiss).toMatchObject({ placeId: '0150', origin: ROUTE });
+  });
+
+  it('for a place with no page behind it', () => {
+    openMapAtPlace({ kind: 'subway_station', placeId: '0150' }, 'sdui');
+
+    expect(linkAtDismiss).toMatchObject({ placeId: '0150', tab: 'transit' });
+  });
+
+  it('opens a bare id as an event place, in the event place home tab', () => {
+    openMapAtPlace({ kind: null, placeId: 'booth-1' }, 'deeplink');
+
+    expect(linkAtDismiss).toMatchObject({ kind: 'event', placeId: 'booth-1', tab: 'map' });
+  });
+});
+
 describe('followFocusedRoute: an origin lasts only while its tab stays in front', () => {
   const STATION_ON_MAP = () => useMapStore.getState().tasks.map.stack.at(-1);
 
@@ -173,7 +195,7 @@ describe('followFocusedRoute: an origin lasts only while its tab stays in front'
     const OTHER: MapSheetRequest = { kind: 'skku_building', placeId: '2', highlightSpaceCd: null, source: 'search' };
     useMapStore.setState({ tasks: { map: opened(EMPTY_TASK, BUILDING, ROUTE), transit: EMPTY_TASK } });
 
-    followFocusedRoute('campus', null); // the search screen
+    followFocusedRoute('campus', null);
     useMapStore.getState().dispatchTask('map', { type: 'select', request: OTHER, key: keyOf(OTHER), layers: {}, detent: 'max' });
     followFocusedRoute(null, 'campus');
 

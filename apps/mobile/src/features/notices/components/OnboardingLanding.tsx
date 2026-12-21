@@ -1,25 +1,20 @@
 import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Txt, TextButton, createThemedStyles } from '@skkuverse/sds';
 import { useT, SdsSpacing } from '@skkuverse/shared';
 import { NoticePreviewCard } from '@/components/previews/NoticePreviewCard';
+import { useTabBarInset } from '@/components/useTabBarInset';
 import { logNoticesContentSelect } from '@/platform/analytics';
+import { bottomClearance } from '../tab-bar-clearance.rules';
 import { useOnboardingLanding } from './useOnboardingLanding';
-
-// QUIRK(ios): iOS 26's floating Liquid Glass tab bar is not in safeAreaInsets, while the JSX tab bar
-// elsewhere is, so only iOS 26 absorbs it.
-const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
 interface Props {
   onStartPress: () => void;
   onExistingAccountPress: () => void;
-  /** WHY: both CTAs disable while a sign-in is in flight, against a double tap. */
   loading?: boolean;
   signInError?: string | null;
 }
 
-// WHY: NoticePreviewCard is shared with the first-launch intro, so the two surfaces cannot drift.
 export function OnboardingLanding({
   onStartPress,
   onExistingAccountPress,
@@ -28,10 +23,13 @@ export function OnboardingLanding({
 }: Props) {
   const styles = useStyles();
   const { t } = useT();
-  const { isAnonymous } = useOnboardingLanding();
+  const { showsExistingAccountLink } = useOnboardingLanding();
+  const tabBarInset = useTabBarInset();
+  const safeBottom = useSafeAreaInsets().bottom;
+  const paddingBottom = bottomClearance({ tabBarInset, safeBottom }) + SdsSpacing.x6;
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.inner}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={[styles.inner, { paddingBottom }]}>
         <View>
           <Txt typography="t13" fontWeight="bold">
             성균관대 공지,
@@ -61,7 +59,7 @@ export function OnboardingLanding({
           >
             {t('onboarding.landingCta')}
           </Button>
-          {isAnonymous ? (
+          {showsExistingAccountLink ? (
             <TextButton
               typography="t5"
               color="placeholder"
@@ -96,7 +94,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     flex: 1,
     paddingTop: SdsSpacing.x14,
     paddingHorizontal: SdsSpacing.x6,
-    paddingBottom: GLASS_AVAILABLE ? 80 : 24,
   },
   subtitle: {
     marginTop: SdsSpacing.x4,

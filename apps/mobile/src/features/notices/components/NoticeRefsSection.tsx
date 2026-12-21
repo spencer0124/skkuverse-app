@@ -32,7 +32,7 @@ export function NoticeRefsSection({ refs, onAttachmentPress, onLinkPress, onPhon
       ))}
       {refs.links.map((link) => (
         <RefRow
-          key={link.url}
+          key={link.rawUrl}
           Icon={LinkSimpleIcon}
           title={toLinkRowTitle(link)}
           subtitle={toLinkRowSubtitle(link) ?? t('notices.brief.link')}

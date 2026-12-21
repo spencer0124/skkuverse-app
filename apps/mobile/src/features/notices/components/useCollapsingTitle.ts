@@ -16,8 +16,8 @@ export function useCollapsingTitle() {
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentInset } = event.nativeEvent;
-      // WHY: under a translucent header the content starts below an inset, so its visible top is offset plus inset.
-      const shouldShow = contentOffset.y + contentInset.top > titleBottom.current;
+      const visibleTop = contentOffset.y + contentInset.top;
+      const shouldShow = visibleTop > titleBottom.current;
       if (shouldShow === isShown.current) return;
       isShown.current = shouldShow;
       Animated.timing(opacity, { toValue: shouldShow ? 1 : 0, duration: FADE_MS, useNativeDriver: true }).start();

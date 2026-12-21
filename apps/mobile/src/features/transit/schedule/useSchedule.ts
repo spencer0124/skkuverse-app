@@ -1,9 +1,8 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import {
   kstDate,
   useEngagementStore,
-  useSettingsStore,
   useT,
 } from '@skkuverse/shared';
 import {
@@ -12,11 +11,15 @@ import {
   logBusServiceSwitch,
   track,
 } from '@/platform/analytics';
+import type { LogBusRouteOpenInputs } from '@/platform/analytics.types';
 import { asEntrySource, isPageReturn } from '@/platform/analytics.rules';
 import { openMapPlace } from '@/features/web/web.service';
 import { useNow } from '@/platform/clock';
 import { useTransitLoadError } from '../components/useTransitLoadError';
 import { useScheduleRefresh } from './useScheduleRefresh';
+import { useOnce } from './components/useOnce';
+import { useRememberedService } from './components/useRememberedService';
+import { toDayView } from './day-view.rules';
 import { getNextBus } from './schedule.rules';
 import type { OnStationPress, ScheduleSection } from './schedule.types';
 import { groupDaysByWeek, findWeekAndDayIndex } from './week.rules';
@@ -28,14 +31,11 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const router = useRouter();
   const { t, tpl } = useT();
   const { data: config, isLoading: configLoading, isError: configError } = useBusConfig(groupId);
-  // WHY: the config has no error UI; a failed one leaves the skeleton up.
   useTransitLoadError('bus_config', groupId, configError && !config);
 
   const isSchedule = config?.screenType === 'schedule';
   const screenConfig = isSchedule ? config.screen : undefined;
 
-  // WHY: the server's `features[]` is the only source of the info URL; no group without an info page gets a
-  // hardcoded fallback, or the header button shows on every bus.
   const infoUrl = screenConfig ? toInfoUrl(screenConfig.features) : undefined;
   const handleInfoPress = useCallback(() => {
     if (!infoUrl || !config) return;
@@ -50,32 +50,23 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     } as never);
   }, [infoUrl, config, router, groupId]);
 
-  // WHY: a timetable pushed back by closing a station resumes the visit: no second open, view or visit count.
   const returning = isPageReturn(source);
 
-  useEffect(() => {
-    if (!config || !groupId || returning) return;
-    logBusRouteOpen({
-      routeId: groupId,
-      routeLabel: config.label,
-      screenType: 'schedule',
-      source: asEntrySource(source),
-    });
-  }, [config?.label, groupId]); // eslint-disable-line react-hooks/exhaustive-deps -- one open per route, not per change of entry source
+  const routeOpen: LogBusRouteOpenInputs | undefined =
+    config && groupId && !returning
+      ? { routeId: groupId, routeLabel: config.label, screenType: 'schedule', source: asEntrySource(source) }
+      : undefined;
+  useOnce(routeOpen?.routeId, () => {
+    if (routeOpen) logBusRouteOpen(routeOpen);
+  });
 
-  // WHY: counted on every schedule mount, for every group; the transit tab applies the threshold on re-focus.
-  useEffect(() => {
-    if (!returning) useEngagementStore.getState().incrementInjaShuttleVisit();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per mount; a mount's source does not change
+  useOnce(returning ? undefined : 'visit', () => {
+    useEngagementStore.getState().incrementInjaShuttleVisit();
+  });
 
-  // WHY: a chip tap runs in a transition and a store write never does, so the pick is written after the tap
-  // rendered; a store read here would re-render the whole screen synchronously. Chips remember the last pick;
-  // a segment is a direction, which changes with the time of day, so it is never remembered.
   const isChips = screenConfig?.serviceSelector === 'chips';
   const [tappedServiceId, setTappedServiceId] = useState<string | null>(null);
-  const remembered = useSettingsStore((s) =>
-    isChips && groupId && tappedServiceId === null ? s.lastServiceByGroup[groupId] : undefined,
-  );
+  const remembered = useRememberedService(groupId, isChips, tappedServiceId);
   const [activeSection, setActiveSection] = useState<ScheduleSection>('timetable');
   const routeTappedFromBoardingRef = useRef(false);
   const resolved = screenConfig
@@ -98,24 +89,20 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     setTappedServiceId(serviceId);
   };
 
-  useEffect(() => {
-    if (isChips && groupId && tappedServiceId) {
-      useSettingsStore.getState().setLastService(groupId, tappedServiceId);
-    }
-  }, [isChips, groupId, tappedServiceId]);
-
   const shownServiceId = currentService?.serviceId;
   const shownSource = resolved?.source;
   const skipFirstView = useRef(returning);
-  // WHY: the first service shown is counted too, since demand per route would miss every rider who never taps.
-  useEffect(() => {
-    if (!groupId || !shownServiceId || !shownSource) return;
+  const serviceView =
+    groupId && shownServiceId && shownSource
+      ? { route_id: groupId, service_id: shownServiceId, source: shownSource }
+      : undefined;
+  useOnce(serviceView && `${serviceView.route_id}|${serviceView.service_id}`, () => {
     if (skipFirstView.current) {
       skipFirstView.current = false;
       return;
     }
-    track('bus_service_view', { route_id: groupId, service_id: shownServiceId, source: shownSource });
-  }, [groupId, shownServiceId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per service, not per source change
+    if (serviceView) track('bus_service_view', serviceView);
+  });
 
   const {
     scheduleQuery: { data: schedule, isError: scheduleError, refetch: refetchSchedule },
@@ -128,7 +115,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     refetchSchedule,
   );
 
-  // WHY: one clock for the screen, so the next run and the past rows can never disagree.
   const now = useNow(30_000);
 
   const scheduleDays = schedule?.days;
@@ -141,8 +127,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
   const [selectedDayInWeekIndex, setSelectedDayInWeekIndex] = useState(0);
 
-  // WHY: keyed by service, server day and dates, never by the days' contents: a refresh brings new estimates
-  // for the same dates and must leave the rider's picked day alone.
   const syncKey = [
     currentService?.endpoint ?? '',
     serverSelectedDate ?? '',
@@ -170,14 +154,14 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const todayDate = kstDate(now);
   const isToday = selectedDay?.date === todayDate;
 
-  const bannerNotice = selectedDay?.notices?.[0];
+  const dayView = useMemo(() => toDayView(selectedDay), [selectedDay]);
+  const bannerNotice = dayView.notices[0];
 
   const nextBus = useMemo(() => {
-    if (!selectedDay?.schedule || selectedDay.display !== 'schedule') return undefined;
-    return getNextBus(selectedDay.schedule, isToday, currentService?.stopSequences, now);
-  }, [selectedDay, isToday, currentService, now]);
+    if (dayView.body.kind !== 'runs' || !dayView.body.isRunning) return undefined;
+    return getNextBus(dayView.body.entries, isToday, currentService?.stopSequences, now);
+  }, [dayView, isToday, currentService, now]);
 
-  // WHY: a segment group does not remember its last direction, so the page pushed back names the service.
   const openStation: OnStationPress = (stationId, from) => {
     const params = { groupId, ...(currentService && { serviceId: currentService.serviceId }) };
     openMapPlace({ kind: 'subway_station', placeId: stationId }, from, { href: '/bus/schedule', params });
@@ -206,6 +190,7 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     selectedDayInWeekIndex,
     setSelectedDayInWeekIndex,
     selectedDay,
+    dayView,
     isToday,
     bannerNotice,
     nextBus,

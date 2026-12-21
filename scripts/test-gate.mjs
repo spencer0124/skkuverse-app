@@ -1,18 +1,7 @@
-// `yarn test:gate <path>...` runs the test suites that own the given paths,
-// each once: a path under a workspace (the root package.json `workspaces`)
-// runs that workspace's `test` script, a path under the root `scripts/` runs
-// `yarn test:repo`, a source the comment rules read runs `yarn test:comments`
-// on it, a doc under `docs/` runs `yarn test:comments` over the tree, and any
-// other path runs nothing.
-//
-// The Claude Code commit gate calls it with the paths a commit holds, so the
-// commit pays for the suites it could have broken and CI runs the rest (`yarn test`).
-// Paths are relative to the repository root, or absolute inside it.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isCommentScoped } from './architecture/comments/tree.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,22 +9,17 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-/** The path relative to `root` in `/` form, or null when it lies outside. */
 function toRelative(path, root) {
   const rel = relative(root, isAbsolute(path) ? path : resolve(root, path));
   if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
   return rel.split(sep).join('/');
 }
 
-/**
- * The workspace directory owning `rel`, matching the root `workspaces`
- * patterns segment by segment (`*` is one segment), or null.
- */
 function owningWorkspace(rel, patterns) {
   const segments = rel.split('/');
   for (const pattern of patterns) {
     const parts = pattern.replace(/\/+$/, '').split('/');
-    if (segments.length <= parts.length) continue; // the directory itself owns no file
+    if (segments.length <= parts.length) continue;
     if (parts.every((part, i) => part === '*' || part === segments[i])) {
       return segments.slice(0, parts.length).join('/');
     }
@@ -43,22 +27,13 @@ function owningWorkspace(rel, patterns) {
   return null;
 }
 
-/**
- * The suites owning `paths`, deduplicated and ordered by owner (workspaces by
- * directory, then the root scripts). Each is `{ label, args }`, where `args`
- * is the yarn invocation.
- */
 export function suitesFor(paths, root = repoRoot) {
   const rootManifest = readJson(resolve(root, 'package.json'));
   const patterns = rootManifest.workspaces ?? [];
   const owners = new Map();
-  const commented = [];
-  let docEdited = false;
   for (const path of paths) {
     const rel = toRelative(path, root);
     if (rel === null) continue;
-    if (isCommentScoped(rel, new Set())) commented.push(rel);
-    if (/^docs\/.*\.md$/.test(rel)) docEdited = true;
     if (rel.startsWith('scripts/')) {
       owners.set('~scripts', { label: 'test:repo', args: ['--silent', 'test:repo'] });
       continue;
@@ -70,9 +45,6 @@ export function suitesFor(paths, root = repoRoot) {
     const manifest = readJson(manifestPath);
     if (!manifest.name || !manifest.scripts?.test) continue;
     owners.set(dir, { label: manifest.name, args: ['--silent', 'workspace', manifest.name, 'test'] });
-  }
-  if (docEdited || commented.length > 0) {
-    owners.set('~comments', { label: 'comments', args: ['--silent', 'test:comments', ...(docEdited ? [] : commented)] });
   }
   return [...owners.keys()].sort().map((key) => owners.get(key));
 }
@@ -87,8 +59,7 @@ function main(paths) {
     console.log('test:gate: no test suite owns the given paths');
     return 0;
   }
-  // The gate quotes only the tail of this output. Piped, `node --test` reports
-  // TAP with each failure inline; the spec reporter repeats the failures last.
+  // Piped, `node --test` reports TAP with each failure inline; the spec reporter repeats the failures last.
   const env = {
     ...process.env,
     NODE_OPTIONS: [process.env.NODE_OPTIONS, '--test-reporter=spec'].filter(Boolean).join(' '),

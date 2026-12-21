@@ -1,10 +1,3 @@
-/**
- * Resolving a game id against the games registry (design D5, spec
- * games/game-host "Exposure is controlled by the registry"): every
- * combination of listed, enabled, readable and protocol. The app bundles no
- * page, so an id the registry does not list, or a registry unreachable with
- * nothing cached, opens nothing.
- */
 import { describe, expect, it } from 'vitest';
 import { resolveGameExposure, resolveGamePage, toGamePage, toOpenableGameIds } from './exposure.rules';
 import type { GameExposure, GameRegistryEntry } from './games.types';
@@ -32,27 +25,22 @@ describe('resolveGameExposure', () => {
     ['an empty registry', [], { kind: 'unknown' }],
     ['registry unreachable and uncached', null, { kind: 'unknown' }],
   ])('%s', (_, index, expected) => {
-    // Act
     const exposure = resolveGameExposure('apple-game', { index, hostProtocol: HOST });
 
-    // Assert
     expect(exposure).toStrictEqual(expected);
   });
 
   it('reads the entry for the id asked about, whatever else is listed', () => {
-    // Arrange
     const index = [
       entry({ id: 'suika-game', enabled: false }),
       entry({ id: 'apple-game' }),
       entry({ id: 'unknown-to-this-build' }),
     ];
 
-    // Act
     const apple = resolveGameExposure('apple-game', { index, hostProtocol: HOST });
     const suika = resolveGameExposure('suika-game', { index, hostProtocol: HOST });
     const wave = resolveGameExposure('wave-run', { index, hostProtocol: HOST });
 
-    // Assert
     expect([apple.kind, suika.kind, wave.kind]).toStrictEqual(['hosted', 'hidden', 'unknown']);
   });
 });
@@ -64,7 +52,6 @@ describe('toOpenableGameIds', () => {
   const listed = (id: string, fields: Partial<GameRegistryEntry> = {}) => entry({ id, entryUrl: at(id), ...fields });
 
   it('keeps games that open in their order, and drops hidden and unknown ones', () => {
-    // Arrange
     const index = [
       listed('apple-game'),
       listed('suika-game', { enabled: false }),
@@ -73,51 +60,39 @@ describe('toOpenableGameIds', () => {
       listed('not-in-this-build'),
     ];
 
-    // Act
     const ids = toOpenableGameIds(IDS, { index, hostProtocol: HOST, origins });
 
-    // Assert
     expect(ids).toStrictEqual(['subway-typing', 'apple-game']);
   });
 
   it('drops a hosted game whose entry is off the origin games.origins maps to it', () => {
-    // Arrange
     const index = [listed('apple-game', { entryUrl: at('suika-game') }), listed('suika-game')];
 
-    // Act
     const ids = toOpenableGameIds(IDS, { index, hostProtocol: HOST, origins });
 
-    // Assert
     expect(ids).toStrictEqual(['suika-game']);
   });
 
   it('keeps no game before the game origins are known', () => {
-    // Act
     const ids = toOpenableGameIds(IDS, { index: [listed('apple-game')], hostProtocol: HOST, origins: {} });
 
-    // Assert
     expect(ids).toStrictEqual([]);
   });
 
   it('keeps no game while the registry is unreachable and nothing is cached', () => {
-    // Act
     const ids = toOpenableGameIds(IDS, { index: null, hostProtocol: HOST, origins });
 
-    // Assert
     expect(ids).toStrictEqual([]);
   });
 });
 
 describe('resolveGamePage', () => {
   it('is the page toGamePage gives for the exposure, the decision a tap and a tile share', () => {
-    // Arrange
     const origins = { 'https://apple-game.game.skkuverse.com': 'apple-game' };
 
-    // Act
     const page = resolveGamePage('apple-game', { index: [entry()], hostProtocol: HOST, origins });
     const hidden = resolveGamePage('apple-game', { index: [entry({ enabled: false })], hostProtocol: HOST, origins });
 
-    // Assert
     expect(page).toStrictEqual({ kind: 'hosted', entryUrl: URL, origin: 'https://apple-game.game.skkuverse.com' });
     expect(hidden).toBeNull();
   });

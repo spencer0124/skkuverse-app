@@ -13,6 +13,7 @@ import {
   sanitizeParams,
   TAB_SWITCH_MARK_MS,
   tabSwitchCause,
+  tabSwitchParams,
   withEntrySource,
 } from './analytics.rules';
 
@@ -136,38 +137,48 @@ describe('tabSwitchCause: what the app said would switch the tab', () => {
   });
 });
 
+describe('tabSwitchParams: the row a tab switch sends', () => {
+  const MARK = { tab: 'transit', cause: 'chip', at: 1_000 } as const;
+
+  test('carries the app-made cause when the caller reads causes', () => {
+    expect(tabSwitchParams('transit', MARK, 1_100, { withCause: true })).toStrictEqual({ tab_name: 'transit', cause: 'chip' });
+  });
+
+  test('stays the bare row for the user\'s own switch', () => {
+    expect(tabSwitchParams('home', MARK, 1_100, { withCause: true })).toStrictEqual({ tab_name: 'home' });
+  });
+
+  test('stays the bare row for a caller that opts out, even for a fresh mark on the same tab', () => {
+    expect(tabSwitchParams('transit', MARK, 1_100, { withCause: false })).toStrictEqual({ tab_name: 'transit' });
+  });
+});
+
 describe('isInFirstLaunchWindow: a runtime that starts soon after the install stamp is still its first launch', () => {
   const NOW = Date.parse('2026-12-14T03:00:00.000Z');
 
   test.each([
-    ['no stamp yet', 0, true],
+    ['no stamp yet', null, true],
     ['stamped 20 s ago, as by the runtime an update at first launch reloads from', NOW - 20_000, true],
     ['stamped just inside the window', NOW - FIRST_LAUNCH_WINDOW_MS + 1, true],
     ['stamped exactly the window ago', NOW - FIRST_LAUNCH_WINDOW_MS, false],
     ['stamped a day ago', NOW - 24 * 60 * 60_000, false],
   ])('%s', (_case, firstLaunchAt, expected) => {
-    // Act / Assert
     expect(isInFirstLaunchWindow(firstLaunchAt, NOW)).toBe(expected);
   });
 });
 
 describe('firstSinceLaunch: the time to a first action, once per process', () => {
   test('answers the time since launch the first time only', () => {
-    // Arrange
     const first = firstSinceLaunch(1_000);
 
-    // Act
     const answers = [first(4_250), first(9_000), first(12_000)];
 
-    // Assert
     expect(answers).toEqual([3_250, undefined, undefined]);
   });
 
   test('never answers a negative time for a clock that stepped back', () => {
-    // Arrange
     const first = firstSinceLaunch(5_000);
 
-    // Act / Assert
     expect(first(4_000)).toBe(0);
   });
 });

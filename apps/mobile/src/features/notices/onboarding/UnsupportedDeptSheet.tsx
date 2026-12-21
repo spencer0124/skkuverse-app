@@ -10,10 +10,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-/**
- * WHY: with no umbrella there is no alternative to offer, so the sheet only explains; with no reason copy
- * anywhere (server text, then bundled keys) it stays closed.
- */
 export function UnsupportedDeptSheet({ source, umbrella, onAccept, onDismiss }: Props) {
   const { t, tpl } = useT();
   const serverCopy = source?.excludeReasonText ?? null;

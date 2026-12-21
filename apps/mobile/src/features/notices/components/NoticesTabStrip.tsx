@@ -1,9 +1,3 @@
-/**
- * QUIRK(ios): the native bar keeps its Liquid Glass header items only without a `header` callback, so the
- * strip lives in the list's ListHeaderComponent, which keeps the list RNSScreen's subviews[0].
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md
- */
-
 import { StyleSheet, View } from 'react-native';
 import { Tab, createThemedStyles } from '@skkuverse/sds';
 import { useActiveNoticeTab } from '../useActiveNoticeTab';

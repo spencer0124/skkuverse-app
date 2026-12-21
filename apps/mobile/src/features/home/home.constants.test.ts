@@ -3,11 +3,6 @@ import { translations } from '../../../../../packages/shared/src/i18n/translatio
 import { mockHomeLayout } from './home.constants';
 import { homeLayoutSchema } from './home.schema';
 
-/**
- * The mock stands in for the tab's future endpoint, so it must be a layout that
- * endpoint could serve: re-serialized to the wire shape (actions flattened) and
- * parsed back, nothing may be lost.
- */
 describe('mockHomeLayout', () => {
   it.each(['ko', 'en', 'zh'] as const)('is a layout the parser accepts unchanged (%s)', (lang) => {
     const layout = mockHomeLayout((key) => translations[lang][key]);

@@ -1,14 +1,3 @@
-// Every usage rule an `sds/*` lint message cites resolves in the guide.
-//
-// Each message ends "See COLOR-01 in packages/sds/SDS.md "Lint rules"", and
-// that table links the ID to its section in docs/reference/design-usage.md.
-// A message that cites an ID the guide has no section for sends the reader,
-// often an agent blocked by the gate, to nothing. The guide gives each rule an
-// anchor `<a id="color-01"></a>`, the ID in lower case.
-//
-// The IDs are read from the source rather than from the loaded plugin's
-// messages, because `sds/no-handbuilt-part` fills its ID in from a data table
-// (`{{rule}}`), and the no-restricted-imports messages live in the config.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,24 +6,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Where the cited IDs live: the plugin, the config's import bans, and the lint rules table. */
 const SOURCES = ['scripts/eslint/plugin-sds.cjs', 'eslint.config.js', 'packages/sds/SDS.md'];
 const GUIDE = 'docs/reference/design-usage.md';
 
-/** A usage-rule ID: `COLOR-01`, `A11Y-08`, `CALLOUT-07`. */
 const RULE_ID = /\b[A-Z][A-Z0-9]*-\d{2}\b/g;
 
-/** The usage-rule IDs a text cites, sorted and deduplicated. */
 export function citedIds(text) {
   return [...new Set(text.match(RULE_ID) ?? [])].sort();
 }
 
-/** The anchors a guide declares with `<a id="…">`. */
 export function anchorsIn(guide) {
   return new Set([...guide.matchAll(/<a id="([^"]+)"><\/a>/g)].map((match) => match[1]));
 }
 
-/** The IDs among `ids` that have no anchor in `guide`. */
 export function missingAnchors(ids, guide) {
   const anchors = anchorsIn(guide);
   return ids.filter((id) => !anchors.has(id.toLowerCase()));
@@ -53,7 +37,6 @@ test('reads IDs from messages and data tables alike', () => {
 });
 
 test('the lint messages cite usage rules at all', () => {
-  // Guards the scan itself: an empty list would pass the test below vacuously.
   assert.ok(citedIds(read('scripts/eslint/plugin-sds.cjs')).length > 0);
 });
 

@@ -16,12 +16,10 @@ type RequestObserver = (timing: RequestTiming) => void;
 
 let observer: RequestObserver | null = null;
 
-/** WHY: the app decides what a timing is worth and where it goes, so this package imports no analytics. */
 export function setRequestObserver(next: RequestObserver): void {
   observer = next;
 }
 
-/** WHY: around the whole call, so the time is the caller's wait: the token, each attempt and the delay between. */
 export async function timed(path: string, send: () => Promise<AxiosResponse>): Promise<AxiosResponse> {
   const startedAt = Date.now();
   let outcome: RequestOutcome = 'network';

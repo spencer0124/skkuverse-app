@@ -24,15 +24,13 @@ export function useStationSheet(
   const subway = useSubway(stationId, line, source);
   const { data } = subway;
 
-  // WHY: frame the station once per entry, and only once the visible map's padding exists.
-  const { visibleMapReady } = layout;
   const framedEntry = useRef<number | null>(null);
   useEffect(() => {
     const coords = data?.coords;
-    if (!visibleMapReady || framedEntry.current === entry.id || !coords || !mapConfig) return;
+    if (framedEntry.current === entry.id || !coords || !mapConfig) return;
     framedEntry.current = entry.id;
     moveTo(toStopCamera(coords, mapConfig.cameraDefaults.markerFocus), { request: 'sheet' });
-  }, [visibleMapReady, entry.id, data, mapConfig, moveTo]);
+  }, [entry.id, data, mapConfig, moveTo]);
 
   const lens = useMemo<MapOverlayLens | null>(() => {
     if (!data) return null;

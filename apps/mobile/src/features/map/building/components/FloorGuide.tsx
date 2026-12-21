@@ -1,119 +1,262 @@
-import { useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { View } from 'react-native';
-import { SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
-import { AccordionList, Badge, Chip, Txt, createThemedStyles } from '@skkuverse/sds';
-import { logFloorExpand, logSpaceShowAll } from '@/platform/analytics';
-import type { BuildingConnection, FloorInfo } from '../building.types';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { ArrowRightIcon, CaretDownIcon, CaretRightIcon } from 'phosphor-react-native';
+import { SdsDuration, SdsRadius, SdsSpacing, getLocalizedText, useT } from '@skkuverse/shared';
+import { Chip, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { useAppLanguage } from '../../useAppLanguage';
-import { toChipsByFloorBadge, toFloorSections } from './floor-guide.rules';
+import type { FloorRow } from './floor-guide.rules';
+import { FacilityIcon } from './FacilityIcon';
+import { FloorFacts } from './FloorFacts';
+import { useControlFill } from './useControlFill';
+
+const TILE_SIZE = 40;
+const ROW_ICON_SIZE = 16;
+const LINE_ICON_SIZE = 14;
+
+export interface FloorFocus {
+  floorIndex: number;
+  spaceCd: string | null;
+  nonce: number;
+}
 
 interface FloorGuideProps {
-  skkuId: number;
-  floors: FloorInfo[];
-  connections: BuildingConnection[];
-  highlightedFloor: number | null;
+  rows: FloorRow[];
+  expandedIndex: number | null;
+  onToggle: (index: number) => void;
   highlightSpaceCd?: string;
-  onConnectionTap: (targetSkkuId: number) => void;
+  onConnectionTap: (targetSkkuId: number, toFloor: string) => void;
+  focus: FloorFocus | null;
+  contentRef: RefObject<View | null>;
+  onFocusMeasured: (y: number, nonce: number) => void;
 }
 
 export function FloorGuide({
-  skkuId,
-  floors,
-  connections,
-  highlightedFloor,
+  rows,
+  expandedIndex,
+  onToggle,
   highlightSpaceCd,
   onConnectionTap,
+  focus,
+  contentRef,
+  onFocusMeasured,
 }: FloorGuideProps) {
-  const styles = useStyles();
-  const lang = useAppLanguage();
-  const { tpl } = useT();
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(highlightedFloor);
-  const [showAllMap, setShowAllMap] = useState<Record<number, boolean>>({});
+  const targets = useRef(new Map<string, View>());
+  const targetRef = useCallback(
+    (key: string) => (node: View | null) => {
+      if (node) targets.current.set(key, node);
+      else targets.current.delete(key);
+    },
+    [],
+  );
 
-  const sections = useMemo(() => toFloorSections(floors, lang, tpl), [floors, lang, tpl]);
-  const chipsByFloorBadge = useMemo(() => toChipsByFloorBadge(connections, lang), [connections, lang]);
+  useEffect(() => {
+    if (!focus) return;
+    const handle = requestAnimationFrame(() => {
+      const target = (focus.spaceCd && targets.current.get(`room:${focus.spaceCd}`)) || targets.current.get(`floor:${focus.floorIndex}`);
+      const content = contentRef.current;
+      if (!target || !content) return;
+      target.measureLayout(content, (_x, y) => onFocusMeasured(y, focus.nonce), () => {});
+    });
+    return () => cancelAnimationFrame(handle);
+  }, [focus, contentRef, onFocusMeasured]);
 
   return (
-    <AccordionList
-      sections={sections}
-      expandedIndex={expandedIndex}
-      onToggle={(i) => {
-        setExpandedIndex(i);
-        if (i != null) {
-          const floorName = sections[i]?.title ?? '';
-          logFloorExpand(skkuId, floorName);
-        }
-      }}
-      showAllMap={showAllMap}
-      accentColor="brand"
-      onShowAll={(i) => {
-        setShowAllMap((prev) => ({ ...prev, [i]: true }));
-        const floorName = sections[i]?.title ?? '';
-        logSpaceShowAll(skkuId, floorName);
-      }}
-      keyExtractor={(space) => space.spaceCd}
-      highlightKey={highlightSpaceCd}
-      renderRight={(section) => {
-        const chips = chipsByFloorBadge[section.badge ?? ''];
-        if (!chips) return null;
-        return (
-          <View style={styles.connChipRow}>
-            {chips.map((chip) => (
-              <Chip.Button
-                key={chip.targetSkkuId}
-                size="small"
-                onPress={() => onConnectionTap(chip.targetSkkuId)}
-              >
-                <Chip.Label>{'→ ' + chip.label}</Chip.Label>
-              </Chip.Button>
-            ))}
-          </View>
-        );
-      }}
-      renderItem={(space, _i, highlighted) => (
-        <View
-          style={[
-            styles.spaceRow,
-            highlighted && styles.spaceHighlight,
-          ]}
-        >
-          <Txt
-            typography="t3"
-            fontWeight={highlighted ? 'medium' : 'regular'}
-            color={highlighted ? 'brand' : 'neutralMuted'}
-            style={styles.spaceName}
-          >
-            {getLocalizedText(space.name, lang)}
-          </Txt>
-          <Badge
-            size="xsmall"
-            color={highlighted ? 'brand' : 'placeholder'}
-            backgroundColor={highlighted ? 'brandWeak' : 'neutralWeak'}
-            style={{ minWidth: 64 }}
-          >
-            {space.spaceCd}
-          </Badge>
+    <View>
+      {rows.map((row, i) => (
+        <View key={row.index} ref={targetRef(`floor:${row.index}`)} collapsable={false}>
+          <FloorRowView
+            row={row}
+            isFirst={i === 0}
+            expanded={expandedIndex === row.index}
+            onToggle={() => onToggle(row.index)}
+            highlightSpaceCd={highlightSpaceCd}
+            onConnectionTap={onConnectionTap}
+            roomRef={targetRef}
+          />
         </View>
-      )}
-    />
+      ))}
+    </View>
   );
 }
 
+interface FloorRowViewProps {
+  row: FloorRow;
+  isFirst: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  highlightSpaceCd?: string;
+  onConnectionTap: (targetSkkuId: number, toFloor: string) => void;
+  roomRef: (key: string) => (node: View | null) => void;
+}
+
+function FloorRowView({ row, isFirst, expanded, onToggle, highlightSpaceCd, onConnectionTap, roomRef }: FloorRowViewProps) {
+  const styles = useStyles();
+  const color = useSemanticColors();
+  const controlFill = useControlFill();
+  const lang = useAppLanguage();
+  const { tpl } = useT();
+  const { facilityIcons, connectionSummary } = row;
+
+  return (
+    <View>
+      {!isFirst && <View style={styles.divider} />}
+      <Pressable bg="transparent" feedback="color" onPress={onToggle} accessibilityState={{ expanded }} style={styles.row}>
+        <View
+          style={[
+            styles.tile,
+            { backgroundColor: expanded ? color.bg.neutralInverted : controlFill },
+          ]}
+        >
+          <Txt typography="t3" fontWeight="bold" color={expanded ? 'neutralInverted' : 'neutralSubtle'}>
+            {row.badge}
+          </Txt>
+        </View>
+        <Txt typography="t6" fontWeight="medium" numberOfLines={2} style={styles.label}>
+          {row.label}
+        </Txt>
+        <View style={styles.trailing}>
+          {facilityIcons.shown.length > 0 && (
+            <View accessible accessibilityRole="image" accessibilityLabel={facilityIcons.label} style={styles.icons}>
+              {facilityIcons.shown.map((chip) => (
+                <FacilityIcon key={chip.kind} kind={chip.kind} size={ROW_ICON_SIZE} color={color.fg.neutralSubtle} />
+              ))}
+              {facilityIcons.extra > 0 && (
+                <Txt typography="t3" fontWeight="medium" color="neutralSubtle">
+                  +{facilityIcons.extra}
+                </Txt>
+              )}
+            </View>
+          )}
+          {connectionSummary.kind === 'single' && (
+            <Chip.Button
+              size="small"
+              style={styles.connectionChip}
+              onPress={() => onConnectionTap(connectionSummary.chip.targetSkkuId, connectionSummary.chip.toFloor)}
+            >
+              <Chip.PrefixIcon>
+                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
+              </Chip.PrefixIcon>
+              <Chip.Label style={styles.connectionLabel}>{connectionSummary.chip.label}</Chip.Label>
+            </Chip.Button>
+          )}
+          {connectionSummary.kind === 'many' && (
+            <Chip.Button size="small" style={styles.connectionChip} onPress={onToggle}>
+              <Chip.PrefixIcon>
+                <ArrowRightIcon size={LINE_ICON_SIZE} color={color.fg.neutral} weight="bold" />
+              </Chip.PrefixIcon>
+              <Chip.Label style={styles.connectionLabel}>{tpl('building.connectionCount', connectionSummary.count)}</Chip.Label>
+            </Chip.Button>
+          )}
+        </View>
+        {expanded ? (
+          <CaretDownIcon size={18} color={color.fg.placeholder} />
+        ) : (
+          <CaretRightIcon size={18} color={color.fg.placeholder} />
+        )}
+      </Pressable>
+
+      {expanded && (
+        <Animated.View
+          entering={FadeIn.duration(SdsDuration.fast)}
+          exiting={FadeOut.duration(SdsDuration.instant)}
+          style={styles.rooms}
+        >
+          <FloorFacts facts={row.facts} onConnectionTap={onConnectionTap} />
+          {row.rooms.map((room) => {
+            const highlighted = room.spaceCd === highlightSpaceCd;
+            return (
+              <View
+                key={room.spaceCd}
+                ref={roomRef(`room:${room.spaceCd}`)}
+                collapsable={false}
+                style={[styles.room, highlighted && styles.roomHighlight]}
+              >
+                <Txt
+                  typography="t4"
+                  fontWeight={highlighted ? 'bold' : 'medium'}
+                  color={highlighted ? 'brand' : 'neutralSubtle'}
+                  style={styles.roomCode}
+                >
+                  {room.spaceCd}
+                </Txt>
+                <Txt
+                  typography="t5"
+                  fontWeight={highlighted ? 'medium' : 'regular'}
+                  color={highlighted ? 'brand' : 'neutral'}
+                  style={styles.roomName}
+                >
+                  {getLocalizedText(room.name, lang)}
+                </Txt>
+              </View>
+            );
+          })}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+const ROW_INSET = SdsSpacing.x5 + TILE_SIZE + SdsSpacing.x3;
+
 const useStyles = createThemedStyles(({ color }) => ({
-  spaceRow: {
+  divider: {
+    height: 1,
+    marginLeft: ROW_INSET,
+    backgroundColor: color.stroke.neutralSubtle,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: SdsSpacing.x2_5,
+    gap: SdsSpacing.x3,
+    paddingHorizontal: SdsSpacing.x5,
+    paddingVertical: SdsSpacing.x3,
   },
-  spaceHighlight: {
-    backgroundColor: color.bg.brandWeak,
+  tile: {
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+    borderRadius: SdsRadius.r3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  spaceName: {
+  label: {
     flex: 1,
   },
-  connChipRow: {
+  trailing: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SdsSpacing.x1_5,
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: SdsSpacing.x2,
+  },
+  icons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x1,
+  },
+  connectionChip: {
+    paddingHorizontal: SdsSpacing.x1,
+  },
+  connectionLabel: {
+    paddingHorizontal: SdsSpacing.x1,
+  },
+  rooms: {
+    paddingLeft: ROW_INSET,
+    paddingRight: SdsSpacing.x5,
+    paddingBottom: SdsSpacing.x3,
+  },
+  room: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x3,
+    paddingVertical: SdsSpacing.x2_5,
+  },
+  roomHighlight: {
+    backgroundColor: color.bg.brandWeak,
+  },
+  roomCode: {
+    minWidth: SdsSpacing.x14,
+  },
+  roomName: {
+    flex: 1,
   },
 }));

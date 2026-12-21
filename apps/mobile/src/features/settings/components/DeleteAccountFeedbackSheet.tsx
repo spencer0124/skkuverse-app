@@ -25,8 +25,6 @@ type Props = {
   onSubmit: (feedback?: DeleteAccountFeedback) => void;
 };
 
-// WHY: skip-and-delete runs the same destructive flow, and the Cloud Function drops
-// empty feedback, so `onSubmit(undefined)` is the no-feedback path; no uid is stored.
 export const DeleteAccountFeedbackSheet = forwardRef<SheetRef, Props>(
   function DeleteAccountFeedbackSheet({ isSubmitting, onSubmit }, parentRef) {
     const { t } = useT();

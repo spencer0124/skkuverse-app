@@ -1,36 +1,23 @@
-/**
- * WHY: the layer half holds only what the user expressed, never resolved visibility: a seeded value froze the
- * clock's defaults and let a chip clear wipe the user's choices. A chip is an entry on its tab's stack, so
- * releasing it writes nothing. Never persisted: a sheet reopening at launch on yesterday's booth is wrong.
- */
-
 import { create } from 'zustand';
 import { createPendingSlot, useSettingsStore, type Campus, type PlaceKind } from '@skkuverse/shared';
 import type { ChipSource } from '@/platform/analytics.types';
 import type { EntrySource } from '@/platform/analytics.rules';
 import { devLog } from '@/platform/dev-log';
 import type { MapNavPayload } from '@/features/map/building/building.types';
-import { EMPTY_TASK, activeChip, reduceMapTask, type MapTaskAction } from './map-task.rules';
+import { EMPTY_TASK, activeChip, placeKindOf, reduceMapTask, type MapTaskAction } from './map-task.rules';
 import type { MapTabId } from './map-config.types';
 import type { MapTaskState, PageOrigin } from './sheet-stack.types';
 
 interface MapWorldState {
   selectedCampus: Campus;
-  /** WHY: never seeded, so an absent id lets the schedule answer, and a layer the server stops serving leaves no entry. */
-  overrides: Record<string, boolean>;
-  /** WHY: session-scoped on purpose: it is about this sitting, not a preference (ADR 0008 §3). */
+  userToggles: Record<string, boolean>;
   suggestionsSilenced: boolean;
   activeTab: MapTabId;
 }
 
 interface MapStoreActions {
-  /**
-   * WHY: commits the active chip's narrowing into `overrides` and releases the chip first, so a hand edit keeps
-   * what is on screen instead of snapping the group back.
-   */
   setLayerOverride: (id: string, visible: boolean) => void;
   setSelectedCampus: (id: Campus) => void;
-  /** WHY: a locate is a newer explicit request and is never silenced. */
   silenceSuggestions: () => void;
   setActiveTab: (tab: MapTabId) => void;
   dispatchTask: (tab: MapTabId, action: MapTaskAction) => void;
@@ -42,7 +29,7 @@ export type MapStore = MapWorldState & {
 
 export const useMapStore = create<MapStore>((set) => ({
   selectedCampus: useSettingsStore.getState().preferredCampus,
-  overrides: {},
+  userToggles: {},
   suggestionsSilenced: false,
   activeTab: 'map',
   tasks: { map: EMPTY_TASK, transit: EMPTY_TASK },
@@ -52,9 +39,7 @@ export const useMapStore = create<MapStore>((set) => ({
       const task = state.tasks[state.activeTab];
       const chip = activeChip(task);
       return {
-        // WHY: the chip's resolution folds in first, so its layers keep the values they are shown with.
-        overrides: { ...state.overrides, ...(chip?.layers ?? {}), [id]: visible },
-        // WHY: a hand edit means no chip describes the map, which takes the active-chip strip down.
+        userToggles: { ...state.userToggles, ...(chip?.layers ?? {}), [id]: visible },
         tasks: chip
           ? { ...state.tasks, [state.activeTab]: reduceMapTask(task, { type: 'releaseChip' }) }
           : state.tasks,
@@ -83,14 +68,9 @@ export const useMapStore = create<MapStore>((set) => ({
   },
 }));
 
-/**
- * QUIRK(expo-router): `router.back()` returns no data, so search sets a pending building here and the named
- * tab's ViewModel reads and clears it.
- */
 interface MapNavState {
   pendingNavPayload: MapNavPayload | null;
   setPendingNavPayload: (payload: MapNavPayload) => void;
-  /** WHY: read-and-clear in one call, so a payload cannot be consumed twice; only the named tab reads it. */
   consumePendingNavPayload: (tab: MapTabId) => MapNavPayload | null;
 }
 
@@ -107,16 +87,8 @@ export const useMapNavStore = create<MapNavState>((set, get) => ({
   },
 }));
 
-// WHY: `+native-intent.tsx` runs outside the React tree but shares this module's state. No root-layout consumer:
-// only a map tab can resolve a placeId, and `redirectSystemPath` already made it the destination.
-//
-//
-/**
- * WHY: `null` for a bare `?place=<id>`, which has only ever addressed an event place; `<kind>:<placeId>` is
- * literally a marker's `tap`, so a link cannot disagree with its marker.
- */
 type PendingMapPlaceLink = {
-  kind: PlaceKind | null;
+  kind: PlaceKind;
   placeId: string;
   highlightSpaceCd?: string;
   source?: EntrySource;
@@ -130,14 +102,14 @@ const mapPlaceLinkSlot = createPendingSlot<PendingMapPlaceLink>({
   describe: (p) => ({ kind: p.kind, placeId: p.placeId, tab: p.tab }),
 });
 
+export type MapPlaceLinkInput = Omit<PendingMapPlaceLink, 'kind'> & { kind: PlaceKind | null };
+
 export const mapPlaceLinkQueue = {
-  set: mapPlaceLinkSlot.set,
-  /** WHY: a link for the other tab stays for its consumer. */
+  set: (link: MapPlaceLinkInput) => mapPlaceLinkSlot.set({ ...link, kind: placeKindOf(link) }),
   consume: (tab: MapTabId): PendingMapPlaceLink | null => mapPlaceLinkSlot.consume((p) => p.tab === tab),
   subscribe: mapPlaceLinkSlot.subscribe,
 };
 
-/** WHY: one slot, like the place link: a newer link replaces an unread one. */
 export const mapChipLinkQueue = createPendingSlot<{ chipId: string; source: ChipSource }>({
   name: 'pendingMapChip',
   log: devLog,

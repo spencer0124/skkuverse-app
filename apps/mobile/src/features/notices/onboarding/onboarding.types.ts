@@ -1,6 +1,9 @@
 import type { Campus } from '@skkuverse/shared';
+import type { ONBOARDING_STEP } from './onboarding.constants';
 
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type OnboardingStep = (typeof ONBOARDING_STEP)[keyof typeof ONBOARDING_STEP];
+
+export type NotificationChoice = 'unanswered' | 'accepted' | 'declined';
 
 export interface OnboardingState {
   step: OnboardingStep;
@@ -8,11 +11,8 @@ export interface OnboardingState {
   primaryDeptId: string | null;
   interestDeptIds: string[];
   userName: string | null;
-  // WHY: null until step 5 is answered; false skips step 6.
-  notificationsAccepted: boolean | null;
-  // WHY: reused at finalize, since assembling twice exposes the tabsConfig race.
+  notificationChoice: NotificationChoice;
   seededPickerSelections: Record<string, string[]> | null;
-  /** WHY: frozen at mount; read live, signing in mid-wizard would change the ladder under the user. */
   skipLogin: boolean;
 }
 

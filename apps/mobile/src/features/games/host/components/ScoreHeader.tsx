@@ -87,12 +87,11 @@ export function ScoreHeader({ headline, score, best, format, unit, details, isNe
 
 const useStyles = createThemedStyles(({ color }) => ({
   scoreLine: { flexDirection: 'row', alignItems: 'flex-end', marginTop: SdsSpacing.x1_5 },
-  // WHY: the result's display figure, larger than t13, the scale's top step; no step holds it (TYPE-09).
   score: {
     ...SdsTypo.t13Bold,
     includeFontPadding: false,
     color: color.fg.neutral,
-    // eslint-disable-next-line sds/no-type-size-literal -- a display figure past the scale's top step; see the comment above
+    // eslint-disable-next-line sds/no-type-size-literal -- the result's display figure is larger than t13, the scale's top step, so no step holds it
     fontSize: 44,
     // eslint-disable-next-line sds/no-type-size-literal -- the figure's own line box, which the unit's offset below is measured against
     lineHeight: 52,

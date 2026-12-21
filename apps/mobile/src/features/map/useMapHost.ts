@@ -19,11 +19,12 @@ import { useMapStore } from './map.store';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
 import { useMapConfig } from './useMapConfig';
-import type { MapCommands, MapWorld } from './map-host.types';
+import type { MapCommands, MapRootSheets, MapWorld } from './map-host.types';
 import type { TabScope } from './layers.rules';
 
 interface UseMapHostInputs {
   sheetViews: Partial<MapSheetViewTable>;
+  rootSheets: MapRootSheets;
   tabScope: TabScope;
   tab: MapTabId;
   visibleMapCamera: boolean;
@@ -34,6 +35,7 @@ interface UseMapHostInputs {
 
 export function useMapHost({
   sheetViews,
+  rootSheets,
   tabScope,
   tab,
   visibleMapCamera,
@@ -48,7 +50,7 @@ export function useMapHost({
 
   const selectedCampus = useMapStore((s) => s.selectedCampus);
   const buildingCounts = useBuildingWeekCounts();
-  const overrides = useMapStore((s) => s.overrides);
+  const userToggles = useMapStore((s) => s.userToggles);
   const activeTab = useMapStore((s) => s.activeTab);
   const activeTask = useMapStore((s) => s.tasks[s.activeTab]);
   const mapTask = useMapStore((s) => s.tasks.map);
@@ -58,12 +60,11 @@ export function useMapHost({
   const dispatchTask = useMapStore((s) => s.dispatchTask);
   const setActiveTab = useMapStore((s) => s.setActiveTab);
 
-  // WHY: the shell alone writes the focused tab, so a tab switch and the task it reveals land in one render.
   useEffect(() => {
     setActiveTab(tab);
   }, [tab, setActiveTab]);
 
-  const { layerState } = useMapLayers({ tabScope, mapConfig, activeTab, overrides });
+  const { layerState } = useMapLayers({ tabScope, mapConfig, activeTab, overrides: userToggles });
   const { chips, mapChipRow, transitChipRow, narrowedChip, chipMarkOf, handleChipClear } = useMapChips({
     tabScope,
     mapConfig,
@@ -71,10 +72,11 @@ export function useMapHost({
     mapTask,
     selectedCampus,
   });
-  const { registry, rootSheets, coveredTabs, lowerToReveal, fedPlaces, lenses } = useHostRegistries(sheetViews);
+  const { registry, coveredTabs, lowerToReveal, fedPlaces, lenses } = useHostRegistries(sheetViews, rootSheets);
   const {
     layout,
     visibleMapKnown,
+    visibleMapReady,
     handleRootLayout,
     modalCardBottomGap,
     handleSafeAreaChange,
@@ -104,7 +106,7 @@ export function useMapHost({
     mode: trackingMode,
     scrollLocked,
     mapTouchHandlers,
-    permissionGranted,
+    locationPermission,
     requestPermission,
     handleOptionChanged,
     handleMapInitialized,
@@ -127,12 +129,12 @@ export function useMapHost({
     moveTo,
     fitBounds,
     holdCamera,
-  } = useCameraDriver({ mapRef, mapConfig, activeTab, dispatchTask, mapTouchHandlers, fitSpace });
+  } = useCameraDriver({ mapRef, mapConfig, activeTab, activeTask, visibleMapReady, dispatchTask, mapTouchHandlers, fitSpace });
   const canvasLive = useCanvasPresence(holdCamera, holdTrackingMode);
 
   const {
     focusCampus,
-    suppressNextCampusFocus,
+    selectCampus,
     suggestion,
     handleCameraIdle,
     handleSuggestionAccept,
@@ -167,16 +169,15 @@ export function useMapHost({
     activeTab,
     activeTask,
     selectedCampus,
-    setSelectedCampus,
+    selectCampus,
     cameraTaken,
-    suppressNextCampusFocusRef: suppressNextCampusFocus,
     moveTo,
     focusCampus,
     showUserLocation,
     applyCameraRequest,
   });
 
-  const { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, collisionPeers } = useEventPlaces({
+  const { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, festivalLayers } = useEventPlaces({
     mapConfig,
     activeTask,
     layerState,
@@ -198,12 +199,11 @@ export function useMapHost({
     activeTab,
     presentationLens: presentation.lens,
     layerState,
-    collisionPeers,
+    festivalLayers,
     selectedPlaceId,
     selectedPlace,
   });
 
-  // WHY: one context per rate of change, so a sheet reading only commands is not re-rendered by a clock tick.
   const world = useMemo<MapWorld>(
     () => ({ mapConfig, tabScope, layerState, now, eventPlaces, fedPlaces }),
     [mapConfig, tabScope, layerState, now, eventPlaces, fedPlaces],
@@ -251,7 +251,7 @@ export function useMapHost({
     handleChipClear,
     trackingMode,
     cameraBearing,
-    permissionGranted,
+    locationPermission,
     requestPermission,
     resetNorth,
     suggestion,

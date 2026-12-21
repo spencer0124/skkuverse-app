@@ -1,5 +1,5 @@
-import type { RefObject } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import type { ReactElement, RefObject } from 'react';
+import { Platform, ScrollView, View, type ViewProps } from 'react-native';
 import { Stack } from 'expo-router';
 import { InfoIcon } from 'phosphor-react-native';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -65,6 +65,7 @@ export function ScheduleScreen({
     selectedDayInWeekIndex,
     setSelectedDayInWeekIndex,
     selectedDay,
+    dayView,
     isToday,
     bannerNotice,
     nextBus,
@@ -134,7 +135,7 @@ export function ScheduleScreen({
         <ServiceChips
           services={screenConfig.services}
           selectedId={currentService?.serviceId}
-          onSelect={selectService}
+          onSelectInTransition={selectService}
         />
       ) : Platform.OS === 'ios' && GLASS_AVAILABLE ? (
         <NativeSegmentedControl
@@ -149,7 +150,7 @@ export function ScheduleScreen({
       ) : (
         <SegmentedControl value={currentService?.serviceId ?? ''} onValueChange={selectService}>
           {screenConfig.services.map((service) => (
-            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3" style={busToggleItemStyle}>
+            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3">
               <TossfaceRuns text={service.label} />
             </SegmentedControl.Item>
           ))}
@@ -166,27 +167,23 @@ export function ScheduleScreen({
       />
     ) : null;
 
-  // WHY: an announced closure (e.g. festival days) says where to go instead, so a no-service day shows its
-  // notices too; the server opens the page on that day.
   const dayNotices =
-    schedule?.status === 'active' &&
-    (selectedDay?.display === 'schedule' ||
-      (selectedDay?.display === 'noService' && selectedDay.notices.length > 0)) ? (
+    schedule?.status === 'active' && dayView.notices.length > 0 ? (
       <>
         {bannerNotice && (
           <View style={styles.bannerWrapper}>
             {bannerNotice.style === 'ai' ? (
-              <AiNotice text={bannerNotice.text} />
+              <AiNotice text={bannerNotice.text} link={bannerNotice.link} />
             ) : (
-              <InfoBanner text={bannerNotice.text} tone={tone} />
+              <InfoBanner text={bannerNotice.text} tone={tone} link={bannerNotice.link} />
             )}
           </View>
         )}
 
-        {selectedDay.notices.slice(1).map((notice, i) =>
+        {dayView.notices.slice(1).map((notice, i) =>
           notice.style === 'ai' ? (
             <View key={i} style={styles.noticeWrapper}>
-              <AiNotice text={notice.text} />
+              <AiNotice text={notice.text} link={notice.link} />
             </View>
           ) : (
             <NoticeBar key={i} notice={notice} tone={tone} />
@@ -206,13 +203,13 @@ export function ScheduleScreen({
     ) : schedule.status === 'noData' ? (
       <NoDataCard />
     ) : schedule.status === 'active' ? (
-      selectedDay?.display === 'noService' ? (
-        <NoServiceCard label={selectedDay.label} />
-      ) : selectedDay?.display === 'schedule' ? (
+      dayView.body.kind === 'noService' ? (
+        <NoServiceCard label={dayView.body.label} />
+      ) : dayView.body.kind === 'runs' && selectedDay ? (
         <ScheduleList
-          entries={selectedDay.schedule}
+          entries={dayView.body.entries}
           routeBadges={screenConfig?.routeBadges ?? []}
-          isToday={isToday}
+          isToday={isToday && dayView.body.isRunning}
           now={now}
           nextEntryIndex={nextBus?.index}
           showFooter={!sectioned}
@@ -232,9 +229,55 @@ export function ScheduleScreen({
       <ErrorCard onRetry={() => refetchSchedule()} />
     );
 
-  // QUIRK(react-native): a sticky header stops where the next one reaches its bottom edge, so the zero-height
-  // header after the timetable pushes the pinned day off. Sticky indices count direct children: none conditional.
   if (sectioned && currentService && screenConfig) {
+    const sectionedChildren: { element: ReactElement; sticky: boolean }[] = [
+      {
+        sticky: true,
+        element: (
+          <View
+            key="pinned"
+            style={styles.pinned}
+            onLayout={(e) => (pinnedHeightRef.current = e.nativeEvent.layout.height)}
+          >
+            {dayNotices}
+            {dayGrid ? <View style={styles.sectionDayGrid}>{dayGrid}</View> : null}
+          </View>
+        ),
+      },
+      {
+        sticky: false,
+        element: (
+          <SectionCard key="timetable" style={styles.section}>
+            {timetable}
+          </SectionCard>
+        ),
+      },
+      { sticky: true, element: <StickyBoundary key="boundary" /> },
+      {
+        sticky: false,
+        element: (
+          <View
+            key="boarding"
+            style={styles.boardingWrapper}
+            onLayout={(e) => {
+              boardingYRef.current = e.nativeEvent.layout.y;
+              land('layout');
+            }}
+          >
+            <SectionCard style={[styles.section, styles.boardingSection]}>
+              <BoardingSection
+                service={currentService}
+                stops={screenConfig.stops}
+                routeBadges={screenConfig.routeBadges}
+                entries={dayView.body.kind === 'runs' ? dayView.body.entries : undefined}
+                onStationPress={openStation}
+              />
+            </SectionCard>
+          </View>
+        ),
+      },
+    ];
+
     return (
       <View style={styles.container}>
         {stackScreen}
@@ -248,44 +291,16 @@ export function ScheduleScreen({
 
         <ScrollView
           ref={scrollRef}
-          // QUIRK(react-native): the d.ts types this as a RefObject that is never null, which no useRef is.
+          // The d.ts types this as a RefObject that is never null, which no useRef is.
           innerViewRef={innerViewRef as RefObject<View>}
           style={styles.scrollView}
           contentContainerStyle={[styles.sectionedContent, refreshFab && styles.fabClearance]}
-          stickyHeaderIndices={SECTIONED_STICKY_HEADERS}
+          stickyHeaderIndices={sectionedChildren.flatMap(({ sticky }, index) => (sticky ? [index] : []))}
           onScroll={onSectionScroll}
           onScrollBeginDrag={cancelLanding}
           scrollEventThrottle={32}
         >
-          <View
-            style={styles.pinned}
-            onLayout={(e) => (pinnedHeightRef.current = e.nativeEvent.layout.height)}
-          >
-            {dayNotices}
-            {dayGrid ? <View style={styles.sectionDayGrid}>{dayGrid}</View> : null}
-          </View>
-
-          <SectionCard style={styles.section}>{timetable}</SectionCard>
-
-          <View />
-
-          <View
-            style={styles.boardingWrapper}
-            onLayout={(e) => {
-              boardingYRef.current = e.nativeEvent.layout.y;
-              land('layout');
-            }}
-          >
-            <SectionCard style={[styles.section, styles.boardingSection]}>
-              <BoardingSection
-                service={currentService}
-                stops={screenConfig.stops}
-                routeBadges={screenConfig.routeBadges}
-                entries={selectedDay?.display === 'schedule' ? selectedDay.schedule : undefined}
-                onStationPress={openStation}
-              />
-            </SectionCard>
-          </View>
+          {sectionedChildren.map(({ element }) => element)}
         </ScrollView>
 
         {refreshFab}
@@ -325,10 +340,9 @@ export function ScheduleScreen({
 
 
 
-const SECTIONED_STICKY_HEADERS = [0, 2];
-
-// EVIDENCE: x1 keeps the fallback track near the 32pt native control it stands in for on iOS 26.
-const busToggleItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
+function StickyBoundary(props: ViewProps) {
+  return <View {...props} />;
+}
 
 const useStyles = createThemedStyles(({ color }) => ({
   container: {

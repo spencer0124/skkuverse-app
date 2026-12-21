@@ -1,8 +1,3 @@
-/**
- * What the map draws for a tab's open sheets (ADR 0022 rule 1): every lens on
- * the focused tab's stack, merged, with one pin per place.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   applyMapLens,
@@ -44,57 +39,46 @@ const published = (tab: 'map' | 'transit', entryId: number, lens: PublishedLens[
 
 describe('overlayLensOf', () => {
   it('draws nothing and dims nothing with no lens open', () => {
-    // Act
     const lens = overlayLensOf([], 'transit', [1, 2]);
 
-    // Assert
     expect(lens.overlays).toStrictEqual([]);
     expect(lens.dimOthers).toBe(false);
     expect(lens.hiddenIds.size).toBe(0);
   });
 
   it('reads only the focused tab, and only entries still on its stack', () => {
-    // Arrange
     const lenses = [
       published('map', 1, { overlays: [marker('a', 'x')], dimOthers: true }),
       published('transit', 2, { overlays: [marker('b', 'x')] }),
       published('transit', 9, { overlays: [marker('gone', 'x')], dimOthers: true }),
     ];
 
-    // Act
     const lens = overlayLensOf(lenses, 'transit', [2]);
 
-    // Assert
     expect(lens.overlays.map((o) => o.id)).toStrictEqual(['b']);
     expect(lens.dimOthers).toBe(false);
   });
 
   it('keeps a lower sheet’s pins under the sheet above it, and dims while any of them asks', () => {
-    // Arrange: a line's stop pins, then a stop pushed over it.
     const lenses = [
       published('transit', 2, { overlays: [marker('focus', 'transit_focus')] }),
       published('transit', 1, { overlays: [marker('s1', 'jongro07_stops'), marker('s2', 'jongro07_stops')], dimOthers: true }),
     ];
 
-    // Act
     const lens = overlayLensOf(lenses, 'transit', [1, 2]);
 
-    // Assert
     expect(lens.overlays.map((o) => o.id).sort()).toStrictEqual(['focus', 's1', 's2']);
     expect(lens.dimOthers).toBe(true);
   });
 
   it('draws one pin per place: the higher sheet’s, keeping the lower one’s subtitle when it has none', () => {
-    // Arrange
     const lenses = [
       published('transit', 1, { overlays: [marker('seoul-01592', 'jongro07_stops', '혜화동로터리 방면')] }),
       published('transit', 2, { overlays: [marker('seoul-01592', 'transit_focus')] }),
     ];
 
-    // Act
     const lens = overlayLensOf(lenses, 'transit', [1, 2]);
 
-    // Assert
     expect(lens.overlays).toHaveLength(1);
     expect(lens.overlays[0]).toMatchObject({
       layerId: 'transit_focus',
@@ -103,29 +87,23 @@ describe('overlayLensOf', () => {
   });
 
   it('draws a place a line lists twice once (a loop’s terminal is its first and last station)', () => {
-    // Arrange
     const lenses = [
       published('transit', 1, { overlays: [marker('seoul-01881', 'jongro02_stops'), marker('seoul-01881', 'jongro02_stops')] }),
     ];
 
-    // Act
     const lens = overlayLensOf(lenses, 'transit', [1]);
 
-    // Assert
     expect(lens.overlays).toHaveLength(1);
   });
 
   it('hides every place any open sheet hides', () => {
-    // Arrange
     const lenses = [
       published('map', 1, { hiddenIds: new Set(['p1']) }),
       published('map', 2, { hiddenIds: new Set(['p2']) }),
     ];
 
-    // Act
     const lens = overlayLensOf(lenses, 'map', [1, 2]);
 
-    // Assert
     expect([...lens.hiddenIds].sort()).toStrictEqual(['p1', 'p2']);
   });
 
@@ -135,35 +113,28 @@ describe('overlayLensOf', () => {
     const STOP = { title: '성균관대정문', onClose: noop };
 
     it('is the line’s under a stop pushed over it, so ✕ on the chrome closes the line and the stop with it', () => {
-      // Arrange
       const lenses = [
         published('transit', 2, { header: STOP }),
         published('transit', 1, { header: LINE }),
       ];
 
-      // Act
       const lens = overlayLensOf(lenses, 'transit', [1, 2]);
 
-      // Assert
       expect(lens.header).toBe(LINE);
     });
 
     it('falls to the only publisher: a stop opened from search names itself, over a lower sheet with no header', () => {
-      // Arrange
       const lenses = [
         published('transit', 1, { overlays: [marker('a', 'x')] }),
         published('transit', 2, { header: STOP }),
       ];
 
-      // Act & Assert
       expect(overlayLensOf(lenses, 'transit', [1, 2]).header).toBe(STOP);
     });
 
     it('is gone with the entry that published it, and null with no header open', () => {
-      // Arrange
       const lenses = [published('transit', 1, { header: LINE }), published('transit', 2, { header: STOP })];
 
-      // Act & Assert: the line popped, the stop alone on the stack.
       expect(overlayLensOf(lenses, 'transit', [2]).header).toBe(STOP);
       expect(overlayLensOf(lenses, 'transit', []).header).toBeNull();
       expect(overlayLensOf([], 'transit', [1]).header).toBeNull();
@@ -226,11 +197,10 @@ describe('drawsWhenDimmed', () => {
   });
 
   it('keeps a dimmed layer’s text labels and leaves out its icons, zones and lines', () => {
-    // Arrange
     const label = marker('1', 'building_labels');
-    const zone: TaskOverlay = { ...label, kind: 'polygon', rings: [] } as TaskOverlay;
+    const corner = { lat: 37.29, lng: 126.97 };
+    const zone: TaskOverlay = { ...label, kind: 'polygon', rings: [[corner, corner, corner, corner]] } as TaskOverlay;
 
-    // Act / Assert
     expect(drawsWhenDimmed(label, layer('textLabel'))).toBe(true);
     expect(drawsWhenDimmed(label, layer('numberCircle'))).toBe(false);
     expect(drawsWhenDimmed(label, layer('placeDot'))).toBe(false);

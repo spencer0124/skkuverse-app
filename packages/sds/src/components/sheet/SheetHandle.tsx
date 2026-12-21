@@ -1,13 +1,11 @@
-/** WHY: the bar's grey is not animated: it keeps its contrast against both the glass and the opaque sheet. */
-
 import { useCallback, useState } from 'react';
 import { View, type AccessibilityActionEvent } from 'react-native';
 import { runOnJS, useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { SdsRadius } from '@skkuverse/shared';
 import { createThemedStyles } from '../../core/theme';
+import { SHEET_HANDLE_HEIGHT } from './chrome';
 
-/** WHY: a page sheet's top spacer subtracts this row (`pageSpacerHeight`). */
-export const SHEET_HANDLE_HEIGHT = 22;
+export { SHEET_HANDLE_HEIGHT };
 
 export interface SheetHandleA11y {
   label: string;
@@ -38,7 +36,6 @@ function AccessibleHandle({
   animatedIndex: SharedValue<number>;
   styles: ReturnType<typeof useStyles>;
 }) {
-  // WHY: only a change of detent crosses to JS, never a frame of a drag.
   const [index, setIndex] = useState(() => Math.round(animatedIndex.get()));
   useAnimatedReaction(
     () => Math.round(animatedIndex.get()),

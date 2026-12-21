@@ -1,12 +1,3 @@
-// File names under apps/mobile/src follow ADR 0020 D4. A React file (`.tsx`,
-// or a `use*.ts` hook) is named after its main export. Every other `.ts` file
-// is kebab-case `<base>.<role>.ts` from the closed role list, except under
-// platform/: a wrapper is named by the resource it wraps, and its pure
-// companions add a pure role (`analytics.rules.ts`). Under features/,
-// a client, repository, service or store is named after its folder; a pure
-// file may be named after its topic. Tests, assets and fixtures are not
-// checked. Today's violations are on allowlists/file-names.json, which only
-// shrinks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,7 +19,6 @@ function exportsName(source, name) {
   return declared.test(source) || listed.test(source);
 }
 
-/** The reason a file name breaks D4, or null. `source` is the file's text. */
 export function fileNameViolation(path, source) {
   const file = basename(path);
   if (file.endsWith('.tsx') || /^use[A-Z]/.test(file)) {
@@ -56,7 +46,6 @@ export function fileNameViolation(path, source) {
 }
 
 test('fileNameViolation accepts the vocabulary and rejects the rest', () => {
-  // Arrange
   const cases = [
     ['apps/mobile/src/features/home/home.client.ts', '', false],
     ['apps/mobile/src/features/home/home.helpers.ts', '', true],
@@ -78,34 +67,26 @@ test('fileNameViolation accepts the vocabulary and rejects the rest', () => {
     ['apps/mobile/src/platform/analytics.client.ts', '', true],
   ];
 
-  // Act
   const results = cases.map(([path, source]) => fileNameViolation(path, source) !== null);
 
-  // Assert
   assert.deepEqual(results, cases.map(([, , violates]) => violates));
 });
 
 test('an unknown suffix names the allowed roles', () => {
-  // Act
   const reason = fileNameViolation('apps/mobile/src/features/home/home.helpers.ts', '');
 
-  // Assert
   assert.match(reason, /role from: service, client, repository/);
 });
 
 test('a data role under platform/ names the two allowed shapes', () => {
-  // Act
   const reason = fileNameViolation('apps/mobile/src/platform/analytics.client.ts', '');
 
-  // Assert
   assert.match(reason, /wrapper named by its resource, or a pure companion/);
 });
 
-test('every file under apps/mobile/src follows ADR 0020 D4, or is allowlisted', () => {
-  // Arrange
+test('every file under apps/mobile/src is named from the file-name vocabulary, or is allowlisted', () => {
   const files = repoFiles().filter((path) => path.startsWith(SCOPE) && !isUncheckedSource(path));
 
-  // Act
   const reasons = new Map(
     files
       .map((path) => [path, fileNameViolation(path, readFileSync(join(repoRoot, path), 'utf8'))])
@@ -114,6 +95,5 @@ test('every file under apps/mobile/src follows ADR 0020 D4, or is allowlisted', 
   const violations = [...reasons.keys()].sort();
   const errors = ratchetAllowlist('file-names', violations, (path) => reasons.get(path));
 
-  // Assert
   assert.deepEqual(errors, [], errors.join('\n'));
 });

@@ -1,8 +1,3 @@
-/**
- * WHY: below the top detent gorhom locks the list, and the index gate keeps those events off the bar
- * (ADR 0023 d3). Under Reduce Motion and the native tabs nothing reads the minimize state this writes.
- */
-
 import { createContext, use, useCallback } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useScrollEventsHandlersDefault, type ScrollEventsHandlersHookType } from '@gorhom/bottom-sheet';
@@ -14,10 +9,8 @@ import { holdLockAt } from './list-hold.rules';
 
 export const SheetDrivesBarContext = createContext<SharedValue<boolean> | null>(null);
 
-/** WHY: the one channel from a view to its list's scroll handlers; the stack owns it, the view writes it. */
 export const SheetListHoldContext = createContext<SharedValue<number | null> | null>(null);
 
-/** WHY: expands the bar when driving ends, so nothing leaves it minimized with no way back. */
 export function useSheetDrivesBar(sheetIndex: SharedValue<number>, barIndex: number): SharedValue<boolean> {
   const focused = useIsFocused();
   const minimize = useTabBarMinimize();
@@ -33,11 +26,6 @@ export function useSheetDrivesBar(sheetIndex: SharedValue<number>, barIndex: num
   return drives;
 }
 
-/**
- * QUIRK(gorhom-bottom-sheet): its default handlers, patched for Fabric re-entry. A held offset is written into
- * gorhom's lock (`holdLockAt`) on the first scroll event after it, so the lock keeps the list there; once
- * written it is gorhom's.
- */
 export const useSheetScrollEvents: ScrollEventsHandlersHookType = (scrollableRef, contentOffsetY) => {
   const handlers = useScrollEventsHandlersDefault(scrollableRef, contentOffsetY);
   const drives = use(SheetDrivesBarContext);

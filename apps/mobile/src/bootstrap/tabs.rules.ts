@@ -12,3 +12,11 @@ export function screenToTabRoute(name: string): TabRoute | null {
   }
   return null;
 }
+
+export function tabRouteOfSegments(segments: readonly string[]): TabRoute | null {
+  return segments[0] === '(tabs)' ? screenToTabRoute(segments[1] ?? '') : null;
+}
+
+export function tabRootOfSegments(segments: readonly string[]): TabRoute | null {
+  return segments.length === 2 ? tabRouteOfSegments(segments) : null;
+}

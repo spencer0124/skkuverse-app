@@ -9,10 +9,6 @@ import { NoticeLoginGate } from './components/NoticeLoginGate';
 import { toBoardName, toTabEmoji } from './notices.rules';
 import { useSavedNotices } from './useSavedNotices';
 
-/**
- * WHY: one flat list by `savedAt`, never bucketed by publish date, which scrambles a save list's order.
- * Sign-out clears the store, so the next user on a shared device never sees the last one's bookmarks.
- */
 export function SavedNoticesScreen() {
   const styles = useStyles();
   const { t, router, isAnonymous, items, tabsConfig } = useSavedNotices();

@@ -7,7 +7,6 @@ describe('decideSharedNoticeFailure', () => {
     ['an unknown or deleted code', Failure.server(404, 'notice not found', 'NOT_FOUND')],
     ['a malformed code', Failure.server(400, 'code must be 8 characters', 'INVALID_PARAMS')],
   ])('reads %s as a notice that is not there', (_case, failure) => {
-    // Act / Assert
     expect(decideSharedNoticeFailure(failure)).toBe('not_found');
   });
 
@@ -20,7 +19,6 @@ describe('decideSharedNoticeFailure', () => {
     ['something thrown that is not a failure', new Error('boom')],
     ['nothing at all', undefined],
   ])('reads %s as a notice that could not be opened right now', (_case, failure) => {
-    // Act / Assert
     expect(decideSharedNoticeFailure(failure)).toBe('unavailable');
   });
 });

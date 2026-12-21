@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MapSheetTrackingProps } from '@/features/map/sheet-views.types';
 import { logBusRouteOpen, track, useViewTracking } from '@/platform/analytics';
 import { useScreenReader } from '@/platform/useScreenReader';
-import { isLineExpand } from './line.rules';
+import { isUserExpandedToPage } from './line.rules';
 import { useBusConfig } from '../useBusConfig';
 
 export function LineSheetTracking({ entry }: MapSheetTrackingProps<'line'>) {
@@ -20,7 +20,7 @@ export function LineSheetTracking({ entry }: MapSheetTrackingProps<'line'>) {
   const screenReader = useScreenReader();
   const expanded = useRef(false);
   useEffect(() => {
-    if (expanded.current || !isLineExpand(entry.detent, screenReader)) return;
+    if (expanded.current || !isUserExpandedToPage(entry.detent, screenReader)) return;
     expanded.current = true;
     track('item_action', { view: 'line_sheet', item_id: groupId, action: 'expand', target: entry.detent });
   }, [entry.detent, screenReader, groupId]);

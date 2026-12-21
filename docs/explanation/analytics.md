@@ -3,7 +3,7 @@ title: Analytics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-17
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -45,8 +45,8 @@ answer is never passed, are tagged at `NotifPerm` and `syncNotificationPermissio
 
 The rules every change keeps (`track()` and `EventMap` only, `useViewTracking` for a sheet, ids
 never emails or location, `markTabSwitch`, the params only the shared-map shell sends, a game's
-telemetry never submitted) are in [`CLAUDE.md`](../../CLAUDE.md) ("Key Technical Details") and the
-tagged comments in `apps/mobile/src/platform/analytics*.ts`. This section adds what they leave out.
+telemetry never submitted) are in [`CLAUDE.md`](../../CLAUDE.md) ("Key Technical Details"). This
+section adds what it leaves out.
 
 Reach for the reusable events first. They exist so that a new feature needs no new event name, and
 so that sources and dwell times compare across features:
@@ -77,6 +77,20 @@ A notice link opened by its share code sends its `link_open` once the code is lo
 `notice`. Its `item_id` is the notice's `<sourceId>/<articleNo>`, the same as an article link's, so
 both count against one notice. It is absent when the lookup fails. The code never reaches
 analytics.
+
+## The building sheet
+
+The sheet in the shared map logs through `item_action` with `view` set to `building_sheet` and the
+building's id as `item_id`. A tap on a section chip sends `action` `section`, and `target` names the
+section: `calendar`, `indoorMap`, `floors`, `facilities`, `accessibility` or `info`. The search inside a
+building sends `action` `search`, with `target` `open` when the field opens and `room` or `facility` when a
+hit is tapped. The query is text the reader typed, so it is never sent. The native-tabs card logs none of
+these, so its events stay as they were.
+
+The calendar link opens the page of one building (`/map/building/<skkuId>/calendar`). The page opens a
+`view_open` with `view` set to `building_calendar`, the building's id as `item_id` and `building_sheet` as the
+source, and its own `screen_view`. A tap on a row sends `item_action` with `view` `building_calendar`, `action`
+`link` and `target` `notice`.
 
 ## Game runs
 

@@ -7,14 +7,12 @@ import { decideScreenView, resolveScreenName, screenKey, urlHost } from './scree
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app');
 
-/** Values for dynamic segments and query params, so every route resolves. */
 const SAMPLE_SEGMENTS: Record<string, string> = {
   sourceId: 'cs',
   articleNo: '123',
 };
 const SAMPLE_PARAMS = { url: 'https://www.skku.edu/notice', id: 'eskara', videoId: 'v1' };
 
-/** Routes allowed no screen name, with the reason. */
 const UNNAMED: Record<string, string> = {
   '/': 'app/index.tsx only redirects to /home',
 };
@@ -27,19 +25,17 @@ function routeFiles(dir: string): string[] {
   });
 }
 
-/** `app/(tabs)/notices/index.tsx` → `/notices`; `[id]` takes a sample value. */
 function toPathname(file: string): string | null {
   const parts = relative(APP_DIR, file).split(sep);
   const last = parts.pop()!.replace(/\.tsx?$/, '');
-  if (last.startsWith('_') || last.startsWith('+')) return null; // layouts, native intent
+  if (last.startsWith('_') || last.startsWith('+')) return null;
   if (last !== 'index') parts.push(last);
   const segments = parts
-    .filter((p) => !/^\(.+\)$/.test(p)) // route groups
+    .filter((p) => !/^\(.+\)$/.test(p))
     .map((p) => {
       const dynamic = /^\[(.+)\]$/.exec(p);
       if (!dynamic) return p;
       const name = dynamic[1]!;
-      // A game id must be one the router accepts; any id names the feed.
       return SAMPLE_SEGMENTS[name] ?? (parts.includes('games') ? 'wave-run' : 'eskara');
     });
   return `/${segments.join('/')}`;
@@ -77,6 +73,11 @@ describe('resolveScreenName', () => {
     assert.equal(resolveScreenName('/routes/hssc-to-nsc', {}), 'campus_route');
     assert.equal(resolveScreenName('/games/wave-run', {}), 'game_wave_run');
     assert.equal(resolveScreenName('/games/subway-typing/leaderboard', {}), 'game_subway_typing_leaderboard');
+  });
+
+  test('the calendar page of a building is one screen, whatever the building', () => {
+    assert.equal(resolveScreenName('/map/building/13/calendar', {}), 'building_calendar');
+    assert.equal(resolveScreenName('/map/building/3/calendar', {}), 'building_calendar');
   });
 
   test('a game is named from its id', () => {

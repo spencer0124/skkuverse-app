@@ -1,8 +1,3 @@
-/**
- * The chips the app adds in front of the served ones: 길찾기 to the other
- * campus while directions are on (development and beta), and 학식, which ships
- * wherever the meals screen does.
- */
 import { describe, expect, it } from 'vitest';
 import { appChips, withAppChips } from './app-chips.rules';
 import { chipsFor } from './chips.rules';

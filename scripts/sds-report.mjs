@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// Two read-only reports on the SDS lint debt and its exceptions (ADR 0016):
-//
-//   yarn sds:report                  node scripts/sds-report.mjs
-//     The recorded total per rule in eslint-suppressions.json: the migration's
-//     progress meter. Reads the record alone, so it is instant.
-//
-//   yarn sds:exceptions [paths]      node scripts/sds-report.mjs --exceptions [--all] [paths]
-//     Every exception to an sds/* rule with its reason, and the recorded debt
-//     beside it, each labelled. A line-level disable and its `-- reason` come
-//     from ESLint's JSON output (`suppressions[].kind` is "directive"), a
-//     registry entry from scripts/eslint/sds-exceptions.cjs, and the debt is
-//     what the record suppressed (kind "file"), counted per file and rule.
-//     Lints the given paths (default: the whole repository) without a cache.
-//     --all lists every rule, not just sds/*.
-//
-// Exit 0 once the report is printed, 2 when ESLint produced no readable output.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -26,7 +10,6 @@ const require = createRequire(import.meta.url);
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'eslint-suppressions.json';
 
-/** Per rule, the recorded count and how many files carry it, largest first. */
 export function totalsByRule(record) {
   const totals = new Map();
   for (const rules of Object.values(record)) {
@@ -40,11 +23,6 @@ export function totalsByRule(record) {
   return [...totals.values()].sort((a, b) => b.count - a.count || a.rule.localeCompare(b.rule));
 }
 
-/**
- * The rows of the exceptions report from ESLint's JSON `results` and the
- * registry entries: `{ label, rule, location, reason, source }`, exceptions
- * first, then debt, each sorted by rule and location.
- */
 export function exceptionRows(results, registry, { root = repoRoot, all = false } = {}) {
   const wanted = (rule) => typeof rule === 'string' && (all || rule.startsWith('sds/'));
   const toPosix = (path) => relative(root, path).split(sep).join('/');
@@ -55,6 +33,7 @@ export function exceptionRows(results, registry, { root = repoRoot, all = false 
     for (const message of result.suppressedMessages ?? []) {
       if (!wanted(message.ruleId)) continue;
       for (const suppression of message.suppressions ?? []) {
+        // ESLint's JSON output marks an inline disable kind "directive" and a bulk-suppressions entry kind "file".
         if (suppression.kind === 'directive') {
           exceptions.push({
             label: 'exception',
@@ -87,7 +66,6 @@ export function exceptionRows(results, registry, { root = repoRoot, all = false 
   return [...exceptions.sort(byRuleThenLocation), ...debtRows.sort(byRuleThenLocation)];
 }
 
-/** Rows as aligned columns: label, rule, location, source, reason. */
 export function formatRows(rows) {
   const columns = ['label', 'rule', 'location', 'source'];
   const widths = columns.map((c) => Math.max(...rows.map((row) => row[c].length)));
@@ -116,8 +94,7 @@ function exceptions(args) {
   const dir = mkdtempSync(join(tmpdir(), 'sds-exceptions-'));
   const out = join(dir, 'results.json');
   try {
-    // Exit 1 (lint errors) or 2 (unpruned suppressions) still writes the
-    // results, and the report is about them, not about passing.
+    // Exit 1 (lint errors) or 2 (unpruned suppressions) still writes the results.
     const run = spawnSync(process.execPath, [eslintBin, '--no-cache', '-f', 'json', '-o', out, ...(paths.length ? paths : ['.'])], {
       cwd: repoRoot,
       encoding: 'utf8',

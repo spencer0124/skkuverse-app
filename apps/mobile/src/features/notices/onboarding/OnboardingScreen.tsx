@@ -11,6 +11,7 @@ import { NotificationStep } from './components/NotificationStep';
 import { NoticeCategoriesStep } from './components/NoticeCategoriesStep';
 import { CompletionStep } from './components/CompletionStep';
 import { ExitDialog } from './components/ExitDialog';
+import { ONBOARDING_STEP } from './onboarding.constants';
 import { useOnboarding } from './useOnboarding';
 
 export function OnboardingScreen() {
@@ -30,16 +31,16 @@ export function OnboardingScreen() {
     handleLeave,
     handleSignIn,
     handleSkipInterests,
-    handleSkipNotifications,
-    handleUnsupportedDept,
+    skipNotificationsAndRegisterDevice,
+    openDeptSurveyAndSkipPrimaryDept,
     ctaDisabled,
     ctaLabel,
     onCtaPress,
   } = useOnboarding();
 
   const renderStep = () => {
-    // WHY: steps 2 to 4 wait for the department list, so no one completes onboarding with an empty selection.
-    const needsDeptData = state.step >= 2 && state.step <= 4;
+    const needsDeptData =
+      state.step >= ONBOARDING_STEP.primaryDept && state.step <= ONBOARDING_STEP.login;
     if (needsDeptData && tabsLoading && deptList.length === 0) {
       return (
         <View style={stepStyles.placeholder}>
@@ -58,14 +59,14 @@ export function OnboardingScreen() {
     }
 
     switch (state.step) {
-      case 1:
+      case ONBOARDING_STEP.campus:
         return (
           <CampusStep
             selected={state.campus}
             onSelect={(campus: Campus) => dispatch({ type: 'SET_CAMPUS', campus })}
           />
         );
-      case 2:
+      case ONBOARDING_STEP.primaryDept:
         return (
           <PrimaryDeptStep
             campus={state.campus!}
@@ -74,7 +75,7 @@ export function OnboardingScreen() {
             onSelect={(deptId: string) => dispatch({ type: 'SET_PRIMARY_DEPT', deptId })}
           />
         );
-      case 3:
+      case ONBOARDING_STEP.interestDept:
         return (
           <InterestDeptStep
             campus={state.campus!}
@@ -84,7 +85,7 @@ export function OnboardingScreen() {
             onToggle={(deptId: string) => dispatch({ type: 'TOGGLE_INTEREST_DEPT', deptId })}
           />
         );
-      case 4:
+      case ONBOARDING_STEP.login:
         return (
           <LoginStep
             campus={state.campus!}
@@ -94,11 +95,11 @@ export function OnboardingScreen() {
             loginError={loginError}
           />
         );
-      case 5:
+      case ONBOARDING_STEP.notification:
         return <NotificationStep />;
-      case 6:
+      case ONBOARDING_STEP.noticeCategories:
         return <NoticeCategoriesStep />;
-      case 7:
+      case ONBOARDING_STEP.completion:
         return <CompletionStep userName={state.userName ?? ''} />;
     }
   };
@@ -111,9 +112,10 @@ export function OnboardingScreen() {
         ctaLabel={ctaLabel}
         ctaDisabled={ctaDisabled}
         onCtaPress={onCtaPress}
-        minimal={state.step === 7}
+        minimal={state.step === ONBOARDING_STEP.completion}
+        fullBleed={state.step === ONBOARDING_STEP.noticeCategories}
         ctaContent={
-          state.step === 4
+          state.step === ONBOARDING_STEP.login
             ? (
                 <Button
                   tone="neutral"
@@ -129,12 +131,12 @@ export function OnboardingScreen() {
             : undefined
         }
         secondaryAction={
-          state.step === 2
-            ? { label: t('onboarding.primaryDeptUnsupportedHelp'), onPress: handleUnsupportedDept }
-            : state.step === 3
+          state.step === ONBOARDING_STEP.primaryDept
+            ? { label: t('onboarding.primaryDeptUnsupportedHelp'), onPress: openDeptSurveyAndSkipPrimaryDept }
+            : state.step === ONBOARDING_STEP.interestDept
             ? { label: t('onboarding.skip'), onPress: handleSkipInterests }
-            : state.step === 5
-            ? { label: t('onboarding.notificationSkip'), onPress: handleSkipNotifications }
+            : state.step === ONBOARDING_STEP.notification
+            ? { label: t('onboarding.notificationSkip'), onPress: skipNotificationsAndRegisterDevice }
             : undefined
         }
       >

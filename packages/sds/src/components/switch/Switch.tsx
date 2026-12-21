@@ -78,7 +78,6 @@ export default function Switch({
   }));
 
   return (
-    // WHY: the track's color already shows the state, so a press only shrinks it (PRESS-06).
     <Pressable
       feedback="scale"
       disabled={disabled}
@@ -117,7 +116,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     ...StyleSheet.absoluteFill,
     borderRadius: TRACK_RADIUS,
   },
-  // WHY: the off track holds SEED's `gray-400` step, which only the line role carries.
   trackOff: {
     backgroundColor: color.stroke.neutralWeak,
   },

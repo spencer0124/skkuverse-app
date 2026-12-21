@@ -1,7 +1,4 @@
 #!/bin/bash
-# Read-only: is the running simulator + Metro + app worth driving from THIS checkout?
-# Prints one line per check and exits 1 when any check fails. Changes nothing.
-# Usage: .claude/skills/verify-mobile/scripts/doctor.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)

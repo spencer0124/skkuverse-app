@@ -35,6 +35,6 @@ yarn test
 
 - Follow [CLAUDE.md](CLAUDE.md) and the architecture decision ([docs/decisions/0020-app-architecture.md](docs/decisions/0020-app-architecture.md)).
 - Write the test first. Never weaken, skip or delete an existing test to get green.
-- Write code, comments, docs and commit messages in English. Use conventional commit subjects, such as `fix(map): ...`.
+- Write code, comments, docs and commit messages in English. Korean is allowed in `docs/decisions/`, whose ADRs are Korean decision cards that start from `docs/decisions/_template.md`. Use conventional commit subjects, such as `fix(map): ...`.
 
 By contributing, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE).

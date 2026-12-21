@@ -1,7 +1,3 @@
-/**
- * A slow API call reaches GA4 with its route alone, the launch's own calls
- * included, and a bad network cannot flood it.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { create, type AxiosAdapter } from 'axios';
 
@@ -34,6 +30,9 @@ vi.mock('@react-native-firebase/crashlytics', () => ({
   log: vi.fn(),
   recordError: phone.recordError,
 }));
+
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./diagnostics');
 
 const slowCalls = () => phone.logEvent.mock.calls.filter(([, name]) => name === 'slow_request').map(([, , params]) => params);
 
@@ -77,56 +76,44 @@ afterEach(() => {
 
 describe('slow requests', () => {
   it('sends a slow call by its route, and a quick one not at all', async () => {
-    // Arrange
     const app = await startApp();
     app.liftSplash();
 
-    // Act
     await app.get('/v2/notices/skku-main/4821?lang=ko', 3_200);
     await app.get('/games', 200);
 
-    // Assert
     expect(slowCalls()).toEqual([{ route: '/v2/notices/:id/:id', ms: 3_200, outcome: '2xx', retries: 0 }]);
   });
 
   it('holds a slow call made during the launch until the splash has lifted', async () => {
-    // Arrange
     const app = await startApp();
     await app.get('/app/config', 4_000);
     const duringLaunch = slowCalls();
 
-    // Act
     app.liftSplash();
 
-    // Assert
     expect(duringLaunch).toEqual([]);
     expect(slowCalls()).toEqual([expect.objectContaining({ route: '/app/config', ms: 4_000 })]);
   });
 
   it('leaves out a call the app was suspended in', async () => {
-    // Arrange
     const app = await startApp();
     app.liftSplash();
 
-    // Act
     await app.get('/games', 60_000, () => {
       phone.onAppState('background');
       phone.onAppState('active');
     });
 
-    // Assert
     expect(slowCalls()).toEqual([]);
   });
 
   it('stops at ten in one run', async () => {
-    // Arrange
     const app = await startApp();
     app.liftSplash();
 
-    // Act
     for (let i = 0; i < 14; i += 1) await app.get('/games', 5_000);
 
-    // Assert
     expect(slowCalls()).toHaveLength(10);
     expect(phone.recordError).not.toHaveBeenCalled();
   });

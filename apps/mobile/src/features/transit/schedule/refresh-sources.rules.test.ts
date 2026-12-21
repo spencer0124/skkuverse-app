@@ -1,7 +1,3 @@
-/**
- * Which query a schedule service's refresh targets poll.
- */
-
 import { describe, expect, it } from 'vitest';
 import { refreshIntervals } from './refresh-sources.rules';
 

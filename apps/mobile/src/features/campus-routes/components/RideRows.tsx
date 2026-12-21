@@ -5,7 +5,6 @@ import { Badge, Pressable, Tossface, Txt, createThemedStyles, useSemanticColors 
 import type { RideTimingView, RideView } from '../campus-routes.types';
 import { MARK, PlaceLine, RailRow, useLineColor, type OnPlacePress, type RailLine } from './RailRow';
 
-// WHY: expansion lives on the page, so a page pushed back by a place's close keeps its rides open.
 export function RideRows({
   ride,
   above,
@@ -119,7 +118,6 @@ function RideTiming({ timing }: { timing: RideTimingView }) {
   );
 }
 
-// WHY: critical emphasis, since it is the end-of-service signal.
 function LastRunBadge() {
   const { t } = useT();
   return (

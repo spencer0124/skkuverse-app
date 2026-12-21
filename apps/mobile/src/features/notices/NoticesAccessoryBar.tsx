@@ -1,8 +1,3 @@
-/**
- * QUIRK(ios): UITabAccessory forces its Liquid Glass full width and wires no keyboard avoidance, so there is no
- * own GlassView and search pushes a route. Both placements mount at once, so state lives in notices.store.
- */
-
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
@@ -38,7 +33,6 @@ export function NoticesAccessoryBar() {
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // WHY: the inner box clamps the icon and label, so on iPad the icon does not drift to the screen edge.
   row: {
     flex: 1,
     flexDirection: 'row',

@@ -5,7 +5,6 @@ export interface SubwayLink {
   title: string;
 }
 
-/** WHY: only a drop-off links to its station; at a boarding stop the photo and the exit already say where to stand. */
 export function toSubwayLinks(
   sequences: readonly (readonly SequenceStop[])[],
   catalog: ReadonlyMap<string, BoardingStop>,

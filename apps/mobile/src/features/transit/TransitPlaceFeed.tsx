@@ -1,5 +1,3 @@
-// WHY: headless; the map never imports transit to read `/bus/stops` or `/subway/stations`.
-
 import { useMemo } from 'react';
 import { useMapWorld } from '@/features/map/useMapWorld';
 import { useMapPlaces } from '@/features/map/useMapPlaces';

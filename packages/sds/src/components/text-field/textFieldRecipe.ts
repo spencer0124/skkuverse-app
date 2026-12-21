@@ -1,4 +1,3 @@
-/** WHY: textFieldRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { FgColorName } from '@skkuverse/shared';
 import type { RecipeTheme } from '../../core/recipe';
 
@@ -14,7 +13,6 @@ export const TEXT_FIELD_LABEL_FLOAT = { translateY: 0, scale: 0.75 } as const;
 
 export type TextFieldLabelOption = 'appear' | 'sustain';
 
-/** WHY: `sustain` by default, so a field keeps its label visible and the placeholder never stands in for it (FIELD-02). */
 export function textFieldLabelFloats(
   labelOption: TextFieldLabelOption | undefined,
   state: { focused: boolean; hasValue: boolean },
@@ -37,7 +35,6 @@ export function textFieldRecipe({ color, spacing, radius }: RecipeTheme) {
       labelContainer: { position: 'absolute', top: spacing.x2, transformOrigin: 'left top' },
       label: { color: color.fg.neutralSubtle },
       inputRow: { flexDirection: 'row', alignItems: 'center' },
-      // WHY: the input keeps the system font at t5's size, set by the component; WantedSans or t5's line height would change how the input draws.
       input: { flex: 1, color: color.fg.neutral, padding: 0 },
       inputWithLabel: { marginTop: spacing.x3_5 },
       prefix: { marginRight: spacing.x1, color: color.fg.neutralSubtle },
@@ -61,7 +58,6 @@ export function textFieldRecipe({ color, spacing, radius }: RecipeTheme) {
         true: { container: line(color.stroke.informativeSolid), label: { color: color.fg.informative } },
         false: {},
       },
-      // WHY: after `focused`, so an error wins while focused.
       invalid: {
         true: {
           container: line(color.stroke.criticalSolid),

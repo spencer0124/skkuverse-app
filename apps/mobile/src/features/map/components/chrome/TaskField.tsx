@@ -1,8 +1,3 @@
-/**
- * WHY: the first row always says what the map is showing (ADR 0022 d1). No close mark here: the one on
- * screen is the sheet's. At the toolbar's height, so the row does not change height.
- */
-
 import { View } from 'react-native';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsShadows, SdsSpacing } from '@skkuverse/shared';
@@ -50,12 +45,11 @@ const useStyles = createThemedStyles(({ color }) => ({
     flex: 1,
     height: MAP_TOOLBAR_HEIGHT,
     borderRadius: SdsRadius.full,
-    // WHY: load-bearing on the glass path: the effect bleeds past the corners without it.
-    overflow: 'hidden',
   },
   pillSolid: {
+    overflow: 'hidden',
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   field: {
     flex: 1,

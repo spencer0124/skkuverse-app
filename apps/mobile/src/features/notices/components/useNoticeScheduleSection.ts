@@ -17,6 +17,7 @@ import type {
   NoticeSchedulePhase,
   NoticeSchedulePlace,
   NoticeScheduleStatus,
+  UnknownScheduleStatus,
 } from '../notice-schedule.types';
 import { useNoticeScheduleText } from './useNoticeScheduleText';
 
@@ -43,7 +44,7 @@ export interface NoticeSchedulePlaceModel {
 }
 
 export interface NoticeScheduleMetaModel {
-  lead: string | null;
+  textBeforePlace: string | null;
   place: NoticeSchedulePlaceModel | null;
   text: string;
 }
@@ -52,7 +53,7 @@ export interface NoticeSchedulePartModel {
   id: string;
   title: string;
   meta: NoticeScheduleMetaModel | null;
-  status: NoticeScheduleStatus;
+  status: NoticeScheduleStatus | UnknownScheduleStatus;
   statusText: string | null;
   isStruck: boolean;
 }
@@ -62,7 +63,7 @@ export interface NoticeScheduleRowModel {
   title: string;
   meta: NoticeScheduleMetaModel | null;
   phase: NoticeSchedulePhase;
-  status: NoticeScheduleStatus;
+  status: NoticeScheduleStatus | UnknownScheduleStatus;
   statusText: string | null;
   isStruck: boolean;
   isExpandable: boolean;
@@ -135,7 +136,7 @@ export function useNoticeScheduleSection({ schedule, now, onFoldExpand }: Inputs
     };
 
     const statusText = (entry: NoticeScheduleEntry): string | null =>
-      entry.status === 'scheduled' ? null : t(STATUS_KEYS[entry.status]);
+      entry.status === null || entry.status === 'scheduled' ? null : t(STATUS_KEYS[entry.status]);
 
     const isStruck = (entry: NoticeScheduleEntry): boolean => entry.status === 'cancelled' || entry.status === 'suspended';
 
@@ -186,7 +187,7 @@ export function useNoticeScheduleSection({ schedule, now, onFoldExpand }: Inputs
     };
 
     const foldLabel = (fold: NoticeScheduleFold, hiddenCount: number, isExpanded: boolean): string =>
-      fold === 'past'
+      fold === 'earlier'
         ? tpl('notices.schedule.fold.past', hiddenCount)
         : tpl(isExpanded ? 'notices.schedule.fold.less' : 'notices.schedule.fold.more', hiddenCount);
 

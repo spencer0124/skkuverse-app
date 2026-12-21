@@ -71,6 +71,8 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
       showClear,
       onClear,
       placeholder,
+      onFocus,
+      onBlur,
       ...rest
     },
     ref,
@@ -112,15 +114,13 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
 
     const handleFocus = useCallback((e: any) => {
       setFocused(true);
-      rest.onFocus?.(e);
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- depends on the focus handler alone, not on the whole rest object
-    }, [rest.onFocus]);
+      onFocus?.(e);
+    }, [onFocus]);
 
     const handleBlur = useCallback((e: any) => {
       setFocused(false);
-      rest.onBlur?.(e);
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- depends on the blur handler alone, not on the whole rest object
-    }, [rest.onBlur]);
+      onBlur?.(e);
+    }, [onBlur]);
 
     return (
       <View style={[styles.wrapper, containerStyle]}>

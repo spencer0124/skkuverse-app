@@ -1,6 +1,3 @@
-// The pre-OTA games gate's decision (check-games-live.mjs): an OTA goes only
-// when production lists every first-party game enabled with a live page this
-// build would open.
 import { GAME_PROTOCOL } from '@skkuverse/miniapp/protocol';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

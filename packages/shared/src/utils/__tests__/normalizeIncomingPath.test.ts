@@ -12,10 +12,6 @@ describe('normalizeIncomingPath', () => {
     });
 
     it('folds a host-only custom scheme into the path', () => {
-      // Was asserted as '/' — that WAS the bug. `skkuverse:` is a non-special
-      // scheme, so "random-junk" parses as the authority and the path came out
-      // empty. The whitelist still sends this one home, exactly as it already
-      // does for the triple-slash spelling below.
       expect(normalizeIncomingPath('skkuverse://random-junk')).toBe('/random-junk');
     });
 
@@ -52,7 +48,6 @@ describe('normalizeIncomingPath', () => {
     });
 
     it('prefixes leading slash to relative-looking input', () => {
-      // URL constructor with base gives pathname="/garbage-not-a-path"
       expect(normalizeIncomingPath('garbage-not-a-path')).toBe('/garbage-not-a-path');
     });
   });
@@ -63,7 +58,6 @@ describe('normalizeIncomingPath', () => {
     });
 
     it('strips query and fragment when URL throws', () => {
-      // Force the catch branch by stubbing URL to throw.
       vi.stubGlobal(
         'URL',
         class {
@@ -91,11 +85,6 @@ describe('normalizeIncomingPath', () => {
   });
 });
 
-/**
- * The authority fold. Every expectation below was verified against
- * `whatwg-url-without-unicode` — the implementation Expo installs as the runtime
- * `URL` — not just Node, because that is what actually parses these on device.
- */
 describe('parseIncomingLink — custom-scheme authority', () => {
   it('recovers the path and query from the double-slash form', () => {
     const { pathname, params } = parseIncomingLink('skkuverse://map?place=nsc-plaza-a3');
@@ -110,9 +99,7 @@ describe('parseIncomingLink — custom-scheme authority', () => {
   });
 
   it('lowercases the folded host but preserves path case', () => {
-    // Opaque hosts are NOT lowercased by the parser, so a capitalised link from a
-    // poster or QR code would otherwise miss the whitelist. Path case must
-    // survive, though — mini-app slugs are case-sensitive.
+    // Opaque hosts are not lowercased by the URL parser.
     expect(parseIncomingLink('skkuverse://MAP/HSSC').pathname).toBe('/map/HSSC');
   });
 
@@ -121,7 +108,6 @@ describe('parseIncomingLink — custom-scheme authority', () => {
   });
 
   it('handles the slashless form an Android intent can produce', () => {
-    // hostname "", pathname "map" — no leading slash to rely on.
     const { pathname, params } = parseIncomingLink('skkuverse:map?place=x');
     expect(pathname).toBe('/map');
     expect(params.get('place')).toBe('x');
@@ -134,7 +120,6 @@ describe('parseIncomingLink — custom-scheme authority', () => {
   });
 
   it('never folds an http host, which is a real domain', () => {
-    // Folding here would turn an attacker's domain into a route segment.
     const { pathname, params } = parseIncomingLink('https://evil.com/map?place=x');
     expect(pathname).toBe('/map');
     expect(params.get('place')).toBe('x');
@@ -147,8 +132,6 @@ describe('parseIncomingLink — custom-scheme authority', () => {
   });
 
   it('does not fold the relative base authority into the path', () => {
-    // The relative form is parsed against `skkuverse://app`, so a naive fold
-    // would prepend "/app" to every warm-start pathname.
     expect(parseIncomingLink('/p/notices/cse/5847').pathname).toBe('/notices/cse/5847');
     expect(parseIncomingLink('/map').pathname).toBe('/map');
   });

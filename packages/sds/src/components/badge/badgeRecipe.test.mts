@@ -1,12 +1,3 @@
-/**
- * The Badge's recipe: the shape per size is the one the Badge drew before it
- * moved onto its recipe.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path ('bg.neutralWeak'). Spacing and radius are the real scales.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';

@@ -1,9 +1,3 @@
-/**
- * A place opened from a page above the tabs (ADR 0022 d7, amended 2026-10-27):
- * its entry carries the page as `origin`, a user's close of it returns there,
- * and nothing else does.
- */
-
 import { describe, expect, it } from 'vitest';
 import { EMPTY_TASK, decideBack, dismissAction, reduceMapTask, toLinkOpening, topEntry } from './map-task.rules';
 import { decideClose, toPageOrigin, type CloseTrigger } from './sheet-close.rules';
@@ -27,7 +21,6 @@ function opened(
   return reduceMapTask(state, { type, request, key: keyOf(request), layers: {}, detent: 'min', ...(origin && { origin }) });
 }
 
-/** A line the user had open, then a station a route page opened over it. */
 const fromPage = opened(opened(EMPTY_TASK, 'push', LINE), 'push', STATION, ROUTE);
 
 describe('the reducer carries a page origin', () => {

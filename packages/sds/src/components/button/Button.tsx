@@ -20,6 +20,7 @@ import Animated, {
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { createRecipe } from '../../core/createRecipe';
 import { PressableScopeContext, usePressFeedback } from '../../core/usePressFeedback';
+import type { TypographyKeys } from '../../foundation/typography';
 import { Txt, type TxtStyle } from '../txt';
 import { txtSlot } from '../txt/txtSlot';
 import {
@@ -59,12 +60,12 @@ export const containerStylesBySize = StyleSheet.create({
   ...buttonSizeStyles({ spacing: SdsSpacing, radius: SdsRadius }),
 });
 
-const sizeToTypography = {
-  xsmall: 't3' as const,
-  small: 't5' as const,
-  medium: 't8' as const,
-  large: 't8' as const,
-};
+export const BUTTON_SIZE_TYPOGRAPHY = {
+  xsmall: 't3',
+  small: 't5',
+  medium: 't8',
+  large: 't8',
+} as const satisfies Record<ButtonSize, TypographyKeys>;
 
 export const Button = forwardRef<View, ButtonProps & PointerEvents>(function Button(
   {
@@ -91,7 +92,6 @@ export const Button = forwardRef<View, ButtonProps & PointerEvents>(function But
   const isInteractive = !(disabled || loading);
   const styles = useButtonRecipe({ tone, variant, size, display, disabled, loading });
 
-  // WHY: a full-width button spans the screen, so its surface stays put and only the content shrinks (SEED's content scale).
   const contentScale = display === 'full';
   const press = usePressFeedback({
     bg: buttonSurfaceToken(tone, variant),
@@ -121,8 +121,7 @@ export const Button = forwardRef<View, ButtonProps & PointerEvents>(function But
     dot1.value = pulse;
     dot2.value = withDelay(150, pulse);
     dot3.value = withDelay(300, pulse);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts the pulse when loading flips; the dots are shared values
-  }, [loading]);
+  }, [loading, dot1, dot2, dot3]);
 
   const dotStyle1 = useAnimatedStyle(() => ({ opacity: dot1.value }));
   const dotStyle2 = useAnimatedStyle(() => ({ opacity: dot2.value }));
@@ -131,7 +130,7 @@ export const Button = forwardRef<View, ButtonProps & PointerEvents>(function But
   const renderedChildren = Children.map(children, (child, idx) =>
     typeof child === 'string' || typeof child === 'number' ? (
       <Txt
-        typography={sizeToTypography[size]}
+        typography={BUTTON_SIZE_TYPOGRAPHY[size]}
         style={[txtSlot(styles.label), textStyle]}
         fontWeight="semiBold"
       >

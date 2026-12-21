@@ -7,6 +7,7 @@ import {
   SdsSpacing,
 } from '@skkuverse/shared';
 import { DeptRow } from '../DeptRow';
+import { isOnCampus } from '../onboarding.rules';
 import { UnsupportedDeptSheet } from '../UnsupportedDeptSheet';
 import { logOnboardingStep } from '@/platform/analytics';
 import { findCollegeUmbrella } from '../../college-recommendation.rules';
@@ -31,10 +32,7 @@ export function PrimaryDeptStep({
   const [unsupportedTapped, setUnsupportedTapped] = useState<TabSource | null>(null);
 
   const departments = useMemo(() => {
-    // WHY: the server may send a null campus for an any-campus entry.
-    const filtered = sourceDepartments.filter(
-      (d) => d.campus === campus || d.campus === 'both' || d.campus == null,
-    );
+    const filtered = sourceDepartments.filter((d) => isOnCampus(d, campus));
     if (!query.trim()) return filtered;
     return filtered.filter((d) => d.name.includes(query.trim()));
   }, [campus, sourceDepartments, query]);

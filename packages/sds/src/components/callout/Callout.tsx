@@ -16,7 +16,7 @@ export const calloutVariantMap = useCalloutRecipe.variantMap;
 
 type CalloutStyles = ReturnType<typeof useCalloutRecipe>;
 
-const RUN_SEPARATOR = '  ';
+export const CALLOUT_RUN_SEPARATOR = '  ';
 
 export interface CalloutLinkProps {
   children: ReactNode;
@@ -36,7 +36,6 @@ export interface CalloutProps extends CalloutContentProps, Omit<ViewProps, 'chil
   style?: StyleProp<ViewStyle>;
 }
 
-/** SEE: docs/reference/design-usage.md ("Callout"): no link, since the whole callout is the target (CALLOUT-03, after SEED's spec). */
 export interface ActionableCalloutProps
   extends CalloutContentProps,
     Omit<
@@ -74,7 +73,7 @@ function CalloutParagraph({
           style={txtSlot(styles.title)}
         >
           {title}
-          {RUN_SEPARATOR}
+          {CALLOUT_RUN_SEPARATOR}
         </Txt>
       ) : null}
       <Txt
@@ -86,7 +85,7 @@ function CalloutParagraph({
       </Txt>
       {link ? (
         <>
-          {RUN_SEPARATOR}
+          {CALLOUT_RUN_SEPARATOR}
           <Txt
             typography={CALLOUT_TEXT.link.typography}
             fontWeight={CALLOUT_TEXT.link.fontWeight}
@@ -180,7 +179,6 @@ export const DismissibleCallout = forwardRef<View, DismissibleCalloutProps>(func
         </IconSlot>
       ) : null}
       <CalloutParagraph styles={styles} title={title} description={description} link={linkProps} />
-      {/* WHY: 40pt as SEED draws it; the slop brings the target to 44 without leaving the callout. */}
       <Pressable
         bg="transparent"
         style={pressableSlot(styles.closeButton)}

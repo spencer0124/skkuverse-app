@@ -18,7 +18,6 @@
     "typecheck": "node scripts/check-patches.mjs && tsc --noEmit -p apps/mobile && tsc --noEmit -p packages/shared && tsc --noEmit -p packages/sds && tsc --noEmit -p packages/bridge",
     "test": "yarn workspace @skkuverse/shared test && yarn workspace @skkuverse/sds test && yarn workspace mobile test && yarn test:repo",
     "test:repo": "node --test 'scripts/**/*.test.mjs'",
-    "test:comments": "node scripts/architecture/comments.mjs --check",
     "test:gate": "node scripts/test-gate.mjs",
     "postinstall": "patch-package"
   },

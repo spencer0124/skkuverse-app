@@ -1,4 +1,3 @@
-/** WHY: listRowRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { FgColorName } from '@skkuverse/shared';
 import type { RecipeTheme } from '../../core/recipe';
 import type { FontWeightKeys, TypographyKeys } from '../../foundation/typography';

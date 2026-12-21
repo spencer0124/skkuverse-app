@@ -1,8 +1,3 @@
-/**
- * WHY: a floating card sized to its rows, beside the campus sheet: a quick pick about the view behind it,
- * not a destination. A `required` pick closes it; a checklist stays up between taps.
- */
-
 import { forwardRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { CheckIcon, CheckSquareIcon, SquareIcon } from 'phosphor-react-native';
@@ -16,7 +11,7 @@ interface ListFacetSheetProps {
   facet: MapChipFacet | null;
   held: readonly string[];
   onChange: (facetId: string, held: readonly string[]) => void;
-  bottomGap: number;
+  bottomGap: number | null;
 }
 
 export const ListFacetSheet = forwardRef<SheetRef, ListFacetSheetProps>(
@@ -33,7 +28,6 @@ export const ListFacetSheet = forwardRef<SheetRef, ListFacetSheetProps>(
           ...facet.options.map((o) => ({
             id: o.id,
             label: o.label,
-            // WHY: under "all" the options read unchecked, since "all" is the one choice made.
             active: held.includes(o.id) && !(multi && whole),
           })),
         ]
@@ -54,7 +48,7 @@ export const ListFacetSheet = forwardRef<SheetRef, ListFacetSheetProps>(
         position={{ kind: 'fit' }}
         surface="glass"
         backdrop
-        bottomGap={bottomGap}
+        bottomGap={bottomGap ?? undefined}
         stackBehavior="replace"
       >
         <Sheet.View style={[styles.content, { paddingBottom: SHEET_CONTENT_BOTTOM + bottomInset }]}>

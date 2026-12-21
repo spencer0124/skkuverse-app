@@ -19,8 +19,8 @@ export function toNoticeShare(
   const url = notice.shareUrl ?? `${NOTICE_LINK_PREFIX}${notice.sourceId}/${notice.articleNo}`;
   return {
     itemId: `${notice.sourceId}/${notice.articleNo}`,
-    // QUIRK(ios): the share sheet appends `url` to a Messages text itself, so `message` carries only the title.
-    // QUIRK(android): ACTION_SEND ignores `url`, so the URL goes inside `message`.
+    // On iOS, the share sheet appends `url` to a Messages text itself, so `message` carries only the title.
+    // On Android, ACTION_SEND ignores `url`, so the URL goes inside `message`.
     content: os === 'ios' ? { url, message: notice.title } : { message: `${notice.title}\n${url}` },
   };
 }

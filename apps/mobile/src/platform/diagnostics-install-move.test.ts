@@ -1,9 +1,3 @@
-/**
- * A move is reported once, after the splash, when the phone's identifier differs
- * from the one the data was written under, and it carries the state the data
- * arrived in, read before the launch changed it. The doubles are the OS
- * identifier, the sign-in, the phone's storage and the Firebase SDKs.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type User = { isAnonymous: boolean } | null;
@@ -49,6 +43,9 @@ vi.mock('@react-native-firebase/crashlytics', () => ({
   recordError: phone.recordError,
 }));
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./diagnostics');
+
 const sent = () =>
   phone.logEvent.mock.calls.filter(([, name]) => name === 'install_moved').map(([, , params]) => params);
 
@@ -56,7 +53,6 @@ interface Launch {
   user?: User;
   onboarded?: boolean;
   hadDeviceId?: boolean;
-  /** WHY: what the launch does to the state before the splash lifts, such as the anonymous sign-in. */
   beforeSplash?: () => void;
   splashLifts?: boolean;
 }
@@ -92,47 +88,37 @@ afterEach(() => {
 
 describe('a move of the install', () => {
   it('is not reported on the first launch, which only learns the identifier', async () => {
-    // Act
     await launch();
 
-    // Assert
     expect(sent()).toEqual([]);
   });
 
   it('is not reported while the data stays on the phone that wrote it', async () => {
-    // Act
     await launch();
     await launch();
     await launch();
 
-    // Assert
     expect(sent()).toEqual([]);
   });
 
   it('is reported once, however many times the app launches on the new phone', async () => {
-    // Arrange
     await launch();
     phone.iosVendorId = 'phone-b';
 
-    // Act
     await launch();
     await launch();
 
-    // Assert
     expect(sent()).toEqual([{ auth_state: 'signed_out', onboarded: 'true', had_device_id: 'true' }]);
   });
 
   it('is reported again when the data moves on to a third phone', async () => {
-    // Arrange
     await launch();
     phone.iosVendorId = 'phone-b';
     await launch();
 
-    // Act
     phone.iosVendorId = 'phone-c';
     await launch();
 
-    // Assert
     expect(sent()).toHaveLength(2);
   });
 
@@ -145,78 +131,63 @@ describe('a move of the install', () => {
       { auth_state: 'signed_out', onboarded: 'false', had_device_id: 'false' },
     ],
   ])('carries the state it arrived in: %s', async (_case, arrival, expected) => {
-    // Arrange
     await launch();
     phone.iosVendorId = 'phone-b';
 
-    // Act
     await launch(arrival);
 
-    // Assert
     expect(sent()).toEqual([expected]);
   });
 
   it('carries the state before the launch signs anyone in, not the one after', async () => {
-    // Arrange
     await launch();
     phone.iosVendorId = 'phone-b';
 
-    // Act
     await launch({
       beforeSplash: () => {
         phone.user = { isAnonymous: true };
       },
     });
 
-    // Assert
     expect(sent()).toEqual([{ auth_state: 'signed_out', onboarded: 'true', had_device_id: 'true' }]);
   });
 
   it('asks the OS only after the splash has lifted', async () => {
-    // Act
     await launch({ splashLifts: false });
     const beforeSplash = phone.getIosIdForVendorAsync.mock.calls.length;
     const { useLaunchStore } = await import('@skkuverse/shared');
     useLaunchStore.getState().setSplashUp(false);
     await vi.runAllTimersAsync();
 
-    // Assert
     expect(beforeSplash).toBe(0);
     expect(phone.getIosIdForVendorAsync).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the identifier it had while the OS cannot give one, and asks again', async () => {
-    // Arrange
     await launch();
     phone.iosVendorId = null;
 
-    // Act
     await launch();
     const whileUnavailable = sent();
     phone.iosVendorId = 'phone-b';
     await launch();
 
-    // Assert
     expect(whileUnavailable).toEqual([]);
     expect(sent()).toHaveLength(1);
   });
 
   it('learns the identifier on the launch after an unavailable first one', async () => {
-    // Arrange
     phone.iosVendorId = null;
     await launch();
     phone.iosVendorId = 'phone-a';
 
-    // Act
     await launch();
     await launch();
 
-    // Assert
     expect(sent()).toEqual([]);
   });
 
   it('reads the Android id on Android, where an empty one is no identifier', async () => {
-    // Arrange
     phone.platform.OS = 'android';
     await launch();
     phone.androidId = '';
@@ -224,37 +195,29 @@ describe('a move of the install', () => {
     const whileEmpty = sent();
     phone.androidId = 'phone-b';
 
-    // Act
     await launch();
 
-    // Assert
     expect(whileEmpty).toEqual([]);
     expect(sent()).toHaveLength(1);
     expect(phone.getIosIdForVendorAsync).not.toHaveBeenCalled();
   });
 
   it('never puts an identifier in the event', async () => {
-    // Arrange
     await launch();
     phone.iosVendorId = 'phone-b';
 
-    // Act
     await launch();
 
-    // Assert
     expect(JSON.stringify(phone.logEvent.mock.calls)).not.toMatch(/phone-/);
   });
 
   it('is logged as a handled error when the OS read fails, and nothing is stored or sent', async () => {
-    // Arrange
     phone.getIosIdForVendorAsync.mockRejectedValueOnce(new Error('ERR_UNAVAILABLE'));
 
-    // Act
     await launch();
     phone.iosVendorId = 'phone-b';
     await launch();
 
-    // Assert
     expect(phone.recordError).toHaveBeenCalledTimes(1);
     expect(phone.recordError.mock.calls[0]?.[1].message).toBe('ERR_UNAVAILABLE');
     expect(sent()).toEqual([]);

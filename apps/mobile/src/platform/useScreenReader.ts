@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-// WHY: one OS listener for the whole app, never removed, since the answer is wanted for the life of the
-// process; it reads false until the OS answers, a moment after launch.
 let enabled = false;
 let started = false;
 const listeners = new Set<() => void>();

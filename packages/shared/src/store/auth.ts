@@ -19,8 +19,6 @@ export interface AuthState {
   photoURL: string | null;
   isLoading: boolean;
   error: string | null;
-  // WHY: survives sign-out, so the anonymous re-sign-in reads as a uid change and the device's uid is
-  // re-written. Never reset it in setUnauthenticated.
   lastKnownUid: string | null;
 }
 
@@ -62,7 +60,6 @@ export const authStore = createStore<AuthStore>((set) => ({
       error: null,
     }),
 
-  // WHY: a partial set, never `set(initialState)`, so `lastKnownUid` survives sign-out.
   setUnauthenticated: () =>
     set({
       isInitialized: true,

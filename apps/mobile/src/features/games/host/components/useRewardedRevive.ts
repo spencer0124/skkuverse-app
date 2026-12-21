@@ -6,13 +6,8 @@ import { markHandoff } from '@/platform/handoff';
 
 export type RewardedStatus = 'loading' | 'ready' | 'failed' | 'off';
 
-/**
- * EVIDENCE: a fresh ad unit answers `googleMobileAds/network-error` now and then, and one miss at mount hid the
- * offer for every later crash.
- */
 const RETRY_AFTER_MS = [2_000, 8_000, 30_000];
 
-/** WHY: `show()` resolves true only when the ad reported the reward and then closed; closing early earns nothing. */
 export function useRewardedRevive(unitId: string, enabled: boolean) {
   const adRef = useRef<RewardedAd | null>(null);
   const detachRef = useRef<() => void>(() => {});
@@ -20,15 +15,11 @@ export function useRewardedRevive(unitId: string, enabled: boolean) {
   const mountedRef = useRef(true);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<RewardedStatus>(enabled ? 'loading' : 'off');
-  // WHY: the request waits for the App Tracking Transparency answer, and `loading` holds until it comes, as it
-  // does for a slow load.
   const canLoad = useAdsReady(enabled) && enabled;
 
   const load = useCallback(
     (firstAttempt = 0) => {
       if (!canLoad) return;
-      // WHY: the recursion stays in this closure, so a retry runs with the same unit and `canLoad` as the load that
-      // failed.
       const attemptLoad = (attempt: number) => {
         detachRef.current();
         if (retryRef.current) clearTimeout(retryRef.current);

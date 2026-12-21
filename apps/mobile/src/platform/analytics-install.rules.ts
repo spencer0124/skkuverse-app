@@ -5,13 +5,8 @@ export type InstallCampaign = {
   utm_content?: string;
 };
 
-/** WHY: a link's author writes these by hand, so a value that could be an address or a URL is dropped. */
 const CAMPAIGN_VALUE = /^[\p{L}\p{N}_.()\- ]+$/u;
 
-/**
- * WHY: campaign fields alone. The referrer can also hold a click id (`gclid`), which stands for one
- * person's tap on an ad.
- */
 export function installCampaign(referrer: string): InstallCampaign {
   const params = new URLSearchParams(referrer);
   const field = (name: keyof InstallCampaign) => {

@@ -10,7 +10,9 @@ import {
   initialSession,
   initialSubmitLog,
   isFinal,
+  isSettled,
   isStalledOn,
+  isStuckOnStep,
   acceptsOver,
   initialPageRun,
   pageRunAfter,
@@ -160,7 +162,6 @@ describe('session', () => {
 });
 
 describe('retrying a submission', () => {
-  /** A final crash on r1 whose submission ended as `reason`. */
   const failed = (reason: 'network' | 'rejected' | 'otherAccount') => {
     let s = sessionReducer(crashed(), { type: 'offerExpired' });
     s = sessionReducer(s, { type: 'submitStart', runId: 'r1' });
@@ -172,7 +173,6 @@ describe('retrying a submission', () => {
     expect(canRetrySubmit(s)).toBe(true);
     s = sessionReducer(s, { type: 'submitRetry', runId: 'r1' });
     expect(s.submission).toStrictEqual({ status: 'retrying' });
-    // Not retryable again while it is in flight, and nothing to report yet.
     expect(canRetrySubmit(s)).toBe(false);
     expect(submitOutcome(s.submission)).toBe(null);
     s = sessionReducer(s, { type: 'submitted', runId: 'r1', rank: 4 });
@@ -210,6 +210,30 @@ describe('retrying a submission', () => {
   test('a retry names its run: one for another run changes nothing', () => {
     const s = failed('network');
     expect(sessionReducer(s, { type: 'submitRetry', runId: 'r9' })).toBe(s);
+  });
+});
+
+describe('a detour that came back', () => {
+  const afterStart = sessionReducer(crashed(), { type: 'submitStart', runId: 'r1' });
+  const failedWith = (reason: 'network' | 'rejected') =>
+    sessionReducer(afterStart, { type: 'submitFailed', runId: 'r1', reason });
+
+  test('a write that landed or was refused is settled; one still going or retryable is not', () => {
+    expect(isSettled(crashed())).toBe(false);
+    expect(isSettled(afterStart)).toBe(false);
+    expect(isSettled(failedWith('network'))).toBe(false);
+    expect(isSettled(failedWith('rejected'))).toBe(true);
+    expect(isSettled(sessionReducer(afterStart, { type: 'submitted', runId: 'r1', rank: 3 }))).toBe(true);
+    expect(isSettled(sessionReducer(afterStart, { type: 'notImproved', runId: 'r1' }))).toBe(true);
+  });
+
+  test('idle and still needing the step the player went to do is stuck on it', () => {
+    expect(isStuckOnStep(crashed(), 'signIn', 'signIn')).toBe(true);
+    expect(isStuckOnStep(crashed(), 'setup', 'setup')).toBe(true);
+    expect(isStuckOnStep(crashed(), 'signIn', 'setup')).toBe(false);
+    expect(isStuckOnStep(crashed(), 'signIn', null)).toBe(false);
+    expect(isStuckOnStep(crashed(), null, null)).toBe(false);
+    expect(isStuckOnStep(afterStart, 'signIn', 'signIn')).toBe(false);
   });
 });
 
@@ -366,7 +390,6 @@ describe('analytics params', () => {
 });
 
 describe('game_submit reports', () => {
-  /** Walk `events` from a final crash on r1 (play p1), collecting every report and the log left at the end. */
   const walk = (events: SessionEvent[], playId: string | null = 'p1') => {
     let s = sessionReducer(crashed(), { type: 'offerExpired' });
     let log: SubmitLog = initialSubmitLog;

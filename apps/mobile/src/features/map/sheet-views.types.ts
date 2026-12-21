@@ -13,23 +13,16 @@ export interface MapSheetViewProps<K extends MapSheetKind> {
   tab: MapTabId;
   entry: MapSheetEntryOf<K>;
   fallback: ReactNode;
-  /** WHY: its own prop rather than a field of `sheet`, whose identity stays put across levels. */
   presentation: DetentPresentation;
-  /**
-   * WHY: a view never opens the sheet; the stack moves it when the top body changes. Its identity changes only
-   * when the stack does, never per detent. SEE: docs/explanation/shared-map.md
-   */
   sheet: {
     lowerToReveal: () => void;
+    raiseToPage: () => void;
     dismiss: () => void;
     dismissAction: 'back' | 'close' | 'return';
     pageProgress: SharedValue<number>;
     bodyReveal: SharedValue<number>;
     scrollEvents: ScrollEventsHandlersHookType;
-    /**
-     * QUIRK(gorhom-bottom-sheet): below the top detent it locks the list, so the hold goes through the lock
-     * (`list-hold.rules.ts`) without moving the sheet.
-     */
+    /** gorhom locks the list below the top detent. */
     holdListAt: (y: number) => void;
   };
 }
@@ -38,7 +31,7 @@ export interface MapSheetCardProps<K extends MapSheetKind> {
   tab: MapTabId;
   entry: MapSheetEntryOf<K>;
   sheetRef: RefObject<SheetRef | null>;
-  bottomGap: number;
+  bottomGap: number | null;
   onDismiss: () => void;
   onGone: () => void;
   onNavigateAway: () => void;
@@ -55,28 +48,28 @@ export interface MapSheetPlace {
   line?: { groupId: string; stationIndex: number };
 }
 
-/** WHY: `Tracking` stays mounted while the entry is on the stack, since a view remounts when the sheet above it pops. */
 interface MapSheetKindDef<K extends MapSheetKind> {
-  /** WHY: the place, never how it was reached, so the same key on top makes a push a no-op. */
   keyOf(request: MapSheetRequestOf<K>): string;
   fromPlace?(place: MapSheetPlace): MapSheetRequestOf<K> | null;
   layersFromFeed?: boolean;
-  Tracking?: ComponentType<MapSheetTrackingProps<K>>;
+  Tracking: ComponentType<MapSheetTrackingProps<K>> | 'self';
 }
+
+type SwapPresentation<K extends MapSheetKind> = {
+  presentation: 'swap';
+  profile: MapSheetProfileName;
+  openingOf?(request: MapSheetRequestOf<K>): MapDetent;
+  label: TranslationKey;
+};
+
+type OverPresentation = { presentation: 'over' };
+
+export type SheetPresentation = SwapPresentation<MapSheetKind> | OverPresentation;
 
 export type MapSheetViewDef<K extends MapSheetKind> = MapSheetKindDef<K> &
   (
-    | {
-        presentation: 'swap';
-        View: ComponentType<MapSheetViewProps<K>>;
-        profile: MapSheetProfileName;
-        openingOf?(request: MapSheetRequestOf<K>): MapDetent;
-        label: TranslationKey;
-      }
-    | {
-        presentation: 'over';
-        View: ComponentType<MapSheetCardProps<K>>;
-      }
+    | (SwapPresentation<K> & { View: ComponentType<MapSheetViewProps<K>> })
+    | (OverPresentation & { View: ComponentType<MapSheetCardProps<K>> })
   );
 
 export type MapSheetViewTable = { readonly [K in MapSheetKind]: MapSheetViewDef<K> };

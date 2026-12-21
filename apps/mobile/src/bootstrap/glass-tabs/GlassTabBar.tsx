@@ -1,6 +1,6 @@
 /**
- * WHY: derived from expo-glass-tabs 0.1.1 (MIT, github.com/davidmokos/expo-glass-tabs at f6119a19); the notice is
- * LICENSE in this folder and README.md lists what changed. Everything that moves stays on the UI thread.
+ * derived from expo-glass-tabs 0.1.1 (MIT, github.com/davidmokos/expo-glass-tabs at f6119a19); the notice is
+ * LICENSE in this folder.
  */
 
 import { createContext, use, useCallback, useEffect, useMemo, type ReactNode } from 'react';
@@ -11,28 +11,22 @@ import { GlassView } from 'expo-glass-effect';
 import type { TabListProps, TabTriggerSlotProps } from 'expo-router/ui';
 import { SdsRadius, SdsShadows, type SdsColor } from '@skkuverse/shared';
 import { Pressable, createThemedStyles, useResolvedScheme, useSemanticColors } from '@skkuverse/sds';
+import { dampedSpring } from '@/components/spring.rules';
 import { setMinimized, useTabBarMinimize, type MinimizeState } from '@/components/useTabBarMinimize';
 import { playSelectionTick } from '@/platform/haptics';
 import { indexAtX, lensLeft, type TabBarGeometry } from './geometry.rules';
 import { lensSpan, scrubReleaseSelects } from './lens.rules';
 
-// EVIDENCE: Phosphor's ink fills about 22 of the box, Instagram's measured glyph.
 export const ICON_SIZE = 26;
 
-/**
- * QUIRK(react-native-reanimated): `duration` crosses the target in about half the time asked, so springs are
- * physics: stiffness (2π / response)², damping 2 · ratio · √stiffness. EVIDENCE: Instagram's lens, response 0.33s, ratio 0.85.
- */
-const SLIDE_SPRING = { mass: 1, stiffness: 362, damping: 32.4 } as const;
+const SLIDE_SPRING = dampedSpring({ response: 0.33, ratio: 0.85 });
 
-// EVIDENCE: critically damped at response 0.5s, so the lens stretches with speed as Instagram's does.
-const TRAIL_SPRING = { mass: 1, stiffness: 158, damping: 25.1 } as const;
+const TRAIL_SPRING = dampedSpring({ response: 0.5, ratio: 1 });
 
 const TRAIL_MAX_LAG = 0.35;
 
-// EVIDENCE: UIKit's interactive glass and Instagram's bar, measured 3.1% held, 4.2% peak (response 0.17s, ratio 0.6).
 const PRESS_SWELL = 0.035;
-const PRESS_SPRING = { mass: 1, stiffness: 1366, damping: 44.3 } as const;
+const PRESS_SPRING = dampedSpring({ response: 0.17, ratio: 0.6 });
 
 const SCRUB_ACTIVATION = 6;
 
@@ -86,7 +80,6 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
     setMinimized(minimize, 0);
   }, [focusedIndex, focused, slide, trail, scrubbing, minimize]);
 
-  // WHY: a tap never activates the pan and reaches the cell's pressable, so one touch presses once.
   const pan = useMemo(
     () =>
       Gesture.Pan()
@@ -117,7 +110,6 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
         })
         .onFinalize((_event, success) => {
           pressed.set(withSpring(0, PRESS_SPRING));
-          // QUIRK(react-native-gesture-handler): onFinalize fires for a tap that never activated the pan.
           if (!scrubbing.get()) return;
           scrubbing.set(false);
           const start = scrubStart.get();
@@ -131,7 +123,6 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
     [geometry, minimize, onIndexSelected, pressed, scrubbing, slide, trail, focused, scrubStart, crossedCell, lastTicked],
   );
 
-  // WHY: a transform, so the layout box and the inset a page clears never change.
   const capsuleStyle = useAnimatedStyle(() => {
     const shrink = 1 - progress.get() * (1 - geometry.minimizedScale);
     return { transform: [{ scale: shrink * (1 + pressed.get() * PRESS_SWELL) }] };
@@ -151,7 +142,6 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
   );
 
   const { frame, lens, pad } = geometry;
-  // QUIRK(expo-glass-effect): the radius goes to UIKit's corner configuration as is, so the pill token's 9999 is wrong here.
   const capsule = { borderRadius: frame.height / 2 };
 
   return (
@@ -167,7 +157,6 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
           style,
         ]}
       >
-        {/* WHY: no `overflow: 'hidden'` near the glass, which would clip its rim. */}
         {glass ? (
           <GlassView style={[StyleSheet.absoluteFill, styles.surface, capsule]} glassEffectStyle="regular" colorScheme={scheme} />
         ) : (
@@ -185,7 +174,7 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
   );
 }
 
-export type GlassTabButtonProps = TabTriggerSlotProps & {
+export type GlassTabButtonProps = Omit<TabTriggerSlotProps, 'onLongPress'> & {
   item: GlassTabItem;
   index: number;
   children?: ReactNode;
@@ -197,9 +186,6 @@ export function GlassTabButton({
   isFocused = false,
   disabled,
   onPress,
-  // QUIRK(expo-router): the trigger's long press switches tabs with the finger down and drops the release's press,
-  // so a slow re-tap did nothing and a hold then drag navigated twice.
-  onLongPress: _onLongPress,
   children,
   ...props
 }: GlassTabButtonProps) {
@@ -230,10 +216,10 @@ export function GlassTabButton({
       {...props}
       disabled={disabled ?? false}
       onPress={handlePress}
+      onLongPress={undefined}
       feedback="none"
       style={styles.cell}
     >
-      {/* QUIRK(ios): the shifted glyph reaches into the next cell, which iOS hit-tests first, so it takes no touch. */}
       <View pointerEvents="none" style={[styles.glyph, { transform: [{ translateX: offset }] }]}>
         <View style={styles.icon}>
           {item.renderIcon({ size: ICON_SIZE, color: color.fg.neutral, filled: false })}
@@ -252,13 +238,12 @@ const useStyles = createThemedStyles(({ color }) => ({
     position: 'absolute',
     borderCurve: 'continuous',
   },
-  // WHY: `boxShadow` alone; the token's old-style shadow props would rasterize the glass every frame of the scale.
   glassShadow: {
     boxShadow: SdsShadows.glassFloat.boxShadow,
   },
   solidShadow: {
     boxShadow: SdsShadows.level3.boxShadow,
-    ...SdsShadows.level3.legacy,
+    ...SdsShadows.level3.shadowProps,
   },
   surface: {
     borderCurve: 'continuous',
@@ -266,7 +251,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   solidSurface: {
     backgroundColor: color.bg.layerDefault,
   },
-  // EVIDENCE: `bg.neutralWeak` is the role nearest the native lens's measured luminance (244 to its 236 over white).
   lens: {
     position: 'absolute',
     borderRadius: SdsRadius.full,

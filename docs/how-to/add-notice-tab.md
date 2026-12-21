@@ -3,7 +3,7 @@ title: Add a Notice Tab
 type: how-to
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -26,11 +26,14 @@ the work happens upstream, and a maintainer completes the release outside this r
    icon and nothing worse.
 4. **This app, an Android channel, only if the tab needs its own.** Map the board label to the
    channel in `CATEGORY_CHANNELS`
-   (`apps/mobile/src/bootstrap/notifications/notification-channels.rules.ts`), and create a new
-   channel id in `CHANNELS` in `notifications.service.ts` beside it. The comments at both hold the
-   Android quirks. This table picks the channel only for the banner the app draws in the
-   foreground. A notification FCM draws takes its channel from the push, so a maintainer deploys the
-   same mapping on the sending side in the same release.
+   (`apps/mobile/src/bootstrap/notifications/notification-channels.rules.ts`), spelled exactly as
+   the crawler writes it, since an unlisted label falls to the general channel. Create a new channel
+   id in `CHANNELS` in `notifications.service.ts` beside it, with no `sound`: a channel plays the
+   system default, and `sound: 'default'` logs an error in expo-notifications. This table picks the
+   channel only for the banner the app draws in the foreground. A notification FCM draws takes its
+   channel from the push, so a maintainer deploys the same mapping on the sending side in the same
+   release. If the two differ, the same notification goes to a different channel depending on the app's
+   state, and muting one silences only half.
 
 ## Naming the tab id
 

@@ -49,7 +49,6 @@ export function liveGroupQueryOptions(liveEndpoint: string | undefined, refreshI
   return queryOptions<LiveGroup>({
     queryKey: [...LIVE_GROUP_KEY, liveEndpoint],
     queryFn: async () => {
-      // WHY: short enough that a stalled poll and its retry finish before the next interval is due.
       const result = await safeGet(liveEndpoint!, (envelope) => parseOrThrow(liveGroupSchema, envelope, 'GET bus live'), {
         timeout: API_TIMEOUT_MS.realtime,
       });
@@ -67,7 +66,8 @@ export function liveGroupQueryOptions(liveEndpoint: string | undefined, refreshI
   });
 }
 
-// WHY: one body for every language; staleTime matches the server's `max-age`.
+const BUS_STOPS_MAX_AGE_MS = 5 * 60_000;
+
 export function busStopsQueryOptions() {
   return queryOptions<BusStop[]>({
     queryKey: BUS_STOPS_KEY,
@@ -78,7 +78,7 @@ export function busStopsQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: 5 * 60_000,
+    staleTime: BUS_STOPS_MAX_AGE_MS,
     gcTime: 30 * 60_000,
   });
 }
@@ -87,7 +87,6 @@ export function isStopGone(error: unknown): boolean {
   return (error as AppFailure | null)?.type === 'server' && (error as ServerFailure).statusCode === 404;
 }
 
-// WHY: a failed poll keeps the last good page, except a 404, which ends the polling: the stop is gone.
 export function stopArrivalsQueryOptions(stopId: string | undefined, refreshInterval = 15) {
   return queryOptions<StopArrivals>({
     queryKey: [...STOP_ARRIVALS_KEY, stopId],
@@ -111,13 +110,14 @@ type SmartScheduleSnapshot = ConditionalSnapshot<SmartSchedule>;
 
 const selectSchedule = (snapshot: SmartScheduleSnapshot) => snapshot.data;
 
+const SMART_SCHEDULE_STALE_TIME_WITHIN_MAX_AGE_MS = 30_000;
+
 export interface SmartScheduleOptions {
-  // WHY: set from the service's `refresh` alone, never per caller.
   refetchIntervalMs?: number | false;
 }
 
 /**
- * QUIRK(react-native): on iOS a plain GET repeated within `max-age` is answered from the device cache,
+ * On iOS a plain GET repeated within `max-age` is answered from the device cache,
  * so a refresh sends `If-None-Match`; a request carrying it skips the local cache (`RCTNetworking.mm`).
  */
 export function smartScheduleQueryOptions(endpoint: string | undefined, options: SmartScheduleOptions = {}) {
@@ -137,27 +137,24 @@ export function smartScheduleQueryOptions(endpoint: string | undefined, options:
     },
     select: selectSchedule,
     enabled: !!endpoint,
-    // WHY: at most the server's `max-age` on the smart view.
-    staleTime: 30_000,
+    staleTime: SMART_SCHEDULE_STALE_TIME_WITHIN_MAX_AGE_MS,
     refetchInterval: options.refetchIntervalMs ?? false,
     refetchIntervalInBackground: false,
   });
 }
 
-// WHY: the server's `Cache-Control: max-age=300` on the same response.
-const LAYOUT_STALE_TIME = 5 * 60 * 1000;
+const TRANSIT_LAYOUT_MAX_AGE_MS = 5 * 60 * 1000;
 
 export function transitLayoutQueryOptions() {
   return queryOptions<TransitLayout>({
     queryKey: TRANSIT_LAYOUT_KEY,
     queryFn: async () => {
-      // WHY: not a layout at all fails the parse: an error with retry, never an empty tab.
       const result = await safeGet(ApiEndpoints.homeTransit(), (envelope) =>
         parseOrThrow(transitLayoutSchema, envelope.data, 'GET /ui/home/transit'),
       );
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: LAYOUT_STALE_TIME,
+    staleTime: TRANSIT_LAYOUT_MAX_AGE_MS,
   });
 }

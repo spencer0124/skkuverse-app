@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import type { TranslationKey } from '@skkuverse/shared';
-import type { BuildingConnection, FloorInfo } from '../building.types';
-import { floorIndexOfSpace, toChipsByFloorBadge, toFloorSections } from './floor-guide.rules';
-
-const tpl = (key: TranslationKey, ...args: (string | number)[]) => `${key}:${args.join(',')}`;
+import type { BuildingConnection, BuildingFacility, FacilityKind, FloorInfo } from '../building.types';
+import {
+  facilitiesByFloor,
+  facilityChipsOf,
+  facilityFactsOf,
+  connectionFactsOf,
+  floorIndexOfName,
+  floorIndexOfSpace,
+  floorLabel,
+  summarizeConnections,
+  summarizeFacilityIcons,
+  toConnectionChipsByFloorBadge,
+  toFloorRows,
+  type ConnectionChip,
+  type FacilityChip,
+  type FloorFact,
+} from './floor-guide.rules';
 const space = (spaceCd: string) => ({ spaceCd, name: { ko: spaceCd, en: spaceCd } });
 
 const FLOORS: FloorInfo[] = [
-  { floor: { ko: '지하1층', en: 'B1' }, spaces: [space('1B101'), space('1B102')] },
-  { floor: { ko: '1층', en: '1F' }, spaces: [space('10101')] },
-  { floor: { ko: '2층', en: '2F' }, spaces: [space('10201')] },
+  { floor: { ko: '지하1층', en: 'B1' }, departments: [], spaces: [space('1B101'), space('1B102')] },
+  { floor: { ko: '1층', en: '1F' }, departments: [], spaces: [space('10101')] },
+  { floor: { ko: '2층', en: '2F' }, departments: [], spaces: [space('10201')] },
 ];
 
 const passage = (targetSkkuId: number, target: string, from: string, to: string): BuildingConnection => ({
@@ -27,13 +39,11 @@ const PASSAGES: BuildingConnection[] = [
 
 describe('floorIndexOfSpace', () => {
   it('opens the floor that holds the highlighted space', () => {
-    // Act & Assert
     expect(floorIndexOfSpace(FLOORS, '1B102')).toBe(0);
     expect(floorIndexOfSpace(FLOORS, '10201')).toBe(2);
   });
 
   it('opens no floor without a highlight, or for a space the building does not list', () => {
-    // Act & Assert
     expect(floorIndexOfSpace(FLOORS, undefined)).toBe(null);
     expect(floorIndexOfSpace(FLOORS, '')).toBe(null);
     expect(floorIndexOfSpace(FLOORS, '99999')).toBe(null);
@@ -41,62 +51,355 @@ describe('floorIndexOfSpace', () => {
   });
 });
 
-describe('toFloorSections', () => {
-  it('titles each floor in the app language, badges it, and counts its spaces', () => {
-    // Act
-    const ko = toFloorSections(FLOORS, 'ko', tpl);
-    const en = toFloorSections(FLOORS, 'en', tpl);
+const facility = (kind: FacilityKind, floor: string | null, id = `${kind}-${floor}`): BuildingFacility => ({
+  id,
+  kind,
+  label: { ko: kind, en: kind },
+  name: { ko: id, en: id },
+  floor,
+  spaceCd: null,
+});
 
-    // Assert
-    expect(ko.map(({ title, badge, subtitle }) => [title, badge, subtitle])).toStrictEqual([
-      ['지하1층', 'B1', 'building.unitCount:2'],
-      ['1층', '1F', 'building.unitCount:1'],
-      ['2층', '2F', 'building.unitCount:1'],
-    ]);
-    expect(en.map(({ title, badge }) => [title, badge])).toStrictEqual([
-      ['B1', 'B1'],
-      ['1F', '1F'],
-      ['2F', '2F'],
-    ]);
-    expect(ko[0].items).toBe(FLOORS[0].spaces);
+describe('floorIndexOfName', () => {
+  it('finds a floor by the Korean name a connection or a facility carries', () => {
+    expect(floorIndexOfName(FLOORS, '지하1층')).toBe(0);
+    expect(floorIndexOfName(FLOORS, '2층')).toBe(2);
+  });
+
+  it('finds no floor for a name the building does not list, or for none', () => {
+    expect(floorIndexOfName(FLOORS, '9층')).toBe(null);
+    expect(floorIndexOfName(FLOORS, undefined)).toBe(null);
+    expect(floorIndexOfName(FLOORS, '')).toBe(null);
   });
 });
 
-describe('toChipsByFloorBadge', () => {
-  it('puts each passage on the floor it leaves from, named for the building and floor it reaches', () => {
-    // Arrange
-    const sections = toFloorSections(FLOORS, 'ko', tpl);
+describe('floorLabel', () => {
+  const ART: FloorInfo = { floor: { ko: '6층', en: '6F' }, departments: ['미술학과', '디자인학과'], spaces: [] };
+  const PLAIN: FloorInfo = { floor: { ko: '1층', en: '1F' }, departments: [], spaces: [] };
 
-    // Act
-    const chips = toChipsByFloorBadge(PASSAGES, 'ko');
+  it('joins the departments of a floor with a middle dot', () => {
+    expect(floorLabel(ART, 'ko')).toBe('미술학과 · 디자인학과');
+  });
 
-    // Assert
-    expect(sections.map((s) => chips[s.badge ?? ''] ?? [])).toStrictEqual([
-      [
-        { label: '국제관 1F', targetSkkuId: 9 },
-        { label: '경영관 B2', targetSkkuId: 7 },
-      ],
-      [],
-      [{ label: '경영관 3F', targetSkkuId: 7 }],
+  it('names a floor with no department by the floor', () => {
+    expect(floorLabel(PLAIN, 'ko')).toBe('1층');
+  });
+
+  it('names the floor in English and Chinese, since the departments are Korean', () => {
+    expect(floorLabel(ART, 'en')).toBe('6F');
+    expect(floorLabel(PLAIN, 'en')).toBe('1F');
+  });
+});
+
+describe('facilitiesByFloor', () => {
+  it('puts each facility on the floor whose Korean name it carries', () => {
+    const printer = facility('printer', '지하1층');
+    const cafe = facility('cafe', '2층');
+    const atm = facility('atm', '2층');
+
+    expect(facilitiesByFloor(FLOORS, [printer, cafe, atm])).toStrictEqual([[printer], [], [cafe, atm]]);
+  });
+
+  it('puts a facility on no floor when no room lists its floor, or when it has none', () => {
+    expect(facilitiesByFloor(FLOORS, [facility('printer', '7층'), facility('atm', null)])).toStrictEqual([[], [], []]);
+  });
+});
+
+describe('facilityChipsOf', () => {
+  it('lists each kind once, in display order, and leaves out other', () => {
+    const facilities = [
+      facility('aed', '1층'),
+      facility('printer', '1층', 'p1'),
+      facility('printer', '1층', 'p2'),
+      facility('other', '1층'),
+      facility('cafe', '1층'),
+    ];
+
+    expect(facilityChipsOf(facilities, 'ko').map((c) => c.kind)).toStrictEqual(['printer', 'cafe', 'aed']);
+  });
+
+  it('labels a chip with the kind in the app language', () => {
+    const printer: BuildingFacility = { ...facility('printer', '1층'), label: { ko: '프린터', en: 'Printer' } };
+
+    expect(facilityChipsOf([printer], 'ko')).toStrictEqual([{ kind: 'printer', label: '프린터' }]);
+    expect(facilityChipsOf([printer], 'en')).toStrictEqual([{ kind: 'printer', label: 'Printer' }]);
+  });
+
+  it('gives a floor with no facility no kinds', () => {
+    expect(facilityChipsOf([], 'ko')).toStrictEqual([]);
+  });
+});
+
+const chipsOf = (kinds: FacilityChip['kind'][]): FacilityChip[] => kinds.map((kind) => ({ kind, label: `${kind} label` }));
+
+describe('summarizeFacilityIcons', () => {
+  it('shows no icon for a floor with no kind', () => {
+    expect(summarizeFacilityIcons([])).toStrictEqual({ shown: [], extra: 0, label: '' });
+  });
+
+  it('shows all three kinds of a floor that has three, with no count', () => {
+    const chips = chipsOf(['printer', 'cafe', 'aed']);
+
+    const summary = summarizeFacilityIcons(chips);
+
+    expect(summary.shown).toStrictEqual(chips);
+    expect(summary.extra).toBe(0);
+  });
+
+  it('shows the first three in the server order and counts the rest, and still names every kind to a screen reader', () => {
+    const chips = chipsOf(['printer', 'store', 'cafe', 'atm', 'aed']);
+
+    const summary = summarizeFacilityIcons(chips);
+
+    expect(summary.shown.map((c) => c.kind)).toStrictEqual(['printer', 'store', 'cafe']);
+    expect(summary.extra).toBe(2);
+    expect(summary.label).toBe('printer label, store label, cafe label, atm label, aed label');
+  });
+});
+
+describe('summarizeConnections', () => {
+  const chip = (targetSkkuId: number, label: string): ConnectionChip => ({ label, targetSkkuId, toFloor: '1층' });
+
+  it('has nothing to say about a floor with no connection', () => {
+    expect(summarizeConnections([])).toStrictEqual({ kind: 'none' });
+  });
+
+  it('keeps the one connection of a floor as it is, so a tap can open the target on its floor', () => {
+    const only = chip(9, '국제관 1F');
+
+    expect(summarizeConnections([only])).toStrictEqual({ kind: 'single', chip: only });
+  });
+
+  it('counts two or more connections instead of naming them', () => {
+    expect(summarizeConnections([chip(9, '국제관 1F'), chip(7, '경영관 B2')])).toStrictEqual({ kind: 'many', count: 2 });
+    expect(summarizeConnections([chip(1, 'a'), chip(2, 'b'), chip(3, 'c')])).toStrictEqual({ kind: 'many', count: 3 });
+  });
+});
+
+const placed = (
+  kind: FacilityKind,
+  label: string,
+  name: string,
+  floor: string | null,
+  spaceCd: string | null,
+  id = `${label}-${name}-${spaceCd}`,
+): BuildingFacility => ({
+  id,
+  kind,
+  label: { ko: label, en: `${label} en` },
+  name: { ko: name, en: `${name} en` },
+  floor,
+  spaceCd,
+});
+
+const rowsOf = (facts: FloorFact[]) => facts.map((fact) => [fact.label, fact.value.kind === 'text' ? fact.value.text : fact.value.links.map((l) => l.label)]);
+
+describe('facilityFactsOf', () => {
+  it('makes a row of each kind that says where it is, in display order', () => {
+    const facilities = [
+      placed('cafe', '카페', '커피빈', '지하2층', '2B216'),
+      placed('printer', '프린터', '복사실', '지하2층', '2B203'),
+      placed('store', '매점', '법학관 매점', '지하2층', '2B205'),
+    ];
+
+    const facts = facilityFactsOf(facilities, 'ko');
+
+    expect(rowsOf(facts)).toStrictEqual([
+      ['프린터', '복사실 2B203'],
+      ['카페', '커피빈 2B216'],
+      ['매점', '2B205'],
     ]);
   });
 
-  it('names the chips in English when the app is', () => {
-    // Arrange
-    const sections = toFloorSections(FLOORS, 'en', tpl);
+  it('says the kind is there when the name only repeats it and the floor has no room code', () => {
+    const facilities = [
+      placed('printer', '프린터', '수선관 1F 프린터 ', '1층', null),
+      placed('vendingMachine', '자판기', '멀티자판기', '1층', null),
+    ];
 
-    // Act
-    const chips = toChipsByFloorBadge(PASSAGES, 'en');
+    const facts = facilityFactsOf(facilities, 'ko');
 
-    // Assert
-    expect(chips[sections[2].badge ?? '']).toStrictEqual([{ label: '경영관 Hall 3F', targetSkkuId: 7 }]);
+    expect(rowsOf(facts)).toStrictEqual([
+      ['프린터', '있음'],
+      ['자판기', '있음'],
+    ]);
+  });
+
+  it('shows the name alone when there is no room code', () => {
+    const facilities = [placed('atm', 'ATM', '우리은행', '1층', null)];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['ATM', '우리은행']]);
+  });
+
+  it('keeps one row for a kind and joins its facilities with a middle dot', () => {
+    const facilities = [placed('printer', '프린터', '복사실', '1층', '10103'), placed('printer', '프린터', '프린터', '1층', '10110')];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['프린터', '복사실 10103 · 10110']]);
+  });
+
+  it('names a second facility of a kind only by what the first did not say', () => {
+    const facilities = [
+      placed('atm', 'ATM', '우리은행', '1층', null),
+      placed('atm', 'ATM', '우리은행 ATM(600주년기념관)', '1층', null),
+    ];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['ATM', '우리은행']]);
+  });
+
+  it('lists a place twice only once, since the server sends the same AED for a floor twice', () => {
+    const facilities = [
+      placed('aed', 'AED', '제세동기(AED)_학생회관', '2층', '80227', 'a1'),
+      placed('aed', 'AED', '제세동기(AED)_학생회관', '2층', '80227', 'a2'),
+    ];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['AED', '80227']]);
+  });
+
+  it('labels an other facility with its own label, one row for each, after the known kinds', () => {
+    const facilities = [
+      placed('other', '패스트푸드', '뉴욕버거', '지하1층', null),
+      placed('other', '우편', '우체국', '지하1층', '1B108'),
+      placed('cafe', '카페', '커피앤(600주년기념관)', '지하1층', '1B102'),
+      placed('other', '패스트푸드', '서브웨이', '지하1층', null),
+    ];
+
+    const facts = facilityFactsOf(facilities, 'ko');
+
+    expect(rowsOf(facts)).toStrictEqual([
+      ['카페', '커피앤(600주년기념관) 1B102'],
+      ['패스트푸드', '뉴욕버거 · 서브웨이'],
+      ['우편', '우체국 1B108'],
+    ]);
+    expect(new Set(facts.map((fact) => fact.key)).size).toBe(3);
+  });
+
+  it('skips a facility with no label', () => {
+    expect(facilityFactsOf([placed('other', '', '', '1층', null)], 'ko')).toStrictEqual([]);
+    expect(facilityFactsOf([], 'ko')).toStrictEqual([]);
+  });
+
+  it('writes the label and the name in the app language', () => {
+    const facilities = [placed('cafe', '카페', '커피빈', '1층', '10101')];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'en'))).toStrictEqual([['카페 en', '커피빈 en 10101']]);
+  });
+
+  it('writes the word for a kind with no place in the app language', () => {
+    const facilities = [placed('printer', '프린터', '수선관 1F 프린터 en', '1층', null)];
+
+    expect(rowsOf(facilityFactsOf(facilities, 'en'))).toStrictEqual([['프린터 en', 'Available']]);
+  });
+});
+
+describe('connectionFactsOf', () => {
+  const chip = (label: string, targetSkkuId: number, toFloor: string): ConnectionChip => ({ label, targetSkkuId, toFloor });
+
+  it('adds no row for a floor with no passage, or one, since the pill of the row already opens it', () => {
+    expect(connectionFactsOf([], 'ko')).toStrictEqual([]);
+    expect(connectionFactsOf([chip('경영관 4F', 7, '4층')], 'ko')).toStrictEqual([]);
+  });
+
+  it('adds a row last that lists each target of two or more, in the server order', () => {
+    const chips = [chip('퇴계인문관 2F', 5, '2층'), chip('경영관 4F', 7, '4층')];
+
+    const facts = connectionFactsOf(chips, 'ko');
+
+    expect(facts).toStrictEqual([{ key: 'connections', label: '연결통로', value: { kind: 'links', links: chips } }]);
+  });
+
+  it('labels the row in the app language', () => {
+    const [fact] = connectionFactsOf([chip('a', 1, '1층'), chip('b', 2, '1층')], 'en');
+
+    expect(fact.label).toBe('Connections');
+  });
+});
+
+describe('toConnectionChipsByFloorBadge', () => {
+  it('puts each passage on the floor it leaves from, named for the building and floor it reaches', () => {
+    const chips = toConnectionChipsByFloorBadge(PASSAGES, 'ko');
+
+    expect({ ...chips }).toStrictEqual({
+      B1: [
+        { label: '국제관 1F', targetSkkuId: 9, toFloor: '1층' },
+        { label: '경영관 B2', targetSkkuId: 7, toFloor: '지하2층' },
+      ],
+      '2F': [{ label: '경영관 3F', targetSkkuId: 7, toFloor: '3층' }],
+    });
+  });
+
+  it('names the chips in English when the app is, and still carries the Korean floor name', () => {
+    const chips = toConnectionChipsByFloorBadge(PASSAGES, 'en');
+
+    expect(chips['2F']).toStrictEqual([{ label: '경영관 Hall 3F', targetSkkuId: 7, toFloor: '3층' }]);
   });
 
   it('gives a building without passages no chips', () => {
-    // Act
-    const chips = toChipsByFloorBadge([], 'ko');
+    const chips = toConnectionChipsByFloorBadge([], 'ko');
 
-    // Assert
     expect(Object.keys(chips)).toStrictEqual([]);
+  });
+});
+
+describe('toFloorRows', () => {
+  it('gives each floor its badge, label, facility kinds, passages and rooms, lowest floor first', () => {
+    const floors: FloorInfo[] = [
+      { ...FLOORS[0], departments: ['건축학과'] },
+      FLOORS[1],
+      FLOORS[2],
+    ];
+    const facilities = [facility('printer', '지하1층'), facility('cafe', '1층')];
+
+    const rows = toFloorRows(floors, facilities, PASSAGES, 'ko');
+
+    expect(rows.map((r) => [r.index, r.badge, r.label, r.facilityChips.map((c) => c.kind), r.connections.map((c) => c.label)])).toStrictEqual([
+      [0, 'B1', '건축학과', ['printer'], ['국제관 1F', '경영관 B2']],
+      [1, '1F', '1층', ['cafe'], []],
+      [2, '2F', '2층', [], ['경영관 3F']],
+    ]);
+  });
+
+  it('summarizes the icons and the connections of each floor for its row', () => {
+    const facilities = [facility('printer', '지하1층')];
+
+    const rows = toFloorRows(FLOORS, facilities, PASSAGES, 'ko');
+
+    expect(rows.map((r) => [r.facilityIcons.shown.map((c) => c.kind), r.connectionSummary.kind])).toStrictEqual([
+      [['printer'], 'many'],
+      [[], 'none'],
+      [[], 'single'],
+    ]);
+  });
+
+  it('lists every room of a floor in code order, never cut', () => {
+    const floors: FloorInfo[] = [
+      {
+        floor: { ko: '6층', en: '6F' },
+        departments: [],
+        spaces: ['61110', '61101', '61102', '6B101', '61109'].map(space),
+      },
+    ];
+
+    const [row] = toFloorRows(floors, [], [], 'ko');
+
+    expect(row.rooms.map((r) => r.spaceCd)).toStrictEqual(['61101', '61102', '61109', '61110', '6B101']);
+  });
+
+  it('keeps a facility whose floor no room lists out of every row', () => {
+    const rows = toFloorRows(FLOORS, [facility('printer', '7층')], [], 'ko');
+
+    expect(rows.flatMap((r) => r.facilityChips)).toStrictEqual([]);
+    expect(rows.flatMap((r) => r.facts)).toStrictEqual([]);
+  });
+
+  it('gives a floor its facility rows, then its passages when there are two or more', () => {
+    const facilities = [facility('printer', '지하1층', 'p1'), facility('cafe', '1층', 'c1')];
+
+    const rows = toFloorRows(FLOORS, facilities, PASSAGES, 'ko');
+
+    expect(rows.map((r) => r.facts.map((f) => f.key))).toStrictEqual([['printer', 'connections'], ['cafe'], []]);
+  });
+
+  it('reads a building with no floors as no rows', () => {
+    expect(toFloorRows([], [], PASSAGES, 'ko')).toStrictEqual([]);
   });
 });

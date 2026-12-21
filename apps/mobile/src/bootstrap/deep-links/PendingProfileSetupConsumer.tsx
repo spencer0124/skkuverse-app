@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { router, useRootNavigationState } from 'expo-router';
 import { pendingProfileSetup } from '@/features/profile/profile.service';
 
-// WHY: keeps listening, since the profile read finishes after the intro has already closed.
 export function PendingProfileSetupConsumer() {
   const navState = useRootNavigationState();
   useEffect(() => {

@@ -1,6 +1,3 @@
-/**
- * The overlay's box sits where the page reports it draws the box.
- */
 import { describe, expect, it } from 'vitest';
 import { boxOf } from './box.rules';
 

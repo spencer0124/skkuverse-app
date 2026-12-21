@@ -1,7 +1,6 @@
 /**
- * QUIRK(gorhom-bottom-sheet): nothing clips content to the card; a detached body is `overflow: 'visible'` and a travelling one is as tall as the top detent.
- * QUIRK(ios): UIKit clips a uniformly rounded box with a continuous corner but mixed radii with a circular mask, so each box
- * owns one edge's corners and reaches `SHEET_CLIP_REACH` past the content; no box takes an opacity, which would blank the glass.
+ * Gorhom clips nothing to the card: a detached body is `overflow: 'visible'` and a travelling one is as tall as the top detent.
+ * UIKit clips a uniformly rounded box with a continuous corner but mixed radii with a circular mask.
  */
 
 import { useCallback, type ReactNode } from 'react';
@@ -21,9 +20,7 @@ interface SheetCardClipProps {
 
 export function SheetCardClip({ kind, lastIndex, pageAtTop, floatBottomGap, children }: SheetCardClipProps) {
   const { animatedLayoutState } = useBottomSheetInternal();
-  // WHY: gorhom's own values, the ones the background reads, so the clip and the card see the same frame.
   const { animatedIndex, animatedPosition } = useSheetMotion();
-  // WHY: measured from the content box's own layout, since a keyboard or a `fit` sheet changes it; a layout pass, not a drag frame, writes it.
   const contentHeight = useSharedValue(0);
   const onLayout = useCallback(
     (event: LayoutChangeEvent) => contentHeight.set(event.nativeEvent.layout.height),
@@ -58,7 +55,6 @@ export function SheetCardClip({ kind, lastIndex, pageAtTop, floatBottomGap, chil
   );
 }
 
-/** WHY: each box grows and shrinks to its parent as gorhom's content box would have laid out the content, so a `fit` sheet keeps its content's height. */
 const styles = StyleSheet.create({
   topClip: {
     flexGrow: 1,

@@ -22,7 +22,6 @@ const MONTH_KEYS = [
   'notices.schedule.month12',
 ] as const satisfies readonly TranslationKey[];
 
-/** WHY: indexed by `Date.getUTCDay`, so Sunday is first. */
 export const WEEKDAY_KEYS = [
   'day.sun',
   'day.mon',
@@ -54,13 +53,13 @@ export function useNoticeScheduleText() {
   return useMemo(() => {
     const dayText = (day: NoticeScheduleDay, withWeekday: boolean): string => {
       const monthDay = tpl('notices.schedule.dayOfMonth', t(MONTH_KEYS[day.month - 1]), day.day);
-      const dated = day.year === null ? monthDay : tpl('notices.schedule.withYear', day.year, monthDay);
+      const dated = day.otherYear === null ? monthDay : tpl('notices.schedule.withYear', day.otherYear, monthDay);
       return withWeekday ? tpl('notices.schedule.withWeekday', dated, t(WEEKDAY_KEYS[day.weekday])) : dated;
     };
 
-    const monthText = (year: number | null, month: number): string => {
+    const monthText = (otherYear: number | null, month: number): string => {
       const name = t(MONTH_KEYS[month - 1]);
-      return year === null ? name : tpl('notices.schedule.withYear', year, name);
+      return otherYear === null ? name : tpl('notices.schedule.withYear', otherYear, name);
     };
 
     const pointText = (label: NoticeSchedulePointLabel, withWeekday: boolean): string => {
@@ -76,17 +75,17 @@ export function useNoticeScheduleText() {
         case 'dayRange':
           return tpl('notices.schedule.range', dayText(label.from, false), dayText(label.to, false));
         case 'month':
-          return monthText(label.year, label.month);
+          return monthText(label.otherYear, label.month);
         case 'tenDays':
-          return tpl(TEN_DAYS_KEYS[label.tenDays], monthText(label.year, label.month));
+          return tpl(TEN_DAYS_KEYS[label.tenDays], monthText(label.otherYear, label.month));
         case 'week':
           return tpl(
             'notices.schedule.weekOf',
-            monthText(label.year, label.month),
+            monthText(label.otherYear, label.month),
             t(WEEK_ORDINAL_KEYS[label.week - 1]),
           );
         case 'lastWeek':
-          return tpl('notices.schedule.lastWeekOf', monthText(label.year, label.month));
+          return tpl('notices.schedule.lastWeekOf', monthText(label.otherYear, label.month));
       }
     };
 

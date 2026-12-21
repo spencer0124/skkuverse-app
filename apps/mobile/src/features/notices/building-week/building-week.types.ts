@@ -67,6 +67,15 @@ export type BuildingWeekScreenWhen =
   | { kind: 'until'; month: number; day: number; startDay: BuildingWeekDay | null }
   | { kind: 'deadline'; time: string | null; day: BuildingWeekDay };
 
+/** WHY: one day of a building's whole calendar, with every row that falls on it. */
+export interface BuildingCalendarDay {
+  date: string;
+  month: number;
+  dayOfMonth: number;
+  weekday: number;
+  rows: BuildingWeekScreenRow[];
+}
+
 export interface BuildingWeekScreenRow {
   key: string;
   sourceId: string;
@@ -79,6 +88,8 @@ export interface BuildingWeekScreenRow {
   buildingName: string;
   rooms: string | null;
   when: BuildingWeekScreenWhen;
+  /** WHY: the day of the month the day word is about, for a date tile: today's while the entry is under way. */
+  dayOfMonth: number;
   moreSessions: number;
 }
 

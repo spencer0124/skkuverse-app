@@ -2,7 +2,6 @@ import { describe, expect, test, vi } from 'vitest';
 import { HANDOFF_WINDOW_MS } from './handoff.rules';
 import { markHandoff, takeHandoff } from './handoff';
 
-// Only the mark is under test; the native modules the wrappers reach are doubles.
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
 vi.mock('expo-application', () => ({ applicationId: 'test' }));
 vi.mock('./crashlytics', () => ({ logHandledError: vi.fn() }));

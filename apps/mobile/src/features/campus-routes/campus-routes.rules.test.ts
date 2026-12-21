@@ -1,8 +1,3 @@
-/**
- * The words and times the route screen shows for what the server sent. Every
- * clock is a KST instant written with its offset, so the device's zone cannot
- * leak in, and every expected string is the product copy itself.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { campusRoutesSchema } from './campus-routes.schema';
@@ -47,7 +42,6 @@ describe('statusText', () => {
   });
 
   it('dates a next run further away, as over a weekend', () => {
-    // Saturday evening to Monday morning.
     expect(statusText(ended(kst('2026-10-26T07:00:00')), kst('2026-10-24T20:00:00'), 'ko')).toBe(
       '운행종료 · 다음 운행 10/26(월) 07:00',
     );
@@ -95,7 +89,6 @@ describe('callTimeText', () => {
   });
 
   it('reads the KST wall clock across midnight and the UTC date line', () => {
-    // 00:05 KST is 15:05 UTC the day before.
     expect(callTimeText({ isHeadwayGuess: false, isLastRun: false }, kst('2026-10-26T00:05:00'), 'ko')).toBe('00:05');
     expect(callTimeText({ isHeadwayGuess: true, isLastRun: false }, kst('2026-10-26T08:59:00'), 'ko')).toBe('약 08:59');
   });
@@ -126,10 +119,8 @@ describe('toOptionView over the production answer', () => {
   }
 
   it('lays a trip out as its start, the rides boarded and left, the walks between, and its end', () => {
-    // Act
     const view = runningView(options[0]!);
 
-    // Assert
     expect(view.leave).toBe('1분 후 출발');
     expect(
       view.timeline.map((item) =>
@@ -151,59 +142,45 @@ describe('toOptionView over the production answer', () => {
   });
 
   it('falls back to the planned run of a ride with no run listed now', () => {
-    // Act: an answer from before the server listed runs from now.
     const [train, bus] = runningView(options[0]!).timeline.filter((item) => item.kind === 'ride');
 
-    // Assert: a subway call derived for one train (basis estimate, with a runId) reads plain; the 7800, a headway
-    // guess with no run, reads as approximate.
     expect(train).toMatchObject({ kind: 'ride', color: '00A5DE', timing: { kind: 'planned', board: { text: '22:12' } } });
     expect(bus).toMatchObject({ kind: 'ride', timing: { kind: 'planned', board: { text: '약 22:48' } } });
   });
 
   it('gives no stop count for a ride whose stops the server cannot list, with nothing to expand', () => {
-    // Act
     const ride = runningView(options[0]!).timeline[2];
 
-    // Assert
     expect(ride).toMatchObject({ kind: 'ride', stopsSummary: null, stops: [] });
   });
 
   it('marks 막차 on the planned run that is the last', () => {
-    // Act
     const runs = data.routes[1]!.options
       .map((o) => toOptionView(o, now, 'ko'))
       .flatMap((v) => (v.status === 'running' ? v.timeline : []))
       .flatMap((item) => (item.kind === 'ride' && item.timing.kind === 'planned' ? [item.timing.board] : []));
 
-    // Assert: the run boarded at 금정 on 1호선 · 4호선.
     expect(runs.filter((r) => r.isLastRun).map((r) => r.text)).toEqual(['23:03']);
   });
 
   it('starts and ends on the ride when the trip starts and ends with one', () => {
-    // Arrange
     const option = options[0]!;
     if (option.status !== 'running') throw new Error('expected running');
 
-    // Act
     const view = runningView({ ...option, legs: [option.legs[1]!] });
 
-    // Assert
     expect(view.timeline.map((item) => item.kind)).toEqual(['ride']);
   });
 
   it('passes a warning message through as written', () => {
-    // Act
     const view = toOptionView(options[2]!, now, 'ko');
 
-    // Assert
     expect(view.warnings).toEqual(['종로5가역에서 갈아탈 차를 놓칠 수 있어요']);
   });
 
   it("splits the bar by every leg's minutes, a ride in its line color", () => {
-    // Act
     const view = runningView(options[0]!);
 
-    // Assert
     expect(view.bar).toEqual([
       { minutes: 8 },
       { minutes: 28, color: '00A5DE' },
@@ -226,11 +203,8 @@ describe('toOptionView over runs counted from now', () => {
   }
 
   it('times every ride by the nearest runs at its stop, in minutes from now', () => {
-    // Act
     const [first, second] = ridesOf(0, 'line4-7800');
 
-    // Assert: the first ride too; and the 7800 boards at a headway guess near midnight, but a tracked bus comes in 7
-    // minutes.
     expect(first!.timing).toEqual({
       kind: 'upcoming',
       runs: [
@@ -242,20 +216,16 @@ describe('toOptionView over runs counted from now', () => {
   });
 
   it('counts a ride down as the clock moves, down to arriving', () => {
-    // Act
     const [, soon] = ridesOf(0, 'line4-7800', kst('2026-10-26T23:07:40'));
     const [, passed] = ridesOf(0, 'line4-7800', kst('2026-10-26T23:09:00'));
 
-    // Assert
     expect(soon!.timing).toEqual({ kind: 'upcoming', runs: [{ text: '곧 도착', isLastRun: false }] });
     expect(passed!.timing).toEqual({ kind: 'upcoming', runs: [{ text: '곧 도착', isLastRun: false }] });
   });
 
   it('times a train at the later of its arrival and its departure', () => {
-    // Act: at 금정, the 4호선 is listed to arrive 23:04:54 and to leave 23:03:00.
     const [, train] = ridesOf(1, 'line1-line4');
 
-    // Assert
     expect(train!.timing).toEqual({
       kind: 'upcoming',
       runs: [
@@ -266,10 +236,8 @@ describe('toOptionView over runs counted from now', () => {
   });
 
   it('counts the stops a bus ride passes, the alight stop included, and lists the ones between', () => {
-    // Act
     const [, bus] = ridesOf(0, 'line4-7800');
 
-    // Assert
     expect(bus!.stopsSummary).toBe('9개 정류장 (33분)');
     expect(bus!.stops).toHaveLength(8);
   });

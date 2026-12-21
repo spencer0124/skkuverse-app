@@ -24,13 +24,13 @@ The values came from TDS's by these rules, so aligning one with SEED's by hand u
 3. **Kept values.** A color further away keeps its SDS value in light and takes SEED's dark value for its step.
 4. **Empty steps.** An empty step of a hue SEED has takes SEED's value. SEED has no orange or teal, and the brand is not SEED's, so the empty steps of `orange`, `teal` and `pine`, and all their dark values, are generated: the luminance is the mean of SEED's chromatic hues at that step, the hue comes from the SDS colors either side, and the chroma follows the nearest SEED hue's curve.
 
-`pine` holds the brand greens and `green` the positive one, as SEED keeps its brand palette apart from `green`: re-tinting the brand must not re-tint success, and the two collide at step 100. The brand's steps are ADR 0011 section 3.
+`pine` holds the brand greens and `green` the positive one, as SEED keeps its brand palette apart from `green`: re-tinting the brand must not re-tint success, and the two collide at step 100. The brand's steps are ADR 0011 D3.
 
 `colors.ts`, `typography.ts`, `spacing.ts` and `radius.ts` are vendored byte for byte into skkuverse-web and skkuverse-mini by the `design.*` contracts in the umbrella's `contracts/manifest.json`. They import nothing, and a change reaches those repos as a freshness PR once it lands on `main`.
 
 ## Semantic colors
 
-The roles are `packages/shared/src/tokens/semanticColors.ts`, a file of its own because `colors.ts` imports nothing. A name follows SEED's grammar of property, role, variant and state (ADR 0011 section 1). The names whose meaning the grammar does not give away:
+The roles are `packages/shared/src/tokens/semanticColors.ts`, a file of its own because `colors.ts` imports nothing. A name follows SEED's grammar of property, role, variant and state (ADR 0011 D1). The names whose meaning the grammar does not give away:
 
 | Name | Means |
 | --- | --- |
@@ -62,7 +62,7 @@ A role names a use, so a TDS name maps by what it is doing at the call site, not
 
 The scheme is decided in one place and both modes resolve once, when the modules load. `SDSProvider colorMode` is the app's policy (`'system'`, `'light-only'` or `'dark-only'`, `'light-only'` by default), and `ColorSchemeProvider` resolves it against the OS; a nested one pins a subtree, as a map pins `light-only` or a dark ground pins `dark-only`. `useResolvedScheme()` is the scheme rendered there. `createThemedStyles(({ color }) => styles)` builds both StyleSheets at load and returns a hook that picks one, `useSemanticColors()` gives the roles for a color handed over as a prop, and `Txt color` takes the role name.
 
-Dark mode stays off while `userInterfaceStyle` is `"light"` in `apps/mobile/app.config.ts` and `SDSProvider` keeps its default. ADR 0011 says what turning it on takes.
+Dark mode stays off while `userInterfaceStyle` is `"light"` in `apps/mobile/app.config.ts` and `SDSProvider` keeps its default. Turning it on changes both, and `userInterfaceStyle` needs a native rebuild (ADR 0011 D5).
 
 ## Typography
 
@@ -81,7 +81,7 @@ Anything pressed turns its surface to the role's `-pressed` pair and shrinks by 
 
 ## Recipes
 
-A component's styles are a recipe, after SEED's slot recipes (ADR 0014 section 3): its slots in `base`, what each variant value and each `compoundVariants` entry adds, and a default for every variant, with states as `true` / `false` variants. `components/chip/chipRecipe.ts` is the pattern, and `components/button/buttonRecipe.test.mts` its test.
+A component's styles are a recipe, after SEED's slot recipes (ADR 0014 D3): its slots in `base`, what each variant value and each `compoundVariants` entry adds, and a default for every variant, with states as `true` / `false` variants. `components/chip/chipRecipe.ts` is the pattern, and `components/button/buttonRecipe.test.mts` its test.
 
 - **A recipe module imports types only**, because its `node --test` cannot resolve an extensionless import. Every token comes from its `RecipeTheme` argument (`color`, `spacing`, `radius`), and the test passes stand-ins.
 - **`as const` on the definition** keeps the style literals (`'row'`, `'center'`) a StyleSheet needs. `createRecipe` checks the rest: a variant, value or slot that does not exist is a compile error, and so is a variant named `style`, which a compound reserves.
@@ -140,7 +140,7 @@ Six bypasses are type errors rather than lint, pinned by `components/seedCompone
 
 ## Decided behaviors
 
-The product decided these on 2026-10-11, and the code holds each in one place with a test ([ADR 0019](../../docs/decisions/0019-clean-up-the-sds-api-without-aliases.md) §4).
+The product decided these on 2026-10-11, and the code holds each in one place with a test ([ADR 0019 D4](../../docs/decisions/0019-clean-up-the-sds-api-without-aliases.md)).
 
 | Component | Behavior | Where |
 | --- | --- | --- |

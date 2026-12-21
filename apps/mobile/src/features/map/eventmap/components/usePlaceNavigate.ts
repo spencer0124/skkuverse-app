@@ -1,8 +1,3 @@
-/**
- * WHY: the sheet is dismissed before an in-app push, since it is presented above the root navigator; leaving
- * for another app pushes nothing and sends no focus, so the sheet stays up there.
- */
-
 import { useCallback } from 'react';
 import { useBottomSheetModal } from '@gorhom/bottom-sheet';
 import { type ActionType, instagramDestination } from '@skkuverse/shared';
@@ -40,7 +35,7 @@ function leavesApp(actionType: ActionType, actionValue: string): boolean {
 }
 
 export function usePlaceNavigate(onNavigateAway?: () => void) {
-  const { dismiss } = useBottomSheetModal();
+  const { dismiss: dismissSheetAboveNavigator } = useBottomSheetModal();
   return useCallback(
     ({
       actionType,
@@ -56,10 +51,10 @@ export function usePlaceNavigate(onNavigateAway?: () => void) {
       trackPlaceAction(kind ?? ACTION_OF[actionType] ?? 'external', actionValue);
       if (!leavesApp(actionType, actionValue)) {
         onNavigateAway?.();
-        dismiss();
+        dismissSheetAboveNavigator();
       }
       handleSduiAction({ actionType, actionValue, webviewTitle: title, source: 'place_sheet' });
     },
-    [dismiss, onNavigateAway],
+    [dismissSheetAboveNavigator, onNavigateAway],
   );
 }

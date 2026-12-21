@@ -24,7 +24,7 @@ export function ColorSchemeProvider({
   return <ColorSchemeContext.Provider value={scheme}>{children}</ColorSchemeContext.Provider>;
 }
 
-/** WHY: read this, never React Native's `useColorScheme()`, which knows neither the app's policy nor a subtree's override. */
+/** Read this, never React Native's `useColorScheme()`, which knows neither the app's policy nor a subtree's override. */
 export function useResolvedScheme(): ColorMode {
   return useContext(ColorSchemeContext);
 }

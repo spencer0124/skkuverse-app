@@ -20,11 +20,9 @@ import type {
 type Translate = (key: TranslationKey) => string;
 type Template = (key: TranslationKey, ...args: (string | number)[]) => string;
 
-/** WHY: elapsed time, not a clock time: an entry is read minutes after it lands. A day or more shows the KST date. */
 export function toFeedAge(sentAtIso: string, nowMs: number): MiniAppFeedAge {
   const sentMs = Date.parse(sentAtIso);
   const elapsed = nowMs - sentMs;
-  // WHY: a slightly fast server clock gives a small negative elapsed, which is still "just now".
   if (elapsed < 60_000) return { kind: 'justNow' };
   if (elapsed < 3_600_000) return { kind: 'minutes', value: Math.floor(elapsed / 60_000) };
   if (elapsed < 86_400_000) return { kind: 'hours', value: Math.floor(elapsed / 3_600_000) };
@@ -46,7 +44,6 @@ export function toFeedAgeText(sentAtIso: string, nowMs: number, t: Translate, tp
   }
 }
 
-/** WHY: a server clock running ahead adds its lead, never a negative age. */
 export function toFreshRemainingMs(sentAtIso: string, nowMs: number, windowMs: number = FRESH_WINDOW_MS): number {
   const sentMs = Date.parse(sentAtIso);
   if (!Number.isFinite(sentMs) || !Number.isFinite(nowMs)) return 0;
@@ -66,7 +63,6 @@ export function isFeedRefetchDue(updatedAtMs: number, nowMs: number): boolean {
   return nowMs - updatedAtMs > FEED_REFOCUS_FRESH_MS;
 }
 
-/** SEE: docs/reference/miniapp-notification-payload.md */
 export function toFeedPush(data: Record<string, unknown> | undefined): MiniAppFeedPush | null {
   if (data?.type !== 'miniapp' || typeof data.miniAppId !== 'string' || !data.miniAppId) return null;
   const entryId = typeof data.notificationId === 'string' && data.notificationId ? data.notificationId : null;
@@ -77,7 +73,6 @@ export function hasFeedEntry(entries: readonly MiniAppFeedEntry[] | undefined, e
   return entries?.some((entry) => entry.id === entryId) ?? false;
 }
 
-// WHY: one table for the feeds the app names itself, so home's heading and the screen's title agree.
 const APP_NAMED_FEED_TITLES: Readonly<Record<string, TranslationKey>> = {
   'eskara-2026': 'eskaraPush.feedTitle',
 };
@@ -103,27 +98,20 @@ export function toFeedScreenTitle(
   return appName ? `${appName} ${t('miniappFeed.title')}` : t('miniappFeed.title');
 }
 
-// WHY: a shape check only, not the push route allowlist: stored rows are the app's own feed, trusted
-// as a stored webview action is, and they open `/mini-app?id=…` (D3).
-const UNSAFE_ROUTE_RE = /\/\/|\\|[\s\u0000-\u001f\u007f]/;
+const MALFORMED_ROUTE_RE = /\/\/|\\|[\s\u0000-\u001f\u007f]/;
 
-function isWellShapedValue(actionType: Exclude<ActionType, 'unknown'>, value: string): boolean {
-  if (actionType === 'route') return value.startsWith('/') && !UNSAFE_ROUTE_RE.test(value);
+function isWellShapedTrustedValue(actionType: Exclude<ActionType, 'unknown'>, value: string): boolean {
+  if (actionType === 'route') return value.startsWith('/') && !MALFORMED_ROUTE_RE.test(value);
   if (actionType === 'webview' || actionType === 'external') return toBrowserUrl(value) !== null;
-  // WHY: openMiniAppById opens a game id as the game, and a feed row, like a push, never opens one.
   if (actionType === 'miniapp') return !isGameId(parseMiniAppTarget(value)?.id ?? '');
   return true;
 }
 
-/**
- * WHY: an action this build cannot perform, a malformed value or one pointing at the feed itself falls back to the
- * list.
- */
 export function decideEntryAction(entry: MiniAppFeedEntry, miniAppId: string): MiniAppFeedAction {
   if (!entry.actionType || !entry.actionValue) return { kind: 'list' };
   if (entry.actionType === 'route' && entry.actionValue === toFeedRoute(miniAppId)) return { kind: 'list' };
   const actionType = parseActionType(entry.actionType);
-  if (actionType === 'unknown' || !isWellShapedValue(actionType, entry.actionValue)) return { kind: 'list' };
+  if (actionType === 'unknown' || !isWellShapedTrustedValue(actionType, entry.actionValue)) return { kind: 'list' };
   return { kind: 'action', actionType, actionValue: entry.actionValue };
 }
 
@@ -159,23 +147,19 @@ export interface DecideFeedCardInputs {
   miniAppSendsPush: boolean;
   deviceReceivesPush: boolean;
   permissionStatus: PushPermissionStatus;
-  /** WHY: the subscription made here, before the preferences document confirms it. */
-  optedInHere: boolean;
+  optimisticOptIn: boolean;
   latest: MiniAppFeedEntry | undefined;
-  /** WHY: the age label and the glow tick apart; this one words the label. */
-  now: number;
-  /** WHY: moves only at the glow's edge, so the card re-renders when the glow switches. */
-  freshNow: number;
+  ageLabelNow: number;
+  glowNow: number;
   t: Translate;
   tpl: Template;
 }
 
 export function decideFeedCard(inputs: DecideFeedCardInputs): MiniAppFeedSectionCard {
-  const { miniAppId, title, miniAppSendsPush, deviceReceivesPush, permissionStatus, optedInHere, latest } = inputs;
-  const { now, freshNow, t, tpl } = inputs;
+  const { miniAppId, title, miniAppSendsPush, deviceReceivesPush, permissionStatus, optimisticOptIn, latest } = inputs;
+  const { ageLabelNow, glowNow, t, tpl } = inputs;
   const granted = permissionStatus === 'authorized' || permissionStatus === 'provisional';
-  // WHY: the local opt-in counts, so a device that subscribed here does not flash the ask while preferences load.
-  if (miniAppSendsPush && !(deviceReceivesPush || (granted && optedInHere))) {
+  if (miniAppSendsPush && !(deviceReceivesPush || (granted && optimisticOptIn))) {
     const askTitle = t(granted ? 'miniappFeed.enableTitle' : 'miniappFeed.allowTitle');
     return { kind: 'askPush', title: askTitle, body: t('miniappFeed.allowBody'), a11yLabel: `${title}. ${askTitle}` };
   }
@@ -187,9 +171,9 @@ export function decideFeedCard(inputs: DecideFeedCardInputs): MiniAppFeedSection
     kind: 'latest',
     entryId: latest.id,
     title: latest.title,
-    body: `${toFeedAgeText(latest.sentAt, now, t, tpl)} · ${latest.body}`,
+    body: `${toFeedAgeText(latest.sentAt, ageLabelNow, t, tpl)} · ${latest.body}`,
     a11yLabel: `${title}. ${latest.title}. ${latest.body}`,
-    fresh: isFreshEntry(latest.sentAt, freshNow),
+    fresh: isFreshEntry(latest.sentAt, glowNow),
     action: decideEntryAction(latest, miniAppId),
   };
 }

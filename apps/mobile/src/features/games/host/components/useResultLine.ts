@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@skkuverse/shared';
 import type { ProfileState } from '@/features/profile/useUserProfile';
 import type { GameId } from '../../games.constants';
-import { FIRST_PARTY_GAMES } from '../../registry.rules';
+import { FIRST_PARTY_GAMES, isRanked } from '../../registry.rules';
 import { useRankOf } from '../../useRankOf';
 import type { SessionState } from '../host.rules';
 import { toPredictedScore, toResultLine, toResultNote, type PlacedEntry } from './result-line.rules';
@@ -19,21 +19,20 @@ interface UseResultLineInputs {
   profile: ProfileState;
 }
 
-/**
- * WHY: the panel opens on the player's old place and a beat later the line moves, so a new best climbs on
- * screen. One key throughout (written best, predicted best, or a ghost while it cannot be written), so it moves.
- */
+function useFollowWhile<T>(value: T, following: boolean): T | null {
+  const [held, setHeld] = useState<T | null>(null);
+  if (following && held !== value) setHeld(value);
+  return held;
+}
+
 export function useResultLine({ gameId, session, panelVisible, myBest, uid, email, profile }: UseResultLineInputs) {
   const { t, tpl } = useT();
-  const { score: { order }, leaderboard } = FIRST_PARTY_GAMES[gameId];
-  const ranked = leaderboard !== null;
+  const game = FIRST_PARTY_GAMES[gameId];
+  const { order } = game.score;
+  const ranked = isRanked(game);
   const { over, submission } = session;
-  // WHY: the board re-reads the best once the new one is written, which would take away the line's starting
-  // place, so it is kept in step during render only while the crash is unsettled.
-  const [before, setBefore] = useState<PlacedEntry | null>(null);
-  if (session.phase === 'crashed' && submission.status === 'idle' && before !== myBest) {
-    setBefore(myBest);
-  }
+  const crashUnsettled = session.phase === 'crashed' && submission.status === 'idle';
+  const before = useFollowWhile(myBest, crashUnsettled);
   const predictedRank = useRankOf(gameId, toPredictedScore({ over, submission, before, myBest, order, ranked })).data ?? null;
 
   const [promoted, setPromoted] = useState(false);

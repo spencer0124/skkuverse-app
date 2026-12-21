@@ -1,5 +1,3 @@
-/** SEE: docs/decisions/0008-campus-camera-reconciliation.md */
-
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { Camera } from '@mj-studio/react-native-naver-map';
 import type { Campus } from '@skkuverse/shared';
@@ -70,7 +68,6 @@ export function useCampusReconciliation({
     [campusSuggestions, mapConfig, selectedCampus],
   );
 
-  /** WHY: a tab switch restores nothing and moves only the sheet; a pending locate or chip outranks a restore. */
   const seenTop = useRef<SeenTop | null>(null);
   useEffect(() => {
     const { seen, restore } = cameraOnReveal(seenTop.current, activeTab, activeTask);
@@ -85,36 +82,34 @@ export function useCampusReconciliation({
     if (decision.kind === 'move') moveTo(toRestoreCamera(restore), { request: decision.request });
   }, [activeTab, activeTask, moveTo, suggestionAt, awaitingExplicitCameraResult]);
 
-  /** WHY: re-tapping the selected campus changes nothing for the effect to observe, so it asks for the move directly. */
   const focusCampus = useCallback(
     (campusId: Campus, durationMs: number = cameraDefaults.campusFocus.durationMs) => {
       const campus = mapConfig?.campuses.find((c) => c.id === campusId);
       if (!campus) return;
       devLog('map.focusCampus', { campusId, durationMs });
-      // WHY: the campus's own attitude, server-set, so framing a campus straightens a rotated map.
       moveTo(toCampusCamera(campus, durationMs), { request: null });
     },
     [mapConfig, moveTo, cameraDefaults],
   );
 
-  /**
-   * WHY: only the `switch` suggestion skips the effect, since the camera is already on that campus. A ref, so
-   * setting it causes no render.
-   */
-  const suppressNextCampusFocus = useRef(false);
+  const cameraOnCampus = useRef<Campus | null>(null);
+  const selectCampus = useCallback(
+    (campus: Campus, camera: 'alreadyThere' | 'focus') => {
+      cameraOnCampus.current = camera === 'alreadyThere' ? campus : null;
+      setSelectedCampus(campus);
+      logCampusSwitch(campus);
+    },
+    [setSelectedCampus],
+  );
 
-  // WHY: opening a place never sets the campus (ADR 0022 d5).
   useEffect(() => {
-    if (suppressNextCampusFocus.current) {
-      suppressNextCampusFocus.current = false;
-      return;
-    }
-    focusCampus(selectedCampus);
+    const cameraThere = cameraOnCampus.current === selectedCampus;
+    cameraOnCampus.current = null;
+    if (!cameraThere) focusCampus(selectedCampus);
   }, [selectedCampus, focusCampus]);
 
   const suggestion = activeTab === 'map' ? mapTask.suggestion : null;
 
-  /** WHY: once per settle, never during a pan. */
   const handleCameraIdle = useStableHandler(
     (camera: Camera) => {
       const snapshot = cameraSnapshotOf(camera);
@@ -132,14 +127,10 @@ export function useCampusReconciliation({
 
       switch (decision.kind) {
         case 'agree':
-          // WHY: the next disagreement is a new situation, so the old dismissal must not silence it.
           dispatchTask('map', { type: 'resetSuggestion' });
           return;
         case 'switch':
-          // WHY: the camera is already where the user asked; re-framing the campus centre would undo that move.
-          suppressNextCampusFocus.current = true;
-          setSelectedCampus(decision.campus);
-          logCampusSwitch(decision.campus);
+          selectCampus(decision.campus, 'alreadyThere');
           dispatchTask('map', { type: 'suggest', suggestion: null });
           return;
         case 'show':
@@ -151,10 +142,6 @@ export function useCampusReconciliation({
     },
   );
 
-  /**
-   * WHY: `switch` moves the toggle alone, since the camera is already on that campus and re-framing would pull
-   * the map from under the user; `show` is the opposite case.
-   */
   const handleSuggestionAccept = useCallback(() => {
     if (!suggestion) return;
     const { campus, variant } = suggestion;
@@ -162,20 +149,13 @@ export function useCampusReconciliation({
     dispatchTask('map', { type: 'resetSuggestion' });
 
     if (campus !== selectedCampus) {
-      suppressNextCampusFocus.current = variant === 'switch';
-      setSelectedCampus(campus);
-      logCampusSwitch(campus);
+      selectCampus(campus, variant === 'switch' ? 'alreadyThere' : 'focus');
       return;
     }
     focusCampus(campus);
-  }, [suggestion, selectedCampus, setSelectedCampus, focusCampus, dispatchTask]);
+  }, [suggestion, selectedCampus, selectCampus, focusCampus, dispatchTask]);
 
-  /**
-   * WHY: raised before the await and lowered if tracking did not come on; a request left standing after a
-   * refused permission would make the next pan look like a locate result.
-   */
   const handleLocatePress = useCallback(async () => {
-    // WHY: the mode the press left, since the one it reached is known only after permission.
     logCampusContentSelect({ content_type: 'locate_button', item_id: `from:${trackingMode}` });
     applyCameraRequest({ type: 'raise', kind: 'locate', at: Date.now() });
     const activated = await cycleMode();
@@ -188,7 +168,6 @@ export function useCampusReconciliation({
     dispatchTask('map', { type: 'dismissSuggestion' });
   }, [suggestion, dispatchTask]);
 
-  // WHY: keyed on what the card says, since every camera idle re-derives an equal suggestion.
   const suggestionKey = suggestion ? `${suggestion.campus}:${suggestion.variant}` : null;
 
   const suggestionVariant = suggestion?.variant;
@@ -198,26 +177,23 @@ export function useCampusReconciliation({
     }
   }, [suggestionKey, suggestionVariant]);
 
-  /** WHY: re-tapping the active segment is the natural "take me back"; only a real switch is logged. */
   const handleCampusPick = useCallback(
     (campusId: Campus) => {
       silenceSuggestions();
-      // WHY: a choice answers the card and outranks a locate still waiting on its camera.
       applyCameraRequest({ type: 'cancel' });
       dispatchTask('map', { type: 'suggest', suggestion: null });
       if (campusId === selectedCampus) {
         focusCampus(campusId);
         return;
       }
-      setSelectedCampus(campusId);
-      logCampusSwitch(campusId);
+      selectCampus(campusId, 'focus');
     },
-    [selectedCampus, setSelectedCampus, silenceSuggestions, focusCampus, dispatchTask, applyCameraRequest],
+    [selectedCampus, selectCampus, silenceSuggestions, focusCampus, dispatchTask, applyCameraRequest],
   );
 
   return {
     focusCampus,
-    suppressNextCampusFocus,
+    selectCampus,
     suggestion,
     handleCameraIdle,
     handleSuggestionAccept,

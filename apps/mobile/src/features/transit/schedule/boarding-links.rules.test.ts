@@ -1,7 +1,3 @@
-/**
- * NAVER Map links for a boarding stop.
- */
-
 import { describe, expect, it } from 'vitest';
 import { naverWebMapUrl, nmapPlaceUrl } from './boarding-links.rules';
 

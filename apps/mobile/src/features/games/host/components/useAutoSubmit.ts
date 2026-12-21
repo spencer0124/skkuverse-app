@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
 import { getAuth, getIdToken } from '@react-native-firebase/auth';
 import { useAuthStore } from '@skkuverse/shared';
 import { logHandledError } from '@/platform/crashlytics';
@@ -31,12 +31,9 @@ import {
   type SubmitDecision,
 } from '../host.rules';
 import { claimRunOver, submitResult } from '../host.service';
+import { useLatest } from '../useLatest';
 import { useDetour } from './useDetour';
 
-/**
- * WHY: a signed-in player with a nickname does nothing; a new best is written the moment the run is final.
- * Otherwise the screen asks once, after "next", and coming back to the same step means they backed out.
- */
 export function useAutoSubmit(input: {
   gameId: GameId;
   session: SessionState;
@@ -53,15 +50,8 @@ export function useAutoSubmit(input: {
   const myBest = useMyBest(gameId, signedIn && leaderboard ? uid : null);
 
   const attempted = useRef(new Set<string>());
-  /** WHY: a retry sends exactly this again, which the server answers as written; held for this screen only. */
   const lastSent = useRef<{ runId: string; entry: EntryFields; validator: string | null } | null>(null);
-  // WHY: sign-in and the nickname detour read it after awaits; written in a layout effect, not during render.
-  const sessionRef = useRef(session);
-  useLayoutEffect(() => {
-    sessionRef.current = session;
-  });
-  // WHY: the uid changes before `claimRun` has moved the run, and deciding in between would call the run someone
-  // else's.
+  const sessionRef = useLatest(session);
   const [signingIn, setSigningIn] = useState(false);
 
   const decide = useCallback(
@@ -82,7 +72,6 @@ export function useAutoSubmit(input: {
     [uid, isAnonymous, email, profile, myBest.data, order, leaderboard],
   );
 
-  /** WHY: the board is re-read whatever the answer, since a call that timed out may still have committed. */
   const send = useCallback(
     async (sent: { runId: string; entry: EntryFields; validator: string | null }) => {
       const { runId } = sent;
@@ -94,7 +83,6 @@ export function useAutoSubmit(input: {
           dispatch({ type: 'submitted', runId, rank: result.rank });
           break;
         case 'notImproved':
-          // WHY: most often a best set on another device that this one had not seen.
           dispatch({ type: 'notImproved', runId });
           break;
         case 'rejected':
@@ -137,62 +125,50 @@ export function useAutoSubmit(input: {
     [dispatch, profile, uid, email, leaderboard, send],
   );
 
-  /**
-   * WHY: not decided again: the board may already hold this result (a timeout that committed), which a fresh
-   * decision would call not improved.
-   */
   const retry = useCallback(() => {
     const s = sessionRef.current;
     const sent = lastSent.current;
     if (!sent || s.run?.id !== sent.runId || !canRetrySubmit(s) || attempted.current.has(sent.runId)) return;
     dispatch({ type: 'submitRetry', runId: sent.runId });
     void send(sent);
-  }, [dispatch, send]);
+  }, [dispatch, send, sessionRef]);
 
-  const ready = (!signedIn || !myBest.isLoading) && !signingIn;
+  const canDecide = !signingIn && (!signedIn || !myBest.isLoading);
   useEffect(() => {
-    if (!isFinal(session) || session.submission.status !== 'idle' || !ready) return;
+    if (!isFinal(session) || session.submission.status !== 'idle' || !canDecide) return;
     void act(session, decide(session));
-  }, [session, ready, decide, act]);
+  }, [session, canDecide, decide, act]);
 
-  /**
-   * WHY: the screen is about to clear the run, so it settles from this snapshot, waiting for the best rather than
-   * dropping it.
-   */
   const pendingSettle = useRef<SessionState | null>(null);
   const settleNow = useCallback(
     (finalized: SessionState) => {
       if (finalized.submission.status !== 'idle') return;
-      if (!ready || profile.status === 'loading') {
+      if (!canDecide || profile.status === 'loading') {
         pendingSettle.current = finalized;
         return;
       }
       void act(finalized, decide(finalized));
     },
-    [act, decide, ready, profile.status],
+    [act, decide, canDecide, profile.status],
   );
   useEffect(() => {
     const s = pendingSettle.current;
-    if (!s || !ready || profile.status === 'loading') return;
+    if (!s || !canDecide || profile.status === 'loading') return;
     pendingSettle.current = null;
     void act(s, decide(s));
-  }, [ready, profile.status, act, decide]);
+  }, [canDecide, profile.status, act, decide]);
 
-  const runOnScreen = useCallback(() => sessionRef.current.run?.id ?? null, []);
+  const runOnScreen = useCallback(() => sessionRef.current.run?.id ?? null, [sessionRef]);
   const decideOnReturn = useCallback(() => {
     const d = decide(session);
     if (!isStalledOn('setup', d) && isFinal(session) && session.submission.status === 'idle') void act(session, d);
   }, [decide, act, session]);
   const { detour, pickNickname, backFromSignIn, resetDetour } = useDetour({
     runOnScreen,
-    canDecide: ready && profile.status !== 'loading',
+    canDecide: canDecide && profile.status !== 'loading',
     onBackFromNickname: decideOnReturn,
   });
 
-  /**
-   * WHY: a sign-in that lands on another uid claims the run over first (`claimRun`, the anonymous token as the
-   * proof), before any submit decision. Then a player without a nickname goes on to pick one.
-   */
   const signIn = useCallback(async (): Promise<GoogleSignInErrorCode | null> => {
     setSigningIn(true);
     try {
@@ -213,7 +189,6 @@ export function useAutoSubmit(input: {
       else backFromSignIn();
       return null;
     } catch (err) {
-      // WHY: signInWithGoogle already recorded the failures worth a row.
       const code = err instanceof GoogleAuthError ? err.code : 'UNKNOWN';
       logAuthEvent(
         code === 'CANCELLED'
@@ -228,16 +203,15 @@ export function useAutoSubmit(input: {
     } finally {
       setSigningIn(false);
     }
-  }, [pickNickname, backFromSignIn, dispatch, gameId]);
+  }, [pickNickname, backFromSignIn, dispatch, gameId, sessionRef]);
 
   const needsFor = useCallback(
     (s: SessionState): 'signIn' | 'setup' | null => {
-      // WHY: an unread profile would pass for "no nickname".
-      if (s.phase !== 'crashed' || !s.over || profile.status === 'loading' || !ready) return null;
+      if (s.phase !== 'crashed' || !s.over || profile.status === 'loading' || !canDecide) return null;
       const d = decide(s);
       return d.kind === 'signIn' || d.kind === 'setup' ? d.kind : null;
     },
-    [decide, profile.status, ready],
+    [decide, profile.status, canDecide],
   );
 
   return {

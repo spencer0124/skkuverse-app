@@ -12,9 +12,8 @@ import {
 } from './components/ZoomableContainer';
 import { PlaceInfoCard } from './components/PlaceInfoCard';
 
-// QUIRK(react-native-svg): Android's SvgView allocates width x height x density^2 x 4 bytes; the native
-// 4257 x 3720 size crashed with 'trying to draw too large bitmap' (3.5.0). Lay out at 1/4, scale up by transform.
-// Taps stay in viewBox coordinates because the outer content View keeps the full size; never downscale it.
+// Android's SvgView allocates width x height x density^2 x 4 bytes; the native
+// 4257 x 3720 size crashed with 'trying to draw too large bitmap'.
 const SVG_DOWNSCALE = 4;
 
 export function HsscMapScreen() {

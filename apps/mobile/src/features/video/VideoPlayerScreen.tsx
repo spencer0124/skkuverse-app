@@ -12,7 +12,7 @@ interface Props {
   videoId: string;
 }
 
-// QUIRK(android): WebView has no play-to-native-fullscreen (iOS only), so this screen locks landscape.
+// WebView has no play-to-native-fullscreen (iOS only), so this screen locks landscape.
 export function VideoPlayerScreen({ videoId }: Props) {
   return (
     <ColorSchemeProvider colorMode="dark-only">

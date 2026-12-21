@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickI18nText, SdsSpacing, useT } from '@skkuverse/shared';
 import {
-  GLASS_AVAILABLE,
   Sheet,
   SheetCloseButton,
   SHEET_HANDOFF_RISE,
@@ -20,55 +19,40 @@ import { useAppLanguage } from '../useAppLanguage';
 import { SHEET_CONTENT_BOTTOM } from '../sheet-detents.constants';
 
 const DETENTS = ['small', 'large'] as const;
-/**
- * WHY: every place opens at the standard collapsed card, however short; one kind of sheet at two heights
- * reads as two sheets. The top detent stays `large`, which makes this sheet crossfade.
- */
 const POSITION: SheetPosition = { kind: 'expandable', detents: DETENTS };
-/** WHY: an area-only pin has nothing to keep in view, so the sheet opens tall; still draggable down. */
 const POSITION_TALL: SheetPosition = { kind: 'expandable', detents: DETENTS, initial: 'large' };
 
 export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGone, onNavigateAway }: MapSheetCardProps<'event'>) {
   const { t } = useT();
   const lang = useAppLanguage();
-  const insets = useSafeAreaInsets();
   const { place, detail, now, gone } = usePlaceSheet(entry);
 
-  // WHY: the dismiss report drops the entry as the user's own swipe would, but returns to no page.
   useEffect(() => {
     if (!gone) return;
     onGone();
-    sheetRef.current?.dismiss?.();
+    sheetRef.current?.dismiss();
   }, [gone, sheetRef, onGone]);
 
-  // WHY: with glass, `bottomGap` already clears the home indicator; without it the opaque sheet runs under the
-  // edge-to-edge navigation bar and clears that bar alone.
-  const bottomPadding = SHEET_CONTENT_BOTTOM + (GLASS_AVAILABLE ? bottomGap : insets.bottom);
+  const bottomPadding = SHEET_CONTENT_BOTTOM + useSheetBottomClearance(bottomGap);
   const instagram = place ? soleInstagram(place.actions, detail?.actions ?? []) : null;
 
-  // WHY: a sheet that opens tall reports its first detent with nothing before it, which is not a pull.
-  const lastIndex = useRef(-1);
+  const wasSmall = useRef(false);
   const onChange = (index: number) => {
-    const top = DETENTS.length - 1;
-    if (index === top && lastIndex.current >= 0 && lastIndex.current < top) trackPlaceAction('expand');
-    lastIndex.current = index;
+    if (DETENTS[index] === 'large' && wasSmall.current) trackPlaceAction('expand');
+    wasSmall.current = DETENTS[index] === 'small';
   };
 
   return (
     <Sheet
       ref={sheetRef}
-      // WHY: the campus sheet steps aside before this rises (`sheet-handoff.rules.ts`); read on each present, since
-      // the modal mounts afresh every time.
       position={placeSheetOpensTall(place) ? POSITION_TALL : POSITION}
       surface="glass"
-      bottomGap={bottomGap}
-      // WHY: the default 'switch' minimizes the building card and restores it on close, resurfacing a sheet unasked.
+      bottomGap={bottomGap ?? undefined}
       stackBehavior="replace"
-      // WHY: it rises only after the campus sheet has gone down, so it arrives on a short timing.
       animationConfigs={SHEET_HANDOFF_RISE}
       onChange={onChange}
       onDismiss={() => {
-        lastIndex.current = -1;
+        wasSmall.current = false;
         onDismiss();
       }}
     >
@@ -96,6 +80,11 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
       )}
     </Sheet>
   );
+}
+
+function useSheetBottomClearance(floatingCardGap: number | null): number {
+  const { bottom: systemInset } = useSafeAreaInsets();
+  return floatingCardGap ?? systemInset;
 }
 
 const styles = StyleSheet.create({

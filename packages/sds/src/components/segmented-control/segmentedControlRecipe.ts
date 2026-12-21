@@ -1,4 +1,3 @@
-/** WHY: segmentedControlRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { RecipeTheme } from '../../core/recipe';
 
 export const SEGMENTED_LABEL_WEIGHT = { selected: 'semiBold', rest: 'regular' } as const;
@@ -23,7 +22,6 @@ export function segmentedControlRecipe({ color, spacing, radius }: RecipeTheme) 
         position: 'absolute',
         left: inset,
         backgroundColor: color.bg.layerDefault,
-        // WHY: the lift is `SdsShadows.segmentedIndicator`, which the component adds; a recipe imports types only.
       },
       item: {
         flex: 1,
@@ -39,7 +37,11 @@ export function segmentedControlRecipe({ color, spacing, radius }: RecipeTheme) 
         true: { label: { color: color.fg.neutral } },
         false: {},
       },
+      compact: {
+        true: { item: { paddingVertical: spacing.x1 } },
+        false: {},
+      },
     },
-    defaultVariants: { selected: false },
+    defaultVariants: { selected: false, compact: false },
   } as const;
 }

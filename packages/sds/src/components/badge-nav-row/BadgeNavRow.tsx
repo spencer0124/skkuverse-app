@@ -61,7 +61,6 @@ export function BadgeNavRow({
         </View>
       </RowPressable>
 
-      {/* WHY: this zone claims the responder, so a tap on the caller's Switch never reaches the row's onPress. */}
       {right != null && (
         <View
           style={styles.switchZone}
@@ -98,7 +97,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     minHeight: 72,
   },
-  // WHY: SEED's disabled opacity fades the whole row, since `right` is the caller's node and no role reaches it.
   disabled: {
     opacity: 0.5,
   },

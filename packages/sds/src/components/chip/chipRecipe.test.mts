@@ -1,14 +1,3 @@
-/**
- * The Chip's recipe: every size, both variants at rest and selected in each
- * tone, disabled, and the surface table Pressable reads.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path ('bg.neutralWeak'). The values themselves are pinned in
- * packages/shared/src/tokens/__tests__/semanticColors.test.ts. Spacing and
- * radius are the real scales: those two files import nothing.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';
@@ -66,7 +55,6 @@ describe('chipRecipe', () => {
   });
 
   it('keeps the inset to the label at SEED’s, padding plus the label’s own', () => {
-    // small 6+6, medium 8+6, large 10+6.
     const insets = { small: 12, medium: 14, large: 16 };
     for (const [size, inset] of Object.entries(insets)) {
       const styles = resolve({ size });

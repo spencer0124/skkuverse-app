@@ -7,7 +7,9 @@ export {
 export { useSemanticColors, createThemedStyles, type SdsTheme } from './theme';
 export {
   usePressFeedback,
+  useStaticPressFeedback,
   PressableScopeContext,
+  type StaticPressFeedback,
   type UsePressFeedbackOptions,
   type PressFeedback,
   type PressFeedbackTriggerProps,

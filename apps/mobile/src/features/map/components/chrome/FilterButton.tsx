@@ -1,8 +1,3 @@
-/**
- * WHY: glass on iOS 26 so it reads as one control set with the campus toggle beside it. No count badge: a
- * chip narrowing is already named by the strip that replaces the chip row.
- */
-
 import { View } from 'react-native';
 import { StackSimpleIcon } from 'phosphor-react-native';
 import { SdsShadows, useT } from '@skkuverse/shared';
@@ -45,10 +40,10 @@ const SIZE = MAP_CONTROL_HEIGHT;
 
 const useStyles = createThemedStyles(({ color }) => ({
   outer: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
-  glassSurface: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' },
+  glassSurface: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   fallback: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   pressable: {
     width: SIZE,

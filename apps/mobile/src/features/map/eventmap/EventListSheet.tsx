@@ -45,14 +45,12 @@ export function EventListSheet({ tab, entry, fallback, sheet }: MapSheetViewProp
   );
 }
 
-/** WHY: as `Tracking` it lives as long as the chip entry, so opening a place and backing out logs no second open. */
 export function EventListTracking({ entry }: MapSheetTrackingProps<'chip'>) {
   const { showList } = useEventListRows(entry);
   useViewTracking('event_list', showList ? entry.request.chipId : null, 'chip');
   return null;
 }
 
-/** WHY: the native tabs' list logs while mounted; its place opens as a card above it, so it never swaps out. */
 export function EventListSheetTracked(props: MapSheetViewProps<'chip'>) {
   return (
     <>

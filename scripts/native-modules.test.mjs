@@ -1,8 +1,3 @@
-// The native sources under apps/mobile/modules/ reach both git and the build.
-//
-// An ignore rule that matches them fails in silence: `git add` skips the file,
-// or the EAS archive leaves it out, and the app still builds. The JavaScript
-// loads the module optionally, so it then reports "unavailable" on every device.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -34,10 +29,8 @@ test('the EAS archive leaves out no native module source', () => {
 });
 
 test('every Apple module a config names has its Swift class and a podspec', () => {
-  // Arrange
   const configs = committable.filter((path) => path.endsWith('/expo-module.config.json'));
 
-  // Act
   const missing = configs.flatMap((path) => {
     const folder = `${dirname(path)}/`;
     const own = committable.filter((file) => file.startsWith(folder));
@@ -49,7 +42,6 @@ test('every Apple module a config names has its Swift class and a podspec', () =
     ];
   });
 
-  // Assert
   assert.notEqual(configs.length, 0, `no expo-module.config.json under ${MODULES}`);
   assert.deepEqual(missing, []);
 });

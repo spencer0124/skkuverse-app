@@ -1,7 +1,3 @@
-// The check behind `yarn typecheck`, the mobile start/ios/android scripts, the
-// release scripts and CI that every patch in patches/ is applied. Each fixture
-// case builds a throwaway root holding one scoped package and its patch, and
-// runs the script there as the CLI; the last case runs it on this tree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -31,7 +27,6 @@ function write(root, rel, text) {
   writeFileSync(join(root, rel), text);
 }
 
-/** A root with @fx/lib at `installed` holding `source`, and its 1.0.0 patch. */
 function fixture(t, { installed = '1.0.0', source = PRISTINE, install = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'check-patches-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

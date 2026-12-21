@@ -16,8 +16,6 @@ export function useLogin() {
   const { t } = useT();
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // WHY: a ref, not state: two taps in one render both read state as false, and Android then
-  // rejects the first flow with IN_PROGRESS while the second flow's sheet is still open.
   const inFlight = useRef(false);
 
   const handleSignIn = async () => {
@@ -33,12 +31,9 @@ export function useLogin() {
       switch (result.kind) {
         case 'restored':
         case 'read-failed':
-          // WHY: on read-failed useAppInit's onPreferencesChanged listener unlocks the gate soon, so
-          // returning to the caller beats a toast.
           router.back();
           break;
         case 'new':
-          // WHY: replace drops the login screen, so the wizard's dismissAll returns to the caller.
           router.replace('/onboarding');
           break;
       }

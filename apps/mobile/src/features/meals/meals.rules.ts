@@ -9,9 +9,8 @@ import type {
   MealsScreenTab,
 } from './meals.types';
 
-import { MEALS_OVER_AT_HOUR } from './meals.constants';
+import { MEALS_ESTIMATED_OVER_AT_KST_HOUR } from './meals.constants';
 
-// WHY: from the epoch, never Date.getHours(), so a phone in another zone asks for the campus's day.
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,14 +50,9 @@ function toCorner(corner: MealsCorner, index: number): MealsScreenCorner | null 
   const title = corner.floor ? `${corner.name} · ${corner.floor}` : corner.name;
   const key = `${index}-${corner.name}`;
   if (!corner.needsReview && corner.items.length > 0) return { kind: 'items', key, title, items: corner.items };
-  // WHY: a corner the crawler could not parse shows the school's text; one with neither is dropped.
   return corner.rawText ? { kind: 'raw', key, title, text: corner.rawText } : null;
 }
 
-/**
- * CONTRACT(skkuverse-server): skkuverse-server/src/meals/menus/ keeps one corner per school
- * cell, for its own likes and raw text, so grouping same-titled corners is the reader's job.
- */
 export function toMergedCorners(corners: MealsScreenCorner[]): MealsScreenCorner[] {
   const merged: MealsScreenCorner[] = [];
   for (const corner of corners) {
@@ -99,7 +93,7 @@ export function toMealsScreenCafeterias(daily: MealsDaily, lang: 'ko' | 'en'): M
 }
 
 function isMealOver(code: MealsCode, now: number): boolean {
-  const overAt = code === 'B' || code === 'L' || code === 'D' ? MEALS_OVER_AT_HOUR[code] : undefined;
+  const overAt = code === 'B' || code === 'L' || code === 'D' ? MEALS_ESTIMATED_OVER_AT_KST_HOUR[code] : undefined;
   return overAt !== undefined && new Date(now + KST_OFFSET_MS).getUTCHours() >= overAt;
 }
 

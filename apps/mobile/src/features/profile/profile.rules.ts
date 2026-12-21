@@ -1,4 +1,3 @@
-// WHY: pure, no runtime imports, so it loads under `node --test` as is.
 import type { Campus } from '@skkuverse/shared';
 
 export interface UserProfile {
@@ -8,14 +7,15 @@ export interface UserProfile {
 
 const CAMPUSES: readonly Campus[] = ['hssc', 'nsc'];
 
-// WHY: Hangul here means whole syllables only.
-export const NICKNAME_PATTERN = /^[가-힣a-zA-Z0-9_]{2,12}$/;
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 12;
+const NICKNAME_CHARS = '가-힣a-zA-Z0-9_';
+const LONE_JAMO = 'ㄱ-ㅎㅏ-ㅣ';
+export const NICKNAME_PATTERN = new RegExp(`^[${NICKNAME_CHARS}]{${NICKNAME_MIN},${NICKNAME_MAX}}$`);
+const STRAY_CHAR = new RegExp(`[^${NICKNAME_CHARS}${LONE_JAMO}]`);
 
 export type NicknameCheck = 'ok' | 'tooShort' | 'tooLong' | 'invalidChars';
 
-// WHY: NFC, since pasted text can carry Hangul as separate jamo.
 export function normalizeNickname(input: string): string {
   return input.normalize('NFC').trim();
 }
@@ -25,6 +25,13 @@ export function validateNickname(input: string): NicknameCheck {
   if (n.length < NICKNAME_MIN) return 'tooShort';
   if (n.length > NICKNAME_MAX) return 'tooLong';
   return NICKNAME_PATTERN.test(n) ? 'ok' : 'invalidChars';
+}
+
+export function nicknameTypingError(input: string): 'tooLong' | 'invalidChars' | null {
+  const check = validateNickname(input);
+  if (check === 'tooLong') return check;
+  if (check === 'invalidChars' && STRAY_CHAR.test(normalizeNickname(input))) return check;
+  return null;
 }
 
 export function parseProfile(userDoc: Record<string, unknown> | undefined): UserProfile | null {
@@ -43,12 +50,7 @@ export function missingSteps(profile: UserProfile | null, opts: { requireNicknam
   return steps;
 }
 
-/**
- * WHY: offered only after the notices onboarding finished here, since before that
- * `preferredCampus` is the store's default; never saved unasked, because a remote
- * restore of that onboarding does not bring the campus back.
- */
-export function prefillFromDevice(settings: {
+export function campusChosenInOnboarding(settings: {
   onboardingCompleted: boolean;
   preferredCampus: Campus;
 }): Pick<UserProfile, 'campus'> | null {

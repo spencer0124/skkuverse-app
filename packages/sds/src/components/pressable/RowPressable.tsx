@@ -1,7 +1,3 @@
-/**
- * WHY: the veil is a layer of its own rather than the row's background, so a surface the caller gives the row in `style` stays under it;
- * `Pressable`'s `bg` would replace that surface.
- */
 import React, { forwardRef, type ReactNode } from 'react';
 import {
   Pressable as RNPressable,
@@ -20,7 +16,6 @@ import { PressableScopeContext, usePressFeedback } from '../../core/usePressFeed
 
 export interface RowPressableProps extends Omit<RNPressableProps, 'style' | 'children' | 'disabled'> {
   disabled?: boolean;
-  /** WHY: a row set in from the screen's edges (a list with thumbnails) presses as a card in its padding box, where a veil would run edge to edge. */
   card?: boolean;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;

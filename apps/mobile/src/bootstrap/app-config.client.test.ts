@@ -1,10 +1,3 @@
-/**
- * A failed `/app/config` fetch (network error, 5xx, an unreadable body) must
- * not open the force-update gate: the gate falls back to the last good config,
- * the same cache every other consumer reads. With nothing cached it lets the
- * user in, since no data must not trap anyone. Only the transport and the
- * native version are doubles; the parser, the cache and the rules are real.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Platform } from 'react-native';
 import { createMMKV, resetMMKV } from '../../test-support/react-native-mmkv';
@@ -32,7 +25,6 @@ const STORE = 'https://apps.apple.com/app/id1';
 const blocking = { ios: { minVersion: '3.6.2', updateUrl: STORE, minOsVersion: '16.4' } };
 const passing = { ios: { minVersion: '3.6.0', updateUrl: STORE, minOsVersion: '16.4' } };
 
-/** Seed the cache as an earlier launch's successful fetch would, then forget this session. */
 function cachedFromEarlierLaunch(data: unknown) {
   cacheAppConfigResponse(data);
   resetAppConfigMemo();
@@ -73,7 +65,6 @@ describe('checkForceUpdate when the fetch fails', () => {
     cachedFromEarlierLaunch(blocking);
     Platform.Version = '16.3.1';
     expect((await checkForceUpdate()).required).toBe(false);
-    // No server floor cached: the app's own iOS floor still exempts it.
     cachedFromEarlierLaunch({ ios: { minVersion: '3.6.2', updateUrl: STORE } });
     expect((await checkForceUpdate()).required).toBe(false);
   });

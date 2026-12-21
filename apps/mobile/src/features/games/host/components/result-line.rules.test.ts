@@ -8,7 +8,6 @@ const e = (uid: string, score: number): BoardEntry => ({ uid, nickname: uid, ema
 const over = (score: number): GameOver => ({ score, ticks: 100, hit: null, revives: 0, revivesLeft: 0 });
 const best: PlacedEntry = { entry: e('u1', 300), rank: 8 };
 
-/** A signed-in player with a nickname, whose best (300, 8th) stood before this crash, which scored 420 and is unsettled. */
 const input = (o: Partial<ToResultLineInputs> = {}): ToResultLineInputs => ({
   over: over(420),
   submission: { status: 'idle' },

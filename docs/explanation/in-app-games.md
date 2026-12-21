@@ -3,7 +3,7 @@ title: In-App Games
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -29,13 +29,13 @@ Tiles and taps decide by the same call, so home shows no game until the registry
 once. Every way in asks the games registry before the mini-app one, and a tap that arrives before
 it has answered waits for it, with the read timeout every GET has and the cached copy as the
 fallback. **Rollback** is the registry's alone: `enabled: false`, or removing the entry, hides the
-game within the registry's cache lifetime and leaves its page published (ADR 0021 decision 5).
+game within the registry's cache lifetime and leaves its page published (ADR 0021 D5).
 
 ## Hosting a page on its game origin
 
 The game screen hears and speaks to one origin, the one `games.origins` maps to the opened id.
 That map is server-owned, so a new game origin grants nothing until skkuverse-server lists it, and
-no mini-app list ever holds one (ADR 0021 decision 2).
+no mini-app list ever holds one (ADR 0021 D2).
 
 - **Every message is granted by its own origin.** The posting document's origin is judged on each
   message, since the page can have loaded another page since it opened. Only a parsed `game.*` notification
@@ -46,7 +46,7 @@ no mini-app list ever holds one (ADR 0021 decision 2).
   http is refused in place and handed to nothing: a game opens no links.
 - **A page asks, the host decides.** A page sends semantic notifications (a haptic style, a phase,
   a result) and never reaches a device capability. Sign-in, ads, storage and the board stay with
-  the host. That is how ADR 0021 decision 8 reads App Store guideline 4.7.
+  the host. That is how ADR 0021 D8 reads App Store guideline 4.7.
 - **Check a new method where it is added.** `GAME_GRANTS` takes every notification
   `@skkuverse/miniapp` defines, so check that a new `game.*` method gives a page no device
   capability before it goes into that package.
@@ -76,7 +76,7 @@ A new game is hosted from its first day.
    the game screen. A ranked page names its first scoring version, `<id>@1`, in `game.over`.
 2. **The config, here.** Add an entry to `FIRST_PARTY_GAMES` (`leaderboard: null` for no board)
    and its overlay at `features/games/<id>/Overlay.tsx`, mapped by id in `GameOverlay.tsx`.
-   Neither imports the page: a value both use is copied under a `CONTRACT(skkuverse-mini)` comment.
+   Neither imports the page: a value both use is copied from skkuverse-mini.
 3. **The backend, for a ranked game.** A maintainer's step outside this repository.
 4. **The registry, in skkuverse-server.** Add the origin to `GAME_ID_BY_FIRST_PARTY_ORIGIN` and
    list the game in the `games` dataset. A `{ "kind": "game", "id": "<id>" }` tile in a
@@ -97,7 +97,7 @@ order runs from the backend outward:
 
 After that, a change to the page alone is a `pnpm ship` with no app OTA. A change to its
 first-party config needs an OTA, and a page change an older host cannot degrade around raises
-`minHostProtocol` (ADR 0021 decision 3).
+`minHostProtocol` (ADR 0021 D3).
 
 ## Related
 

@@ -1,8 +1,3 @@
-/**
- * `GET /journey/routes` read through the schema the client uses: a production
- * answer whole, then each thing a later server may send that this build does
- * not know. Every case asks whether the route screen still has what it draws.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { campusRoutesMetaSchema, campusRoutesSchema } from './campus-routes.schema';
@@ -27,14 +22,12 @@ type RawOption = Record<string, unknown> & {
 };
 type RawRoute = Record<string, unknown> & { id: string; options: RawOption[] };
 
-/** The fixture as the loose JSON it is; the cases below break it on purpose. */
 const fixture = production as unknown as { meta: unknown; data: { routes: RawRoute[] } };
 
 const parse = (data: unknown) => parseOrThrow(campusRoutesSchema, data, 'test');
 const clone = <T>(value: T): T => structuredClone(value);
 const kst = (iso: string) => Date.parse(iso);
 
-/** The production answer's hssc-to-nsc route with its options replaced. */
 function routeWith(...options: unknown[]) {
   const route = clone(fixture.data.routes[0]!);
   return { routes: [{ ...route, options }] };
@@ -284,13 +277,10 @@ describe('the upcoming runs and the stops between', () => {
       .filter((l) => l.kind === 'ride');
 
   it("reads the runs counted from now and a bus ride's stops from the production answer", () => {
-    // Arrange
     const data = parse(live.data);
 
-    // Act
     const [subway, bus] = rides(data);
 
-    // Assert
     expect(subway).toMatchObject({ label: '4호선', isRail: true, stops: null });
     expect(subway!.upcoming.map((c) => c.at)).toEqual([kst('2026-10-26T23:08:30+09:00'), kst('2026-10-26T23:14:30+09:00')]);
     expect(bus).toMatchObject({ label: '7800', isRail: false });
@@ -309,35 +299,27 @@ describe('the upcoming runs and the stops between', () => {
   });
 
   it('reads a ride from a server that predates them as no runs and unknown stops', () => {
-    // Act
     const [ride] = rides(parse(fixture.data));
 
-    // Assert
     expect(ride).toMatchObject({ upcoming: [], stops: null });
   });
 
   it('reads the stops as unknown when one cannot be read, rather than miscounting the ride', () => {
-    // Arrange
     const raw = clone(live.data.routes[0]!.options[0]!);
     const stops = raw.legs[3]!.stops as { place: { name: unknown } }[];
     stops[1]!.place.name = null;
 
-    // Act
     const leg = running(onlyRoute(parse(routeWith(raw))).options[0]).legs[3] as Extract<RouteLeg, { kind: 'ride' }>;
 
-    // Assert
     expect(leg.stops).toBeNull();
   });
 
   it('keeps an empty stop list, a ride with nothing between', () => {
-    // Arrange
     const raw = clone(live.data.routes[0]!.options[0]!);
     raw.legs[3]!.stops = [];
 
-    // Act
     const leg = running(onlyRoute(parse(routeWith(raw))).options[0]).legs[3] as Extract<RouteLeg, { kind: 'ride' }>;
 
-    // Assert
     expect(leg.stops).toEqual([]);
   });
 });

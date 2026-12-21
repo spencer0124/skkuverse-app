@@ -1,14 +1,9 @@
-/**
- * A schedule config's services: which one a screen shows, the stops a run
- * passes, and the routes a day runs. The configs are skkuverse-server's
- * `GET /bus/config/:groupId` fixtures, read through the schema.
- */
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { busGroupSchema } from '../bus-config.schema';
 import type { BoardingStop, ScheduleEntry, ScheduleScreenConfig, SequenceStop } from '../transit.types';
 import {
-  decidingTime,
+  lastScheduledBoardingTime,
   resolveScheduleService,
   routesForDay,
   routeTypesForDay,
@@ -18,6 +13,7 @@ import {
 } from './schedule-config.rules';
 import commute from '../__fixtures__/bus-config-commute-ko.json';
 import campus from '../__fixtures__/bus-config-campus-ko.json';
+import campusOneRoute from '../__fixtures__/bus-config-campus-one-route-ko.json';
 
 function screenOf(envelope: unknown): ScheduleScreenConfig {
   const group = parseOrThrow(busGroupSchema, (envelope as ApiEnvelope<unknown>).data, 'bus config');
@@ -25,7 +21,7 @@ function screenOf(envelope: unknown): ScheduleScreenConfig {
   return group.screen;
 }
 
-describe('runStops and decidingTime', () => {
+describe('runStops and lastScheduledBoardingTime', () => {
   const service = screenOf(commute).services.find((s) => s.serviceId === 'commute-gangnam-yangjae')!;
   const entry = (patch: Partial<ScheduleEntry>): ScheduleEntry => ({
     index: 1,
@@ -65,14 +61,14 @@ describe('runStops and decidingTime', () => {
   });
 
   it('decides on the last scheduled boarding stop, never an estimated one', () => {
-    expect(decidingTime(entry({}), service.stopSequences)).toBe('07:45');
+    expect(lastScheduledBoardingTime(entry({}), service.stopSequences)).toBe('07:45');
     expect(
-      decidingTime(entry({ routeType: 'down', time: '17:00', stopTimes: ['17:00', null, '18:20'] }), service.stopSequences),
+      lastScheduledBoardingTime(entry({ routeType: 'down', time: '17:00', stopTimes: ['17:00', null, '18:20'] }), service.stopSequences),
     ).toBe('17:00');
   });
 
   it('falls back to the entry time for a v1 row', () => {
-    expect(decidingTime(entry({ stopTimes: undefined }), service.stopSequences)).toBe('07:40');
+    expect(lastScheduledBoardingTime(entry({ stopTimes: undefined }), service.stopSequences)).toBe('07:40');
   });
 });
 
@@ -144,10 +140,8 @@ describe('routeTypesForDay', () => {
 describe('routesForDay', () => {
   const campusScreen = screenOf(campus);
   const badges = campusScreen.routeBadges;
-  // The fixture predates server 08d12af, which gave 학부대학 the regular stops;
-  // `oneRoute` is the 인자셔틀 as the server sends it since.
   const twoRoutes = campusScreen.services[0].stopSequences!;
-  const oneRoute = { regular: twoRoutes.regular, hakbu: structuredClone(twoRoutes.regular) };
+  const oneRoute = screenOf(campusOneRoute).services[0].stopSequences!;
   const run = (routeType: string, time: string): ScheduleEntry => ({ index: 1, time, routeType, busCount: 1, crowding: 'unknown' });
   const shape = (r: ReturnType<typeof routesForDay>) => ({
     routes: r.routes.map((route) => [route.routeTypes, route.range]),
@@ -246,26 +240,20 @@ describe('toRouteRows: one row per stop a run passes', () => {
   const roleOf = (action: SequenceStop['action']) => `role:${action}`;
 
   it('a stop names its catalog entry and keeps its detail', () => {
-    // Arrange
     const sequence: SequenceStop[] = [{ label: 'Main gate', action: 'board', timing: 'scheduled', stopId: 'gate', detail: 'Bay 2' }];
 
-    // Act
     const rows = toRouteRows(sequence, catalog, roleOf);
 
-    // Assert
     expect(rows).toEqual([
       { key: '0-Main gate', name: 'Main gate', role: 'role:board', action: 'board', detail: 'Bay 2', stop: gate },
     ]);
   });
 
   it('an alight detail listing two or more stops becomes a row each, the stop on the first only', () => {
-    // Arrange
     const sequence: SequenceStop[] = [{ label: 'Drop-off', action: 'alight', timing: 'scheduled', stopId: 'gate', detail: 'A → B' }];
 
-    // Act
     const rows = toRouteRows(sequence, catalog, roleOf);
 
-    // Assert
     expect(rows).toEqual([
       { key: '0-0', name: 'A', role: 'role:alight', action: 'alight', stop: gate },
       { key: '0-1', name: 'B', role: 'role:alight', action: 'alight', stop: undefined },

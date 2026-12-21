@@ -1,4 +1,3 @@
-/** WHY: buttonRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { BgColorName, FgColorName, SemanticColors } from '@skkuverse/shared';
 import type { PressableBgToken } from '../../core/pressFeedback';
 import type { RecipeStyle, RecipeTheme } from '../../core/recipe';
@@ -24,7 +23,6 @@ interface ButtonRoles {
   readonly label: FgColorName;
 }
 
-/** WHY: every surface needs its `-pressed` pair; a button on a dark ground is the neutral tone under `ColorSchemeProvider colorMode="dark-only"`. */
 export const BUTTON_ROLES: Readonly<Record<ButtonTone, Readonly<Record<ButtonVariant, ButtonRoles>>>> = {
   brand: {
     solid: { surface: 'brandSolid', label: 'onBrandSolid' },
@@ -40,7 +38,6 @@ export const BUTTON_ROLES: Readonly<Record<ButtonTone, Readonly<Record<ButtonVar
   },
 };
 
-/** WHY: `bg.disabled` has no `-pressed` pair and needs none, since a disabled button takes no press. */
 export const BUTTON_DISABLED_ROLES = { surface: 'disabled', label: 'disabled' } as const satisfies {
   readonly surface: BgColorName;
   readonly label: FgColorName;
@@ -122,10 +119,8 @@ export function buttonRecipe({ color, spacing, radius }: RecipeTheme) {
       container: buttonContainerBase,
       surface: absoluteFill,
       content: { flexDirection: 'row', alignItems: 'center' },
-      // WHY: a wrapper rather than a row `gap`, because children may render as several nodes and a gap would space those apart too.
       leftAccessory: { marginRight: spacing.x1_5 },
       label: {},
-      // WHY: the dots sit over the surface and the content hides while loading, so a translucent surface neither doubles nor shows the label through.
       loading: { ...absoluteFill, justifyContent: 'center', alignItems: 'center' },
       // eslint-disable-next-line sds/no-spacing-literal -- the loading dots' spacing as drawn, pinned by buttonRecipe.test.mts with the rest of the slots
       dots: { flexDirection: 'row', gap: 7 },
@@ -172,7 +167,6 @@ export function buttonRecipe({ color, spacing, radius }: RecipeTheme) {
           },
         ];
       }),
-      // WHY: after the tones, so the disabled roles win over them.
       {
         disabled: true,
         style: {

@@ -1,9 +1,4 @@
 #!/bin/bash
-# List the labelled accessibility elements on screen, one per line: type, label, and the centre
-# point to pass to `axe.sh tap`. Unlike XcodeBuildMCP snapshot_ui, this reaches bottom sheet
-# bodies and works on the map screen.
-# Usage: .claude/skills/verify-mobile/scripts/ui.sh            # everything labelled
-#        .claude/skills/verify-mobile/scripts/ui.sh '닫기'     # lines whose label contains the text
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 "$here/axe.sh" describe-ui | python3 -c '

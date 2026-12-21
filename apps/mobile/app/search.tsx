@@ -1,4 +1,3 @@
-// WHY: the shell is decided here so the feature never reads it; the native shell has no map to open a stop sheet over.
 import { SHELL } from '@/bootstrap/shell.service';
 import { SearchScreen } from '@/features/search/SearchScreen';
 

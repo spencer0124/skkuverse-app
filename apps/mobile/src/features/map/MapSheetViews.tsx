@@ -1,8 +1,3 @@
-/**
- * WHY: two tables, because the shells present a place differently and no feature file may read the shell;
- * `MapSheetCards` spreads after `MapSheetViews` to keep the native-tab shell unchanged.
- */
-
 import { BuildingDetailSheet } from './building/BuildingDetailSheet';
 import { BuildingSheetBody, BuildingSheetTracking } from './building/BuildingSheetBody';
 import { EventListSheet, EventListSheetTracked, EventListTracking } from './eventmap/EventListSheet';
@@ -22,7 +17,6 @@ export const MapSheetViews = {
     keyOf: toMapSheetKey,
     Tracking: BuildingSheetTracking,
   },
-  // WHY: the event place logs its own view in both shells, so it has no `Tracking`.
   event: {
     presentation: 'swap',
     View: PlaceSheetBody,
@@ -30,13 +24,13 @@ export const MapSheetViews = {
     label: 'map.sheet.a11y.place',
     openingOf: (request) => (request.area ? 'max' : 'min'),
     keyOf: toMapSheetKey,
+    Tracking: 'self',
   },
   chip: { ...EVENT_LIST, View: EventListSheet, Tracking: EventListTracking },
 } satisfies Partial<MapSheetViewTable>;
 
 export const MapSheetCards = {
-  skku_building: { presentation: 'over', View: BuildingDetailSheet, keyOf: toMapSheetKey },
-  event: { presentation: 'over', View: EventMapPeekSheet, keyOf: toMapSheetKey },
-  // WHY: logged per mount, since an entry's `Tracking` would count a list another chip swapped out as still open.
-  chip: { ...EVENT_LIST, View: EventListSheetTracked },
+  skku_building: { presentation: 'over', View: BuildingDetailSheet, keyOf: toMapSheetKey, Tracking: BuildingSheetTracking },
+  event: { presentation: 'over', View: EventMapPeekSheet, keyOf: toMapSheetKey, Tracking: 'self' },
+  chip: { ...EVENT_LIST, View: EventListSheetTracked, Tracking: 'self' },
 } satisfies Partial<MapSheetViewTable>;

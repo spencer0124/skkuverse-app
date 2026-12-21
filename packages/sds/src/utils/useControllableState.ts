@@ -1,4 +1,3 @@
-/** WHY: unlike `useControlled`, a change is reported to `onChange` in both modes, which is what the `on{State}Change` props promise. */
 import { useCallback, useState } from 'react';
 import { requestControllableChange, resolveControllable } from './controllableState';
 

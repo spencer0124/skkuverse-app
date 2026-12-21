@@ -1,18 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { miniAppTargetForUrl, parseMiniAppTarget, resolveMiniAppUrl } from '../miniapp-target.rules';
 
-/**
- * The cases that matter are the ones that would let the shell frame a page on a
- * host nobody registered — the shell shows the verified badge over whatever it
- * loads, so a path that escapes the origin is the failure this file exists for.
- */
-
 describe('parseMiniAppTarget', () => {
   it.each([
     ['eskara-2026', { id: 'eskara-2026' }],
     ['eskara-2026/eskara/wristband', { id: 'eskara-2026', path: '/eskara/wristband' }],
     ['eskara-2026/eskara/lineup?day=2', { id: 'eskara-2026', path: '/eskara/lineup?day=2' }],
-    // CONTRACT(skkuverse-mini): booth-box carries its message as base64url in the path, mixed case.
     ['booth-box/g/7IOd7J28IOy2le2VmO2VtCDwn46C_-A', { id: 'booth-box', path: '/g/7IOd7J28IOy2le2VmO2VtCDwn46C_-A' }],
   ])('parses %s', (value, expected) => {
     expect(parseMiniAppTarget(value)).toEqual(expected);
@@ -63,8 +56,6 @@ describe('resolveMiniAppUrl', () => {
   });
 
   it('keeps an absolute URL that stays on the registered origin', () => {
-    // Not something the grammar produces, but the origin rule — not the spelling
-    // — is what this function is responsible for.
     expect(resolveMiniAppUrl(START, 'https://eskara.miniapp.skkuverse.com/eskara/x')).toBe(
       'https://eskara.miniapp.skkuverse.com/eskara/x',
     );

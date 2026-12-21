@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Dump the app's console output (log, warn, error) through Metro's debugger socket.
-// Runtime.enable replays what the session has buffered, so a fresh connect after a drive returns
-// the whole run. One debugger per target: this starves an open React Native DevTools window, and
-// an open DevTools window starves this.
-// Usage: node .claude/skills/verify-mobile/scripts/console.mjs [seconds=3] [out-file]
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';

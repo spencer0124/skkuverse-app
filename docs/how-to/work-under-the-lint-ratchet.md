@@ -3,7 +3,7 @@ title: Work Under the Lint Ratchet
 type: how-to
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-25
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -109,7 +109,7 @@ This is not part of the daily loop. It happens once per rule, in the commit that
 | `There are suppressions left that do not occur anymore` | Recorded violations were fixed | `yarn lint:prune`, then commit the record |
 | `Disabling <rule> needs a reason` | A disable has no reason, or a short one | Add `-- <reason>` |
 | `A block or file-wide disable of <rule>` | A range disable reaches an `sds/*` or `arch/*` rule | Disable one line with a reason, or add a registry entry for an `sds/*` rule |
-| `This use* hook passes N lines of code` (or `This file`), on line 1 | `arch/file-size`: the file started a step past its budget ([ADR 0025](../decisions/0025-ratchet-file-size.md)) | Move a concern into a private hook or component, or a decision into a `.rules` file. After a split, `yarn lint:prune` |
+| `This use* hook passes N non-blank lines` (or `This file`), on line 1 | `arch/file-size`: the file started a step past its budget ([ADR 0025](../decisions/0025-ratchet-file-size.md)) | Move a concern into a private hook or component, or a decision into a `.rules` file. After a split, `yarn lint:prune` |
 | `Unused eslint-disable directive` | The disable no longer suppresses anything | Delete it |
 | `disable guard: these comments break sds/require-disable-reason` | A comment switches off the meta rule itself, so the main pass could not report it | Replace it with a line-level disable that names the rule and gives a reason |
 

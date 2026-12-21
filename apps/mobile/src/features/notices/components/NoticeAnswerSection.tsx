@@ -7,7 +7,6 @@ import { NoticeImages } from './NoticeImages';
 import { NoticeViewAllButton } from './NoticeViewAllButton';
 
 interface Props {
-  /** WHY: null draws the line that points to the attachments, in the bullets' place. */
   answer: NoticeBriefAnswer | null;
   images: MarkdownImage[];
   sourceUrl: string;
@@ -36,7 +35,7 @@ export function NoticeAnswerSection({ answer, images, sourceUrl, onImagePress, o
                 typography="t7"
                 color="neutralMuted"
                 lineBreakStrategyIOS="hangul-word"
-                accessibilityLanguage={answer.language ?? undefined}
+                accessibilityLanguage={answer.noticeLanguage ?? undefined}
                 style={styles.shrink}
               >
                 {bullet.text}
@@ -70,7 +69,6 @@ const useStyles = createThemedStyles(() => ({
   wrapWithViewAll: {
     paddingBottom: 0,
   },
-  // WHY: the gap of one bullet to the next, so the way to the full text reads as part of the bullets.
   bulletsAboveViewAll: {
     paddingBottom: SdsSpacing.x3,
   },

@@ -12,7 +12,7 @@ test('app.ready settles the load once; later outcomes are ignored', () => {
 test('a page that never calls app.ready reports load_end at the time it loaded', () => {
   const s = new MiniAppSession('eskara', 1000);
   s.load('load_end', 1300);
-  s.load('load_end', 1900); // WHY: a second document in the same open
+  s.load('load_end', 1900);
   expect(s.close(5000).load).toStrictEqual({ miniapp_id: 'eskara', outcome: 'load_end', ms: 300 });
 });
 

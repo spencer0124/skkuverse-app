@@ -6,10 +6,6 @@ import { Button, Txt } from '@skkuverse/sds';
 import { SdsSpacing, useT, SdsRadius } from '@skkuverse/shared';
 import { useEnableNotificationsSheet } from './useEnableNotificationsSheet';
 
-/**
- * WHY: a grant also turns the master switch on, since tapping enable is the explicit ask. Dismissal
- * marks the session flag through `onDismiss`, so a close after a grant and a backdrop skip both count.
- */
 export const EnableNotificationsSheet = forwardRef<SheetRef>(
   function EnableNotificationsSheet(_, parentRef) {
     const color = useSemanticColors();
@@ -27,13 +23,13 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
       [parentRef],
     );
 
-    const { handleEnable, setDismissed } = useEnableNotificationsSheet(sheetRef);
+    const { grantAndEnable, markDismissed } = useEnableNotificationsSheet(sheetRef);
 
     return (
       <Sheet
         ref={setRefs}
         position={{ kind: 'stuck', detent: 'small' }}
-        onDismiss={() => setDismissed(true)}
+        onDismiss={markDismissed}
       >
         <Sheet.View style={[styles.content, { paddingBottom: CONTENT_BOTTOM_PAD + bottomInset }]}>
           <View style={styles.iconCircle}>
@@ -59,7 +55,7 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
               tone="brand"
               size="large"
               display="block"
-              onPress={handleEnable}
+              onPress={grantAndEnable}
             >
               {t('notifications.enableSheetCta')}
             </Button>

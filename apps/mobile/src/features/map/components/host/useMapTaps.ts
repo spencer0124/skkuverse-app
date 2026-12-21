@@ -40,7 +40,6 @@ export function useMapTaps({
 
   const handleChipPress = useCallback((chip: MapChip) => runChip(chip, 'row'), [runChip]);
 
-  /** WHY: a pin opens on the focused tab's stack and never switches tab (ADR 0022 rule 3). */
   const handleMarkerTap = useStableHandler(
     (tap: MarkerTap) => {
       if (tap.kind === 'chip') {
@@ -51,7 +50,6 @@ export function useMapTaps({
       const request = toSheetRequestFromTap(tap, (id) => placesById.get(id), sheetViews);
       if (!request) return;
       if (request.kind === 'skku_building') logMarkerTap(Number(request.placeId));
-      // WHY: a pin is drawn only from the feed's places, so the feed has answered.
       const fed = fedKindOf(tap.kind);
       const layers = fed && sheetViews[fed]?.layersFromFeed ? (fedPlaceLayers(fedPlaces[fed], tap.placeId) ?? {}) : {};
       openSheet(activeTab, 'select', request, layers, sheetViews);

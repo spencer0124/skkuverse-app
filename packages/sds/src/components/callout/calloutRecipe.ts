@@ -1,4 +1,3 @@
-/** WHY: calloutRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { FgColorName } from '@skkuverse/shared';
 import type { PressableBgToken } from '../../core/pressFeedback';
 import type { RecipeTheme } from '../../core/recipe';
@@ -27,7 +26,6 @@ export const CALLOUT_TEXT = {
 } as const;
 
 export function calloutRecipe({ color, spacing, radius }: RecipeTheme) {
-  // WHY: the close button's touch box bleeds into the padding by its excess over the icon, so the icon lines up with the edge like the prefix icon.
   const closeBleed = -(spacing.x10 - spacing.x4) / 2;
   const icon = {
     width: spacing.x4,

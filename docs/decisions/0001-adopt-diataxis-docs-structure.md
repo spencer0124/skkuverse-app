@@ -1,68 +1,62 @@
----
-title: Adopt Diátaxis Docs Structure
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-27
-audience: internal
----
+# 0001. 문서는 Diátaxis로 나누고 값 대신 원본을 가리킴
 
-# 0001. Adopt a Diátaxis-based docs structure
+- 문제: `docs/`에 문서가 규칙 없이 쌓여 코드에서 복사한 값이 조용히 낡음
+- 결정: 독자의 필요로 폴더를 나누고, 값은 원본을 가리키고, 코드가 말 못 하는 것만 기록
 
-## Status
+| ID | 결정 |
+| --- | --- |
+| D1 | `docs/`는 독자의 필요로 Diátaxis 폴더에 나눔 |
+| D2 | 문서는 값을 복사하지 않고 원본을 가리킴 |
+| D3 | 문서는 코드가 말 못 하는 것만 담음 |
+| D4 | ADR 외 문서는 frontmatter, H1 하나, 한 줄 요약으로 시작 |
+| D5 | markdownlint-cli2가 문서를 검사, Prettier 없음 |
+| D6 | 파일 이름은 소문자 kebab-case |
 
-Accepted — 2026-07-21
+## 결정
 
-## Context
+### D1. `docs/`는 독자의 필요로 Diátaxis 폴더에 나눔
 
-Documents had piled up flat in `docs/`, and the problems compounded:
+- 결정: 주제가 아닌 독자의 필요로 폴더 선택
+  - `tutorials`: 배움, `how-to`: 할 일, `reference`: 찾아봄, `explanation`: 이해
+  - ADR은 `decisions`
+  - 문서 하나는 필요 하나, 절차와 배경이 섞이면 나눔
+  - package 하나 안의 지식은 그 workspace 안 문서
+  - `docs/`는 package 경계를 넘는 지식만
+- 근거: 2026-07 runbook, native 메모, API 계약, postmortem, 초안이 한 폴더에 혼재
+- 감수: 새 문서마다 분류 판단 필요
 
-1. **Staleness.** Documents copied values out of the code and froze them: a `runtimeVersion`
-   in the OTA runbook, a rules-test count, nine such cases found in one audit. When the code
-   moves, the document goes quietly out of date.
-2. **Nothing separated the categories.** Runbooks, native notes, API contracts, postmortems
-   and in-progress plans shared one folder, so a settled spec and a draft looked alike.
-3. **Documents had no metadata at all.** Frontmatter was missing, and with it any record of
-   a document's status or age. The single postmortem in `docs/internal/` was the only
-   structured document in the tree.
+### D2. 문서는 값을 복사하지 않고 원본을 가리킴
 
-## Decision
+- 결정: 버전, 측정값, 개수를 문서에 쓰지 않음
+  - 값이 있는 원본 파일을 가리킴
+  - 예시에 값이 필요하면 `<version>` 같은 placeholder
+- 근거: 2026-07 감사 1회에서 코드 값을 복사해 낡은 문서 9건
 
-- Adopt the four [Diátaxis](https://diataxis.fr/) folders (`tutorials/`, `how-to/`,
-  `reference/`, `explanation/`) plus three internal ones (`decisions/`, `internal/`,
-  `plans/`). The axis is the reader's need, not the subject matter.
-- Require frontmatter (`title/type/status/owner/last-updated/audience`), one H1, and a
-  one-line summary in every document.
-- **Never copy a value.** Versions and measurements point at their source-of-truth file
-  rather than being written out.
-- Add a `README.md` per workspace, so package-local knowledge sits beside the code and
-  `docs/` holds only what crosses package boundaries.
-- Add markdownlint-cli2 at the root as `yarn lint:md`, configured by
-  `.markdownlint-cli2.jsonc`. Prettier is not adopted: this monorepo never had it, and
-  introducing a formatter is beyond this decision's scope, so lint `--fix` covers the gap.
-- File names are kebab-case, and ADRs are `NNNN-kebab-title.md` following a light MADR
-  shape of Context, Decision and Consequences.
+### D3. 문서는 코드가 말 못 하는 것만 담음
 
-The SSOT for all of it is [docs/README.md](../README.md).
+- 결정: 문서에는 결정과 이유, 저장소 밖 제약, 저장소를 넘는 절차만
+  - 파일 목록, 다른 저장소가 소유한 type·계약의 재진술 금지
+  - 호출자 목록, 이력 금지, 이력은 git
+  - 사실 하나는 한 곳에만
+  - 그 밖에 담을 것이 없는 문서는 삭제
 
-> [!NOTE]
-> **Update 2026-10-27.** Documents shrink to what the code cannot say, and a document that holds
-> nothing else is deleted. Git keeps its history. The rule is stated once, under "Writing rules"
-> in [docs/README.md](../README.md). Its other half is
-> [ADR 0026](0026-comments-say-only-what-the-code-cannot.md), for the short constraints that move
-> into tagged comments at the code.
+### D4. ADR 외 문서는 frontmatter, H1 하나, 한 줄 요약으로 시작
 
-## Consequences
+- 결정: 문서는 frontmatter, `# H1` 하나, `>` 한 줄 요약 순서로 시작
+  - frontmatter 필드: `title`, `type`, `status`, `owner`, `last-updated`, `audience`
+  - `##` 단계 건너뜀 금지
+  - ADR은 frontmatter 없는 결정 카드 형식
 
-- (+) A document's purpose is legible from its path alone. A draft in `plans/` and an
-  authority in `reference/` are physically separated.
-- (+) The frozen values behind most staleness are blocked by convention and lint, and
-  `last-updated` makes age visible.
-- (+) An agent can read `type`, `status` and `audience` mechanically and judge how far to
-  trust a document.
-- (−) Every reference to the old flat `docs/*.md` paths in `CLAUDE.md`, `README.md` and
-  source comments had to be updated, which happened on this ADR's own branch.
-- (−) Writing a new document now costs a categorisation decision. When it is unclear, use
-  the reader-need table in [docs/README.md](../README.md).
-- Revisit VitePress if the volume grows or a public site is needed, which is not the case
-  today.
+### D5. markdownlint-cli2가 문서를 검사, Prettier 없음
+
+- 결정: `yarn lint:md`가 markdownlint-cli2 실행, `yarn lint`에 연결
+  - rule 설정과 검사 경로 설정은 별도 파일
+  - rule 설정은 다른 저장소와 그대로 공유
+- 기각: Prettier 도입
+  - 이 monorepo에 formatter 없음, lint `--fix`로 충분
+
+### D6. 파일 이름은 소문자 kebab-case
+
+- 결정: 문서 파일은 소문자 kebab-case `.md`
+  - ADR은 `NNNN-kebab-title.md`, 0으로 채운 4자리
+  - 대문자 이름은 GitHub가 특별 취급하는 파일만 (`README`, `LICENSE`)

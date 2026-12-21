@@ -1,20 +1,9 @@
-/**
- * The floors a route's frame meets, and the levers that keep them true
- * (ADR 0022 d3, the 2026-10-24 framing decision), all read off the detent
- * size table (`coveredHeightAt`): the map's zoom floor must admit the zoom
- * every live line needs in the band of each fitting level on the phones we
- * ship to, the served route layers must still draw there, the band must
- * stay above `MIN_VISIBLE_BAND`, the stops must draw as the owner chose at
- * each level, and the label room above a line must hold a direction label.
- * A margin, a level's height or a chrome height that breaks one fails here
- * rather than on a device.
- */
-
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { SHEET_HANDLE_HEIGHT } from '@skkuverse/sds';
 import configLive from './__fixtures__/map-config-tabs-live.json';
 import configServer from './__fixtures__/server-map-config.transit-tabs-ko.json';
 import bboxes from './__fixtures__/route-bboxes.json';
-import { visibleMapPadding, zoomToFit } from './camera-move.rules';
+import { visibleMapPadding } from './camera-move.rules';
 import { MAP_TOOLBAR_HEIGHT } from './map-layout.constants';
 import { LABEL_BOX } from './components/canvas/marker.constants';
 import { directionLabelAnchor, stopMarkerShapeAt } from './components/canvas/task-marker.rules';
@@ -24,14 +13,18 @@ import { MAP_SHEET_PROFILES } from './sheet-stack.constants';
 import { STOP_PIN_MIN_ZOOM, MAP_FRAME_MARGIN, MIN_CAMERA_ZOOM, MIN_VISIBLE_BAND } from './camera.constants';
 import { controlsBottomOf } from './map-layout.rules';
 
-// `map-layout.constants` reads SDS's control sizes, and SDS loads
-// Reanimated, which Node cannot run. The values are SDS's own.
-vi.mock('@skkuverse/sds', () => ({ GLASS_BUTTON_GROUP_SIZE: 44, GLASS_CHIP_HEIGHT: 39 }));
+const NAVER_M_PER_PT_AT_ZOOM_0 = 62024;
 
-/** `SheetHandle`'s height (SDS `SHEET_HANDLE_HEIGHT`). */
-const HANDLE = 22;
+function metresPerPointAt(zoom: number): number {
+  return NAVER_M_PER_PT_AT_ZOOM_0 / 2 ** zoom;
+}
 
-/** Metres per degree of latitude, and of longitude at the box's latitude. */
+function zoomToFit(spanM: { northSouth: number; eastWest: number }, band: { width: number; height: number }): number {
+  const forHeight = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.height) / spanM.northSouth);
+  const forWidth = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.width) / spanM.eastWest);
+  return Math.min(forHeight, forWidth);
+}
+
 const M_PER_DEG_LAT = 111320;
 function spanOf(box: { minLat: number; maxLat: number; minLng: number; maxLng: number }) {
   const lat = ((box.minLat + box.maxLat) / 2) * (Math.PI / 180);
@@ -46,36 +39,31 @@ interface Phone {
   width: number;
   height: number;
   topInset: number;
-  /** The tab bar's overlap of the host's bottom. ASSUMED for the SE, landscape and the iPad: no measurement of them is recorded. */
   overlap: number;
 }
 
-/** The phones the fit has to work on: the largest and the smallest current window, upright. */
 const PHONES: readonly Phone[] = [
   { name: 'iPhone 17 Pro', width: 402, height: 874, topInset: 62, overlap: 83 },
   { name: 'iPhone SE 3', width: 375, height: 667, topInset: 20, overlap: 49 },
 ];
 
-/** Windows the map tab also reaches (`orientation: "default"`, `supportsTablet`), where levels may squeeze. */
 const OTHER_WINDOWS: readonly Phone[] = [
   { name: 'iPhone 17 Pro landscape', width: 874, height: 402, topInset: 0, overlap: 49 },
   { name: 'iPad Air 11', width: 820, height: 1180, topInset: 24, overlap: 65 },
 ];
 
-/** The size table's inputs on a phone under the shared map's glass toolbar, with the chips on. */
 function measureOf(phone: Phone): DetentMeasure {
   const metrics = { topInset: phone.topInset, toolbarHeight: MAP_TOOLBAR_HEIGHT, chipRow: true };
   return {
     containerHeight: phone.height,
     controlsBottom: { world: controlsBottomOf('world', metrics), taskField: controlsBottomOf('taskField', metrics) },
-    minFrame: HANDLE + contentBottomOf(phone.overlap),
+    minFrame: SHEET_HANDLE_HEIGHT + contentBottomOf(phone.overlap),
   };
 }
 
 const ROUTE = MAP_SHEET_PROFILES.route;
 const FITTING = (['min', 'mid'] as const).filter((level) => ROUTE.at[level].framing.kind === 'fit');
 
-/** The map band a line's frame fits into at a level: under the task field, over the sheet, inside the level's margins. */
 function bandOf(phone: Phone, level: 'min' | 'mid') {
   const m = measureOf(phone);
   const framing = ROUTE.at[level].framing;
@@ -95,6 +83,18 @@ describe('the arithmetic top controls match what the host measured (iPhone 17 Pr
 
   it('drops the chip row from a tab that has no chips', () => {
     expect(controlsBottomOf('world', { topInset: 62, toolbarHeight: MAP_TOOLBAR_HEIGHT, chipRow: false })).toBe(122);
+  });
+});
+
+describe('the Naver zoom scale at the campuses’ latitude', () => {
+  it('is one level deeper than Web Mercator with 256 pt tiles: zoom 14 is 3.79 m per point, measured on the simulator', () => {
+    expect(metresPerPointAt(14)).toBeCloseTo(3.79, 2);
+    expect(metresPerPointAt(13)).toBeCloseTo(2 * metresPerPointAt(14), 6);
+  });
+
+  it('gives the zoom at which a span fills a band, the tighter axis deciding', () => {
+    expect(zoomToFit({ northSouth: 2131, eastWest: 690 }, { width: 338, height: 247 })).toBeCloseTo(12.81, 2);
+    expect(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 500 })).toBeCloseTo(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 50 }), 6);
   });
 });
 
@@ -126,12 +126,6 @@ describe('the served route layers still draw at the floor', () => {
 });
 
 describe('a line draws its stops as the owner chose at each level (STOP_PIN_MIN_ZOOM)', () => {
-  /**
-   * The intent, per phone: at `mid` the long lines are dots and HSSC, eleven
-   * stops, keeps its pins; at `min` the 17 Pro shows every line's pins. On
-   * an SE, 종로02 and 종로08 stay dots at `min` as they were at the old 30%
-   * (13.16 and 13.06); its 49 pt overlap is assumed.
-   */
   const INTENT: Record<string, Record<'min' | 'mid', Record<string, 'dot' | 'pin'>>> = {
     'iPhone 17 Pro': {
       min: { jongro02: 'pin', jongro07: 'pin', jongro08: 'pin', hssc: 'pin' },

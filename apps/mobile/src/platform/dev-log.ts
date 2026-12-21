@@ -1,16 +1,11 @@
 import { createMMKV } from 'react-native-mmkv';
-
-/**
- * WHY: MMKV, not AsyncStorage: a sync load at module scope has no hydrate race that could overwrite the
- * cold-start entry this buffer exists to keep. RELEASE-GATE(debug-menu): remove its settings entry before
- * an App Store release.
- */
+import type { LogFields } from '@skkuverse/shared';
 
 const mmkv = createMMKV({ id: 'skkubus-debug' });
 const KEY = 'dev-log:notif';
 const MAX = 500;
 
-type LogEntry = { ts: string; tag: string; data: unknown };
+type LogEntry = { ts: string; tag: string; data: LogFields | undefined };
 
 function loadFromDisk(): LogEntry[] {
   try {
@@ -25,16 +20,13 @@ function loadFromDisk(): LogEntry[] {
 
 let buf: LogEntry[] = loadFromDisk();
 
-/** WHY: ids and data keys only, never an FCM token, a user id or an auth token: share and copy export it verbatim. */
-export function devLog(tag: string, data?: unknown): void {
+export function devLog(tag: string, data?: LogFields): void {
   const entry: LogEntry = { ts: new Date().toISOString(), tag, data };
   buf.push(entry);
   if (buf.length > MAX) buf = buf.slice(-MAX);
   try {
     mmkv.set(KEY, JSON.stringify(buf));
-  } catch {
-    // WHY: persistence is best-effort; the entry stays in memory.
-  }
+  } catch {}
   if (__DEV__) {
     console.log(`[${tag}]`, data);
   }
@@ -48,9 +40,7 @@ export function clearDevLogs(): void {
   buf = [];
   try {
     mmkv.remove(KEY);
-  } catch {
-    // WHY: best-effort; the in-memory buffer is already cleared.
-  }
+  } catch {}
 }
 
 export function formatLogsForShare(): string {

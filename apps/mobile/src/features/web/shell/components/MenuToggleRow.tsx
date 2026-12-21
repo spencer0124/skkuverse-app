@@ -3,7 +3,6 @@ import type { Icon as PhosphorIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Switch, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 
-/** WHY: only the Switch is pressable: a stray tap on the row would flip the subscription unseen. */
 export function MenuToggleRow({
   icon: IconCmp,
   label,

@@ -1,9 +1,3 @@
-// Unit tests for the search-result highlight helper.
-//
-// highlightMatches(text, query) → segments[]
-// Each segment is { text, matched }. Renderers walk the segments and wrap
-// matched ones in a styled <Text>. Pure function — no React import.
-
 import { describe, expect, it } from 'vitest';
 import { highlightMatches } from './highlight.rules';
 
@@ -38,8 +32,6 @@ describe('highlightMatches', () => {
 
   describe('case preservation (case-insensitive match, original casing in output)', () => {
     it('preserves "CS" when query is "cs"', () => {
-      // Input "cs" matches "CS" via case-insensitive regex, but the rendered
-      // segment must show "CS" (the original substring), not "cs".
       const result = highlightMatches('CS Department', 'cs');
       expect(result).toEqual([
         { text: 'CS', matched: true },
@@ -49,7 +41,6 @@ describe('highlightMatches', () => {
 
     it('preserves mixed case across multiple matches', () => {
       const result = highlightMatches('CS Lab vs cs lab', 'cs');
-      // Two matches: "CS" (uppercase) and "cs" (lowercase) — both kept verbatim.
       expect(result).toEqual([
         { text: 'CS', matched: true },
         { text: ' Lab vs ', matched: false },
@@ -61,8 +52,6 @@ describe('highlightMatches', () => {
 
   describe('all-occurrences (every match in the text is highlighted)', () => {
     it('matches both occurrences of a Korean term', () => {
-      // Two matches must both be highlighted — single-match impl would miss
-      // the second "공지". Critical for "공지 공지 안내" style headers.
       const result = highlightMatches('[중요] 공지 — 공지 안내', '공지');
       expect(result).toEqual([
         { text: '[중요] ', matched: false },
@@ -75,8 +64,6 @@ describe('highlightMatches', () => {
 
     it('handles three+ adjacent matches', () => {
       const result = highlightMatches('aaaa', 'aa');
-      // matchAll on /aa/g advances past each match, so adjacent occurrences
-      // produce non-overlapping matches: "aa" + "aa".
       expect(result).toEqual([
         { text: 'aa', matched: true },
         { text: 'aa', matched: true },
@@ -86,9 +73,6 @@ describe('highlightMatches', () => {
 
   describe('escapeRegex sanity (user metachars stay literal)', () => {
     it('input "." matches a literal dot only, not every char', () => {
-      // Without escape, `.` in regex matches any char and the whole title
-      // becomes a single huge match. With escape, it matches only the
-      // literal "." character.
       const result = highlightMatches('Linux . tutorial', '.');
       expect(result).toEqual([
         { text: 'Linux ', matched: false },
@@ -107,9 +91,6 @@ describe('highlightMatches', () => {
     });
 
     it('input "[" does not throw and does not match anything when absent', () => {
-      // Bare `[` is an unterminated character class in regex — escapeRegex
-      // must turn it into a literal `\[` so the RegExp constructor doesn't
-      // throw.
       expect(() => highlightMatches('hello [world]', '[')).not.toThrow();
       const result = highlightMatches('hello [world]', '[');
       expect(result).toEqual([

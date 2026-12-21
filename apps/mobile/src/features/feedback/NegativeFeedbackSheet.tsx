@@ -31,7 +31,6 @@ export const NegativeFeedbackSheet = forwardRef<SheetRef, Props>(
     );
     const [text, setText] = useState('');
 
-    // WHY: an empty submit is allowed, since choosing thumbs-down is already the signal.
     const handleSubmit = () => {
       const trimmed = text.trim().slice(0, FEEDBACK_TEXT_MAX);
       onSubmit(trimmed);
@@ -41,7 +40,7 @@ export const NegativeFeedbackSheet = forwardRef<SheetRef, Props>(
       <Sheet
         ref={setRefs}
         position={{ kind: 'stuck', detent: 'medium' }}
-        // QUIRK(android): keyboard-controller runs on iOS only, so the sheet relies on adjustResize to shrink around the keyboard.
+        // Keyboard-controller runs on iOS only, so the sheet relies on adjustResize to shrink around the keyboard.
         androidKeyboardInputMode="adjustResize"
         onDismiss={() => {
           setText('');

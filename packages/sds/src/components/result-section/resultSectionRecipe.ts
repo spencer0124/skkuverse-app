@@ -1,4 +1,3 @@
-/** WHY: resultSectionRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { RecipeTheme } from '../../core/recipe';
 import type { ButtonTone, ButtonVariant } from '../button/buttonRecipe';
 
@@ -6,13 +5,11 @@ export type ResultSectionSize = 'large' | 'medium';
 
 export type ResultSectionActionTone = 'neutral' | 'brand';
 
-/** WHY: `brand` is SDS's addition, only for a state whose only way on is the product's core action, such as a sign-in gate (BTN-01: the screen's one fill). */
 export const RESULT_SECTION_PRIMARY = {
   neutral: { tone: 'neutral', variant: 'weak' },
   brand: { tone: 'brand', variant: 'solid' },
 } as const satisfies Record<ResultSectionActionTone, { tone: ButtonTone; variant: ButtonVariant }>;
 
-/** WHY: SEED's text styles carry over by pixel size, not by name (ADR 0012): its t8 (22px) is SDS's t10, its t5 (16px) SDS's t6. */
 export const RESULT_SECTION_TEXT = {
   title: {
     large: { typography: 't10', fontWeight: 'bold' },
@@ -40,7 +37,6 @@ export function resultSectionRecipe({ color, spacing, radius }: RecipeTheme) {
       title: { textAlign: 'center', color: color.fg.neutral },
       description: { textAlign: 'center', color: color.fg.neutralMuted },
       actions: { alignItems: 'center', gap: spacing.x5 },
-      // WHY: the padding bleeds out (SEED's `bleed="asPadding"`), so the label lines up with the text above while the touch box stays full size.
       secondaryAction: {
         minHeight: spacing.x9,
         paddingHorizontal: spacing.x3_5,

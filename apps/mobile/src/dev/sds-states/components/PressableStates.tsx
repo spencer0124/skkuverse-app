@@ -6,6 +6,7 @@ import {
   Txt,
   createThemedStyles,
   useSemanticColors,
+  useStaticPressFeedback,
   type PressableBgToken,
   type PressFeedbackKind,
 } from '@skkuverse/sds';
@@ -14,17 +15,15 @@ import { Cell } from './Cell';
 import { Group } from './Group';
 import { Row } from './Row';
 import { noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
 
 const FEEDBACKS: readonly PressFeedbackKind[] = ['both', 'color', 'scale', 'none'];
 
 const SAMPLE_BG: PressableBgToken = 'neutralWeak';
 
 function pressableTokens(bg: Readonly<Record<BgColorName, string>>): PressableBgToken[] {
-  // eslint-disable-next-line sds/no-role-cast -- the catalog lists every role by name, and Object.keys returns strings
-  const names = Object.keys(bg) as BgColorName[];
-  // eslint-disable-next-line sds/no-role-cast -- a name with a -pressed pair is a PressableBgToken by that type's definition
-  return names.filter((name) => names.includes(`${name}Pressed` as BgColorName)) as PressableBgToken[];
+  const isRole = (name: string): name is BgColorName => Object.hasOwn(bg, name);
+  const isPressable = (name: string): name is PressableBgToken => isRole(name) && isRole(`${name}Pressed`);
+  return Object.keys(bg).filter(isPressable);
 }
 
 export function PressableStates() {
@@ -136,7 +135,7 @@ function StaticPressedSample({
   label: string;
 }) {
   const styles = useStyles();
-  const press = useStaticPress({ bg, feedback });
+  const press = useStaticPressFeedback({ bg, feedback });
   return (
     <View
       onLayout={press.onLayout}
@@ -151,7 +150,7 @@ function StaticPressedSample({
 
 function StaticPressedWideRow() {
   const styles = useStyles();
-  const press = useStaticPress({ bg: 'layerDefault' });
+  const press = useStaticPressFeedback({ bg: 'layerDefault' });
   return (
     <View onLayout={press.onLayout} style={[styles.wideRow, { backgroundColor: press.surface }]}>
       <View style={[styles.wideContent, press.scaleStyle]}>

@@ -1,11 +1,9 @@
 import Foundation
 import MachO
 
-/// WHY: a call stack names an image by UUID and may leave its name out, and only native code can say
-/// which images are the app's own.
 enum AppImages {
   static func loaded() -> [[String: String]] {
-    // QUIRK(ios): dyld and Bundle spell the container path differently (/private/var and /var), so the
+    // dyld and Bundle spell the container path differently (/private/var and /var), so the
     // match is on the bundle's own folder name.
     let bundleFolder = "/\(Bundle.main.bundleURL.lastPathComponent)/"
     return (0..<_dyld_image_count()).compactMap { index in

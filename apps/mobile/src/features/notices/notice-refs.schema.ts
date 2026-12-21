@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import { optionalText, text, tolerantArray } from '@skkuverse/shared';
 import { hasNoticeRefs } from './notice-refs.rules';
-import type { NoticeRefLinkPreview, NoticeRefs } from './notice-refs.types';
+import type { NoticeRefLink, NoticeRefLinkPreview, NoticeRefs } from './notice-refs.types';
 
-/** WHY: a preview only dresses a link up, so a missing, null or unreadable one reads as none and keeps the link. */
 const linkPreviewSchema = z
   .object({ title: text, siteName: optionalText })
   .transform(({ title, siteName }): NoticeRefLinkPreview => ({ title, siteName: siteName ?? null }))
@@ -13,14 +12,15 @@ const linkPreviewSchema = z
 
 const refsSchema = z.object({
   links: tolerantArray(
-    z.object({ url: text, domain: text, preview: linkPreviewSchema }),
+    z
+      .object({ url: text, domain: text, preview: linkPreviewSchema })
+      .transform(({ url, domain, preview }): NoticeRefLink => ({ rawUrl: url, domain, preview })),
     'notices.detail.refs.links',
   ),
   phones: tolerantArray(z.object({ value: text }), 'notices.detail.refs.phones'),
   emails: tolerantArray(z.object({ value: text }), 'notices.detail.refs.emails'),
 });
 
-/** WHY: a missing, null or unreadable block reads as none and never fails the notice. */
 export const noticeRefsSchema = refsSchema
   .nullable()
   .catch(null)

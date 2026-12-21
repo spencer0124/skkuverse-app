@@ -35,7 +35,6 @@ const TRACK_INSET = segmentedTrackInset({ spacing: SdsSpacing });
 interface SegmentedContextValue {
   value: string;
   onValueChange: (value: string) => void;
-  registerItem: (value: string, index: number) => void;
 }
 
 const SegmentedContext = createContext<SegmentedContextValue | null>(null);
@@ -52,7 +51,7 @@ function SegmentedControlItem({ value, children, typography = 't5', style }: Seg
   if (!ctx) throw new Error('SegmentedControl.Item must be used within <SegmentedControl>');
 
   const isActive = ctx.value === value;
-  const styles = useSegmentedControlRecipe({ selected: isActive });
+  const styles = useSegmentedControlRecipe({ selected: isActive, compact: typography === 't3' });
 
   const handlePress = useCallback(() => {
     ctx.onValueChange(value);
@@ -116,15 +115,12 @@ function SegmentedControlRoot({
     setContainerWidth(e.nativeEvent.layout.width);
   }, []);
 
-  // WHY: the indicator takes the track's radius inset by its padding, so a capsule track gets a capsule indicator rather than a rounded rectangle.
   const trackRadius = StyleSheet.flatten(style)?.borderRadius;
   const indicatorRadius =
     typeof trackRadius === 'number' ? Math.max(0, trackRadius - padding) : SdsRadius.r2;
 
-  const registerItem = useCallback((_value: string, _index: number) => {}, []);
-
   return (
-    <SegmentedContext.Provider value={{ value, onValueChange, registerItem }}>
+    <SegmentedContext.Provider value={{ value, onValueChange }}>
       <View
         style={[styles.track, style]}
         onLayout={handleLayout}
@@ -133,9 +129,8 @@ function SegmentedControlRoot({
           <Animated.View
             style={[
               styles.indicator,
-              SdsShadows.segmentedIndicator.legacy,
+              SdsShadows.segmentedIndicator.shadowProps,
               {
-                // WHY: `bottom`, not `height: '100%'`, which resolves against the padding box and ran the indicator past the bottom edge.
                 top: padding,
                 bottom: padding,
                 borderRadius: indicatorRadius,

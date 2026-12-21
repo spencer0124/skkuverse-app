@@ -1,14 +1,3 @@
-/**
- * Where a notification tap lands.
- *
- * Two properties matter more than the individual cases. First, an action type
- * newer than this build must never reach a URL opener as a raw string — that was
- * the failure `parseActionType`'s `'unknown'` sentinel was introduced to stop,
- * and this resolver must not reintroduce it one layer up. Second, a mini-app
- * push must not produce a dead tap: anything the build cannot navigate falls
- * back to the mini app itself, resolved by id through the registry.
- */
-
 import { describe, it, expect } from 'vitest';
 import { resolveNotificationTap } from './notification-tap.rules';
 
@@ -51,8 +40,6 @@ describe('resolveNotificationTap', () => {
   });
 
   describe('miniapp — a target this build can navigate', () => {
-    // Values differ by type on purpose: `route` is an in-app path, the other two
-    // must be https (see isAcceptableValue).
     it.each([
       ['route', '/campus'],
       ['webview', 'https://webview.skkuverse.com/eskara'],
@@ -118,7 +105,6 @@ describe('resolveNotificationTap', () => {
     });
 
     it.each(['content', 'miniapp'])('falls back for %s with a URL value', (actionType) => {
-      // A `miniapp` value is a target, never a URL — a URL is not opened.
       expect(
         resolveNotificationTap({
           type: 'miniapp',
@@ -180,7 +166,6 @@ describe('resolveNotificationTap', () => {
     it.each(['/home', '/campus', '/transit', '/map/hssc', '/search', '/miniapp-feed/eskara-2026'])(
       'opens %s',
       (route) => {
-        // Act & Assert
         expect(tapOn('route', route)).toEqual({ kind: 'sdui-action', actionType: 'route', actionValue: route });
       },
     );
@@ -198,7 +183,6 @@ describe('resolveNotificationTap', () => {
       ['a notice, which has its own message type', '/notices/cse/5847'],
       ['bare root', '/'],
     ])('falls back to the sender for %s', (_case, route) => {
-      // Act & Assert
       expect(tapOn('route', route)).toEqual({ kind: 'miniapp', id: 'eskara-2026' });
     });
 
@@ -206,7 +190,6 @@ describe('resolveNotificationTap', () => {
       ['webview', 'https://u:p@x.test/a'],
       ['external', 'https://u@x.test/a'],
     ])('falls back to the sender for a %s URL carrying userinfo', (actionType, actionValue) => {
-      // Act & Assert
       expect(tapOn(actionType, actionValue)).toEqual({ kind: 'miniapp', id: 'eskara-2026' });
     });
   });
@@ -220,12 +203,10 @@ describe('resolveNotificationTap', () => {
       ['webview', 'https://apple-game.game.skkuverse.com/'],
       ['external', 'https://apple-game.game.skkuverse.com/play?x=1'],
     ])('falls back to the sender for a %s URL that would open the game', (actionType, actionValue) => {
-      // Act & Assert
       expect(tapOn(actionType, actionValue)).toEqual({ kind: 'miniapp', id: 'eskara-2026' });
     });
 
     it('still opens a page on any other origin', () => {
-      // Act & Assert
       expect(tapOn('webview', 'https://webview.skkuverse.com/eskara')).toEqual({
         kind: 'sdui-action',
         actionType: 'webview',
@@ -239,28 +220,22 @@ describe('resolveNotificationTap', () => {
       resolveNotificationTap({ type: 'miniapp', miniAppId: 'eskara-2026', actionType: 'miniapp', actionValue }, NO_GAME_ORIGINS);
 
     it('opens that mini app at the page named, for its consumer to check against the registry', () => {
-      // Act & Assert
       expect(tapOn('inja/notice')).toEqual({ kind: 'miniapp', id: 'inja', path: '/notice' });
     });
 
     it('opens its start page for a bare target', () => {
-      // Act & Assert
       expect(tapOn('timetable')).toEqual({ kind: 'miniapp', id: 'timetable' });
     });
 
     it.each(['apple-game', 'subway-typing/x'])('falls back to the sender for a game, %s', (actionValue) => {
-      // Act & Assert
       expect(tapOn(actionValue)).toEqual({ kind: 'miniapp', id: 'eskara-2026' });
     });
 
     it('falls back to the sender for a path that escapes the origin', () => {
-      // Act & Assert
       expect(tapOn('inja//evil.com')).toEqual({ kind: 'miniapp', id: 'eskara-2026' });
     });
   });
 
-  // ADR 0022 d7: a push keeps its route `/campus` and names the map's chip or
-  // place in two extra keys, which installed builds ignore.
   describe('miniapp — a chip or a place beside the route /campus', () => {
     const tapOn = (extra: Record<string, unknown>, actionValue = '/campus') =>
       resolveNotificationTap(
@@ -269,12 +244,10 @@ describe('resolveNotificationTap', () => {
       );
 
     it('opens the chip it names', () => {
-      // Act & Assert
       expect(tapOn({ chipId: 'eskara_food' })).toEqual({ kind: 'map', chipId: 'eskara_food', place: null });
     });
 
     it('opens the place it names', () => {
-      // Act & Assert
       expect(tapOn({ placeId: 'event:booth-1' })).toEqual({
         kind: 'map',
         chipId: null,
@@ -283,7 +256,6 @@ describe('resolveNotificationTap', () => {
     });
 
     it('opens both, a bare place id read as it always has been', () => {
-      // Act & Assert
       expect(tapOn({ chipId: 'eskara-food', placeId: 'booth-1' })).toEqual({
         kind: 'map',
         chipId: 'eskara-food',
@@ -292,7 +264,6 @@ describe('resolveNotificationTap', () => {
     });
 
     it('ignores an invalid id and keeps the other', () => {
-      // Act & Assert
       expect(tapOn({ chipId: 'Bad Chip', placeId: 'skku_building:2' })).toEqual({
         kind: 'map',
         chipId: null,
@@ -306,12 +277,10 @@ describe('resolveNotificationTap', () => {
       ['both invalid', { chipId: 'UPPER', placeId: '../../etc' }],
       ['values FCM could never have sent', { chipId: 7, placeId: ['booth-1'] }],
     ])('falls back to the route as today for %s', (_label, extra) => {
-      // Act & Assert
       expect(tapOn(extra)).toEqual({ kind: 'sdui-action', actionType: 'route', actionValue: '/campus' });
     });
 
     it('keeps any other route as today, ignoring the keys', () => {
-      // Act & Assert
       expect(tapOn({ chipId: 'eskara_food' }, '/home')).toEqual({
         kind: 'sdui-action',
         actionType: 'route',
@@ -320,7 +289,6 @@ describe('resolveNotificationTap', () => {
     });
 
     it('keeps a push with no route as today, landing on the mini app', () => {
-      // Act & Assert
       expect(
         resolveNotificationTap({ type: 'miniapp', miniAppId: 'eskara-2026', chipId: 'eskara_food' }, NO_GAME_ORIGINS),
       ).toEqual({ kind: 'miniapp', id: 'eskara-2026' });

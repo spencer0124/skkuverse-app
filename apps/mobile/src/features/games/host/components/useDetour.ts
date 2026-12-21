@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
+import { isSettled, isStuckOnStep, type SessionState } from '../host.rules';
+
+const SETTLE_VIEW_MS = 1800;
 
 export interface Detour {
   state: 'none' | 'away' | 'back';
@@ -14,10 +17,6 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
   const { runOnScreen, canDecide, onBackFromNickname } = input;
   const router = useRouter();
   const isFocused = useIsFocused();
-  /**
-   * WHY: it belongs to the run on screen when it began, so a later run never inherits it; the same step on return
-   * means backed out.
-   */
   const [detour, setDetour] = useState<Detour>(NO_DETOUR);
   const [awaitingNickname, setAwaitingNickname] = useState(false);
   const leftRef = useRef(false);
@@ -31,8 +30,6 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
 
   const backFromSignIn = useCallback(() => setDetour({ state: 'back', step: 'signIn', runId: runOnScreen() }), [runOnScreen]);
 
-  // WHY: decided again once, when this screen is in front and the profile and best are read for whoever is signed
-  // in now.
   useEffect(() => {
     if (!awaitingNickname) return;
     if (!isFocused) {
@@ -48,4 +45,33 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
   const resetDetour = useCallback(() => setDetour(NO_DETOUR), []);
 
   return { detour, pickNickname, backFromSignIn, resetDetour };
+}
+
+export function useAdvanceAfterDetour(input: {
+  detour: Detour;
+  resetDetour(): void;
+  session: SessionState;
+  needsFor(s: SessionState): 'signIn' | 'setup' | null;
+  focused: boolean;
+  advance(): void;
+}) {
+  const { detour, resetDetour, session, needsFor, focused, advance } = input;
+  const advanceLater = useEffectEvent(advance);
+  useEffect(() => {
+    if (detour.state !== 'back' || !focused) return;
+    if (detour.runId !== session.run?.id) {
+      resetDetour();
+      return;
+    }
+    const settled = isSettled(session);
+    if (!settled && !isStuckOnStep(session, detour.step, needsFor(session))) return;
+    const id = setTimeout(
+      () => {
+        resetDetour();
+        advanceLater();
+      },
+      settled ? SETTLE_VIEW_MS : 0,
+    );
+    return () => clearTimeout(id);
+  }, [detour, focused, session, needsFor, resetDetour]);
 }

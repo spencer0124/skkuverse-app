@@ -1,9 +1,3 @@
-/**
- * EVIDENCE: memoised apart from `MapHost`, since re-rendering ~270 markers for every sheet change took
- * 330-390 ms of JS per tab switch in a Debug build. WHY: every prop stays stable unless its data changes,
- * so a change that reaches the map re-renders only the layers it concerns.
- */
-
 import { Profiler, memo, type ProfilerOnRenderCallback, type Ref } from 'react';
 import { StyleSheet, type GestureResponderEvent } from 'react-native';
 import type { Camera, LocationTrackingMode, NaverMapViewRef } from '@mj-studio/react-native-naver-map';
@@ -16,7 +10,7 @@ import { MapView } from './MapView';
 import { MapOverlayLayer } from './MapOverlayLayer';
 import { MapTaskOverlays } from './MapTaskOverlays';
 import type { StopMarkerShape } from './task-marker.rules';
-import { isLayerVisible, isLayerDimmed, type LayerVisibilityInputs } from '../../layers.rules';
+import { isLayerVisible, isLayerDimmed, type FestivalLayerIds, type LayerVisibilityInputs } from '../../layers.rules';
 import type { Campus } from '@skkuverse/shared';
 
 interface MapCanvasProps {
@@ -40,7 +34,7 @@ interface MapCanvasProps {
   onCameraIdle: (params: Camera) => void;
   layerState: LayerVisibilityInputs;
   now: number;
-  collisionPeers: ReadonlySet<string>;
+  festivalLayers: FestivalLayerIds;
   selectedPlaceId: string | null;
   selectedPlace: MapOverlay | null;
   hiddenIds: ReadonlySet<string>;
@@ -71,7 +65,7 @@ export const MapCanvas = memo(function MapCanvas({
   onCameraIdle,
   layerState,
   now,
-  collisionPeers,
+  festivalLayers,
   selectedPlaceId,
   selectedPlace,
   hiddenIds,
@@ -100,18 +94,16 @@ export const MapCanvas = memo(function MapCanvas({
         {...touchHandlers}
       >
         {mapConfig.layers.map((layer) => {
-          // WHY: resolved in `isLayerVisible` alone and never written to the store; the place the sheet is open on
-          // still draws as that single pin (`onlyId`) when its layer is off.
           if (!isLayerVisible(layer, layerState, now)) {
             if (selectedPlace?.layerId !== layer.id) return null;
             return (
               <MapOverlayLayer
                 key={layer.id}
                 layer={layer}
-                collisionPeers={collisionPeers}
+                festivalLayers={festivalLayers}
                 selectedPlaceId={selectedPlaceId}
                 onMarkerTap={onMarkerTap}
-                onlyId={selectedPlace.id}
+                hiddenLayerSelectionId={selectedPlace.id}
               />
             );
           }
@@ -120,7 +112,7 @@ export const MapCanvas = memo(function MapCanvas({
             <MapOverlayLayer
               key={layer.id}
               layer={layer}
-              collisionPeers={collisionPeers}
+              festivalLayers={festivalLayers}
               selectedPlaceId={selectedPlaceId}
               onMarkerTap={onMarkerTap}
               hiddenIds={hiddenIds}

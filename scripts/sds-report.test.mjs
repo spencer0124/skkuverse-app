@@ -1,8 +1,3 @@
-// The two SDS reports: per-rule totals from the suppressions record
-// (`yarn sds:report`) and the labelled list of exceptions and debt
-// (`yarn sds:exceptions`). The ESLint results below follow the shape of
-// `eslint -f json`: a suppressed message carries `suppressions[]`, whose
-// `kind` is "directive" for an inline disable and "file" for the record.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

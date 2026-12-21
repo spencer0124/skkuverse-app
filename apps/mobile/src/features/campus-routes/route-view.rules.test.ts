@@ -1,7 +1,3 @@
-/**
- * How the route page pushed back by a place's close comes back as it was left:
- * the scroll offset it restores, and the key a shown ride is kept under.
- */
 import { describe, expect, it } from 'vitest';
 import { decideScrollRestore, rideKey } from './route-view.rules';
 
@@ -33,6 +29,20 @@ describe('decideScrollRestore', () => {
       scrollTo: 0,
       done: true,
     });
+  });
+
+  it('never scrolls without finishing, whatever the content and the viewport are', () => {
+    const sizes = [0, 300, 800, 1400, 5000];
+    const decisions = [600, 0].flatMap((pending) =>
+      sizes.flatMap((contentHeight) =>
+        sizes.flatMap((viewportHeight) =>
+          [false, true].map((settled) => decideScrollRestore({ pending, contentHeight, viewportHeight, settled })),
+        ),
+      ),
+    );
+
+    expect(decisions.filter(({ scrollTo }) => scrollTo !== null).every(({ done }) => done)).toBe(true);
+    expect(decisions.some(({ scrollTo }) => scrollTo !== null)).toBe(true);
   });
 
   it('has nothing to do for a page that was at the top', () => {

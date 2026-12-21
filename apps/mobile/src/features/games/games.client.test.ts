@@ -1,8 +1,3 @@
-/**
- * The games registry queries over the real client, schema and cache (ADR 0020
- * D7): the cache keeps what the server sent and seeds the query, and a failed
- * fetch keeps it. Only the HTTP client and MMKV are doubles.
- */
 import { QueryClient } from '@tanstack/react-query';
 import { readCache, writeCache } from '@skkuverse/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +31,6 @@ function serve(path: string, data: unknown): void {
   http.routes.set(path, data);
 }
 
-/** A fresh client, as on a relaunch, with retries off as the app has them. */
 function newClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
@@ -51,13 +45,10 @@ beforeEach(() => {
 
 describe('the game index query', () => {
   it('reads every listed entry in the dataset order, disabled ones included', async () => {
-    // Arrange
     serve('/games', listed.data);
 
-    // Act
     const index = await newClient().fetchQuery(gameIndexQueryOptions());
 
-    // Assert
     expect(index).toStrictEqual([
       { id: 'apple-game', entryUrl: 'https://apple-game.game.skkuverse.com/', enabled: true, minHostProtocol: 1 },
       { id: 'suika-game', entryUrl: 'https://suika-game.game.skkuverse.com/', enabled: false, minHostProtocol: 1 },
@@ -66,28 +57,22 @@ describe('the game index query', () => {
   });
 
   it('reads an empty registry as a real answer, and caches it', async () => {
-    // Arrange
     serve('/games', empty.data);
 
-    // Act
     const index = await newClient().fetchQuery(gameIndexQueryOptions());
 
-    // Assert
     expect(index).toStrictEqual([]);
     expect(raw(INDEX_KEY)).toStrictEqual(empty.data);
   });
 
   it('keeps showing the cached copy when the fetch fails', async () => {
-    // Arrange
     writeCache(INDEX_KEY, listed.data);
     http.down = true;
     const client = newClient();
     const options = gameIndexQueryOptions();
 
-    // Act
     await client.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({
       status: 'error',
       data: [expect.objectContaining({ id: 'apple-game' }), expect.objectContaining({ id: 'suika-game' })],
@@ -95,47 +80,37 @@ describe('the game index query', () => {
   });
 
   it('seeds a relaunch from the cached copy, stale, so it refetches at once', async () => {
-    // Arrange
     writeCache(INDEX_KEY, listed.data);
     http.down = true;
     const client = newClient();
     const options = gameIndexQueryOptions();
 
-    // Act
     await client.ensureQueryData(options);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({ status: 'success', dataUpdatedAt: 0 });
   });
 
   it('has no data after a failed fetch with nothing cached', async () => {
-    // Arrange
     http.down = true;
     const client = newClient();
     const options = gameIndexQueryOptions();
 
-    // Act
     await client.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({ status: 'error', data: undefined });
   });
 
   it.each([null, 42, 'nope', {}, { games: 'no' }])('fails on a malformed body %j, and keeps the cache', async (body) => {
-    // Arrange
     writeCache(INDEX_KEY, listed.data);
     serve('/games', body);
 
-    // Act
     const fetching = newClient().fetchQuery(gameIndexQueryOptions());
 
-    // Assert
     await expect(fetching).rejects.toThrow(INDEX_KEY);
     expect(raw(INDEX_KEY)).toStrictEqual(listed.data);
   });
 
   it('drops an entry without a usable id, and ignores keys it does not know', async () => {
-    // Arrange
     serve('/games', {
       games: [
         { id: 'apple-game', entryUrl: 'https://apple-game.game.skkuverse.com/', enabled: true, minHostProtocol: 1, ranked: true },
@@ -147,17 +122,14 @@ describe('the game index query', () => {
       version: 2,
     });
 
-    // Act
     const index = await newClient().fetchQuery(gameIndexQueryOptions());
 
-    // Assert
     expect(index).toStrictEqual([
       { id: 'apple-game', entryUrl: 'https://apple-game.game.skkuverse.com/', enabled: true, minHostProtocol: 1 },
     ]);
   });
 
   it('keeps a listed entry whose other fields are unreadable, read as the values that hide it', async () => {
-    // Arrange
     serve('/games', {
       games: [
         { id: 'apple-game', entryUrl: 'http://apple-game.game.skkuverse.com/', enabled: 'yes', minHostProtocol: 0 },
@@ -166,10 +138,8 @@ describe('the game index query', () => {
       ],
     });
 
-    // Act
     const index = await newClient().fetchQuery(gameIndexQueryOptions());
 
-    // Assert
     expect(index).toStrictEqual([
       { id: 'apple-game', entryUrl: null, enabled: false, minHostProtocol: null },
       { id: 'suika-game', entryUrl: null, enabled: false, minHostProtocol: null },
@@ -180,13 +150,10 @@ describe('the game index query', () => {
 
 describe('the game detail query', () => {
   it('reads one published entry and caches it', async () => {
-    // Arrange
     serve('/games/apple-game', appleGame.data);
 
-    // Act
     const entry = await newClient().fetchQuery(gameDetailQueryOptions('apple-game'));
 
-    // Assert
     expect(entry).toStrictEqual({
       id: 'apple-game',
       entryUrl: 'https://apple-game.game.skkuverse.com/',
@@ -197,24 +164,19 @@ describe('the game detail query', () => {
   });
 
   it('fails on an id the registry does not list', async () => {
-    // Act
     const fetching = newClient().fetchQuery(gameDetailQueryOptions('wave-run'));
 
-    // Assert
     await expect(fetching).rejects.toThrow('Game wave-run request failed');
   });
 
   it('keeps showing the cached entry when the fetch fails', async () => {
-    // Arrange
     writeCache('games:detail:v1:apple-game', appleGame.data);
     http.down = true;
     const client = newClient();
     const options = gameDetailQueryOptions('apple-game');
 
-    // Act
     await client.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({
       status: 'error',
       data: expect.objectContaining({ id: 'apple-game', enabled: true }),

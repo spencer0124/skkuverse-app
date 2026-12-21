@@ -1,30 +1,11 @@
-/**
- * The wall-clock engine behind a layer's `defaultVisibleWhen`.
- *
- * Three properties are load-bearing and each has its own block below:
- *
- *  1. The KST minute comes from the EPOCH. Every fixture here is written with an
- *     explicit offset so it means one instant on any machine, and one case
- *     asserts that the same instant spelled `Z` and spelled `+09:00` agrees —
- *     which is the property that lets a phone set to New York still flip 주점 on
- *     at 18:00 KST.
- *  2. `start > end` wraps past midnight, so a bar's 18:00–00:00 needs no special
- *     case anywhere else.
- *  3. `nextDailyBoundaryAfter` never returns a value at or before `now`. A zero
- *     delay fires immediately, re-arms at the same boundary and spins.
- */
-
 import { describe, it, expect } from 'vitest';
-import {
-  isDailyWindowOpen,
-  kstMinutesOfDay,
-  nextDailyBoundaryAfter,
-} from './layer-schedule.rules';
+import { kstMinutesOfDay } from '@skkuverse/shared';
+import type { MapLayerDef } from './map-config.types';
+import { isDailyWindowOpen, nextDailyBoundaryAfter, scheduledLayerWindows } from './layer-schedule.rules';
 
 const at = (iso: string) => Date.parse(iso);
 
 const DAY = { start: '11:00', end: '18:00' };
-/** Crosses midnight. The 주점 window, verbatim from the live config. */
 const NIGHT = { start: '18:00', end: '00:00' };
 
 describe('kstMinutesOfDay — derived from the epoch, never from the device', () => {
@@ -36,8 +17,6 @@ describe('kstMinutesOfDay — derived from the epoch, never from the device', ()
   });
 
   it('reads an instant, not a wall clock', () => {
-    // 03:00 UTC IS 12:00 KST. If this ever disagreed, the implementation would
-    // have reached for the device's local hour instead of the epoch.
     expect(kstMinutesOfDay(at('2026-08-28T03:00:00Z'))).toBe(
       kstMinutesOfDay(at('2026-08-28T12:00:00+09:00')),
     );
@@ -47,9 +26,6 @@ describe('kstMinutesOfDay — derived from the epoch, never from the device', ()
   });
 
   it('stays in range for an instant before the epoch', () => {
-    // Total rather than merely correct for realistic input: a device with a
-    // wildly wrong clock must not produce a negative minute that then reads as
-    // "before every window".
     const minutes = kstMinutesOfDay(at('1969-07-20T20:17:00Z'));
     expect(minutes).toBeGreaterThanOrEqual(0);
     expect(minutes).toBeLessThan(1440);
@@ -71,7 +47,6 @@ describe('isDailyWindowOpen — half-open, and wrapping when it must', () => {
   it('wraps past midnight when start > end', () => {
     expect(isDailyWindowOpen(NIGHT, 19 * 60)).toBe(true);
     expect(isDailyWindowOpen(NIGHT, 23 * 60 + 59)).toBe(true);
-    // Midnight itself is the exclusive end, so 주점 is shut at 00:00 exactly.
     expect(isDailyWindowOpen(NIGHT, 0)).toBe(false);
     expect(isDailyWindowOpen(NIGHT, 12 * 60)).toBe(false);
   });
@@ -84,8 +59,6 @@ describe('isDailyWindowOpen — half-open, and wrapping when it must', () => {
   });
 
   it('reads an unparseable bound as shut', () => {
-    // Fail closed here too, for the same reason `null` does: an hour we cannot
-    // read must not become a layer drawn all day.
     expect(isDailyWindowOpen({ start: '18:00', end: '24:00' }, 20 * 60)).toBe(false);
     expect(isDailyWindowOpen({ start: 'x', end: '18:00' }, 12 * 60)).toBe(false);
   });
@@ -103,9 +76,6 @@ describe('nextDailyBoundaryAfter — what the timer is armed at', () => {
   });
 
   it('never returns the boundary it is standing on', () => {
-    // The hot-loop guard. At exactly 18:00 the 18:00 edge is BEHIND, so the
-    // answer is tomorrow's 11:00 — not a zero delay that fires and re-arms here
-    // forever.
     const sharp = at('2026-08-28T18:00:00+09:00');
     const next = nextDailyBoundaryAfter([DAY], sharp);
     expect(next).toBe(at('2026-08-29T11:00:00+09:00'));
@@ -114,8 +84,6 @@ describe('nextDailyBoundaryAfter — what the timer is armed at', () => {
 
   it('takes the earliest across several windows', () => {
     const noon = at('2026-08-28T12:00:00+09:00');
-    // 부스 closes at 18:00 and 주점 opens at 18:00 — the same edge — while the
-    // next one after that is midnight.
     expect(nextDailyBoundaryAfter([DAY, NIGHT], noon)).toBe(
       at('2026-08-28T18:00:00+09:00'),
     );
@@ -136,5 +104,28 @@ describe('nextDailyBoundaryAfter — what the timer is armed at', () => {
     const next = nextDailyBoundaryAfter([DAY, NIGHT], noon)!;
     expect(next - noon).toBeGreaterThan(0);
     expect(next - noon).toBeLessThanOrEqual(86_400_000);
+  });
+});
+
+describe('scheduledLayerWindows — the daily edges a layer can appear or vanish at', () => {
+  const layer = (id: string, defaultVisibleWhen: MapLayerDef['defaultVisibleWhen']): MapLayerDef => ({
+    id,
+    label: id,
+    defaultVisibleWhen,
+    endpoint: '/map/overlays/event',
+    chipGroupId: null,
+    userConfigurable: true,
+  });
+
+  it('collects the windows of scheduled layers in layer order, and nothing from the others', () => {
+    expect(
+      scheduledLayerWindows([
+        layer('a', { kind: 'scheduled', windows: [NIGHT] }),
+        layer('b', { kind: 'always' }),
+        layer('c', null),
+        layer('d', { kind: 'never' }),
+        layer('e', { kind: 'scheduled', windows: [DAY] }),
+      ]),
+    ).toEqual([NIGHT, DAY]);
   });
 });

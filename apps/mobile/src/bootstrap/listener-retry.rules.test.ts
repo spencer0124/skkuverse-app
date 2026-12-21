@@ -9,7 +9,6 @@ import {
 
 const denied = { code: 'firestore/permission-denied', message: 'denied' };
 
-/** A fake onSnapshot plus a manual clock, so every listener and timer is visible. */
 function harness() {
   const listeners: { next: (v: string) => void; error: (e: unknown) => void; closed: boolean }[] = [];
   const timers: { fn: () => void; ms: number; cleared: boolean; fired: boolean }[] = [];

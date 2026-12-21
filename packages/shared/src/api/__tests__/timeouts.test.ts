@@ -10,9 +10,6 @@ import { attachRetryInterceptor } from '../interceptors/retry';
 import { API_TIMEOUT_MS } from '../timeouts';
 import { safeGet, safeGetRaw, safeGetConditional, safePost } from '../safe-request';
 
-// The real client module pulls in `./config`, which reads expo-constants.
-// Swap it for an instance built here, with the same retry interceptor
-// (vi.mock is hoisted above the imports).
 const holder = vi.hoisted(() => ({ client: null as AxiosInstance | null }));
 vi.mock('../client', () => ({
   getApiClient: () => holder.client,
@@ -20,11 +17,6 @@ vi.mock('../client', () => ({
 
 type Reply = 'timeout' | 'ok';
 
-/**
- * Builds a client whose adapter records the timeout each attempt was sent with,
- * then answers from `replies` in order — a timeout rejects exactly the way
- * axios's own adapters do when the timer fires.
- */
 function recordingClient(replies: Reply[]) {
   const timeouts: (number | undefined)[] = [];
   const client = create({
@@ -49,7 +41,6 @@ function recordingClient(replies: Reply[]) {
   return timeouts;
 }
 
-/** Runs a request to completion, fast-forwarding the retry delay. */
 async function settle<T>(request: Promise<T>): Promise<T> {
   await vi.runAllTimersAsync();
   return request;

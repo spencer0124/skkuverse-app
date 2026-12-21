@@ -1,9 +1,3 @@
-/**
- * QUIRK(naver): the SDK resets a marker's alpha to 1 whenever its image loads, so a lens change pops when the
- * sheet settles rather than fading. Every marker is an image, a tint and captions, never React children; a look
- * laid out at runtime takes a library patch that stops `ViewChangesTracker` after its first non-blank capture.
- */
-
 import { memo, useCallback } from 'react';
 import { NaverMapMarkerOverlay } from '@mj-studio/react-native-naver-map';
 import { markerLabelColumns, pickI18nText, wrapMarkerLabel } from '@skkuverse/shared';
@@ -17,7 +11,7 @@ import { toCssColor } from './css-color.rules';
 import { directionLabelAnchor, stopMarkerLook, type StopMarkerShape, directionLabelWidth } from './task-marker.rules';
 import { BUS_STOP_PIN, FOCUSED_CAPTION_SIZE, LABEL_BOX, STOP_CAPTION_SIZE, LABEL_GLOBAL_Z, TIP_ANCHOR, CAPTION_COLS, CAPTION_MAX_LINES, NO_NATIVE_WRAP, SELECTED_Z } from './marker.constants';
 
-// QUIRK(android): `setImage` has no equality guard, so a fresh source each render reloads every pin.
+// `setImage` has no equality guard on Android, so a fresh source each render reloads every pin.
 const STOP_IMAGE = require('../../../../../assets/images/marker-bus-stop.png');
 const ROUTE_STOP_DOT_IMAGE = require('../../../../../assets/images/marker-route-stop-dot.png');
 const STOP_IMAGES = { stopPin: STOP_IMAGE, routeStopDot: ROUTE_STOP_DOT_IMAGE } as const;
@@ -107,7 +101,6 @@ const DirectionLabel = memo(function DirectionLabel({ lat, lng, label, shape }: 
   );
 });
 
-/** WHY: the SDK's own wrapper breaks only at spaces. */
 function stopCaption(text: string, textSize: number) {
   return {
     text: wrapMarkerLabel(text, CAPTION_COLS.placeDot, CAPTION_MAX_LINES),

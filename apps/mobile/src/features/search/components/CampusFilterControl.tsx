@@ -40,7 +40,7 @@ export function CampusFilterControl({ value, counts, onChange }: CampusFilterCon
       ) : (
         <SegmentedControl value={value} onValueChange={(v) => onChange(v as CampusFilter)}>
           {CAMPUS_FILTERS.map(({ id }, i) => (
-            <SegmentedControl.Item key={id} value={id} typography="t3" style={styles.item}>
+            <SegmentedControl.Item key={id} value={id} typography="t3">
               {labels[i]}
             </SegmentedControl.Item>
           ))}
@@ -54,10 +54,6 @@ const useStyles = createThemedStyles(() => ({
   wrapper: {
     paddingHorizontal: SdsSpacing.x4,
     paddingVertical: SdsSpacing.x2,
-  },
-  // WHY: x1 rather than the item's x2, so the fallback track stays near the 32pt native control it stands in for on iOS 26.
-  item: {
-    paddingVertical: SdsSpacing.x1,
   },
   native: {
     alignSelf: 'stretch',

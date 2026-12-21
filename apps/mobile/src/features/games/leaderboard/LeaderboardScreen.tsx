@@ -19,10 +19,8 @@ import { useMyBest } from '../useMyBest';
 import { useLeaderboardScreen } from './useLeaderboardScreen';
 
 const BOARD_SIZE = 10;
-/** WHY: clear of a game's floating buttons (40 pt, 8 pt below the inset), as the game's own chrome is. */
 const TOP_CLEARANCE = 56;
 const MARGIN = 16;
-/** WHY: a loading or empty board still reads as a card, not a strip. */
 const MIN_CARD_HEIGHT = 260;
 
 export function LeaderboardScreen({ gameId, source }: { gameId: GameId; source: EntrySource }) {
@@ -37,7 +35,6 @@ export function LeaderboardScreen({ gameId, source }: { gameId: GameId; source: 
   const board = useBoardTop(gameId, BOARD_SIZE);
   const myBest = useMyBest(gameId, uid && !isAnonymous ? uid : null);
   const invalidate = useInvalidateLeaderboard(gameId);
-  // WHY: invalidating refetches every view of this board, home included, from the server; one refresh at a time.
   const [refreshing, setRefreshing] = useState<'button' | 'pull' | null>(null);
   const refresh = (from: 'button' | 'pull') => {
     if (refreshing) return;
@@ -64,10 +61,6 @@ export function LeaderboardScreen({ gameId, source }: { gameId: GameId; source: 
 
   return (
     <View style={styles.root}>
-      {/*
-        WHY: lighter over glass, which samples what is behind it (the SDS Sheet's rule); a tap closes with no
-        feedback.
-      */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: GLASS_AVAILABLE ? color.bg.overlayMuted : color.bg.overlay }]}>
         <Pressable
           feedback="none"
@@ -153,12 +146,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SdsSpacing.x2_5, marginBottom: SdsSpacing.x2 },
   titles: { flex: 1, gap: SdsSpacing.x1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: SdsSpacing.x1 },
-  // WHY: the icon button's own box, so the X does not move while it spins.
   spinner: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   list: { flexGrow: 0, flexShrink: 1 },
   listContent: { paddingBottom: SdsSpacing.x1 },
   gap: { textAlign: 'center', paddingVertical: SdsSpacing.x0_5 },
   empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: SdsSpacing.x12 },
-  // WHY: keeps the height it had, over ResultSection's own padding.
   emptyResult: { paddingVertical: SdsSpacing.x12 },
 });

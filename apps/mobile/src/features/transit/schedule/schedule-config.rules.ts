@@ -9,7 +9,6 @@ export interface ServiceCandidates {
   defaultId?: string;
 }
 
-/** WHY: an id the server no longer lists falls through, so a stale remembered value never empties the screen. */
 export function resolveScheduleService(
   services: readonly BusService[],
   candidates: ServiceCandidates,
@@ -44,8 +43,7 @@ export function runStops(
   return sequence.map((stop, k) => ({ stop, time: times[k], note: stop.note ?? null }));
 }
 
-/** WHY: only the last scheduled boarding stop decides; an estimate never does, since a rider further on still catches the bus. */
-export function decidingTime(entry: ScheduleEntry, sequences: BusService['stopSequences']): string {
+export function lastScheduledBoardingTime(entry: ScheduleEntry, sequences: BusService['stopSequences']): string {
   const stops = runStops(entry, sequences);
   if (!stops) return entry.time;
   let last = entry.time;
@@ -98,7 +96,6 @@ export function routesForDay(
   return { routes, labelled: all.length > 1 };
 }
 
-/** WHY: a note or a timing does not make a different stop. */
 function sameStop(a: SequenceStop, b: SequenceStop): boolean {
   if (a.action !== b.action) return false;
   if (a.stopId || b.stopId) return a.stopId === b.stopId;

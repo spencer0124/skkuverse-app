@@ -1,14 +1,9 @@
-/**
- * The one place a gorhom index meets a level name: the stops a profile
- * resolves to, the conversions both ways, and the per-index tables the UI
- * thread reads.
- */
-
 import { describe, expect, it } from 'vitest';
 import { MAP_DETENT_RANK, NAVER_LOGO_HEIGHT, NAVER_LOGO_MARGIN, type MapDetent } from './sheet-detents.constants';
 import {
   bodyRevealAt,
   contentBottomOf,
+  tabBarOverlapOf,
   coveredHeightAt,
   drivesBarAt,
   indexOfLevel,
@@ -16,6 +11,7 @@ import {
   logoBandOf,
   nearestLevel,
   openingLevel,
+  sheetSurfaceOf,
   stopsOf,
   toLegacyStops,
   toMapSheetStops,
@@ -24,10 +20,8 @@ import {
 } from './sheet-detents.rules';
 import { MAP_SHEET_PROFILES, type MapSheetProfile } from './sheet-stack.constants';
 
-/** The reference phone under the shared map: an 874 pt container, the chips on, an 83 pt tab bar. */
 const PRO: DetentMeasure = { containerHeight: 874, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + contentBottomOf(83) };
 const LABELS: Readonly<Record<MapDetent, string>> = { min: '접힘', mid: '중간', max: '펼침', page: '전체 화면' };
-/** The native tabs' campus sheet, kept in today's SDS heights. */
 const LEGACY_CAMPUS: LegacyRootSheet = {
   profile: MAP_SHEET_PROFILES.campusRoot,
   position: { kind: 'expandable', detents: ['small', 'medium', 'large'], initial: 'small', heights: { small: '24%', medium: '42%' } },
@@ -47,6 +41,21 @@ describe('stopsOf: the size table, or today\'s heights under a root a shell keep
   });
 });
 
+describe('sheetSurfaceOf: the surface the sheet draws', () => {
+  const onScale = { profile: MAP_SHEET_PROFILES.campusRoot, legacyPosition: null };
+  const native = { profile: MAP_SHEET_PROFILES.campusRoot, legacyPosition: LEGACY_CAMPUS.position };
+
+  it('is glass throughout on the size table, a body or not, since its levels carry their own fill', () => {
+    expect(sheetSurfaceOf(onScale, true)).toBe('glass');
+    expect(sheetSurfaceOf(onScale, false)).toBe('glass');
+  });
+
+  it('is solid under a body on a root kept at its SDS heights, and glass for the root itself', () => {
+    expect(sheetSurfaceOf(native, false)).toBe('solid');
+    expect(sheetSurfaceOf(native, true)).toBe('glass');
+  });
+});
+
 describe('the stops: the level each index stands for, and the tables the UI thread reads', () => {
   it("names a body's indices by its profile, and the root's by the root's", () => {
     expect(onTable(MAP_SHEET_PROFILES.route).levels).toEqual(['min', 'mid', 'page']);
@@ -58,9 +67,12 @@ describe('the stops: the level each index stands for, and the tables the UI thre
     const route = onTable(MAP_SHEET_PROFILES.route);
     expect(route.pageIndex).toBe(2);
     expect(route.barIndex).toBe(2);
+    const stop = onTable(MAP_SHEET_PROFILES.stop);
+    expect(stop.pageIndex).toBe(-1);
+    expect(stop.barIndex, 'a pushed body without a page never drives the bar').toBe(-1);
     const place = onTable(MAP_SHEET_PROFILES.place);
-    expect(place.pageIndex).toBe(-1);
-    expect(place.barIndex, 'a pushed body without a page never drives the bar').toBe(-1);
+    expect(place.pageIndex).toBe(2);
+    expect(place.barIndex).toBe(2);
     expect(onTable(null).barIndex).toBe(2);
     expect(toLegacyStops(null, LEGACY_CAMPUS).barIndex).toBe(2);
   });
@@ -88,13 +100,12 @@ describe('levelAtIndex and indexOfLevel: the conversion both ways', () => {
 
   it('lands a level the sheet lacks on the nearest one below it, else the lowest', () => {
     expect(indexOfLevel(route, 'max'), 'a line has no max').toBe(1);
+    expect(indexOfLevel(onTable(MAP_SHEET_PROFILES.place), 'max'), 'a building has no max either').toBe(1);
     expect(indexOfLevel(transit, 'page')).toBe(2);
   });
 
   it('reads each report against the stops it is given, so a snap that reported nothing holds no later report back', () => {
-    // gorhom never reports a snap to where the sheet already is (BottomSheet.tsx:557,
-    // 1139-1145): a stop opened at mid over a line at mid reports nothing, and the
-    // user's drag to max is the next report. It is read as max, with nothing pending.
+    // gorhom never reports a snap to where the sheet already is.
     const stop = onTable(MAP_SHEET_PROFILES.stop);
     expect(levelAtIndex(stop, indexOfLevel(stop, 'mid'))).toBe('mid');
     expect(levelAtIndex(stop, 2)).toBe('max');
@@ -222,6 +233,14 @@ describe('coveredHeightAt: the size table', () => {
     expect(['min', 'mid', 'max'].map((level) => coveredHeightAt(level as MapDetent, 'world', unmeasured))).toEqual(['24%', '55%', '80%']);
   });
 
+  it('knows the tab bar overlap once the safe area is measured or a tab bar reports its inset, and takes the larger', () => {
+    expect(tabBarOverlapOf(null, 0)).toBe(null);
+    expect(tabBarOverlapOf(0, 0)).toBe(0);
+    expect(tabBarOverlapOf(34, 0)).toBe(34);
+    expect(tabBarOverlapOf(null, 83)).toBe(83);
+    expect(tabBarOverlapOf(34, 83)).toBe(83);
+  });
+
   it('clears the tab bar by 16, never by less than 32', () => {
     expect(contentBottomOf(83)).toBe(99);
     expect(contentBottomOf(0)).toBe(32);
@@ -254,13 +273,14 @@ describe('toMapSheetStops: a profile on the size table', () => {
     expect(onTable(null, MAP_SHEET_PROFILES.transitRoot).fill).toEqual([0, 0, 1]);
   });
 
-  it('rests a building under the world chrome and a stop under the task field', () => {
+  it('rests a building as a page and a stop under the task field', () => {
     const place = toMapSheetStops(MAP_SHEET_PROFILES.place, MAP_SHEET_PROFILES.campusRoot, PRO, LABELS);
     const stop = toMapSheetStops(MAP_SHEET_PROFILES.stop, MAP_SHEET_PROFILES.campusRoot, PRO, LABELS);
     const top = (s: typeof place) => (s.position.kind === 'stops' ? s.position.stops.at(-1) : undefined);
-    expect(top(place)).toMatchObject({ kind: 'covered', height: 680 });
+    expect(top(place)).toMatchObject({ kind: 'page' });
     expect(top(stop)).toMatchObject({ kind: 'covered', height: 729 });
-    expect(place.barIndex, 'a pushed body without a page never drives the bar').toBe(-1);
+    expect(place.barIndex).toBe(2);
+    expect(stop.barIndex, 'a pushed body without a page never drives the bar').toBe(-1);
   });
 
   it("gives every body the root's opening index, so gorhom never snaps on a push or a pop", () => {
@@ -277,9 +297,9 @@ describe('toMapSheetStops: a profile on the size table', () => {
 
   it('leaves out a level that would not rise above the one below it, and keeps two stops at least', () => {
     const squeezed: DetentMeasure = { containerHeight: 300, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + 32 };
-    const stops = toMapSheetStops(MAP_SHEET_PROFILES.place, MAP_SHEET_PROFILES.campusRoot, squeezed, LABELS);
+    const stops = toMapSheetStops(MAP_SHEET_PROFILES.stop, MAP_SHEET_PROFILES.campusRoot, squeezed, LABELS);
     expect(stops.levels).toEqual(['min', 'mid']);
     const tiny: DetentMeasure = { containerHeight: 120, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + 32 };
-    expect(toMapSheetStops(MAP_SHEET_PROFILES.place, MAP_SHEET_PROFILES.campusRoot, tiny, LABELS).levels).toHaveLength(2);
+    expect(toMapSheetStops(MAP_SHEET_PROFILES.stop, MAP_SHEET_PROFILES.campusRoot, tiny, LABELS).levels).toHaveLength(2);
   });
 });

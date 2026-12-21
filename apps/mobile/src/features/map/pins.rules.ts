@@ -1,11 +1,6 @@
-/**
- * CONTRACT(skkuverse-server): skkuverse-server/docs/reference/map-overlays-api.md §3.4. WHY: openness outranks
- * `pinPriority`, since a spot is re-striped from booth to bar at dusk. Never apply this to the building layers,
- * which draw one building twice on purpose.
- */
-
 import { isOpenNow, nextOpeningAfter } from './opening-hours.rules';
-import type { OpeningWindow } from './overlay.types';
+import type { FestivalLayerIds } from './layers.rules';
+import type { MapOverlay, MarkerOverlay, OpeningWindow } from './overlay.types';
 
 export interface PinCandidate {
   id: string;
@@ -16,21 +11,18 @@ export interface PinCandidate {
   pinPriority: number;
 }
 
-/** WHY: six decimals is about 11 cm, finer than a surveyed two-stall split and coarser than JSON float noise. */
+const COLLISION_COORD_DECIMALS = 6;
+
 function coordKey(m: PinCandidate): string {
-  return `${m.lat.toFixed(6)},${m.lng.toFixed(6)}`;
+  return `${m.lat.toFixed(COLLISION_COORD_DECIMALS)},${m.lng.toFixed(COLLISION_COORD_DECIMALS)}`;
 }
 
-/** WHY: a total order; the input is re-derived on every clock boundary, so a tie would swap a pin under the user. */
 function beats(
   a: PinCandidate,
   b: PinCandidate,
   now: number,
   selectedId: string | null,
 ): boolean {
-  // WHY: step 0: the sheet is open on the selected place and the camera flew there, so another occupant would
-  // contradict it. At most one marker matches, so it cannot tie.
-  //
   const aSel = selectedId !== null && a.id === selectedId;
   const bSel = selectedId !== null && b.id === selectedId;
   if (aSel !== bSel) return aSel;
@@ -41,7 +33,6 @@ function beats(
 
   if (a.pinPriority !== b.pinPriority) return a.pinPriority > b.pinPriority;
 
-  // WHY: `null` is "never opens again", which loses to any real instant.
   const aNext = nextOpeningAfter(a.hours, now);
   const bNext = nextOpeningAfter(b.hours, now);
   if (aNext !== bNext) {
@@ -54,7 +45,6 @@ function beats(
   return a.id < b.id;
 }
 
-/** WHY: input order is kept; the ladder ranks within a coordinate, and reordering the set would churn the tree. */
 export function resolvePinCollisions<T extends PinCandidate>(
   markers: readonly T[],
   now: number,
@@ -66,7 +56,16 @@ export function resolvePinCollisions<T extends PinCandidate>(
     const held = winners.get(key);
     if (held === undefined || beats(m, held, now, selectedId)) winners.set(key, m);
   }
-  // WHY: identity, not id: an `id` repeats across layers.
   const drawn = new Set<T>(winners.values());
   return markers.filter((m) => drawn.has(m));
+}
+
+export function drawnFestivalPins(
+  overlays: readonly MapOverlay[],
+  festivalLayers: FestivalLayerIds,
+  now: number,
+  selectedId: string | null,
+): ReadonlySet<MarkerOverlay> {
+  const pins = overlays.filter((o): o is MarkerOverlay => o.kind === 'marker' && festivalLayers.has(o.layerId));
+  return new Set(resolvePinCollisions(pins, now, selectedId));
 }

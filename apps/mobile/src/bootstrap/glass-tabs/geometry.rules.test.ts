@@ -1,27 +1,14 @@
-/**
- * The floating tab bar's geometry per device shape: where the capsule sits,
- * what a page clears, how the cells, the lens and the glyphs fall, from the
- * insets and window width alone.
- */
-
 import { describe, it, expect } from 'vitest';
 import { BAR_HEIGHT, BAR_PAD, LENS_HEIGHT, MINIMIZED_SCALE, indexAtX, lensLeft, tabBarGeometry } from './geometry.rules';
 
 const FOUR = 4;
 
-/** The device shapes the bar has to cover; a new one is a row here. */
 const DEVICES = {
-  // A home-indicator iPhone, portrait: the 17 Pro, the 17, the 17e, the Air.
   iPhone17Pro: { insets: { left: 0, right: 0, bottom: 34 }, width: 402 },
-  // A home-indicator iPhone in landscape: the sensor housing's 59pt on both sides, 21pt under.
   iPhone17ProLandscape: { insets: { left: 59, right: 59, bottom: 21 }, width: 874 },
-  // An iPhone without a home indicator (iOS 26 drops none; listed for the rule).
   homeButtonIPhone: { insets: { left: 0, right: 0, bottom: 0 }, width: 375 },
-  // An iPad in portrait: UIKit's 20pt home-indicator inset (ADR 0023 keeps the phone bar on iPad).
   iPadPortrait: { insets: { left: 0, right: 0, bottom: 20 }, width: 834 },
-  // Android, gesture navigation: the gesture bar, about 24dp.
   androidGesture: { insets: { left: 0, right: 0, bottom: 24 }, width: 411 },
-  // Android, three-button navigation, edge to edge: the 48dp button bar.
   androidThreeButton: { insets: { left: 0, right: 0, bottom: 48 }, width: 411 },
 } as const;
 
@@ -130,14 +117,12 @@ describe('tabBarGeometry: the lens on other tab counts', () => {
 
 describe('indexAtX', () => {
   const g = geometryOf('iPhone17Pro');
-  /** Where tab `index`'s lens rests, its centre from the capsule's left wall. */
   const lensCentre = (index: number) => g.pad + lensLeft(g, index) + g.lens.width / 2;
 
   it('is the tab’s index with the finger on its resting lens centre, so the lens centres on the finger', () => {
     for (const index of [0, 1, 2, 3]) {
       expect(indexAtX(lensCentre(index), g)).toBeCloseTo(index, 6);
     }
-    // The outer lenses rest 53pt and 307pt from the wall, inside their 90pt cells' centres (45 and 315).
     expect(lensCentre(0)).toBeCloseTo(53, 6);
     expect(lensCentre(3)).toBeCloseTo(307, 6);
   });

@@ -1,9 +1,3 @@
-/**
- * WHY: ordinary `link` chips the app adds until the server serves them, so moving one to `/map/config`
- * deletes it here alone. Ids carry an `app.` prefix, which no served snake_case id can, so analytics
- * tells them apart.
- */
-
 import { t, type AppLanguage, type Campus, type TranslationKey } from '@skkuverse/shared';
 import { CAMPUS_ROUTE_IDS } from '@/features/campus-routes/campus-routes.constants';
 import type { MapChip, MapChipIcon } from './map-config.types';

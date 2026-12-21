@@ -1,7 +1,3 @@
-/**
- * QUIRK(react-native-firebase): neither platform hands JS anything but the native message, so a
- * failure is read off it.
- */
 export type AppCheckFailureKind = 'network' | 'throttled' | 'backoff' | 'rejected' | 'unsupported' | 'other';
 
 export interface AppCheckFailure {
@@ -9,10 +5,6 @@ export interface AppCheckFailure {
   code?: string;
 }
 
-/**
- * QUIRK(play-integrity): its `IntegrityErrorCode` values as of 1.4.0; a code outside them is not Play
- * Integrity's, since iOS prints NSURLError codes the same way ("code: -999").
- */
 const INTEGRITY_KIND: Record<string, AppCheckFailureKind> = {
   '-1': 'unsupported',
   '-2': 'unsupported',
@@ -34,20 +26,19 @@ const INTEGRITY_KIND: Record<string, AppCheckFailureKind> = {
   '-100': 'other',
 };
 
-/** QUIRK(app-check-core): the DCError descriptions `GACAppCheckErrorUtil` writes for App Attest. */
 const DC_ERROR_KIND: [RegExp, AppCheckFailureKind][] = [
   [/DCErrorFeatureUnsupported/, 'unsupported'],
   [/DCErrorServerUnavailable/, 'network'],
   [/DCErrorInvalidKey/, 'rejected'],
 ];
 
-// QUIRK(firebase): iOS says "Too many attempts. Underlying error: …", Android "Too many attempts.".
+// iOS says "Too many attempts. Underlying error: …", Android "Too many attempts.".
 const BACKOFF = /Too many attempts/;
-// QUIRK(firebase): iOS says "HTTP status code: 403", Android "Error returned from API. code: 403 body: …".
+// iOS says "HTTP status code: 403", Android "Error returned from API. code: 403 body: …".
 const HTTP_STATUS = /\bcode:\s?(\d{3})\b/;
-// QUIRK(play-integrity): "-3: Network error…", "IntegrityServiceException: -14: …", "Integrity API error (-14)".
+// "-3: Network error…", "IntegrityServiceException: -14: …", "Integrity API error (-14)".
 const INTEGRITY_CODE = /(?:^|[\s:(])(-\d{1,3})(?=[\s:)])/g;
-// QUIRK(app-check-core): its ServerUnreachable says "API request error.".
+// its ServerUnreachable says "API request error.".
 const NETWORK_TEXT =
   /API request error|UnknownHost|Unable to resolve host|NoRouteToHost|SocketException|SocketTimeout|ConnectException|InterruptedIOException|timed out|timeout|Connection reset|connection abort|end of stream|Failed to connect/i;
 const UNSUPPORTED_TEXT = /not supported on current platform/i;
@@ -108,10 +99,6 @@ export interface TokenLifetime {
   expiresAtMs: number;
 }
 
-/**
- * WHY: the TTL is set per provider in the Firebase console, so it is read off the token, not assumed;
- * decoded by hand rather than with `atob`, which the app does not otherwise rely on.
- */
 export function tokenLifetime(token: string): TokenLifetime | null {
   const payload = token.split('.')[1];
   if (!payload) return null;
@@ -129,10 +116,6 @@ export function tokenLifetime(token: string): TokenLifetime | null {
   return { issuedAtMs: iat * 1000, expiresAtMs: exp * 1000 };
 }
 
-/**
- * WHY: age counts from `iat` capped at when the phone first held the token, so a clock running behind
- * cannot put the refresh off; a forced token counts from arrival, so a clock running ahead cannot spend it.
- */
 export interface HeldToken extends TokenLifetime {
   heldSinceMs: number;
 }
@@ -146,10 +129,6 @@ export const INITIAL_REFRESH_CLOCK: RefreshClock = { held: null, lastForcedAtMs:
 
 export const FALLBACK_REFRESH_INTERVAL_MS = 5 * 60_000;
 
-/**
- * WHY: a token issued before the held one is a slow answer (one write's lookup outlasting another's
- * forced refresh), so it changes nothing.
- */
 export function observeToken(clock: RefreshClock, token: string, nowMs: number, forced: boolean): RefreshClock {
   const lastForcedAtMs = forced ? nowMs : clock.lastForcedAtMs;
   const lifetime = tokenLifetime(token);
@@ -163,7 +142,7 @@ export function observeToken(clock: RefreshClock, token: string, nowMs: number, 
 }
 
 /**
- * QUIRK(firebase): half the lifetime is just ahead of the SDK's own refresh (half the TTL plus five
+ * half the lifetime is just ahead of the SDK's own refresh (half the TTL plus five
  * minutes), which Android never schedules for a token kept from an earlier session (firebase-android-sdk#5235).
  */
 export function shouldForceRefresh(clock: RefreshClock, nowMs: number): boolean {
@@ -172,10 +151,6 @@ export function shouldForceRefresh(clock: RefreshClock, nowMs: number): boolean 
   return nowMs - held.heldSinceMs > (held.expiresAtMs - held.issuedAtMs) / 2;
 }
 
-/**
- * EVIDENCE: network failures were most of what 3.6.2 sent Crashlytics and say nothing about App Check;
- * a backoff repeats a failure already reported. Analytics still counts every failure.
- */
 export function shouldReportAppCheckFailure(kind: AppCheckFailureKind): boolean {
   return kind !== 'network' && kind !== 'backoff';
 }
@@ -186,22 +161,10 @@ export type AppCheckProbeAnswer =
 
 export type AppCheckProbe = AppCheckProbeAnswer | { ok: false; kind: 'bounded'; code?: undefined; ms: number };
 
-/**
- * WHY: after a failure `spaced` waits out the interval for a fresh answer, while `immediate` takes the
- * last one, for a call that must never keep the user waiting.
- */
 export type ProbeMode = 'spaced' | 'immediate';
 
-/**
- * EVIDENCE: GA4, new installs 2026-11-16..12-13: of the late answers a 3 s bound left, 12 of 13 came within 5 s,
- * and an ok probe's iOS p99 was 4.5 s. It stays under the 8 s anonymous-session bound, with room for sign-in.
- */
 export const PROBE_TIMEOUT_MS = 5_000;
 
-/**
- * EVIDENCE: a request with no valid token attests, and Play Integrity caps attestations per app instance
- * at about 5 a minute.
- */
 export const PROBE_MIN_INTERVAL_MS = 15_000;
 
 export interface AppCheckProbeDeps {
@@ -219,10 +182,6 @@ interface Exchange {
   answered: Promise<AppCheckProbeAnswer>;
 }
 
-/**
- * WHY: one exchange at a time; a probe while one runs joins it under a fresh bound, so a bound that wins
- * arms no interval and drops no answer. SEE: docs/explanation/app-check.md ("Start-up order")
- */
 export function createAppCheckProbe(deps: AppCheckProbeDeps): (mode?: ProbeMode) => Promise<AppCheckProbe> {
   let exchange: Exchange | null = null;
   let last: { startedAt: number; answer: AppCheckProbeAnswer } | null = null;
@@ -231,9 +190,7 @@ export function createAppCheckProbe(deps: AppCheckProbeDeps): (mode?: ProbeMode)
   const report = (probe: AppCheckProbe, error: unknown) => {
     try {
       deps.onOutcome(probe, error);
-    } catch {
-      // WHY: logging must never wedge a sign-in.
-    }
+    } catch {}
   };
 
   function ask(): Exchange {

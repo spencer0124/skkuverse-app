@@ -1,10 +1,6 @@
-/**
- * The line sheet's list (ADR 0022 d3): each station joined to its stop on
- * the list, and the directions as sections of one continuous list.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
-import { isLineExpand, isPlaced, toLineSections, toLineStations } from './line.rules';
+import { isPlaced, isUserExpandedToPage, restoreOwnsFraming, toLineSections, toLineStations } from './line.rules';
 import { busStopsSchema } from '../stops.schema';
 import { busGroupSchema } from '../bus-config.schema';
 import stopsFixture from '../__fixtures__/bus-stops-hssc-shuttle-and-poles.json';
@@ -21,7 +17,6 @@ function realtimeScreen(data: unknown): RealtimeScreenConfig {
   return group.screen;
 }
 
-/** 혜화역1번출구 as /bus/config/jongro07 serves it (index 16), which the list fixture holds as seoul-01592. */
 const HYEHWA_STATION: RealtimeStation = {
   index: 16,
   name: '혜화역1번출구',
@@ -37,10 +32,8 @@ const HYEHWA_STATION: RealtimeStation = {
 
 describe('toLineStations', () => {
   it('joins a station to its stop by stopId for its coordinates, name and the next stop it heads to', () => {
-    // Act
     const joined = toLineStations('jongro07', [HYEHWA_STATION], STOPS);
 
-    // Assert
     expect(joined).toStrictEqual([
       {
         station: HYEHWA_STATION,
@@ -54,21 +47,17 @@ describe('toLineStations', () => {
   });
 
   it('leaves a station without a page, or one the list does not hold, with no coordinates', () => {
-    // Arrange
     const unlisted = realtimeScreen(jongro07.data).stations[0]!;
     const noPage = { ...unlisted, stopId: undefined };
 
-    // Act
     const [a, b] = toLineStations('jongro07', [unlisted, noPage], STOPS);
 
-    // Assert
     expect(unlisted.stopId).toBe('seoul-01617');
     expect(a).toMatchObject({ stopId: 'seoul-01617', name: null, coords: null, campus: null, towards: null });
     expect(b).toMatchObject({ stopId: null, name: null, coords: null, campus: null, towards: null });
   });
 
   it('reads where a shared pole heads from this line\u2019s entry, not the other line\u2019s', () => {
-    // Arrange
     const stops = STOPS.map((s) =>
       s.id === 'seoul-01592'
         ? {
@@ -81,23 +70,33 @@ describe('toLineStations', () => {
         : s,
     );
 
-    // Act
     const [joined] = toLineStations('jongro07', [HYEHWA_STATION], stops);
 
-    // Assert
     expect(joined?.towards).toBeNull();
+  });
+});
+
+describe('toLineStations: a pole a line lists twice', () => {
+  it('reads where the pole heads from the line\u2019s first entry at it, for the station at the later index', () => {
+    const stops = STOPS.map((s) =>
+      s.id === 'seoul-01592'
+        ? { ...s, routes: [{ ...s.routes[0]!, towards: { ko: '첫 항목', en: 'first' } }, s.routes[1]!] }
+        : s,
+    );
+    const laterVisit = { ...HYEHWA_STATION, index: 30 };
+
+    const [joined] = toLineStations('jongro07', [laterVisit], stops);
+
+    expect(joined?.towards).toStrictEqual({ ko: '첫 항목', en: 'first' });
   });
 });
 
 describe('toLineSections', () => {
   it('makes one section per served direction, starting at the row of its first station', () => {
-    // Arrange
     const screen = realtimeScreen(jongro07Directions.data);
 
-    // Act
     const sections = toLineSections(screen);
 
-    // Assert
     expect(sections).toStrictEqual([
       { id: '100900043', label: '이화사거리 방면', firstRow: 0 },
       { id: '100900220', label: '성균관대운동장 방면', firstRow: 2 },
@@ -105,13 +104,10 @@ describe('toLineSections', () => {
   });
 
   it('reads the continuous list as the directions one after another: each section holds exactly its range', () => {
-    // Arrange
     const screen = realtimeScreen(jongro07Directions.data);
 
-    // Act
     const sections = toLineSections(screen);
 
-    // Assert
     screen.directions.forEach((direction, i) => {
       const rows = screen.stations.slice(sections[i]!.firstRow, sections[i + 1]?.firstRow);
       const inRange = screen.stations.filter((s) => s.index >= direction.fromIndex && s.index <= direction.toIndex);
@@ -119,35 +115,58 @@ describe('toLineSections', () => {
     });
   });
 
+  it('lists the sections top to bottom of the line, whatever order the directions are served in', () => {
+    const screen = realtimeScreen(jongro07Directions.data);
+    const reversed = { ...screen, directions: [...screen.directions].reverse() };
+
+    const sections = toLineSections(reversed);
+
+    expect(sections.map((s) => [s.id, s.firstRow])).toStrictEqual([
+      ['100900043', 0],
+      ['100900220', 2],
+    ]);
+  });
+
   it('gives no section to a direction with no station in the list', () => {
-    // Arrange
     const screen = realtimeScreen(hsscAlightOnly.data);
 
-    // Act
     const sections = toLineSections(screen);
 
-    // Assert
     expect(screen.directions.map((d) => d.id)).toStrictEqual(['fromCampus', 'toCampus']);
     expect(sections).toStrictEqual([{ id: 'fromCampus', label: 'From campus', firstRow: 0 }]);
   });
 
   it('makes no section for a line without directions: one list, no tabs', () => {
-    // Act & Assert
     expect(toLineSections(realtimeScreen(jongro07.data))).toStrictEqual([]);
   });
 });
 
-describe('isLineExpand: the full-height measurement (ADR 0022, Measuring it)', () => {
+describe('isUserExpandedToPage: the full-height measurement', () => {
   it('counts the sheet reaching its top detent', () => {
-    expect(isLineExpand('page', false)).toBe(true);
+    expect(isUserExpandedToPage('page', false)).toBe(true);
   });
 
   it.each(['min', 'mid'] as const)('does not count %s', (detent) => {
-    expect(isLineExpand(detent, false)).toBe(false);
+    expect(isUserExpandedToPage(detent, false)).toBe(false);
   });
 
   it('does not count a sheet a screen reader opened at the top: the user did not drag it there', () => {
-    expect(isLineExpand('page', true)).toBe(false);
+    expect(isUserExpandedToPage('page', true)).toBe(false);
+  });
+});
+
+describe('restoreOwnsFraming: a view mounted over an entry that already framed', () => {
+  const framedAt = { entry: 3, detent: 'mid' } as const;
+
+  it('leaves the camera to the restore on the first framing, when the entry had already framed', () => {
+    expect(restoreOwnsFraming(true, null)).toBe(true);
+  });
+
+  it.each([
+    ['an entry that has not framed yet', false, null],
+    ['a view that has framed itself since mounting', true, framedAt],
+  ])('does not leave it for %s', (_name, entryFramed, last) => {
+    expect(restoreOwnsFraming(entryFramed, last)).toBe(false);
   });
 });
 
@@ -163,7 +182,6 @@ describe('isPlaced: a bus with a position, the only kind that gets a marker', ()
     ['a positioned bus', bus(position), true],
     ['a bus an arrival names without a position', bus(null), false],
   ])('%s', (_name, vehicle, expected) => {
-    // Act & Assert
     expect(isPlaced(vehicle)).toBe(expected);
   });
 });

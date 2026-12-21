@@ -1,0 +1,49 @@
+{
+  "_note": "Exceptions to the shared SKKUverse conventions, declared by this repo. Checked by scripts/conventions/lint_conventions.py. Keep exceptions here rather than centrally, so whoever needs one declares it in the same commit as the code that needs it.",
+
+  "_language": "ADRs in docs/decisions/ are Korean decision cards that start from docs/decisions/_template.md, so the language check scans every other path under docs/, plus README.md and CLAUDE.md. A new top-level path under docs/ is scanned only once it is listed here.",
+  "language": {
+    "include": [
+      "CLAUDE.md",
+      "README.md",
+      "docs/README.md",
+      "docs/_template.md",
+      "docs/explanation",
+      "docs/how-to",
+      "docs/reference",
+      "docs/tutorials"
+    ]
+  },
+
+  "_frontmatterExempt": "ADRs carry no frontmatter. The check takes exact paths, so a new ADR is added here in the commit that creates it.",
+  "frontmatterExempt": [
+    "docs/decisions/0001-adopt-diataxis-docs-structure.md",
+    "docs/decisions/0002-no-notification-inbox.md",
+    "docs/decisions/0003-local-eas-build-fastlane.md",
+    "docs/decisions/0004-self-hosted-ota-fixed-runtime-version.md",
+    "docs/decisions/0005-user-firebase-public-mongodb.md",
+    "docs/decisions/0006-miniapp-webview-push-architecture.md",
+    "docs/decisions/0007-device-clock-event-map-status.md",
+    "docs/decisions/0008-campus-camera-reconciliation.md",
+    "docs/decisions/0009-bundle-games-into-the-app.md",
+    "docs/decisions/0010-hot-updater-with-kms-signing.md",
+    "docs/decisions/0011-adopt-seed-color-token-structure.md",
+    "docs/decisions/0012-name-type-scale-in-seed-direction.md",
+    "docs/decisions/0013-name-spacing-and-radius-after-seed.md",
+    "docs/decisions/0014-give-press-feedback-by-surface-color-and-distance.md",
+    "docs/decisions/0015-name-component-apis-in-seed-vocabulary.md",
+    "docs/decisions/0016-ratchet-lint-debt-with-bulk-suppressions.md",
+    "docs/decisions/0017-add-a-screen-gutter-token.md",
+    "docs/decisions/0018-separate-cards-by-surface-not-shadow.md",
+    "docs/decisions/0019-clean-up-the-sds-api-without-aliases.md",
+    "docs/decisions/0020-app-architecture.md",
+    "docs/decisions/0021-host-games-and-check-their-scores-on-the-server.md",
+    "docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md",
+    "docs/decisions/0023-custom-tab-bar-with-glass-on-ios-26.md",
+    "docs/decisions/0024-rest-every-map-sheet-on-one-detent-scale.md",
+    "docs/decisions/0025-ratchet-file-size.md",
+    "docs/decisions/0026-comments-say-only-what-the-code-cannot.md",
+    "docs/decisions/0027-own-a-diagnostics-module.md",
+    "docs/decisions/0028-lay-out-the-building-sheet-as-anchored-sections.md"
+  ]
+}

@@ -1,94 +1,28 @@
----
-title: Event Map Status Derives Against the Device Clock
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0007. 지도 장소의 영업 상태는 보정 없는 기기 시계로 기기에서 판정
 
-# 0007. Derive event map status against the device clock
+- 문제: 기기에서 영업 상태를 다시 계산하면 서버가 통제 못 하는 시계를 읽음
+- 결정: `Date.now()`를 보정 없이 쓰고, 영업 시간과 경계 timer로 기기에서 판정
 
-## Status
+## 결정
 
-Accepted — 2026-08-27. **Amended 2026-08-30**: the snapshot tier this ADR reasons about was deleted
-server-side, so the premise in Context no longer holds. There is no `immutable, max-age=1y` payload
-and no `status` field on the wire. **The decision is unchanged and now applies more widely.**
-Openness is derived on the device from `hours[]` on the ordinary marker wire
-(`apps/mobile/src/features/map/opening-hours.rules.ts`), the clock is still uncorrected, and the reason is still the
-one below: a cached map on a dead network must keep telling the truth. Read every mention of
-"snapshot" here as "the marker payload".
+### D1. 영업 상태는 `Date.now()`로 보정 없이 판정
 
-## Context
+- 결정: 영업 여부는 보정하지 않은 `Date.now()`와 비교
+  - 서버 시계와의 offset 측정, 저장, 적용 없음
+  - 응답의 `Date`·`Age` header를 읽지 않음
+  - 서버 CORS가 노출하는 header는 `ETag`만
+- 근거: 경계는 절대 instant, 기기 timezone은 비교에 무관
+  - timezone을 방콕으로 둔 기기도 서울과 같은 결과
+- 감수: 시계 자체가 틀린 기기는 틀린 상태 표시
+  - 3시간 빠른 기기는 22:00 주점을 이미 열림으로 표시
+- 기각: 응답 `Date` header로 시계 차를 재서 일주일 저장하고 적용
+  - 드문 시계 오류에 비해 과한 장치, 4개 계층에 걸침
+  - cache된 응답은 원래 `Date`를 재생, `Age > 0` 응답 거부가 필요
 
-The event map snapshot is served `immutable, max-age=31536000`, so it cannot also carry
-live status. It returns `status` as of `materializedAt` plus the `startAt`/`endAt` instants,
-and the device re-derives. A booth that never flips to 운영중 at 18:00 is the failure <!-- conventions:allow-korean: the literal string the app shows -->
-everyone at the festival sees, so getting that right is the feature rather than a detail.
+### D2. 열림 판정은 기기에서, 경계 timer가 상태 전환
 
-Because the re-derivation reads a clock the server does not control, a reconciliation layer
-was built around it. It measured skew from the manifest response's `Date` header, refused
-any response carrying `Age > 0` (RFC 9111 §5.1 — a cached response replays the origin's
-original `Date`, so the snapshot's own header would have put the offset a day out),
-persisted the result for a week, and derived against `Date.now() + offset`. It reached
-across `eventmap/clock.ts`, a `safeGetTimed` sibling of `safeGet` in the shared HTTP
-helper, a persisted key in the Zustand store, and an `Access-Control-Expose-Headers` entry
-on the server that existed only so the client could read those two headers.
-
-The premise was that a device might not be on KST. **That premise does not survive
-inspection.** A device set to the wrong timezone still has a correct epoch clock:
-`Date.now()` is UTC-based, and the zone setting changes only how a time is *formatted*.
-The bounds are absolute instants rather than wall-clock strings, so the device's zone never
-entered the comparison in the first place — a phone set to Bangkok derives exactly what a
-phone set to Seoul does.
-
-What the layer actually defended against was a device whose *clock* is wrong: manually set,
-a dead RTC, or one that has never reached NTP. That is a real failure, but a much rarer one
-than the timezone case it was reasoned from, and the machinery is disproportionate to it.
-
-## Decision
-
-**Derive against `Date.now()`, uncorrected.**
-
-- Remove the offset measurement, its persistence, and its application.
-- Remove `safeGetTimed` and `TimedPayload` from the shared API surface; the manifest and
-  snapshot fetches go back to `safeGet`.
-- Narrow the server's `Access-Control-Expose-Headers` from `Date, ETag, Age` to `ETag`,
-  which is unrelated — it is the revalidation token, and a browser client cannot make a
-  conditional request without it.
-- **Keep the re-derivation and the local boundary timer.** `deriveItemStatus`,
-  `nextBoundaryAfter` and the `statusEpoch` counter are the feature, not the defense: a
-  cached snapshot must still flip a booth's status on a dead network, which is the actual
-  festival condition.
-- **Keep the `timezone` passthrough field** on the snapshot. Nothing reads it today; it is
-  the natural source for the festival's zone when the warning below is built.
-
-Planned, and deliberately not part of this change: a warning shown when the device timezone
-is not `Asia/Seoul`.
-
-## Consequences
-
-- (+) Around 370 lines leave the client across 11 files, and the shared HTTP helper drops a
-  second GET path that existed for one caller.
-- (+) A re-render loop goes with it. `setClockOffset` wrote a fresh object into the store on
-  every manifest poll, and `useEventMap` subscribed to it — so under Zustand's default
-  `Object.is` every consumer re-rendered roughly every 15 s during an event, with one MMKV
-  write per poll. Derivation itself never re-ran, so this was pure churn.
-- (−) A device whose clock is wrong now shows wrong booth status, uncorrected.
-  A phone three hours fast reads a 22:00 주점 as already open. <!-- conventions:allow-korean: the venue type, as the app labels it -->
-- (−) **The planned warning is not equivalent cover, and must not be described as if it
-  were.** It catches a misconfigured zone; this ADR gives up correction for a misconfigured
-  clock. Those failures are disjoint, so the warning closes none of the gap opened here.
-- (−) The store's persist version goes 1 → 2 with a migration that drops the stored
-  `clockOffset`. That is one-directional: an OTA rollback to a pre-change bundle finds v2 in
-  MMKV, cannot migrate down, and resets layer visibility, chips and sort to defaults.
-
-## Revisit if
-
-Booth status is reported wrong by a user whose device clock, not zone, turns out to be off.
-That is the case this ADR trades away, and one confirmed instance is enough to reopen it —
-the cheap answer then is to derive against `Date.now()` but *warn* on a large measured skew,
-rather than to rebuild the persisted-offset machinery removed here.
-
-Related: `apps/mobile/src/features/map/opening-hours.rules.ts` is how derivation works, and the
-server contract is `skkuverse-server` `docs/reference/map-overlays-api.md` §3.
+- 결정: wire에 영업 상태 없음, 기기가 장소의 `hours[]`로 판정
+  - 빈 `hours`는 항상 열림
+  - 다음 경계 시각에 timer, 그때 다시 판정
+- 근거: 축제의 실제 조건은 끊긴 네트워크
+  - cache된 지도도 18:00에 부스 상태 전환 필요

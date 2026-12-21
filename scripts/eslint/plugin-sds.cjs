@@ -1,29 +1,8 @@
-// The local ESLint plugin `sds`: the rules that keep app code on the Skku
-// Design System (packages/sds/SDS.md). The root eslint.config.js registers it
-// as `sds`, so it needs no package and no build.
-//
-// One rule ID per concern. Bulk suppressions (eslint-suppressions.json) count
-// violations per file and rule ID, so two concerns sharing an ID would share
-// a count: fixing one and adding the other would pass, and pruning could not
-// tell them apart. ADR 0016 describes the rest of the mechanism.
-//
-// Every message says what to use instead and names the usage rule it
-// enforces (COLOR-01, TYPE-01, …), listed beside the rule ID in
-// packages/sds/SDS.md "Lint rules". A gate block or a CI failure quotes the
-// message alone, so the message has to teach the fix by itself.
-//
-// Rules that look for a component or a hook find it by its import binding,
-// not by its name, so `Text as RNText` is caught and react-native-svg's `Text`
-// or SDS's own `Pressable` are not. The scales the messages name are pinned to
-// the token files by scripts/eslint/plugin-sds.test.mjs.
 'use strict';
 
 const MIN_REASON = 10;
 
-/** The pointer every message ends with: the usage rule and where it is listed. */
 const see = (rule) => ` See ${rule} in packages/sds/SDS.md "Lint rules".`;
-
-// ── Helpers ─────────────────────────────────────────────────────────────────
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const COLOR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab)\(/i;
@@ -34,10 +13,8 @@ const NAMED_COLORS = new Set([
   'fuchsia', 'violet', 'indigo', 'crimson', 'coral', 'salmon', 'tomato', 'darkgray', 'darkgrey',
   'lightgray', 'lightgrey', 'whitesmoke', 'gainsboro', 'currentcolor',
 ]);
-/** A key whose value is a color, where a CSS name such as 'white' means the color. */
 const COLOR_KEY = /(?:^color$|Color$|^fill$|^stroke$|^tint$|^colors$|^background$)/;
 
-/** The name of a Property's or JSXAttribute's key, or null. */
 function keyName(prop) {
   if (!prop || (prop.type !== 'Property' && prop.type !== 'JSXAttribute')) return null;
   const key = prop.type === 'Property' ? prop.key : prop.name;
@@ -47,14 +24,12 @@ function keyName(prop) {
   return null;
 }
 
-/** A string literal's value, or a template literal's when it interpolates nothing. */
 function stringValue(node) {
   if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
   if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
   return null;
 }
 
-/** A numeric literal's value, `-n` included, or null. */
 function numberValue(node) {
   if (node.type === 'Literal' && typeof node.value === 'number') return node.value;
   if (
@@ -78,12 +53,10 @@ const VALUE_WRAPPERS = new Set([
   'JSXExpressionContainer',
 ]);
 
-/** The key a value sits under, through `a ? b : c`, `a ?? b`, arrays and `as`; null when none. */
 function owningKey(node) {
   let current = node;
   let parent = current.parent;
   while (parent && VALUE_WRAPPERS.has(parent.type)) {
-    // The test of a conditional is not the value the key receives.
     if (parent.type === 'ConditionalExpression' && parent.test === current) return null;
     current = parent;
     parent = current.parent;
@@ -93,7 +66,6 @@ function owningKey(node) {
   return null;
 }
 
-/** A literal that is a type, an import path or an object key rather than a value. */
 function isNotAValue(node) {
   const parent = node.parent;
   if (!parent) return false;
@@ -124,7 +96,6 @@ const TYPE_CONTEXTS = new Set([
   'TSTypeOperator',
 ]);
 
-/** A reference that only names a type: `typeof X`, `X['k']` in an annotation. */
 function isTypeOnlyRef(ref) {
   if (ref.isTypeReference) return true;
   for (let node = ref.identifier.parent; node && node.type !== 'Program'; node = node.parent) {
@@ -133,11 +104,6 @@ function isTypeOnlyRef(ref) {
   return false;
 }
 
-/**
- * Calls `onRef(ref, importedName)` for every reference to a binding imported
- * under one of `names` from a module `matchSource` accepts. `'default'` names a
- * default import, `'*'` a namespace import. Type-only imports are skipped.
- */
 function importedRefs(context, matchSource, names, onRef) {
   return function ImportDeclaration(decl) {
     if (decl.importKind === 'type') return;
@@ -158,7 +124,6 @@ function importedRefs(context, matchSource, names, onRef) {
   };
 }
 
-/** Our own code: the shared and SDS packages, or a relative path inside one. */
 const isOwnModule = (source) =>
   source === '@skkuverse/shared' ||
   source.startsWith('@skkuverse/shared/') ||
@@ -166,19 +131,12 @@ const isOwnModule = (source) =>
   source.startsWith('@skkuverse/sds/') ||
   source.startsWith('.');
 
-/** `name(…)` or `x.name(…)`. */
 function calls(node, name) {
   const callee = node.callee;
   if (callee.type === 'Identifier') return callee.name === name;
   return callee.type === 'MemberExpression' && !callee.computed && callee.property.name === name;
 }
 
-/**
- * The handlers of a rule that bans imported components. `table` maps a module
- * to `{ importedName: messageId }`; a default or `Animated` import maps to
- * `{ member: messageId }` instead, so only `Animated.Text` is reported. A
- * closing tag is not counted twice.
- */
 function primitiveHandlers(context, table, report) {
   const handlers = Object.entries(table).map(([source, names]) =>
     importedRefs(context, (s) => s === source, new Set(Object.keys(names)), (ref, imported) => {
@@ -213,7 +171,6 @@ function primitiveRule(description, table, messages) {
   };
 }
 
-/** A rule that reports every node a selector matches, under its own rule ID. */
 function selectorRule(description, selectors, message) {
   return {
     meta: { type: 'problem', docs: { description }, messages: { match: message }, schema: [] },
@@ -224,13 +181,10 @@ function selectorRule(description, selectors, message) {
   };
 }
 
-// The scales the messages name. plugin-sds.test.mjs fails when one drifts
-// from packages/shared/src/tokens/{typography,spacing,radius}.ts.
 const TYPE_STEPS = { 11: 't1', 12: 't2', 13: 't3', 14: 't4', 15: 't5', 16: 't6', 17: 't7', 18: 't8', 20: 't9', 22: 't10', 26: 't11', 28: 't12', 30: 't13' };
 const SPACING_STEPS = { 2: 'x0_5', 4: 'x1', 6: 'x1_5', 8: 'x2', 10: 'x2_5', 12: 'x3', 14: 'x3_5', 16: 'x4', 18: 'x4_5', 20: 'x5', 24: 'x6', 28: 'x7', 32: 'x8', 36: 'x9', 40: 'x10', 48: 'x12', 52: 'x13', 56: 'x14', 64: 'x16' };
 const RADIUS_STEPS = { 2: 'r0_5', 4: 'r1', 6: 'r1_5', 8: 'r2', 10: 'r2_5', 12: 'r3', 14: 'r3_5', 16: 'r4', 20: 'r5', 24: 'r6' };
 
-/** The step or steps nearest to an off-scale value, as `SdsSpacing.x3` (two on a tie). */
 function nearestSteps(value, steps, token) {
   const sign = value < 0 ? '-' : '';
   const sizes = Object.keys(steps).map(Number);
@@ -241,8 +195,6 @@ function nearestSteps(value, steps, token) {
     .map((size) => `${sign}${token}.${steps[size]}`)
     .join(' or ');
 }
-
-// ── Color ───────────────────────────────────────────────────────────────────
 
 const noColorLiteral = {
   meta: {
@@ -269,8 +221,6 @@ const noColorLiteral = {
         context.report({ node, messageId: inFunction(context, node) ? 'literal' : 'module', data: { value: text } });
         return;
       }
-      // 'transparent' is the same in both schemes; Pressable's bg already
-      // gives a surface its transparent pressed pair.
       if (NAMED_COLORS.has(text.toLowerCase())) {
         const key = owningKey(node);
         if (key && COLOR_KEY.test(key)) context.report({ node, messageId: 'named', data: { value: text } });
@@ -295,7 +245,7 @@ const noColorInString = {
     function check(node, text) {
       if (text == null) return;
       const trimmed = text.trim();
-      if (HEX.test(trimmed) || COLOR_FUNCTION.test(trimmed)) return; // sds/no-color-literal's
+      if (HEX.test(trimmed) || COLOR_FUNCTION.test(trimmed)) return;
       const match = COLOR_IN_STRING.exec(text);
       if (match) context.report({ node, messageId: 'inString', data: { snippet: match[0] } });
     }
@@ -305,7 +255,7 @@ const noColorInString = {
       },
       TemplateElement(node) {
         const template = node.parent;
-        if (template.type !== 'TemplateLiteral') return; // a template literal type
+        if (template.type !== 'TemplateLiteral') return;
         if (template.expressions.length === 0) return check(template, template.quasis[0].value.cooked);
         return check(node, node.value.cooked);
       },
@@ -378,7 +328,6 @@ const noStaticTheme = {
         if (imported === 'SdsSemanticColors') {
           context.report({ node: id, messageId: 'semantic', data: { mode: member ?? '[…]' } });
         } else if (imported === 'SdsPalette') {
-          // The same value in both schemes by definition: the escape for a surface that never changes.
           if (member === 'static') return;
           context.report({ node: id, messageId: 'palette' });
         } else if (imported === 'colorSeeds') {
@@ -416,10 +365,6 @@ const WANT = {
   line: { family: 'stroke', what: 'a line' },
   text: { family: 'fg', what: 'text or an icon' },
 };
-/**
- * A stroke role may fill a background: a divider or hairline is a line drawn
- * as a thin View (SDS's Border), so its color is the line's.
- */
 const ALSO_ALLOWED = { surface: new Set(['stroke']) };
 
 const rolePlacement = {
@@ -449,8 +394,6 @@ const rolePlacement = {
     };
   },
 };
-
-// ── Text and type ───────────────────────────────────────────────────────────
 
 const noRnText = primitiveRule(
   "Reject React Native's Text and Animated.Text outside the SDS primitives that wrap them.",
@@ -510,8 +453,6 @@ const noFontWeightLiteral = {
         if (keyName(node) !== 'fontWeight') return;
         const value = node.value;
         if (value.type !== 'Literal') return;
-        // A Txt prop table or a recipe's text table ({ typography: 't4',
-        // fontWeight: 'bold' }) names a Txt weight, not a style.
         if (node.parent.type === 'ObjectExpression' && node.parent.properties.some((p) => keyName(p) === 'typography')) return;
         const isWeight = typeof value.value === 'number' || (typeof value.value === 'string' && /^(?:[1-9]00|bold|normal)$/.test(value.value));
         if (isWeight) context.report({ node: value, messageId: 'weight', data: { value: JSON.stringify(value.value) } });
@@ -540,18 +481,10 @@ const noFontFamilyLiteral = {
   },
 };
 
-// ── Spacing and radius ──────────────────────────────────────────────────────
-
 const SPACING_KEY =
   /^(?:(?:padding|margin)(?:Top|Bottom|Left|Right|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|gap|rowGap|columnGap)$/;
 const RADIUS_KEY = /^border(?:(?:Top|Bottom)(?:Left|Right|Start|End)|(?:Start|End)(?:Start|End)|)Radius$/;
 
-/**
- * A rule for numeric literals that belong on a token scale. On-scale values
- * name their step; off-scale values name the nearest one, so writing 13
- * instead of 12 does not escape the rule. `isPill` marks a radius that rounds
- * the whole side.
- */
 function scaleRule({ description, keyPattern, steps, token, rule, isPill }) {
   const messages = {
     onScale: '{{key}}: {{value}} is {{step}}. Use the token.' + see(rule),
@@ -604,7 +537,6 @@ const noRadiusLiteral = scaleRule({
   rule: 'RADIUS-01',
   isPill(prop, size) {
     if (size >= 999) return true;
-    // Half of a literal width or height in the same object rounds that side.
     if (prop.type !== 'Property') return false;
     return prop.parent.properties.some((sibling) => {
       const key = keyName(sibling);
@@ -612,8 +544,6 @@ const noRadiusLiteral = scaleRule({
     });
   },
 });
-
-// ── Press and primitives ────────────────────────────────────────────────────
 
 const RN_PRESSABLES = {
   'react-native': {
@@ -651,9 +581,6 @@ const noRnPressable = {
     schema: [],
   },
   create(context) {
-    // SDS.md "Touch on one element, motion on another": RN's Pressable is the
-    // trigger and usePressFeedback the motion, so a file that calls it may
-    // use RN's Pressable. Touchables stay banned either way.
     const pending = [];
     let givesFeedback = false;
     return {
@@ -670,7 +597,6 @@ const noRnPressable = {
   },
 };
 
-/** `pressed`, `!pressed`, `state.pressed`, `a && pressed`. */
 function mentionsPressed(node) {
   if (!node) return false;
   if (node.type === 'Identifier') return node.name === 'pressed';
@@ -735,8 +661,6 @@ const noVectorIcons = {
   },
 };
 
-// ── Surfaces ────────────────────────────────────────────────────────────────
-
 const noRawShadow = {
   meta: {
     type: 'problem',
@@ -762,14 +686,12 @@ const noRawShadow = {
 
 const GLASS_ELEMENT = /^Glass(?:[A-Z]\w*)?$/;
 
-/** The name a JSX element is written with: `GlassChip`, or `View` for `Animated.View`. */
 function jsxElementName(name) {
   if (name.type === 'JSXIdentifier') return name.name;
   if (name.type === 'JSXMemberExpression') return name.property.name;
   return null;
 }
 
-/** The first `Glass*` element written anywhere inside `node`, or null. */
 function findGlassElement(node) {
   if (!node || typeof node.type !== 'string') return null;
   if (node.type === 'JSXOpeningElement') {
@@ -834,7 +756,6 @@ const noFixedScheme = {
       JSXAttribute(node) {
         if (node.value) check(node, node.value.type === 'JSXExpressionContainer' ? node.value.expression : node.value);
       },
-      // An object's `style` key is a haptic or a font style, not a scheme.
       Property(node) {
         if (node.parent.type === 'ObjectExpression' && keyName(node) !== 'style') check(node, node.value);
       },
@@ -893,11 +814,9 @@ const noHandbuiltPart = {
       VariableDeclarator(node) {
         const init = node.init;
         if (!init) return;
-        // `const X = memo(() => …)` / `forwardRef(function …)` as well as a bare function.
         const fn = init.type === 'CallExpression' && init.arguments[0] && /Function|Arrow/.test(init.arguments[0].type) ? init.arguments[0] : init;
         if (fn.type === 'ArrowFunctionExpression' || fn.type === 'FunctionExpression') check(node.id);
       },
-      // `{t('common.retry')}` as a JSX child: ResultSection takes the label as primaryActionProps.
       CallExpression(node) {
         if (node.callee.type !== 'Identifier' || !/^(?:t|translate)$/.test(node.callee.name)) return;
         const label = node.arguments.find((a) => a.type === 'Literal' && typeof a.value === 'string');
@@ -907,7 +826,6 @@ const noHandbuiltPart = {
         }
       },
       'Program:exit'() {
-        // A wrapper over the SDS part is the intended shape (a HintBanner that renders <Callout>).
         for (const f of found) {
           if (!f.parts.some((part) => imported.has(part))) {
             context.report({ node: f.node, messageId: 'part', data: { name: f.name, kind: f.kind, target: f.target, rule: f.rule } });
@@ -918,17 +836,6 @@ const noHandbuiltPart = {
   },
 };
 
-// ── Accessibility ───────────────────────────────────────────────────────────
-
-/**
- * The `accessibilityRole` values React Native's Android view manager accepts,
- * read from the installed copy of ReactAccessibilityDelegate.kt: its
- * `AccessibilityRole.fromValue` throws on any other string, and the throw
- * tears the React host down, which blanks the app. The JS types accept more
- * (`tabbar` is iOS's), so the compiler does not catch it. Read rather than
- * copied, so a React Native bump moves the list with it; a file that no
- * longer parses fails the lint run instead of passing everything.
- */
 function readAndroidRoles() {
   const { readFileSync } = require('node:fs');
   const { dirname: dir, join: joinPath, resolve: resolvePath } = require('node:path');
@@ -951,7 +858,6 @@ function readAndroidRoles() {
 
 const ANDROID_ROLES = readAndroidRoles();
 
-/** `Platform.OS`, read by name. */
 function isPlatformOs(node) {
   return (
     node.type === 'MemberExpression' &&
@@ -963,11 +869,6 @@ function isPlatformOs(node) {
   );
 }
 
-/**
- * For a `Platform.OS === 'x'` (or `!==`) test, whether each branch of the
- * conditional can run on Android: `[consequent, alternate]`. Any other test
- * leaves both branches reachable there.
- */
 function androidBranches(test) {
   if (test.type !== 'BinaryExpression' || !['===', '!==', '==', '!='].includes(test.operator)) return [true, true];
   const [os, other] = isPlatformOs(test.left) ? [test.left, test.right] : [test.right, test.left];
@@ -979,7 +880,6 @@ function androidBranches(test) {
   return [onAndroidWhenTrue, !onAndroidWhenTrue];
 }
 
-/** `Platform.select({ … })`, read by name. */
 function isPlatformSelect(node) {
   return (
     node.type === 'CallExpression' &&
@@ -992,7 +892,6 @@ function isPlatformSelect(node) {
   );
 }
 
-/** The Platform.select keys whose value can reach an Android view. */
 const ANDROID_SELECT_KEYS = new Set(['android', 'native', 'default']);
 
 const androidAccessibilityRole = {
@@ -1007,7 +906,6 @@ const androidAccessibilityRole = {
     schema: [],
   },
   create(context) {
-    /** Reports every string that can reach an Android view's accessibilityRole. */
     function check(node) {
       if (!node) return;
       switch (node.type) {
@@ -1053,8 +951,6 @@ const androidAccessibilityRole = {
   },
 };
 
-// ── SDS API ─────────────────────────────────────────────────────────────────
-
 const ROLE_TYPES = '/^(?:SdsColor|FgColorName|BgColorName|StrokeColorName|PressableBgToken)$/';
 
 const noRoleCast = selectorRule(
@@ -1073,9 +969,6 @@ const recipeTypeImports = selectorRule(
   'A recipe imports types only, so its node --test can load it. Take tokens from the RecipeTheme argument instead. See packages/sds/SDS.md "Recipes".',
 );
 
-// ── Meta ────────────────────────────────────────────────────────────────────
-
-/** The rule IDs a directive lists, or [] when it lists none (every rule). */
 function listedRules(value) {
   return value
     .split(',')
@@ -1083,31 +976,12 @@ function listedRules(value) {
     .filter(Boolean);
 }
 
-/** The plugins whose rules run over a ratchet (ADR 0016): switched off only in the listed forms. */
 const GOVERNED = /^(?:sds|arch)\//;
 
-/** An inline config comment (`/* eslint sds/x: off *\/`) that configures a governed rule. */
 const INLINE_GOVERNED_CONFIG = /^\s*eslint\s(?:[^]*?[\s,{])?["']?(?:sds|arch)\/[\w-]+["']?\s*:/;
 
 const RATCHET_HOW_TO = ' See docs/how-to/work-under-the-lint-ratchet.md.';
 
-/**
- * Every disable says why, and a governed rule (`sds/*`, `arch/*`) is switched
- * off in three ways only: the rule's `files` scope in eslint.config.js, an
- * entry in scripts/eslint/sds-exceptions.cjs (`sds/*`), or a line-level
- * disable naming the rule with a reason after `--`. This rule rejects:
- *   - any disable with no reason, or one shorter than MIN_REASON;
- *   - a block or file-wide `eslint-disable` of a governed rule, with or without a reason;
- *   - an inline config comment that sets a governed rule.
- * A directive that lists no rules switches off every rule, governed ones
- * included, so it counts as governed, and a line-level one must name its rules.
- *
- * The directives come from ESLint's own parser (`getDisableDirectives`), so a
- * comment ESLint ignores, such as `// eslint-disable` written as a line
- * comment, is ignored here too. A comment that switches this rule itself off
- * silences its own report here; scripts/eslint/disable-guard.mjs runs the rule
- * again with inline config off, where nothing can.
- */
 const requireDisableReason = {
   meta: {
     type: 'problem',
@@ -1160,42 +1034,32 @@ const requireDisableReason = {
 
 module.exports = {
   meta: { name: 'eslint-plugin-sds', version: '0.0.0' },
-  /** The scales the messages name, exported for the test that pins them to the tokens. */
   scales: { type: TYPE_STEPS, spacing: SPACING_STEPS, radius: RADIUS_STEPS },
-  /** The roles sds/android-accessibility-role allows, exported for the test that pins the parse. */
   androidRoles: ANDROID_ROLES,
   rules: {
-    // Color
     'no-color-literal': noColorLiteral,
     'no-color-in-string': noColorInString,
     'no-sds-colors': noSdsColors,
     'no-static-theme': noStaticTheme,
     'no-use-adaptive': noUseAdaptive,
     'role-placement': rolePlacement,
-    // Text and type
     'no-rn-text': noRnText,
     'no-type-size-literal': noTypeSizeLiteral,
     'no-font-weight-literal': noFontWeightLiteral,
     'no-font-family-literal': noFontFamilyLiteral,
-    // Spacing and radius
     'no-spacing-literal': noSpacingLiteral,
     'no-radius-literal': noRadiusLiteral,
-    // Press and primitives
     'no-rn-pressable': noRnPressable,
     'no-press-opacity': noPressOpacity,
     'no-rn-primitive': noRnPrimitive,
     'no-vector-icons': noVectorIcons,
-    // Surfaces
     'no-raw-shadow': noRawShadow,
     'no-fixed-scheme': noFixedScheme,
     'no-entering-over-glass': noEnteringOverGlass,
     'no-handbuilt-part': noHandbuiltPart,
-    // Accessibility
     'android-accessibility-role': androidAccessibilityRole,
-    // SDS API
     'no-role-cast': noRoleCast,
     'recipe-type-imports': recipeTypeImports,
-    // Meta
     'require-disable-reason': requireDisableReason,
   },
 };

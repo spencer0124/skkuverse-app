@@ -16,12 +16,10 @@ export type HomeScreenPressableSection =
 
 function openTileTarget(id: string, target: HomeScreenTileTarget): void {
   logHomeContentSelect({ content_type: 'tile', item_id: id });
-  // WHY: a game and a mini app open alike, so their view_open sources compare.
   if (target.kind === 'game' || target.kind === 'miniapp') openMiniAppById(target.id, undefined, 'home_tile');
   else {
     handleSduiAction({
       ...target.action,
-      // WHY: every page on our webview host shares one <title>, so the tile's label heads it.
       webviewTitle: target.action.actionType === 'webview' ? target.title : undefined,
       source: 'home_tile',
     });
@@ -30,7 +28,6 @@ function openTileTarget(id: string, target: HomeScreenTileTarget): void {
 
 function withTilePress({ target, ...tile }: HomeScreenTile, promoted: PromotedTile | null): TossfaceGridItem {
   if (!promoted) return { ...tile, onPress: () => openTileTarget(tile.id, target) };
-  // WHY: a promoted game logs its tile tap as ever, then its promo tap, and opens with the slot's source.
   return {
     ...tile,
     viewRef: promoted.viewRef,
@@ -44,9 +41,8 @@ function withTilePress({ target, ...tile }: HomeScreenTile, promoted: PromotedTi
 export function useHome(): { sections: HomeScreenPressableSection[] } {
   const { t } = useT();
   const { data: miniApps } = useMiniAppIndex();
-  // WHY: a game the registry hides, or this build cannot open, has no tile and no hall line.
-  const gameIds = useOpenableGameIds();
-  const { tileOf } = usePromotedTiles(gameIds);
+  const openableGameIds = useOpenableGameIds();
+  const { tileOf } = usePromotedTiles(openableGameIds);
   const promotedOf = useCallback(
     ({ target }: HomeScreenTile) => (target.kind === 'game' ? tileOf(target.id) : null),
     [tileOf],
@@ -54,11 +50,11 @@ export function useHome(): { sections: HomeScreenPressableSection[] } {
 
   const sections = useMemo(() => {
     const layout = mockHomeLayout(t);
-    return toHomeSections(layout, { miniApps: miniApps ?? [], gameIds, t }).map(
+    return toHomeSections(layout, { miniApps: miniApps ?? [], openableGameIds, t }).map(
       (section): HomeScreenPressableSection =>
         section.kind === 'grid' ? { ...section, tiles: section.tiles.map((tile) => withTilePress(tile, promotedOf(tile))) } : section,
     );
-  }, [miniApps, gameIds, t, promotedOf]);
+  }, [miniApps, openableGameIds, t, promotedOf]);
 
   return { sections };
 }

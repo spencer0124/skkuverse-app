@@ -1,11 +1,3 @@
-/**
- * The Border's recipe: a line or a spacer per variant.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path ('stroke.neutralSubtle'). Spacing and radius are the real scales.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';

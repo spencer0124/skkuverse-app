@@ -1,5 +1,3 @@
-/** SEE: docs/explanation/shared-map.md */
-
 import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SafeAreaListener, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,10 +7,11 @@ import { SdsSpacing } from '@skkuverse/shared';
 import { GlassButtonGroup, GlassIconButton, useSemanticColors, createThemedStyles } from '@skkuverse/sds';
 import { logCampusContentSelect } from '@/platform/analytics';
 import { ActiveChipStrip } from './components/chrome/ActiveChipStrip';
+import { LocateRow } from './components/host/LocateRow';
 import { CampusChipRow } from './components/chrome/CampusChipRow';
 import { CampusSuggestionCard } from './components/CampusSuggestionCard';
 import { CampusToggle } from './components/chrome/CampusToggle';
-import { MAP_CONTROL_HEIGHT, MAP_CONTROL_GAP, MAP_TOP_INSET_GAP, MAP_TOOLBAR_HEIGHT, MAP_TOP_ROW_GAP, MAP_SCREEN_GUTTER, MAP_CHROME_FADE_MS } from './map-layout.constants';
+import { MAP_CONTROL_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOOLBAR_HEIGHT, MAP_TOP_ROW_GAP, MAP_SCREEN_GUTTER, MAP_CHROME_FADE_MS } from './map-layout.constants';
 import { TaskField } from './components/chrome/TaskField';
 import { FilterButton } from './components/chrome/FilterButton';
 import { FilterSheet } from './components/FilterSheet';
@@ -21,6 +20,7 @@ import { MapCanvas } from './components/canvas/MapCanvas';
 import { MapCompass } from './components/MapCompass';
 import { isFacing, isTracking } from './components/useLocationTracking';
 import { openSearch } from './map.service';
+import type { MapRootSheets } from './map-host.types';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
 import { useMapHost } from './useMapHost';
@@ -32,24 +32,20 @@ import type { TabScope } from './layers.rules';
 
 interface MapHostProps {
   sheetViews: Partial<MapSheetViewTable>;
-  /** CONTRACT(skkuverse-server): skkuverse-server/docs/reference/map-overlays-api.md §8.9. */
+  rootSheets: MapRootSheets;
   tabScope: TabScope;
   tab: MapTabId;
   children?: ReactNode;
-  /**
-   * WHY: the shared map sits under every tab, where VoiceOver would otherwise reach the markers through the screen
-   * in front.
-   */
   hiddenFromScreenReader?: boolean;
   visibleMapCamera?: boolean;
   launchAtUser?: boolean;
   campusSuggestions?: boolean;
-  /** WHY: off under Reduce Transparency (ADR 0023 d2). */
   toolbar?: { glass: boolean };
 }
 
 export function MapHost({
   sheetViews,
+  rootSheets,
   tabScope,
   tab,
   children,
@@ -73,7 +69,7 @@ export function MapHost({
     selectedCampus,
     layerState,
     now,
-    canvasOverlays,
+    canvasOverlays: deferredCanvasOverlays,
     stopShape,
     buildingCounts,
     chrome,
@@ -100,7 +96,7 @@ export function MapHost({
     handleChipClear,
     trackingMode,
     cameraBearing,
-    permissionGranted,
+    locationPermission,
     requestPermission,
     resetNorth,
     suggestion,
@@ -113,6 +109,7 @@ export function MapHost({
     tpl,
   } = useMapHost({
     sheetViews,
+    rootSheets,
     tabScope,
     tab,
     visibleMapCamera,
@@ -123,9 +120,8 @@ export function MapHost({
 
   const handleLayersPress = () => {
     logCampusContentSelect({ content_type: 'filter_button', item_id: 'open' });
-    filterSheetRef.current?.present?.();
+    filterSheetRef.current?.present();
   };
-  // WHY: the layers button keeps its place whatever the chrome (ADR 0022 d1).
   const layersItem = {
     key: 'layers',
     icon: <StackSimpleIcon size={20} color={color.fg.neutralMuted} />,
@@ -150,8 +146,7 @@ export function MapHost({
           onInitialized={handleMapInitialized}
           onCameraChanged={handleCameraChanged}
           onCameraIdle={handleCameraIdle}
-          // WHY: one render behind the sheets, so a back's answer is not held up by markers.
-          {...canvasOverlays}
+          {...deferredCanvasOverlays}
           now={now}
           stopShape={stopShape}
           buildingCounts={buildingCounts}
@@ -159,7 +154,6 @@ export function MapHost({
         />
       )}
 
-      {/* QUIRK(ios): UIKit glass mounted under an `entering` animation can render nothing until covered, so the new chrome appears at once and only the old one fades (MOTION-04). The column stays measured, so the visible map is padded by whatever is drawn. */}
       <View style={[styles.controlColumn, { top: insets.top + MAP_TOP_INSET_GAP }]} pointerEvents="box-none">
         {chrome === 'world' ? (
           <Animated.View
@@ -167,7 +161,6 @@ export function MapHost({
             exiting={FadeOut.duration(MAP_CHROME_FADE_MS)}
             style={styles.worldRows}
             pointerEvents="box-none"
-            // WHY: on the chrome's own view, so every swap measures.
             onLayout={handleControlsLayout}
           >
             {mapConfig && (
@@ -235,10 +228,8 @@ export function MapHost({
         ) : null}
       </View>
 
-      {/* WHY: moved by `translateY` from `top: 0`, since a transform runs on the UI thread and animating `top` would round-trip through layout every frame. Rendered before the children so a sheet wins an overlap. */}
-      <Animated.View style={[styles.lowerControlRow, locateStyle]} pointerEvents="box-none">
-        {/* WHY: permission outranks any suggestion: with location refused the locate button is inert, so a campus card would be advice the user cannot act on. `null` is not yet checked, not refused. */}
-        {permissionGranted === false ? (
+      <LocateRow style={locateStyle}>
+        {locationPermission === 'denied' ? (
           <CampusSuggestionCard
             message={t('map.campus.permission.message')}
             actionLabel={t('map.campus.permission.action')}
@@ -268,7 +259,6 @@ export function MapHost({
           )
         )}
         <View>
-          {/* WHY: absolute against the button, so appearing with `Face` cannot nudge it, and it inherits the transform. */}
           {isFacing(trackingMode) && (
             <View style={styles.compassSlot}>
               <MapCompass
@@ -289,7 +279,6 @@ export function MapHost({
               ) : (
                 <CrosshairSimpleIcon
                   size={20}
-                  // QUIRK(naver-map): after a pan the SDK drops to NoFollow, so this greys out via onOptionChanged.
                   color={trackingMode === 'Follow' ? color.fg.brand : color.fg.neutralMuted}
                   weight={isTracking(trackingMode) ? 'bold' : 'regular'}
                 />
@@ -298,7 +287,7 @@ export function MapHost({
             onPress={handleLocatePress}
           />
         </View>
-      </Animated.View>
+      </LocateRow>
 
       <MapRegistryContext.Provider value={registry}>
         <MapCommandsContext.Provider value={commands}>
@@ -318,7 +307,7 @@ export function MapHost({
         />
       )}
 
-      {/* QUIRK(android): `pointerEvents` reaches only a `ReactViewManager`, and `RNCSafeAreaProvider` is a `ViewGroupManager`, so the prop sits on a wrapping View; on the listener it is dropped and the full-screen view takes every touch. */}
+      {/* On Android, `pointerEvents` reaches only a `ReactViewManager`, and `RNCSafeAreaProvider` is a `ViewGroupManager`, so the prop sits on a wrapping View; on the listener it is dropped and the full-screen view takes every touch. */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <SafeAreaListener style={StyleSheet.absoluteFill} onChange={handleSafeAreaChange} />
       </View>
@@ -343,18 +332,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     position: 'absolute',
     right: 0,
     bottom: MAP_CONTROL_HEIGHT + 8,
-  },
-  lowerControlRow: {
-    position: 'absolute',
-    left: MAP_SCREEN_GUTTER,
-    right: MAP_SCREEN_GUTTER,
-    // WHY: the row's own height is what `translateY` subtracts, so it lands above the sheet.
-    top: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    // WHY: the lone locate button keeps its corner; the card's `flex: 1` claims the rest when shown.
-    justifyContent: 'flex-end',
-    gap: MAP_CONTROL_GAP,
   },
   controlRow: {
     flexDirection: 'row',

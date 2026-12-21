@@ -31,11 +31,7 @@ export function decidePromoCreative(
   return pickWeighted(eligible, roll);
 }
 
-/**
- * WHY: Korean only, since the copy is written for the campus audience the
- * comparison measures, and a foreign reader's taps would only add noise.
- */
-export function isPromoLanguage(lang: AppLanguage): boolean {
+export function isPromoAudience(lang: AppLanguage): boolean {
   return lang === 'ko';
 }
 
@@ -50,10 +46,6 @@ export interface DecidePromoImpressionInputs {
   covered: boolean;
 }
 
-/**
- * WHY: one impression per tab visit, so a re-render, a popped sheet or a return
- * from the opened game, all in the same visit, never sends a second.
- */
 export function decidePromoImpression({ visit, sentInVisit, seen, covered }: DecidePromoImpressionInputs): 'send' | 'wait' | 'done' {
   if (visit === 0 || covered) return 'wait';
   if (sentInVisit === visit) return 'done';

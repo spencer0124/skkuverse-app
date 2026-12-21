@@ -1,10 +1,3 @@
-/**
- * `/map/config` keeps a last-known-good copy (review note, 2026-10-23): a
- * relaunch on a slow network paints the served chips and campuses at once
- * instead of the bundled defaults, which carry no chips. Only the HTTP client
- * and MMKV are doubles; the cache's generic behavior is cachedQueryOptions'
- * own suite.
- */
 import { QueryClient } from '@tanstack/react-query';
 import { parseOrThrow } from '@skkuverse/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +31,6 @@ vi.mock('../../../../../packages/shared/src/api/client', () => ({
 
 const SERVED = parseOrThrow(mapConfigSchema, baseChips.data, 'map.config');
 
-/** A fresh client, as on a relaunch, with retries off as the app has them. */
 function newClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
@@ -51,17 +43,14 @@ beforeEach(() => {
 
 describe('the map config copy', () => {
   it('lets a relaunch with the network down show the chips and campuses last served', async () => {
-    // Arrange
     http.routes.set('/map/config', baseChips.data);
     await newClient().fetchQuery(mapConfigQueryOptions());
     http.down = true;
     const relaunch = newClient();
     const options = mapConfigQueryOptions();
 
-    // Act
     await relaunch.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     const data = relaunch.getQueryData(options.queryKey);
     expect(data?.chips.map((c) => c.id)).toEqual(SERVED.chips.map((c) => c.id));
     expect(data?.campuses).toEqual(SERVED.campuses);
@@ -69,20 +58,16 @@ describe('the map config copy', () => {
   });
 
   it('has no data after a failed fetch with nothing cached, so the hook applies the defaults', async () => {
-    // Arrange
     http.down = true;
     const client = newClient();
     const options = mapConfigQueryOptions();
 
-    // Act
     await client.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({ status: 'error', data: undefined });
   });
 
   it('keeps the stored copy when the server answers with no readable layer', async () => {
-    // Arrange
     http.routes.set('/map/config', baseChips.data);
     await newClient().fetchQuery(mapConfigQueryOptions());
     const unreadable = baseChips.data.layers.map((l) => ({ ...l, defaultVisibleWhen: { kind: 'seasonal' } }));
@@ -92,27 +77,22 @@ describe('the map config copy', () => {
     const relaunch = newClient();
     const options = mapConfigQueryOptions();
 
-    // Act
     await relaunch.fetchQuery(options).catch(() => undefined);
 
-    // Assert
     const data = relaunch.getQueryData(options.queryKey);
     expect(data?.chips.map((c) => c.id)).toEqual(SERVED.chips.map((c) => c.id));
     expect(data?.layers).toEqual(SERVED.layers);
   });
 
   it('seeds the query stale, so a relaunch still asks the server at once', async () => {
-    // Arrange
     http.routes.set('/map/config', baseChips.data);
     await newClient().fetchQuery(mapConfigQueryOptions());
     http.down = true;
     const client = newClient();
     const options = mapConfigQueryOptions();
 
-    // Act
     await client.ensureQueryData(options);
 
-    // Assert
     expect(client.getQueryState(options.queryKey)).toMatchObject({ status: 'success', dataUpdatedAt: 0 });
   });
 });

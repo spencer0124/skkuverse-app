@@ -1,6 +1,6 @@
 import { KST_OFFSET_MS } from '@skkuverse/shared';
 import { isSmallImage, toMarkdownImages, type MarkdownImage } from './markdown-image.rules';
-import { formatDisplayDate, startOfLocalDay } from './notice-date.rules';
+import { formatDisplayDate, startOfKstDay } from './notice-date.rules';
 import type {
   NoticeBrief,
   NoticeBriefBoard,
@@ -13,10 +13,9 @@ import type { NoticeDetail } from './notices.types';
 const KST_DATE_LENGTH = 10;
 
 function toKstDate(ms: number): string {
-  return new Date(startOfLocalDay(new Date(ms)) + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_LENGTH);
+  return new Date(startOfKstDay(new Date(ms)) + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_LENGTH);
 }
 
-/** WHY: `postedAt` is a KST day, sent as a bare date or as KST midnight; either reads as the same calendar day here. */
 function toPostedKstDate(postedAt: string): string | null {
   const ms = Date.parse(postedAt);
   return Number.isNaN(ms) ? null : toKstDate(ms);
@@ -53,7 +52,6 @@ export function hasNoticeBriefRefs(brief: NoticeBrief): boolean {
   );
 }
 
-/** WHY: a notice with no brief but an attachment usually says no more than "see the attachment", so a line points there. */
 export function hasAttachmentNote(brief: NoticeBrief): boolean {
   return brief.answer === null && brief.refs.attachments.length > 0;
 }
@@ -62,28 +60,31 @@ function hasBulletsPart(brief: NoticeBrief): boolean {
   return brief.answer !== null || hasAttachmentNote(brief);
 }
 
-/** WHY: the way to the full text follows the bullets when there are some, and closes the page when there are none. */
 export function hasViewAllUnderBullets(brief: NoticeBrief, hasFullBody: boolean): boolean {
   return hasFullBody && hasBulletsPart(brief);
 }
 
-/**
- * WHY: the audience and the timeline read as one block under the title, so no divider parts them; the images
- * ride under the bullets, or take the full text's place at the end when there are none.
- */
+function hasBodyPart(brief: NoticeBrief, hasFullBody: boolean): boolean {
+  return !hasBulletsPart(brief) && (brief.images.length > 0 || hasFullBody);
+}
+
+function isJoinedToAudienceAbove(part: NoticeBriefPart, partAbove: NoticeBriefPart | undefined): boolean {
+  return part === 'schedule' && partAbove === 'audience';
+}
+
 export function toNoticeBriefParts(brief: NoticeBrief, hasFullBody: boolean): NoticeBriefPartSlot[] {
   const shown: Record<NoticeBriefPart, boolean> = {
     audience: brief.audience !== null,
     schedule: brief.schedule !== null && brief.schedule.length > 0,
     bullets: hasBulletsPart(brief),
     refs: hasNoticeBriefRefs(brief),
-    body: !hasBulletsPart(brief) && (brief.images.length > 0 || hasFullBody),
+    body: hasBodyPart(brief, hasFullBody),
   };
   const order: NoticeBriefPart[] = ['audience', 'schedule', 'bullets', 'refs', 'body'];
   const parts = order.filter((part) => shown[part]);
   return parts.map((part, index) => ({
     part,
-    hasDividerBefore: index > 0 && !(part === 'schedule' && parts[index - 1] === 'audience'),
+    hasDividerBefore: index > 0 && !isJoinedToAudienceAbove(part, parts[index - 1]),
   }));
 }
 
@@ -96,7 +97,6 @@ export interface ToNoticeBriefInputs {
   boardName: string | null;
 }
 
-/** WHY: a brief with no bullets reads as none; the server sends null for it too. */
 function toAnswer(brief: NoticeDetail['brief']): NoticeBrief['answer'] {
   return brief !== null && brief.bullets.length > 0 ? brief : null;
 }
@@ -112,15 +112,16 @@ export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown'
   });
 }
 
-export function toNoticeBriefSources({ notice, boardName }: ToNoticeBriefInputs): NoticeBriefBoard[] {
-  return [
-    { boardName: boardName ?? notice.department ?? '', postedAt: notice.date, url: notice.sourceUrl },
-    ...notice.alsoPostedOn.map((copy) => ({
-      boardName: copy.sourceName,
-      postedAt: copy.date.slice(0, 10),
-      url: copy.sourceUrl,
-    })),
-  ];
+export function toAlsoPostedOnBoards({ alsoPostedOn }: Pick<NoticeDetail, 'alsoPostedOn'>): NoticeBriefBoard[] {
+  return alsoPostedOn.map((copy) => ({
+    boardName: copy.sourceName,
+    postedAt: copy.rawPostedAt.slice(0, 10),
+    url: copy.sourceUrl,
+  }));
+}
+
+export function toNoticeBriefBoards({ source, alsoPostedOn }: Pick<NoticeBrief, 'source' | 'alsoPostedOn'>): NoticeBriefBoard[] {
+  return [source, ...alsoPostedOn];
 }
 
 export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): NoticeBrief {
@@ -133,7 +134,7 @@ export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): Notic
       isEdited: notice.isEdited,
       url: notice.sourceUrl,
     },
-    sources: toNoticeBriefSources({ notice, boardName }),
+    alsoPostedOn: toAlsoPostedOnBoards(notice),
     answer: toAnswer(notice.brief),
     audience: notice.audience,
     body: { markdown: notice.contentMarkdown },

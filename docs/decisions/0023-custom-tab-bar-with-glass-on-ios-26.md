@@ -1,185 +1,91 @@
----
-title: Replace Native Tabs With a Custom Tab Bar, Glass on iOS 26 Only
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-25
-audience: internal
----
+# 0023. 모든 플랫폼에 custom tab bar 하나, glass는 iOS 26 이상만
 
-# Replace Native Tabs With a Custom Tab Bar, Glass on iOS 26 Only
+- 문제: NativeTabs는 tab마다 native screen, 아래에 둔 지도가 touch를 못 받고 tab press도 막을 수 없음
+- 결정: expo-router headless tabs 위 custom tab bar 하나, 지도 하나를 tab content 아래에 mount
 
-> Why the app drops NativeTabs for one custom tab bar on every platform, how one map sits under two
-> tabs, where glass is used, and what the switch must prove before its release. Read this before
-> touching `app/(tabs)/` or the SDS glass surfaces.
+| ID | 결정 |
+| --- | --- |
+| D1 | 모든 플랫폼에 custom tab bar 하나 |
+| D2 | glass는 iOS 26 이상만 |
+| D3 | NativeTabs가 주던 동작을 다시 구현, 지도는 앱 시작 때 렌더 |
+| D4 | 모든 빌드가 shared-map shell |
 
-## Status
+## 결정
 
-Accepted, 2026-10-23. The switch is released only after the checks in decision 5 pass.
+### D1. 모든 플랫폼에 custom tab bar 하나
 
-## Context
+- 결정: NativeTabs(iOS 26 이상)와 JS Tabs(iOS 26 미만, Android)를 tab bar 하나로 대체
+  - `expo-router/ui` headless tabs, tab을 `useTabsWithTriggers`에 data로 전달
+  - `TabList`·`TabTrigger` 없음, `Tabs`는 직계 자식 `TabList`만 찾는데 bar는 map host 안
+  - tab route와 deep link 유지
+- 결정: bar는 MIT `expo-glass-tabs`를 vendor해 Instagram bar처럼 고침, npm 의존성 없음
+  - icon만, tab마다 accessibility label
+  - press에 부풂, lens는 drag 속도로 늘어남, 기하는 기기에서 계산
+  - Phosphor icon, 대기 `regular`, 선택 `fill`, 두 shell 공통
+  - `SquaresFour`(mini app), `MegaphoneSimple`(공지), `MapTrifold`(지도), `Bus`(교통)
+  - `MapTrifold`: pin은 지도가 아닌 장소 하나로 읽힘
+  - `Bus`는 0.86 배율, glyph가 다른 icon보다 약 1/3 넓음
+- 결정: 지도는 tabs layout에 한 번 mount, tab content 아래
+  - map·transit tab content는 `TabSlot` `renderFn`으로 `pointerEvents="box-none"`
+  - 빈 곳 touch는 지도로, sheet·chip·floating bar는 자기 touch
+  - box-none은 `TabSlot`의 `style`에, `pointerEvents` prop은 무시됨
+  - `TabSlot`은 `detachInactiveScreens={false}`, 기본 native container의 UIKit view가 touch를 모두 가져감
+  - map·transit tab layout은 중첩 Stack 없는 `<Slot/>`, 중첩 Stack screen이 touch를 가져가고 지도 위를 칠함
+  - 두 tab에서 연 전체 page는 root Stack에 push
+  - 숨은 tab은 mount 유지, freeze 없음
+- 결정: map과 transit feature는 서로 import하지 않음
+  - shell이 transit의 `TransitSheetViews`를 map의 view 표 옆에 조립, `TransitPlaceFeed`를 map host 안에 mount
+  - transit은 runtime에 map을 import, map은 transit을 `import type`으로만 지칭
+  - 노선 layer는 `/map/config` `tabs`로 transit tab에 도달
+- 근거: 2026-10-23 iOS 26.5·18.6 simulator UIKit hit-testing, `detachInactiveScreens`·`<Slot/>` 없이는 touch가 지도에 닿지 않음
+- 감수: system tab bar의 lens morph 포기
+- 감수: HIG는 system component 선호, custom tab bar나 custom view glass의 App Store 거절 사례는 찾지 못함
+- 기각: 지도 instance 둘과 camera 동기화
+  - 지도 메모리 2배
 
-[ADR 0022](0022-places-open-on-the-map-intents-start-in-transit.md) needs the transit and map tabs
-to share one map. With NativeTabs (iOS 26+) that is practically impossible:
+### D2. glass는 iOS 26 이상만
 
-- Each tab is its own native screen inside a `UITabBarController`. A map mounted beneath the tab
-  container would not receive touches, because the UIKit container takes them first.
-- iOS NativeTabs cannot prevent a tab press (`canPreventDefault: false`), so the transit item cannot
-  be turned into a mode switch inside the map tab.
+- 결정: iOS 26 이상은 `expo-glass-effect`의 native Liquid Glass
+  - 대상: tab bar, sheet, SDS glass surface
+  - glass와 흰 surface의 분기는 `GLASS_AVAILABLE` 하나
+- 결정: iOS 26 미만, Android, iOS 26의 Reduce Transparency는 blur 없는 흰 surface
+  - tab bar는 그림자 있는 흰 capsule, dark blur 없음
+- 결정: glass를 흉내 내는 surface 없음
+- 근거: Android Naver 지도는 `SurfaceView`에 그림, blur library가 sample 못 해 지도 위 흉내 glass는 평평한 판
 
-A second map instance with a synced camera would work, at twice the map memory. A custom tab bar
-removes the constraint instead.
+### D3. NativeTabs가 주던 동작을 다시 구현, 지도는 앱 시작 때 렌더
 
-## Decision
+- 결정: 다시 구현한 동작
+  - scroll down에 bar가 균일하게 줄고 scroll up에 복귀
+  - tab 사이 drag: lens가 손가락을 따라가고 놓을 때 그 tab 선택
+  - tab bar 높이 context로 하단 inset
+  - tab 재탭: 맨 위로 scroll 또는 root로 pop
+  - 공지 badge
+  - accessibility: tab role, 선택 상태, 위치
+  - keyboard가 열리면 bar 숨김
+  - tab focus analytics
+  - iPad도 phone의 하단 bar
+  - iOS 26 공지 검색·필터 진입, NativeTabs bottom accessory 대체
+  - map sheet의 tab bar 겹침 측정
+- 결정: Android back
+  - 중간 높이 sheet를 접고, 다음 sheet stack을 pop
+  - home이 아닌 tab의 root는 home으로, home의 root는 앱 종료
+  - tab router 자체 back은 `'none'`(`TAB_BACK_BEHAVIOR`)
+  - router 기본 back은 map tab cold start를 back loop에 빠뜨림
+- 결정: 지도는 첫 방문이 아닌 앱 시작 때 렌더
+  - line이 목록만큼 빨리 열림
+  - home·공지가 앞에 있어도 지도 유지
+  - 메모리 6 GB 이하 iPhone은 background에서 지도 해제
+- 감수: 지도·교통 tab을 열지 않는 사용자도 지도 메모리 부담
 
-### 1. One custom tab bar on every platform
+### D4. 모든 빌드가 shared-map shell
 
-NativeTabs (iOS 26+) and the JS Tabs (iOS < 26, Android) are replaced by one tab bar built on
-expo-router's headless tabs (`expo-router/ui`: `TabList`, `TabTrigger`, `TabSlot`). The routes under
-`app/(tabs)/` and their deep links stay.
-
-> [!NOTE]
-> 2026-10-23, as built: the shell passes the tabs to `useTabsWithTriggers` as data
-> and renders no `TabList` or `TabTrigger`. `Tabs` only finds a `TabList` that is its direct child,
-> and the bar sits inside the map host (`apps/mobile/src/bootstrap/SharedMapShell.tsx`).
-
-> [!NOTE]
-> 2026-10-24: the owner first chose `expo-glass-tabs` (JavaScript only, MIT) as the tab bar, to
-> adopt as published, and later the same day had it vendored and reworked after Instagram's bar. It
-> lives in `apps/mobile/src/bootstrap/glass-tabs/` (its README names the upstream commit and every
-> local change); the npm dependency is gone, so decision 4 holds with nothing new in the binary.
-> The bar is icon-only, each tab with its accessibility label. It shrinks uniformly on scroll and
-> swells on press. Its lens stretches with drag speed, and its geometry comes from the device.
-> The icons are Phosphor, regular when idle and fill when selected, the same in both shells:
-> `SquaresFour` (mini apps), `MegaphoneSimple` (notices), `MapTrifold` (map; a pin read as one
-> place, not a map) and `Bus` (transit, drawn at an optical 0.86 because its glyph is about a third
-> wider than the others).
-
-The map is mounted once in the tabs layout, beneath the tab content. The map and transit tabs render
-their content with `pointerEvents="box-none"` through `TabSlot`'s `renderFn`, so a touch on an empty
-area reaches the map, while the sheet, the chips and the floating tab bar take their own touches.
-
-### 2. Glass on iOS 26+ only
-
-- **iOS 26+**: native Liquid Glass through `expo-glass-effect` on the tab bar, the sheet and the SDS
-  glass surfaces, as the SDS already does behind `GLASS_AVAILABLE`.
-- **iOS < 26 and Android**: the current white surfaces without blur.
-- **Reduce Transparency on iOS 26**: the white surfaces.
-
-The tab bar follows the same rule (2026-10-24, after a same-day trial of the library's own blur on
-every platform): light glass on the SDS roles on iOS 26+. Below iOS 26, on Android and under Reduce
-Transparency it is a white capsule with a shadow. It has no dark blur.
-
-No surface emulates glass. On Android the Naver map draws into a `SurfaceView`, which blur libraries
-cannot sample, so emulated glass over the map would show a flat panel there and a blur elsewhere.
-That is less consistent than plain surfaces.
-
-### 3. What the switch drops and rebuilds
-
-- **Shrinking on scroll:** first dropped for later, then brought in by the owner (2026-10-24, an
-  Instagram-style reference): the bar shrinks on scroll down and returns on scroll up. Only the
-  system's own lens morph is given up for good; scrubbing across tabs is rebuilt (decision 2), and
-  everything else about the bar is now ours to change.
-- **Re-implemented:** the bottom inset (a tab bar height context), re-tapping a tab to scroll to top
-  or pop to its root, the notices badge, accessibility (tab role, selected state, position), hiding
-  the bar under the keyboard, the Android back key (it collapses a part-way sheet, then pops the
-  sheet stack, and at a tab's root goes to home), the tab
-  focus analytics, and iPad, which keeps the phone's bottom bar. Also the notices search and
-  filter entry on iOS 26, which lives in the NativeTabs bottom accessory today (the fallback bar
-  shows only without glass), and the map sheet's tab bar overlap, which is measured from the native
-  tab bar's safe area.
-- **Rendered at launch:** the map renders when the app starts, not on the first visit, and without
-  waiting for `/map/config`.
-
-> [!NOTE]
-> 2026-10-23, as built: two of these changed after the decision.
->
-> - Dragging across tabs is back. Decision 2's floating capsule ports the scrub from expo-glass-tabs
->   (MIT): the lens follows the finger, and the tab under it is selected on release. The lens morph
->   of the system bar is still not reproduced.
-> - Android back at the root of every tab except home goes to home, notices included. At home's root
->   the key exits the app. The tab router's own back behaviour is `'none'` (`TAB_BACK_BEHAVIOR` in
->   `apps/mobile/src/bootstrap/tab-bar.rules.ts`), because its default sent a cold start on a map
->   tab into a back loop.
-
-The step 1 prototype (iOS 26.5 and iOS 18.6 simulators, 2026-10-23) found two conditions without
-which touches never reach the map, both traced with UIKit hit-testing:
-
-- `TabSlot` renders with `detachInactiveScreens={false}`. The default native screen container wraps
-  a `UINavigationController` whose plain UIKit views take every touch, and `pointerEvents`
-  does not reach them. Box-none goes in `TabSlot`'s `style`; it ignores a `pointerEvents` prop.
-- The map and transit tabs have no nested Stack: their `_layout.tsx` is a `<Slot/>`. A nested
-  Stack's screen takes the touch and its theme paints over the map. A full page opened from either
-  tab (a timetable shuttle, taxi pooling) pushes on the root Stack.
-
-Hidden tabs stay mounted and nothing freezes them; freezing a hidden tab, if wanted, is ours to add.
-Not exercised: pinch and double-tap (the simulator tool has no multi-touch), and Android.
-
-### 4. It goes out as an OTA to 3.6.2
-
-The switch is JavaScript only. On 2026-10-23 the 3.6.2 OTA branch and `dev` had identical
-`package.json`, `yarn.lock` and `runtimeVersion`, and every module it needs (`expo-router/ui`,
-`expo-glass-effect`, `react-native-reanimated`, `react-native-screens`, `@gorhom/bottom-sheet`,
-`react-native-keyboard-controller`) is in the 3.6.2 binary. NativeTabs' native code stays in the
-binary, unused. No `runtimeVersion` bump ([ADR 0004](0004-self-hosted-ota-fixed-runtime-version.md));
-re-check the native diff if a native dependency lands before the switch.
-
-The tab bar and the ADR 0022 map work are built together and go out in one OTA. The NativeTabs
-layout and today's line screens stay in the bundle beside the new ones. One flag on `/app/config`,
-cached on the device, picks the old or the new experience when the module loads, covering both the
-layout and the `/bus/realtime` redirect. The server can switch every install back without a new OTA
-if the release misbehaves in a way the automatic rollback does not catch.
-
-> **Update 2026-10-25.** The server switch is removed. The owner chose to release the shared map to
-> every build, and the server stops serving `features.sharedMapShell`, so the app no longer reads
-> it: `decideShell` (`apps/mobile/src/bootstrap/shell.rules.ts`) runs the shared map on every
-> build, prerelease and store alike. The native-tabs shell stays in the bundle only behind the
-> local `SHELL_OVERRIDE`, for a developer to compare against, until it retires in a later change.
-> The way back from a bad release is now the automatic rollback or a new OTA. The features the
-> shared map still holds back from a store build are the gates in `PRERELEASE_GATES`
-> (`apps/mobile/src/platform/ota.rules.ts`).
-
-### 5. Proved before release
-
-- During development: touches reach the map through the box-none tab content, with the real sheet
-  and markers, on an iOS 26+ simulator only. No older iOS simulator and no Android emulator is used;
-  the white-surface path that iOS < 26 shares with Android is seen in the owner's Android check.
-- Before the release: the owner checks the release candidate on an Android device (touches through
-  the tab content, the sheet and the map, startup and memory with the map rendered at launch), and
-  the new shell runs on devices from an OTA test bundle before the production OTA.
-
-If the touch check fails, ADR 0022 falls back to two map instances with a synced camera. The step 1
-prototype ran on the iOS simulator with a plain list instead of the real sheet, by the owner's
-choice; it lets the restructuring start, and the real-sheet check comes with step 2.
-
-## Consequences
-
-- A broken navigation shell breaks the whole app, and it goes out over the air: the test-bundle run
-  in decision 5 is not optional. The OTA's automatic rollback covers only a crash before the first
-  render; a native crash after the map mounts, an error an error boundary catches, or a screen that
-  takes no touches is not rolled back. Because the shell and the map work go out in one OTA, the
-  `/app/config` flag in decision 4 is the way back, not disabling the bundle; it must be tested in
-  both positions before release. (2026-10-25: the flag is removed, see the update to decision 4. Both
-  shells are still reachable through the local override until the native tabs retire.)
-- The map and transit features must not import each other (the feature-cycle check rejects it).
-  The map feature owns the map host and the place sheets; the transit feature registers its sheets
-  and layers with it at load time. (2026-10-23, as built: nothing registers at load time. The
-  shared-map shell composes the transit feature's view table, `TransitSheetViews`, beside the map's
-  and mounts its stop feed, `TransitPlaceFeed`, inside the host. The route layers reach the transit
-  tab through `/map/config` `tabs`. Transit imports the map at run time, and the map names transit
-  only through `import type`, which the feature-cycle check does not count. See
-  [shared-map.md](../explanation/shared-map.md#the-map-and-transit-boundary).)
-- The iOS 26 chain-root rule for `minimize-on-scroll` (`docs/explanation/ios-26-native-tabs-minimize.md`
-  and its CLAUDE.md section) and the native tab icon pipeline retire with NativeTabs.
-- The `GLASS_AVAILABLE` branches stay: they are now the one switch between glass and white surfaces.
-- The map keeps its memory while home or notices is in front. Pausing it there is a measurement for
-  decision 5, not a decision yet.
-- No App Store rejection for a custom tab bar or for glass on custom views was found. The HIG prefers
-  system components, which this trades away.
-
-## Related
-
-- [ADR 0022](0022-places-open-on-the-map-intents-start-in-transit.md): what the shared map is for
-- [ADR 0004](0004-self-hosted-ota-fixed-runtime-version.md): the OTA runtime rule
-- `apps/mobile/src/features/map/components/canvas/MapOverlayLayer.tsx`: marker rules a pre-rendered map must keep
-- [shared-map.md](../explanation/shared-map.md): the two shells, the host and the sheet stacks as built
+- 결정: `decideShell`이 prerelease와 store 모든 빌드에 shared-map shell
+  - native-tabs shell은 개발자 비교용 local `SHELL_OVERRIDE` 뒤에만, 강제 값 commit 금지
+  - `SHELL`은 route file만 module scope에서 읽음, feature는 읽지 않음
+- 결정: store 빌드에서 빼는 기능은 `PRERELEASE_GATES` 목록 하나
+- 결정: 나쁜 배포의 복구는 OTA 자동 rollback이나 새 OTA
+- 감수: 자동 rollback은 첫 render 전 crash만 처리
+  - 지도 mount 뒤 native crash, error boundary가 잡은 오류, touch를 받지 않는 화면은 rollback 없음
+- 기각: `/app/config` flag로 server가 shell 선택
+  - owner가 모든 빌드에 shared map 배포를 선택 (2026-10-25)

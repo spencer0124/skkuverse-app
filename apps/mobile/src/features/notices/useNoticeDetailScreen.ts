@@ -6,7 +6,6 @@ import { useT } from '@skkuverse/shared';
 import { useSemanticColors } from '@skkuverse/sds';
 import { logNoticeView, logNoticesContentSelect } from '@/platform/analytics';
 import type { NoticesContentType } from '@/platform/analytics.types';
-import { isPageReturn } from '@/platform/analytics.rules';
 import { openExternalUrl, openInAppBrowser, openWebLink, shareContent } from '@/platform/handoff';
 import { openMapPlace } from '@/features/web/web.service';
 import { useReviewPrompt } from '@/features/feedback/useReviewPrompt';
@@ -23,10 +22,11 @@ import type { NoticeBriefAttachment } from './notice-brief.types';
 import type { NoticeRefLink } from './notice-refs.types';
 import type { NoticeScheduleFold } from './notice-schedule.types';
 import type { NoticeScheduleMapTarget } from './components/useNoticeScheduleSection';
+import { useLatest } from './components/useLatest';
 
 const SCHEDULE_FOLD_CONTENT = {
-  past: 'detail_schedule_past',
-  more: 'detail_schedule_more',
+  earlier: 'detail_schedule_past',
+  later: 'detail_schedule_more',
 } as const satisfies Record<NoticeScheduleFold, NoticesContentType>;
 
 export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
@@ -39,12 +39,11 @@ export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {
 interface UseNoticeDetailScreenInputs {
   sourceId: string;
   articleNo: number;
-  /** WHY: a notice pushed back by closing a place it opened is the same visit, so it logs no second view. */
-  source: string | undefined;
+  isPageReturn: boolean;
   reviewIcon: ReactNode;
 }
 
-export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon }: UseNoticeDetailScreenInputs) {
+export function useNoticeDetailScreen({ sourceId, articleNo, isPageReturn, reviewIcon }: UseNoticeDetailScreenInputs) {
   const { t } = useT();
   const color = useSemanticColors();
   const router = useRouter();
@@ -86,19 +85,13 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     });
   }, [unsaveBookmark, router, t]);
 
-  // WHY: keyed on whether the notice has loaded, so a background refetch does not log a second view.
   const isLoaded = data !== undefined;
   useEffect(() => {
-    if (!isLoaded || isPageReturn(source)) return;
+    if (!isLoaded || isPageReturn) return;
     logNoticeView({ sourceId, articleNo });
-  }, [isLoaded, source, sourceId, articleNo]);
+  }, [isLoaded, isPageReturn, sourceId, articleNo]);
 
-  // QUIRK(ios): a new `data` reference would rebuild the header options, and react-native-screens
-  // re-applying the bar items is the window in which UIBarButtonItem flashes its title. Read at call time.
-  const dataRef = useRef(data);
-  useEffect(() => {
-    dataRef.current = data;
-  }, [data]);
+  const latestDataRef = useLatest(data);
 
   const listedBrief = useMemo(
     () => (brief ? { ...brief, refs: toListedRefs(brief.refs, brief.body.markdown) } : undefined),
@@ -136,7 +129,6 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
     sourceAfterDismiss.current = url;
     setSourcesOpen(false);
   }, []);
-  // QUIRK(gorhom-bottom-sheet): a modal presented over the open sheet stacks under it, so the source opens only once the sheet has dismissed.
   const onSourcesDismiss = useCallback(() => {
     setSourcesOpen(false);
     const url = sourceAfterDismiss.current;
@@ -159,7 +151,6 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
           : 'detail_attachment_download',
         item_id: a.name,
       });
-      // WHY: the in-app browser cannot draw hwp, doc or zip, so those go straight to download.
       openAttachment(a.url, previewable ? 'inline' : 'download', a.name);
     },
     [openAttachment],
@@ -167,7 +158,7 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
 
   const onLinkPress = useCallback(
     (link: NoticeRefLink) => {
-      void openWebLink(toLinkHref(link.url), {
+      void openWebLink(toLinkHref(link.rawUrl), {
         ...noticeInAppBrowserOptions,
         controlsColor: color.fg.brand,
         toolbarColor: color.bg.layerDefault,
@@ -204,7 +195,7 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
   }, []);
 
   const onSave = useCallback(() => {
-    const current = dataRef.current;
+    const current = latestDataRef.current;
     if (!current) return;
     void toggleBookmark(current).then((outcome) => {
       if (outcome === 'auth-required') {
@@ -214,15 +205,15 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
         setToastText(t('notices.saveFailed'));
       }
     });
-  }, [toggleBookmark, t, router]);
+  }, [latestDataRef, toggleBookmark, t, router]);
 
   const onShare = useCallback(() => {
-    const current = dataRef.current;
+    const current = latestDataRef.current;
     if (!current) return;
     const share = toNoticeShare(current, Platform.OS === 'ios' ? 'ios' : 'android');
     logNoticesContentSelect({ content_type: 'detail_share', item_id: share.itemId });
     void shareContent(share.content);
-  }, []);
+  }, [latestDataRef]);
 
   return {
     ...state,

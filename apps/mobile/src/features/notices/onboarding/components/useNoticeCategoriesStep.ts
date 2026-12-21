@@ -5,6 +5,7 @@ import { requireSession } from '@/features/auth/auth.service';
 import { setNoticeTabEnabled } from '@/features/notifications/notifications.service';
 import { logHandledError } from '@/platform/crashlytics';
 import { logNotificationTabToggle } from '@/platform/analytics';
+import { isNoticeTabEnabled } from '../../notice-tab-enabled.rules';
 import { useNoticeTabs } from '../../useNoticeTabs';
 
 export function useNoticeCategoriesStep() {
@@ -36,7 +37,7 @@ export function useNoticeCategoriesStep() {
   );
 
   const isOn = useCallback(
-    (key: string) => preferences.noticeTabEnabled?.[key] !== false,
+    (key: string) => isNoticeTabEnabled(preferences.noticeTabEnabled, key),
     [preferences.noticeTabEnabled],
   );
 

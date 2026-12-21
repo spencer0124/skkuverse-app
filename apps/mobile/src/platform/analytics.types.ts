@@ -11,7 +11,7 @@ import type { InstallArrival } from './diagnostics-install-move.rules';
 import type { AppCheckFailureKind } from './app-check.rules';
 import type { HandoffKind } from './handoff.rules';
 import type { AnonTrigger } from '@/features/auth/anon-session.rules';
-import type { AnonFailureClass, AuthFailureClass } from '@/features/auth/sign-in-errors.rules';
+import type { AnonFailureClass, AuthFailureClass, SignInFunnelDetail } from '@/features/auth/sign-in-errors.rules';
 import type { ServiceSource } from '@/features/transit/schedule/schedule-config.rules';
 import type { TransitItemKind } from '@/features/transit/transit.types';
 import type { PromoParams } from '@/features/promo/promo.types';
@@ -22,11 +22,6 @@ import type { LaunchGateMs } from '@/bootstrap/launch-gates.rules';
 
 export type TrackingStatus = 'undetermined' | 'granted' | 'denied';
 
-/**
- * WHY: every new event goes here and through `track()`, never a new wrapper: a closed set keeps the
- * property under GA4's 500-name quota and its params ids, never free text, an email or a location.
- * SEE: docs/explanation/analytics.md ("Adding an event")
- */
 export interface EventMap {
   view_open: { view: ViewName; item_id?: string; source: EntrySource; nth?: number; nth_all?: number };
   view_close: { view: ViewName; item_id?: string; dwell_ms: number };
@@ -127,7 +122,6 @@ export type GameAction =
   | 'close'
   | 'close_midrun';
 
-/** WHY: `chip`, `portal` and `home` are declared ahead of any caller; the first caller of each says here what it means. */
 export type ChipSource = 'row' | 'overlay' | 'chip' | 'portal' | 'push' | 'deeplink' | 'home';
 
 export type TransitLoadSurface = 'transit_tab' | 'subway' | 'bus_config' | 'bus_schedule' | 'bus_stop';
@@ -235,7 +229,6 @@ export type SettingsContentType =
   | 'row_debug_logs'
   | 'signin_from_account_anon';
 
-/** WHY: prefixed, so a feed banner never reads as a home banner (`HomeContentType` `banner`). */
 export type SduiContentType = 'sdui_banner' | 'sdui_banner_viewer' | 'notice_widget' | 'button_grid_item';
 
 export type MealsContentType = 'meals_campus' | 'meals_day' | 'meals_cafeteria' | 'meals_tab' | 'meals_fixed_menu';
@@ -271,10 +264,6 @@ export type OnboardingAction =
   | 'toggle_category'
   | 'complete';
 
-/**
- * WHY: its own event, not `onboarding_step`: the intro is a tour every anonymous user sees, and merging
- * it with the configuration wizard would make the wizard's drop-off unreadable.
- */
 export type IntroStepKey = 'shuttle' | 'map' | 'notices' | 'login';
 
 export type IntroAction =
@@ -354,17 +343,13 @@ export interface LogHomeContentSelectInputs {
   item_id: string;
 }
 
-export interface LogOnboardingStepInputs {
-  step: OnboardingStepKey;
-  action: OnboardingAction;
-  detail?: string;
-}
+type LogStepInputs<Step, Action extends string> =
+  | { step: Step; action: Exclude<Action, 'signin_error'>; detail?: string }
+  | { step: Step; action: Extract<Action, 'signin_error'>; detail: SignInFunnelDetail };
 
-export interface LogIntroStepInputs {
-  step: IntroStepKey;
-  action: IntroAction;
-  detail?: string;
-}
+export type LogOnboardingStepInputs = LogStepInputs<OnboardingStepKey, OnboardingAction>;
+
+export type LogIntroStepInputs = LogStepInputs<IntroStepKey, IntroAction>;
 
 export interface LogNotificationTabToggleInputs {
   tab_key: string;

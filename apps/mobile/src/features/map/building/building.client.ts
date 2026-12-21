@@ -1,4 +1,3 @@
-// SEE: docs/decisions/0020-app-architecture.md (D1): one client for the server's /building module.
 import { queryOptions } from '@tanstack/react-query';
 import {
   ApiEndpoints,
@@ -10,6 +9,7 @@ import type { BuildingDetail, BuildingSearchResult } from './building.types';
 
 export const BUILDING_DETAIL_KEY = ['building', 'detail'] as const;
 export const BUILDING_SEARCH_KEY = ['building', 'search'] as const;
+export const BUILDING_INSIDE_SEARCH_KEY = ['building', 'inside-search'] as const;
 
 export function buildingDetailQueryOptions(skkuId: number | null) {
   return queryOptions<BuildingDetail>({
@@ -38,6 +38,23 @@ export function buildingSearchQueryOptions(query: string, campus?: string) {
         ApiEndpoints.buildingSearch(),
         (envelope) => parseOrThrow(buildingSearchSchema, envelope, 'GET /building/search'),
         { params },
+      );
+      if (result.ok) return result.data;
+      throw result.failure;
+    },
+    enabled: query.trim().length > 0,
+    staleTime: 30_000,
+  });
+}
+
+export function buildingInsideSearchQueryOptions(skkuId: number, query: string) {
+  return queryOptions<BuildingSearchResult>({
+    queryKey: [...BUILDING_INSIDE_SEARCH_KEY, skkuId, query],
+    queryFn: async () => {
+      const result = await safeGet(
+        ApiEndpoints.buildingSearch(),
+        (envelope) => parseOrThrow(buildingSearchSchema, envelope, 'GET /building/search'),
+        { params: { q: query, skkuId: String(skkuId) } },
       );
       if (result.ok) return result.data;
       throw result.failure;

@@ -75,7 +75,7 @@ export function BoardingStopDetail({
             </Skeleton.Animate>
           )}
           <Image
-            // QUIRK(expo-image): keeps the old bitmap until a new one loads, and switching routes swaps every photo.
+            // expo-image keeps the old bitmap until a new one loads, and switching routes swaps every photo.
             key={photoUrl}
             source={{ uri: photoUrl }}
             style={styles.photo}

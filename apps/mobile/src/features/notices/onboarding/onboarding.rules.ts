@@ -1,24 +1,33 @@
+import { MAX_INTEREST_DEPTS, type Campus } from '@skkuverse/shared';
+import type { TabSource } from '../notices.types';
+import { ANY_CAMPUS, ONBOARDING_STEP } from './onboarding.constants';
 import type { OnboardingAction, OnboardingState, OnboardingStep } from './onboarding.types';
 
-/**
- * WHY: a pure rules file so vitest needs no React Native; the skips (3 to 5 and 5 to 3 with `skipLogin`,
- * 7 to 5 when declined) are the only non-±1 steps, and a wrong one strands the user on a dead page.
- */
-
-export const MAX_INTEREST_DEPTS = 4;
+export function isOnCampus(source: Pick<TabSource, 'campus'>, campus: Campus): boolean {
+  return source.campus == null || source.campus === ANY_CAMPUS || source.campus === campus;
+}
 
 export const initialState: OnboardingState = {
-  step: 1,
+  step: ONBOARDING_STEP.campus,
   campus: null,
   primaryDeptId: null,
   interestDeptIds: [],
   userName: null,
-  notificationsAccepted: null,
+  notificationChoice: 'unanswered',
   seededPickerSelections: null,
   skipLogin: false,
 };
 
 export function reducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
+  const next = reduceWizard(state, action);
+  const seedInputsChanged =
+    next.campus !== state.campus ||
+    next.primaryDeptId !== state.primaryDeptId ||
+    next.interestDeptIds !== state.interestDeptIds;
+  return seedInputsChanged ? { ...next, seededPickerSelections: null } : next;
+}
+
+function reduceWizard(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case 'SET_CAMPUS':
       return { ...state, campus: action.campus };
@@ -28,13 +37,10 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
         ...state,
         primaryDeptId: action.deptId,
         interestDeptIds: state.interestDeptIds.filter((id) => id !== action.deptId),
-        // WHY: an edit after ACCEPT invalidates the seeded picker, so finalize reassembles from fresh state.
-        seededPickerSelections: null,
       };
 
     case 'SKIP_PRIMARY_DEPT':
-      // WHY: the interest picks are kept; only the primary is cleared.
-      return { ...state, primaryDeptId: null, seededPickerSelections: null };
+      return { ...state, primaryDeptId: null };
 
     case 'TOGGLE_INTEREST_DEPT': {
       const exists = state.interestDeptIds.includes(action.deptId);
@@ -42,19 +48,17 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
         return {
           ...state,
           interestDeptIds: state.interestDeptIds.filter((id) => id !== action.deptId),
-          seededPickerSelections: null,
         };
       }
       if (state.interestDeptIds.length >= MAX_INTEREST_DEPTS) return state;
       return {
         ...state,
         interestDeptIds: [...state.interestDeptIds, action.deptId],
-        seededPickerSelections: null,
       };
     }
 
     case 'CLEAR_INTEREST_DEPTS':
-      return { ...state, interestDeptIds: [], seededPickerSelections: null };
+      return { ...state, interestDeptIds: [] };
 
     case 'SET_USER':
       return { ...state, userName: action.name };
@@ -62,27 +66,28 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
     case 'ACCEPT_NOTIFICATIONS':
       return {
         ...state,
-        notificationsAccepted: true,
+        notificationChoice: 'accepted',
         seededPickerSelections: action.pickerSelections,
       };
 
     case 'DECLINE_NOTIFICATIONS':
-      return { ...state, notificationsAccepted: false };
+      return { ...state, notificationChoice: 'declined', step: ONBOARDING_STEP.completion };
 
     case 'NEXT':
-      if (state.step >= 7) return state;
-      // WHY: `skipLogin` is frozen at mount; asking a signed-in user to sign in reads as a bug.
-      if (state.step === 3 && state.skipLogin) return { ...state, step: 5 };
+      if (state.step >= ONBOARDING_STEP.completion) return state;
+      if (state.step === ONBOARDING_STEP.interestDept && state.skipLogin) {
+        return { ...state, step: ONBOARDING_STEP.notification };
+      }
       return { ...state, step: (state.step + 1) as OnboardingStep };
 
     case 'PREV':
-      if (state.step <= 1) return state;
-      // WHY: a declined user was never seeded, so step 6's toggles would fail silently.
-      if (state.step === 7 && state.notificationsAccepted === false) {
-        return { ...state, step: 5 };
+      if (state.step <= ONBOARDING_STEP.campus) return state;
+      if (state.step === ONBOARDING_STEP.completion && state.notificationChoice === 'declined') {
+        return { ...state, step: ONBOARDING_STEP.notification };
       }
-      // WHY: mirrors the NEXT skip; otherwise back from 5 lands on a login page the user never saw.
-      if (state.step === 5 && state.skipLogin) return { ...state, step: 3 };
+      if (state.step === ONBOARDING_STEP.notification && state.skipLogin) {
+        return { ...state, step: ONBOARDING_STEP.interestDept };
+      }
       return { ...state, step: (state.step - 1) as OnboardingStep };
 
     default:

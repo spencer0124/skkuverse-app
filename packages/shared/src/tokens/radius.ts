@@ -1,5 +1,3 @@
-/** WHY: vendored byte for byte into skkuverse-web and skkuverse-mini, so no imports. */
-
 const scale = {
   r0_5: 2,
   r1: 4,
@@ -11,13 +9,15 @@ const scale = {
   r4: 16,
   r5: 20,
   r6: 24,
-  // QUIRK(react-native): a radius larger than the box scales down to half its shorter side, so 9999 rounds any size.
   full: 9999,
 } as const;
 
+export type SdsRadiusStep = keyof typeof scale;
+
+export const SDS_RADIUS_STEPS = Object.keys(scale) as readonly SdsRadiusStep[];
+
 export const SdsRadius = {
   ...scale,
-  // WHY: the TDS names below are aliases that vendored web copies still read; the app reads the scale names.
   /** @deprecated Use `r1`. */
   xs: scale.r1,
   /** @deprecated Use `r2`. */

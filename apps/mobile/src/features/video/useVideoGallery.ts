@@ -48,7 +48,7 @@ export function useVideoGallery() {
     requestAnimationFrame(() => setPlay(true));
   }, []);
 
-  // QUIRK(react-native-youtube-iframe): YouTube also fires 'buffering' during inline
+  // YouTube also fires 'buffering' during inline
   // loading, before iOS presents fullscreen, so orientation follows only
   // 'playing'/'paused'/'ended'; pause/end is the only exit cue.
   const onChangeState = useCallback((state: string) => {

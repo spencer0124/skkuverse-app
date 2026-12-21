@@ -10,7 +10,6 @@ import type { TabSource } from '../../notices.types';
 
 interface Props {
   campus: Campus;
-  // WHY: null when the user had no department on step 2.
   primaryDeptId: string | null;
   interestDeptIds: string[];
   sources: TabSource[];

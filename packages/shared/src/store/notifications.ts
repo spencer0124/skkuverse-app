@@ -3,10 +3,6 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { mmkvStateStorage } from './mmkv-storage';
 import type { PreferencesDocument } from './notifications.types';
 
-/**
- * WHY: preferences are never persisted: Firestore is their source, and a stale local copy would fight
- * another device's update.
- */
 export type PushPermissionStatus =
   | 'notDetermined'
   | 'authorized'
@@ -20,10 +16,6 @@ interface NotificationState {
   permissionStatus: PushPermissionStatus;
   preferences: PreferencesDocument;
   unreadCount: number;
-  /**
-   * WHY: left out of partialize, so the enable sheet gets one fresh attempt per launch even after an
-   * earlier dismissal.
-   */
   enableSheetDismissedThisSession: boolean;
 }
 
@@ -41,14 +33,8 @@ interface NotificationActions {
 
 export type NotificationStore = NotificationState & NotificationActions;
 
-/**
- * WHY: also the value after a uid change, so one account's choices never show as another's before the
- * new listener delivers.
- */
 export const DEFAULT_PREFERENCES: PreferencesDocument = {
   enabled: false,
-  // WHY: `essential` is always on (rules, derive and UI all lock it); false here would show the locked
-  // toggle off until Firestore syncs.
   categoryEnabled: { essential: true, services: false, notices: false },
   noticeTabEnabled: {},
   pickerSelections: {},

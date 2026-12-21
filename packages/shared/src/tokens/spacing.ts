@@ -1,5 +1,3 @@
-/** WHY: vendored byte for byte into skkuverse-web and skkuverse-mini, so no imports. */
-
 const scale = {
   x0_5: 2,
   x1: 4,
@@ -22,11 +20,13 @@ const scale = {
   x16: 64,
 } as const;
 
+export type SdsSpacingStep = keyof typeof scale;
+
+export const SDS_SPACING_STEPS = Object.keys(scale) as readonly SdsSpacingStep[];
+
 export const SdsSpacing = {
   ...scale,
-  // SEE: docs/decisions/0017-add-a-screen-gutter-token.md
   gutter: scale.x5,
-  // WHY: the TDS names below are aliases that vendored web copies still read; the app reads the scale names.
   /** @deprecated Use `x0_5`. */
   xxs: scale.x0_5,
   /** @deprecated Use `x1`. */

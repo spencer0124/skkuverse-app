@@ -1,15 +1,10 @@
-/**
- * The in-house promo's pure decisions: the session's weighted pick, which
- * creative may show given what the games registry opens and which games
- * revive, the events' params, and when the card counts as seen.
- */
 import { describe, expect, it } from 'vitest';
 import { REVIVING_GAME_IDS } from '@/features/games/games.constants';
 import { PROMO_CREATIVES } from './promo.constants';
 import {
   decidePromoCreative,
   decidePromoImpression,
-  isPromoLanguage,
+  isPromoAudience,
   isPromoSeen,
   pickWeighted,
   toPromoEntrySource,
@@ -40,31 +35,25 @@ describe('pickWeighted', () => {
     ['the first roll past the first share', 0.8, 'b'],
     ['the highest roll', 0.999_999, 'b'],
   ])('%s', (_, roll, expected) => {
-    // Arrange
     const items = [
       { id: 'a', weight: 80 },
       { id: 'b', weight: 20 },
     ];
 
-    // Act
     const picked = pickWeighted(items, roll);
 
-    // Assert
     expect(picked?.id ?? null).toBe(expected);
   });
 
   it('splits evenly spread rolls by weight', () => {
-    // Arrange
     const items = [
       { id: 'a', weight: 80 },
       { id: 'b', weight: 20 },
     ];
     const rolls = Array.from({ length: 1000 }, (_, i) => i / 1000);
 
-    // Act
     const picks = rolls.map((roll) => pickWeighted(items, roll)?.id);
 
-    // Assert
     expect(picks.filter((id) => id === 'a')).toHaveLength(800);
     expect(picks.filter((id) => id === 'b')).toHaveLength(200);
   });
@@ -77,10 +66,8 @@ describe('pickWeighted', () => {
     ['a roll out of range clamped high', [{ id: 'a', weight: 1 }, { id: 'b', weight: 1 }], 1, 'b'],
     ['a roll out of range clamped low', [{ id: 'a', weight: 1 }, { id: 'b', weight: 1 }], -1, 'a'],
   ])('%s', (_, items, roll, expected) => {
-    // Act
     const picked = pickWeighted(items, roll);
 
-    // Assert
     expect(picked?.id ?? null).toBe(expected);
   });
 });
@@ -96,43 +83,35 @@ describe('decidePromoCreative', () => {
     ['an open game that does not revive is never shown', BOTH, ['suika-game'], 0.1, SUIKA],
     ['no reviving game shows nothing', BOTH, [], 0.1, null],
   ])('%s', (_, openable, reviving, roll, expected) => {
-    // Act
     const decided = decidePromoCreative([WAVE, SUIKA], { openable, reviving, roll });
 
-    // Assert
     expect(decided).toStrictEqual(expected);
   });
 });
 
 describe('PROMO_CREATIVES', () => {
   it('targets only games whose run offers the rewarded revive', () => {
-    // Act
     const targets = PROMO_CREATIVES.map((c) => c.target);
 
-    // Assert
     expect(targets.every((id) => REVIVING_GAME_IDS.includes(id))).toBe(true);
   });
 
   it('gives wave-run four fifths of the sessions and suika the rest', () => {
-    // Arrange
     const total = PROMO_CREATIVES.reduce((sum, c) => sum + c.weight, 0);
 
-    // Act
     const shares = Object.fromEntries(PROMO_CREATIVES.map((c) => [c.id, c.weight / total]));
 
-    // Assert
     expect(shares).toStrictEqual({ 'wave-run': 0.8, 'suika-game': 0.2 });
   });
 });
 
-describe('isPromoLanguage', () => {
+describe('isPromoAudience', () => {
   it.each([
     ['ko', true],
     ['en', false],
     ['zh', false],
   ] as const)('%s', (lang, expected) => {
-    // Act & Assert
-    expect(isPromoLanguage(lang)).toBe(expected);
+    expect(isPromoAudience(lang)).toBe(expected);
   });
 });
 
@@ -149,10 +128,8 @@ describe('toPromoParams', () => {
       { slot: 'miniapp_games', creative_id: 'building-stack', target: 'building-stack' },
     ],
   ])('%s', (_, args, expected) => {
-    // Act
     const params = toPromoParams(...args);
 
-    // Assert
     expect(params).toStrictEqual(expected);
   });
 });
@@ -162,7 +139,6 @@ describe('toPromoEntrySource', () => {
     ['transit_top', 'promo:transit_top'],
     ['miniapp_games', 'promo:miniapp_games'],
   ] as const)('carries %s into the game screen as its source', (slot, expected) => {
-    // Act & Assert
     expect(toPromoEntrySource(slot)).toBe(expected);
   });
 });
@@ -177,17 +153,14 @@ describe('decidePromoImpression', () => {
     ['seen under the launch splash', { visit: 3, sentInVisit: undefined, seen: true, covered: true }, 'wait'],
     ['seen before any tab was focused', { visit: 0, sentInVisit: undefined, seen: true, covered: false }, 'wait'],
   ])('%s', (_, inputs, expected) => {
-    // Act & Assert
     expect(decidePromoImpression(inputs)).toBe(expected);
   });
 });
 
 describe('toPromoLink', () => {
   it('names the game and carries the slot as how the link arrived', () => {
-    // Act
     const link = toPromoLink('transit_top', SUIKA);
 
-    // Assert
     expect(link).toStrictEqual({ id: 'suika-game', via: 'promo:transit_top' });
   });
 });
@@ -202,10 +175,8 @@ describe('toVisibleShare and isPromoSeen', () => {
     ['below a sheet pulled down', { top: 900, bottom: 980 }, { top: 850, bottom: 800 }, 0, false],
     ['not laid out yet', { top: 0, bottom: 0 }, { top: 0, bottom: 800 }, 0, false],
   ])('%s', (_, card, viewport, share, seen) => {
-    // Act
     const visible = toVisibleShare(card, viewport);
 
-    // Assert
     expect(visible).toBeCloseTo(share);
     expect(isPromoSeen(card, viewport)).toBe(seen);
   });

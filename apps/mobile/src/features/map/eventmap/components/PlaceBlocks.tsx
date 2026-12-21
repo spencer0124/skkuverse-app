@@ -1,8 +1,3 @@
-/**
- * WHY: no exhaustive `never` arm: `PlaceBlock['type']` is an open enum, and an assertion would blank a whole
- * body on an older build the day the server ships a new type.
- */
-
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -19,7 +14,7 @@ import {
 import { Border, ListRow, TextButton, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
 import { PlaceGallery } from './PlaceGallery';
 import { trackPlaceAction } from './usePlaceNavigate';
-import { heroGallery, placeBody } from '../place-detail.rules';
+import { splitHero } from '../place-detail.rules';
 import type { PlaceBlock, PlaceListItem, PlaceTableRow } from '../place-detail.types';
 import { useAppLanguage } from '../../useAppLanguage';
 
@@ -27,20 +22,16 @@ const TEXT_LINES = 3;
 
 export function PlaceBlocks({ blocks }: { blocks: readonly PlaceBlock[] }) {
   const styles = useStyles();
-  // WHY: the summary draws the first image rail under the highlight, so the body skips it; later rails stay.
-  const body = placeBody(blocks);
-  const heroId = heroGallery(body)?.id;
+  const { rest } = splitHero(blocks);
   return (
     <View style={styles.body}>
-      {body
-        .filter((item) => item.id !== heroId)
-        .map((item) =>
-          item.type === 'gallery' ? (
-            <PlaceGallery key={item.id} images={item.images} />
-          ) : (
-            <PlaceBlockView key={item.id} block={item.block} />
-          ),
-        )}
+      {rest.map((item) =>
+        item.type === 'gallery' ? (
+          <PlaceGallery key={item.id} images={item.images} />
+        ) : (
+          <PlaceBlockView key={item.id} block={item.block} />
+        ),
+      )}
     </View>
   );
 }
@@ -57,7 +48,6 @@ function PlaceBlockView({ block }: { block: PlaceBlock }) {
       return null;
     case 'notice':
       return <NoticeBlock title={block.title} items={block.items} />;
-    // WHY: no `never` arm; an unknown block type renders nothing.
     default:
       return null;
   }
@@ -82,7 +72,6 @@ function TextBlock({ title, body }: { title: I18nText | null; body: I18nText }) 
   const [overflows, setOverflows] = useState(false);
   const text = pickI18nText(body, lang);
 
-  // WHY: measured on an unclamped copy; a clamped `Text` reports only the lines it drew.
   const onMeasure = useCallback((e: NativeSyntheticEvent<TextLayoutEventData>) => {
     setOverflows(e.nativeEvent.lines.length > TEXT_LINES);
   }, []);
@@ -91,7 +80,6 @@ function TextBlock({ title, body }: { title: I18nText | null; body: I18nText }) 
     <View>
       <BlockTitle title={title} />
       <View style={styles.quote}>
-        {/* WHY: both copies share this box, so the unclamped one wraps at the clamped width; a wider box would report fewer lines and hide the more link. */}
         <View style={styles.quoteText}>
           <Txt typography="t5" color="neutral" onTextLayout={onMeasure} style={styles.measure}>
             {text}
@@ -130,7 +118,6 @@ function ListBlock({ title, items }: { title: I18nText | null; items: readonly P
           key={`${item.title.ko}-${i}`}
           horizontalPadding={0}
           verticalPadding="xsmall"
-          // WHY: with a description under the name, the emoji stays level with the name instead of drifting down.
           leftAlignment={item.description ? 'top' : 'center'}
           left={
             <View style={styles.emoji}>
@@ -171,7 +158,6 @@ function TableBlock({ title, rows }: { title: I18nText | null; rows: readonly Pl
           {i > 0 ? <Border variant="full" /> : null}
           <ListRow
             horizontalPadding={0}
-            // EVIDENCE: ListRow's 16 spread a seven-line menu over most of the sheet; a price list is scanned.
             containerStyle={styles.tableRow}
             contents={
               <ListRow.Texts

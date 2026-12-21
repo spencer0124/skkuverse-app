@@ -1,36 +1,52 @@
 import type { Campus } from '@skkuverse/shared';
-import type { ExcludeReasonKey, NoticeTab } from './notices.types';
+import type { BundledExcludeReasonKey, NoticeTab } from './notices.types';
 
-/**
- * WHY: the sources[0] fallback stays so a first-time user never sees a blank tab, but for 'dept' and
- * 'general' it shows a department the user never chose after a failed save, so callers pass `onFallback`.
- * Campus defaults are an onboarding seed only, never merged here.
- */
+export type PickerRung = 'stored' | 'defaults' | 'first-source' | 'none';
+
+export interface PickerSelection {
+  ids: string[];
+  rung: PickerRung;
+}
+
 export function resolvePickerSelection(
   tab: NoticeTab,
   stored: string[] | undefined,
-  /** WHY: injected rather than imported, so this module stays dependency-free. */
-  onFallback?: () => void,
-): string[] {
-  if (!tab.picker) return [];
+): PickerSelection {
+  if (!tab.picker) return { ids: [], rung: 'none' };
   const picker = tab.picker;
   const validIds = new Set(picker.sources.map((s) => s.id));
 
   if (stored && stored.length > 0) {
     const valid = stored.filter((id) => validIds.has(id));
-    if (valid.length > 0) return valid;
+    if (valid.length > 0) return { ids: valid, rung: 'stored' };
   }
 
   if (picker.defaultIds.length > 0) {
-    return picker.defaultIds.filter((id) => validIds.has(id));
+    return { ids: picker.defaultIds.filter((id) => validIds.has(id)), rung: 'defaults' };
   }
 
-  if (picker.sources.length === 0) return [];
-  onFallback?.();
-  return [picker.sources[0].id];
+  if (picker.sources.length === 0) return { ids: [], rung: 'none' };
+  return { ids: [picker.sources[0].id], rung: 'first-source' };
 }
 
-/** WHY: common defaults come first, so the server's order holds (lib-all stays at the top). */
+export interface TabSelection {
+  ids: string[];
+  rung: PickerRung | 'fixed';
+}
+
+export function resolveTabSelection(
+  tab: NoticeTab,
+  storedByTab: Record<string, string[]>,
+): TabSelection {
+  if (tab.tabMode === 'picker' && tab.picker) {
+    return resolvePickerSelection(tab, storedByTab[tab.key]);
+  }
+  if (tab.tabMode === 'fixed' && tab.fixed) {
+    return { ids: [tab.fixed.sourceId], rung: 'fixed' };
+  }
+  return { ids: [], rung: 'none' };
+}
+
 export function computeOnboardingPickerSeed(
   tab: NoticeTab,
   campus: Campus,
@@ -55,7 +71,7 @@ export function computeOnboardingPickerSeed(
   return merged.slice(0, picker.maxSelection);
 }
 
-const KNOWN_EXCLUDE_REASONS: ReadonlySet<ExcludeReasonKey> = new Set<ExcludeReasonKey>([
+const KNOWN_EXCLUDE_REASONS: ReadonlySet<BundledExcludeReasonKey> = new Set<BundledExcludeReasonKey>([
   'loginRequired',
   'noWebsite',
   'externalSystem',
@@ -63,6 +79,6 @@ const KNOWN_EXCLUDE_REASONS: ReadonlySet<ExcludeReasonKey> = new Set<ExcludeReas
   'temporarilyUnavailable',
 ]);
 
-export function hasBundledExcludeReasonCopy(key: string | null): key is ExcludeReasonKey {
-  return key !== null && KNOWN_EXCLUDE_REASONS.has(key as ExcludeReasonKey);
+export function hasBundledExcludeReasonCopy(key: string | null): key is BundledExcludeReasonKey {
+  return key !== null && KNOWN_EXCLUDE_REASONS.has(key as BundledExcludeReasonKey);
 }

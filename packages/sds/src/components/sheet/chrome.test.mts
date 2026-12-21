@@ -1,15 +1,3 @@
-/**
- * Sheet chrome interpolation.
- *
- * Four values travel together as a glass sheet is dragged — how far along the
- * travel it is, the card's gap from the screen edges, its corner radius, and
- * how opaque it is — and the awkward cases are all at the ends of the range
- * rather than in the middle.
- *
- * NOTE: packages/sds runs `node --test`, a different runner from packages/shared's
- * vitest. `chrome.ts` imports nothing at all, so it loads under plain Node.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -29,7 +17,6 @@ import {
   type SheetCardKind,
 } from './chrome.ts';
 
-/** A three-detent sheet, the campus sheet's shape. */
 const LAST = 2;
 
 describe('sheetChromeAt', () => {
@@ -58,7 +45,6 @@ describe('sheetChromeAt', () => {
     assert.equal(mid.progress, 0.5);
     assert.equal(mid.sideInset, SHEET_FLOAT_INSET / 2);
     assert.equal(mid.radius, (SHEET_RADIUS_FLOATING + SHEET_RADIUS_ATTACHED) / 2);
-    // The whole point of ramping the fill over the final segment only.
     assert.equal(mid.fillOpacity, 0);
   });
 
@@ -78,9 +64,6 @@ describe('sheetChromeAt', () => {
   });
 
   it('holds the floating card through a downward over-drag', () => {
-    // animatedIndex dips below 0 when the sheet is over-dragged past its lowest
-    // detent. The card is on screen and under the finger, so it must not snap
-    // to the opaque attached geometry.
     assert.deepEqual(sheetChromeAt(-0.3, LAST), sheetChromeAt(0, LAST));
   });
 
@@ -103,16 +86,12 @@ describe('sheetChromeAt', () => {
   });
 
   it('moves its endpoint with the detent count', () => {
-    // A fourth detent must make index 3 the attached one, not index 2.
     assert.equal(sheetChromeAt(3, 3).sideInset, 0);
     assert.equal(sheetChromeAt(3, 3).fillOpacity, 1);
     assert.equal(sheetChromeAt(2, 3).fillOpacity, 0);
   });
 
   it('ramps `progress` so a caller can close a gap it alone knows', () => {
-    // A modal's bottom gap is measured from the window, not from the screen's
-    // root view, so it cannot come out of this function — the caller scales its
-    // own float-state gap by (1 - progress) and lands on the same schedule.
     const modalFloatGap = 96;
     assert.equal(modalFloatGap * (1 - sheetChromeAt(0, LAST).progress), modalFloatGap);
     assert.equal(modalFloatGap * (1 - sheetChromeAt(1, LAST).progress), modalFloatGap / 2);
@@ -171,12 +150,10 @@ describe('sheetChromeAt with pageAtTop', () => {
   });
 
   it('squares up and fades the handle over the last half of the final segment, while the fill ramps over all of it', () => {
-    // Half-way through the final segment the fill is half in, but the page has not started.
     const half = sheetChromeAt(LAST - 0.5, LAST, true);
     assert.equal(half.radius, sheetChromeAt(LAST - 0.5, LAST).radius);
     assert.equal(half.handleOpacity, 1);
     assert.equal(half.fillOpacity, 0.5);
-    // Three quarters through, the page is half-way: corners half squared, grabber half gone.
     const late = sheetChromeAt(LAST - 0.25, LAST, true);
     assert.equal(late.radius, sheetChromeAt(LAST - 0.25, LAST).radius / 2);
     assert.equal(late.handleOpacity, 0.5);
@@ -208,8 +185,6 @@ describe('sheetChromeAt with pageAtTop', () => {
 
 describe('bottomCornerRadius', () => {
   it('keeps the bottom corners concentric with the display at every detent', () => {
-    // The rule that makes them stay inside the screen's own rounding: a rect
-    // inset by i needs a corner of at least R - i, or the OS mask slices it.
     for (const index of [0, 0.5, 1, 1.5, 2]) {
       const c = sheetChromeAt(index, LAST);
       const bottomGap = SHEET_FLOAT_INSET * (1 - c.progress);
@@ -227,8 +202,6 @@ describe('bottomCornerRadius', () => {
   });
 
   it('never returns tighter than the top radius, however large the gap', () => {
-    // A modal card sitting a long way off the bottom of the window: the
-    // concentric rule would ask for a corner smaller than the design value.
     assert.equal(bottomCornerRadius(SHEET_RADIUS_FLOATING, 200), SHEET_RADIUS_FLOATING);
   });
 });
@@ -265,9 +238,6 @@ describe('sheetCardShape: the outline every background draws', () => {
   });
 
   it('squares its top corners at a page level, whichever background draws the card', () => {
-    // The bug: an attached card (Android, iOS < 26, a solid sheet) kept its
-    // 20pt corners at the page level, whose top meets the screen's, and two
-    // wedges of map showed behind the status bar.
     const kinds: SheetCardKind[] = ['attached', 'floating', 'travelling'];
     for (const kind of kinds) {
       assert.equal(sheetCardShape(kind, LAST, LAST, true, 8).top, 0, kind);
@@ -310,10 +280,8 @@ describe('sheetCardShape: the outline every background draws', () => {
   });
 });
 
-/** A 874pt container, the 402x874 screen, and the 22pt handle row. */
 const CONTAINER = 874;
 const HANDLE = 22;
-/** A travelling sheet's content box: its top detent's height, less the handle. */
 const TOP_DETENT_POSITION = 60;
 const CONTENT = CONTAINER - TOP_DETENT_POSITION - HANDLE;
 
@@ -323,8 +291,6 @@ function frameAt(bodyTop: number) {
 
 describe('sheetContentClip: the content is cut to the card', () => {
   it('lifts the bottom clip from the content box\'s bottom to the card\'s, at a level below the top', () => {
-    // The bug: at a level below the top the content box runs to the container
-    // and past it, while the card ends `gap` above the container's bottom.
     const index = 1;
     const bodyTop = 400;
     const card = sheetCardShape('travelling', index, LAST, false, 8);

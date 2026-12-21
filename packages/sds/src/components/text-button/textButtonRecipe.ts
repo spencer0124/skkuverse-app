@@ -1,4 +1,3 @@
-/** WHY: textButtonRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { RecipeTheme } from '../../core/recipe';
 
 export type TextButtonVariant = 'arrow' | 'underline' | 'clear';

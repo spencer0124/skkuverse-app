@@ -1,8 +1,9 @@
-import { useCallback, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
+import { useCallback, useRef, useState, type Dispatch, type RefObject } from 'react';
 import { useT } from '@skkuverse/shared';
 import type { GameAction } from '@/platform/analytics.types';
 import { signInErrorMessageKey, type GoogleSignInErrorCode } from '@/features/auth/auth.service';
 import type { SessionEvent, SessionState } from '../host.rules';
+import { useLatest } from '../useLatest';
 
 interface UseRankPromptInputs {
   sessionRef: RefObject<SessionState>;
@@ -17,23 +18,13 @@ interface UseRankPromptInputs {
 export function useRankPrompt({ sessionRef, dispatch, needsFor, signIn, pickNickname, logGame, toTitle }: UseRankPromptInputs) {
   const { t } = useT();
   const [prompt, setPrompt] = useState<{ variant: 'signIn' | 'setup'; busy: boolean; error: string | null } | null>(null);
-  // QUIRK(gorhom-bottom-sheet): `onDismiss` also fires after a close in code, with a handler from a render
-  // that still showed the sheet; reading the prompt here tells a late dismiss from a real one.
-  const promptRef = useRef(prompt);
-  useLayoutEffect(() => {
-    promptRef.current = prompt;
-  });
+  const promptRef = useLatest(prompt);
   const signInInFlight = useRef(false);
-  // WHY: offered once per screen and again only after a new best; asking after every run is nagging.
   const offeredBoard = useRef(false);
   const offerAgain = useCallback(() => {
     offeredBoard.current = false;
   }, []);
 
-  /**
-   * WHY: a run that could go on the board after sign-in or a nickname is offered that once; meanwhile it is
-   * final (the revive offer stops) but stays on screen, so it can still be written.
-   */
   const onNext = () => {
     const s = sessionRef.current;
     logGame('next');
@@ -56,8 +47,6 @@ export function useRankPrompt({ sessionRef, dispatch, needsFor, signIn, pickNick
       pickNickname();
       return;
     }
-    // QUIRK(react): `busy` disables the button only from the next render, so a second tap in this one would start a
-    // second sign-in.
     if (signInInFlight.current) return;
     signInInFlight.current = true;
     setPrompt({ ...prompt, busy: true, error: null });

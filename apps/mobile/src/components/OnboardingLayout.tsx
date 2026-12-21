@@ -11,6 +11,8 @@ import {
 } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 
+export const ONBOARDING_CONTENT_INSET = SdsSpacing.x6;
+
 interface Props {
   onBack: () => void;
   backLabel: string;
@@ -21,6 +23,7 @@ interface Props {
   secondaryAction?: { label: string; onPress: () => void };
   ctaFineprint?: string;
   minimal?: boolean;
+  fullBleed?: boolean;
   children: ReactNode;
 }
 
@@ -34,6 +37,7 @@ export function OnboardingLayout({
   secondaryAction,
   ctaFineprint,
   minimal = false,
+  fullBleed = false,
   children,
 }: Props) {
   const styles = useStyles();
@@ -50,7 +54,7 @@ export function OnboardingLayout({
         </View>
       )}
 
-      <View style={styles.content}>{children}</View>
+      <View style={[styles.content, fullBleed && styles.fullBleed]}>{children}</View>
 
       <FixedBottomCTA
         flushOnKeyboard
@@ -106,11 +110,14 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   content: {
     flex: 1,
-    paddingHorizontal: SdsSpacing.x6,
+    paddingHorizontal: ONBOARDING_CONTENT_INSET,
     paddingTop: SdsSpacing.x3,
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
+  },
+  fullBleed: {
+    paddingHorizontal: 0,
   },
   secondaryButton: {
     alignSelf: 'center',

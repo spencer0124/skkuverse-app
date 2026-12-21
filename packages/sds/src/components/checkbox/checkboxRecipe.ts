@@ -1,4 +1,3 @@
-/** WHY: checkboxRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { FgColorName } from '@skkuverse/shared';
 import type { RecipeTheme } from '../../core/recipe';
 

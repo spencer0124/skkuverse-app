@@ -1,5 +1,3 @@
-/** The tab route a map tab lives at, and back. */
-
 import { describe, it, expect } from 'vitest';
 import { mapTabOf, tabRouteOf } from './map-tabs.rules';
 

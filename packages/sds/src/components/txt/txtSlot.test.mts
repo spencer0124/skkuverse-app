@@ -1,5 +1,3 @@
-// A recipe slot reaches Txt without the keys Txt owns, and keeps its identity
-// across renders.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

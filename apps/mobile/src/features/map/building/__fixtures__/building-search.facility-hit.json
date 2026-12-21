@@ -1,0 +1,56 @@
+{
+  "_about": "Copied by hand on 2026-12-19 from skkuverse-server at 7bc12a600d858d046ba8d1add1d9504096ecd02a: data from contracts/produced/fixtures/building-search.buildingSearchData/facility-hit.json and meta from building-search.buildingSearchMeta/facility-hit.json. It is not in apps/mobile/server-fixtures.json because the pinned server commit in server-fixtures.lock.json predates it, and moving the pin moves the notice fixtures too. The server's note: GET /building/search?q=프린트&skkuId=2 written by hand 2026-12-18 to the shape of its ADR 0025 D3, never captured; a search inside one building lists no building, and `facilities` holds one of its hits.",
+  "data": {
+    "buildings": [],
+    "spaces": [],
+    "facilities": [
+      {
+        "id": "10501001",
+        "kind": "printer",
+        "label": {
+          "ko": "프린터",
+          "en": "Printer"
+        },
+        "name": {
+          "ko": "프린트매니저 600주년기념관 1층",
+          "en": "Print Manager 600th Anniversary Hall 1F"
+        },
+        "floor": {
+          "ko": "1층",
+          "en": "1F"
+        },
+        "spaceCd": null
+      }
+    ]
+  },
+  "meta": {
+    "keyword": "프린트",
+    "buildingCount": 0,
+    "spaceCount": 0,
+    "facilityCount": 1,
+    "counts": {
+      "building": {
+        "hssc": 0,
+        "nsc": 0,
+        "total": 0
+      },
+      "space": {
+        "hssc": 0,
+        "nsc": 0,
+        "total": 0
+      }
+    },
+    "limits": {
+      "building": {
+        "limit": 100,
+        "total": 0,
+        "truncated": false
+      },
+      "space": {
+        "limit": 1000,
+        "total": 0,
+        "truncated": false
+      }
+    }
+  }
+}

@@ -1,8 +1,3 @@
-/**
- * A tab's task as a sheet stack (ADR 0022): what each action does to the stack,
- * what the map reads off it, and what the back key does at each depth.
- */
-
 import { describe, it, expect } from 'vitest';
 import { SHEET_KIND_HOME_TAB } from './map-tabs.constants';
 import type { MapOverlay, MapPlace } from './overlay.types';
@@ -49,11 +44,6 @@ const STOP: MapSheetRequest = { kind: 'bus_stop', stopId: '01-123', source: 'lin
 const CAMERA_A: MapCameraSnapshot = { latitude: 37.58, longitude: 126.99, zoom: 16, tilt: 0, bearing: 0 };
 const CAMERA_B: MapCameraSnapshot = { latitude: 37.29, longitude: 126.97, zoom: 17, tilt: 0, bearing: 0 };
 
-/**
- * The key each kind's owner names (`keyOf` on its view). The map's own kinds
- * use the map's rule; the transit kinds stand in for transit's, which its own
- * tests hold. To the reducer a key is opaque: the same key on top is the same sheet.
- */
 function keyOf(request: MapSheetRequest): string {
   switch (request.kind) {
     case 'line':
@@ -81,7 +71,6 @@ const select = (request: MapSheetRequest, layers: Record<string, boolean> = {}):
   layers,
   detent: 'mid',
 });
-/** A chip that is on: its narrowing is the entry's layers, so the push carries it. */
 const chipEntry = (request: MapSheetRequest, layers: Record<string, boolean>): MapTaskAction =>
   push(request, layers);
 
@@ -167,7 +156,6 @@ describe('decideLinkArrival: only an arrival from outside the app starts the tas
   it.each([undefined, 'deeplink', 'push', 'miniapp', 'webview', 'game'] as const)(
     'a place asked for by %s starts over',
     (source) => {
-      // Act & Assert
       expect(decideLinkArrival(source)).toBe('startOver');
     },
   );
@@ -175,68 +163,54 @@ describe('decideLinkArrival: only an arrival from outside the app starts the tas
   it.each(['search', 'place_sheet', 'chip', 'sdui', 'home_tile', 'list', 'other'] as const)(
     'a place asked for in the app, by %s, opens on top of what is open',
     (source) => {
-      // Act & Assert
       expect(decideLinkArrival(source)).toBe('onTop');
     },
   );
 
   it('a station linked from outside over an open stop is alone on the stack, so the field names the station', () => {
-    // Arrange
     const station: MapSheetRequest = { kind: 'subway_station', stationId: 'hyehwa', source: 'deeplink' };
     const arrived: MapTaskAction[] = decideLinkArrival(undefined) === 'startOver' ? [{ type: 'popToRoot' }] : [];
 
-    // Act
     const task = run(push(LINE), push(STOP), ...arrived, select(station));
 
-    // Assert
     expect(kinds(task)).toEqual(['subway_station']);
   });
 
   it("a place sheet's own map action swaps the place and keeps the chip under it", () => {
-    // Arrange
     const other: MapSheetRequest = { kind: 'event', placeId: 'eskara26-booth-9', source: 'place_sheet' };
     const before = run(chipEntry(BAR_CHIP, BAR_LAYERS), select(BOOTH));
     const open = topmostEntry(before, 'event');
     const arrived: MapTaskAction[] =
       decideLinkArrival('place_sheet') === 'startOver' ? [{ type: 'popToRoot' }] : open ? [{ type: 'dismiss', id: open.id }] : [];
 
-    // Act
     const task = [...arrived, select(other)].reduce(reduceMapTask, before);
 
-    // Assert
     expect(kinds(task)).toEqual(['chip', 'event']);
     expect(topEntry(task)?.request).toEqual(other);
   });
 
   it('a chip the same outside link names lands on the clean stack, and the place opens over it', () => {
-    // Act
     const task = run(push(STOP), { type: 'popToRoot' }, chipEntry(BAR_CHIP, BAR_LAYERS), select(BOOTH));
 
-    // Assert
     expect(kinds(task)).toEqual(['chip', 'event']);
   });
 });
 
 describe('toLinkOpening: how a tab that opens a place link at once joins it to its stack', () => {
   it.each([undefined, 'deeplink', 'push', 'miniapp', 'webview'] as const)('a place from outside the app, by %s, opens on a clean stack', (source) => {
-    // Act & Assert
     expect(toLinkOpening(source)).toBe('open');
   });
 
-  it.each(['search', 'place_sheet', 'chip'] as const)('a place asked for in the app, by %s, opens like a pin (ADR 0022 d1)', (source) => {
-    // Act & Assert
+  it.each(['search', 'place_sheet', 'chip'] as const)('a place asked for in the app, by %s, opens like a pin', (source) => {
     expect(toLinkOpening(source)).toBe('select');
   });
 
   it('a stop found by search over an open line stacks on it, so back returns to the line', () => {
-    // Arrange
     const found: MapSheetRequest = { kind: 'bus_stop', stopId: '01-555', source: 'search' };
     const how = toLinkOpening('search');
 
-    // Act
     const task = run(push(LINE), { type: how, request: found, key: keyOf(found), layers: {}, detent: 'mid' });
 
-    // Assert
     expect(kinds(task)).toEqual(['line', 'bus_stop']);
   });
 });
@@ -318,25 +292,19 @@ describe('setDetent and rememberCamera write the top entry', () => {
   });
 
   it('rememberCamera of the camera already recorded returns the same task', () => {
-    // Arrange: a follow-mode settle that reports the camera the top already holds.
     const before = run(push(LINE), { type: 'rememberCamera', camera: CAMERA_A });
 
-    // Act
     const after = reduceMapTask(before, { type: 'rememberCamera', camera: { ...CAMERA_A } });
 
-    // Assert
     expect(after).toBe(before);
   });
 
   it('rememberCamera of a camera that moved at all records it', () => {
-    // Arrange
     const before = run(push(LINE), { type: 'rememberCamera', camera: CAMERA_A });
     const moved = { ...CAMERA_A, latitude: CAMERA_A.latitude + 1e-9 };
 
-    // Act
     const after = reduceMapTask(before, { type: 'rememberCamera', camera: moved });
 
-    // Assert
     expect(topEntry(after)?.camera).toEqual(moved);
   });
 
@@ -384,8 +352,6 @@ describe('the suggestion card', () => {
   });
 
   it('a settle that changes nothing leaves the task object alone', () => {
-    // Every camera idle re-derives the card, so an equal card, a null over a
-    // null and a reset with nothing to reset must not re-render the readers.
     const shown = run({ type: 'suggest', suggestion: SWITCH });
     expect(reduceMapTask(shown, { type: 'suggest', suggestion: { ...SWITCH } })).toBe(shown);
     expect(reduceMapTask(EMPTY_TASK, { type: 'suggest', suggestion: null })).toBe(EMPTY_TASK);
@@ -409,7 +375,6 @@ describe('reading the stack', () => {
   });
 
   it('topmostLayerLens lets the highest entry that names a layer win', () => {
-    // A line opened over a chip draws its route even where the chip turned it off.
     const task = run(
       chipEntry({ kind: 'chip', chipId: 'c' }, { route_hssc: false, eskara26_bar: true }),
       push(LINE, { route_hssc: true }),
@@ -465,8 +430,6 @@ describe('decideBack: collapse, then pop, then home', () => {
   });
 
   it('pops a top sheet resting at either detent of a two-detent root that opens at its top', () => {
-    // A sheet that inherits the transit root's detents (small, medium) and opens at medium can never
-    // be above its opening, so back pops it from medium and from small alike.
     const opensAtTop = () => 'mid' as const;
     const resting = (detent: 'min' | 'mid') => run(push(LINE), { type: 'setDetent', detent });
     expect(decideBack(resting('mid'), opensAtTop)).toEqual({ kind: 'pop' });
@@ -507,6 +470,7 @@ describe('toMapSheetKey: what makes two of the map\'s own requests one sheet', (
   it.each([
     [BUILDING, OTHER_BUILDING],
     [BUILDING, { ...BUILDING, highlightSpaceCd: '31101' }],
+    [BUILDING, { ...BUILDING, highlightFloor: '3층' }],
     [BAR_CHIP, STAGE_CHIP],
     [{ kind: 'event', placeId: '31', source: 'pin' }, { kind: 'skku_building', placeId: '31', highlightSpaceCd: null, source: 'pin' }],
   ] as const)('tells %o from %o', (a, b) => {
@@ -531,10 +495,6 @@ describe('sheetTabFor: a sheet asked for above the tabs opens in the map tab ben
   });
 });
 
-/**
- * A view table with the places another feature serves, as that feature would
- * supply them: it builds its own requests from the place it is given.
- */
 const Nothing = () => null;
 const FED_VIEWS: Partial<MapSheetViewTable> = {
   bus_stop: {
@@ -542,12 +502,14 @@ const FED_VIEWS: Partial<MapSheetViewTable> = {
     View: Nothing,
     keyOf: () => 'stop',
     fromPlace: ({ placeId, source, line }: MapSheetPlace) => ({ kind: 'bus_stop', stopId: placeId, source, ...(line && { line }) }),
+    Tracking: 'self',
   },
   subway_station: {
     presentation: 'over',
     View: Nothing,
     keyOf: () => 'station',
     fromPlace: ({ placeId, source }: MapSheetPlace) => ({ kind: 'subway_station', stationId: placeId, source }),
+    Tracking: 'self',
   },
 };
 
@@ -599,26 +561,20 @@ describe('toPlaceRequest: an event place opened from a link or a list row', () =
   const tap = { kind: 'event', placeId: 'eskara26-booth-3' } as const;
 
   it('opens the place by its tap id, with the source it was opened from', () => {
-    // Arrange
     const place = { kind: 'marker', id: 'overlay-7', tap, locationAccuracy: 'exact' } as MapOverlay;
 
-    // Act / Assert
     expect(toPlaceRequest(place, 'list')).toEqual({ kind: 'event', placeId: 'eskara26-booth-3', source: 'list', area: false });
   });
 
   it('opens at max a place whose pin names only an area', () => {
-    // Arrange
     const place = { kind: 'marker', id: 'overlay-8', tap, locationAccuracy: 'area' } as MapOverlay;
 
-    // Act / Assert
     expect(toPlaceRequest(place, 'deeplink')).toMatchObject({ area: true, source: 'deeplink' });
   });
 
   it('falls back to the overlay id for a place with no event tap', () => {
-    // Arrange
     const place = { kind: 'polygon', id: 'eskara26-zone-1', tap: null } as MapOverlay;
 
-    // Act / Assert
     expect(toPlaceRequest(place, 'list')).toMatchObject({ placeId: 'eskara26-zone-1' });
   });
 });
@@ -697,90 +653,69 @@ describe('dismiss and topmostEntry', () => {
   });
 });
 
-describe('cameraOnReveal: a sheet keeps its own camera (ADR 0022 rule 2)', () => {
+describe('cameraOnReveal: a sheet keeps its own camera', () => {
   const remember = (camera: MapCameraSnapshot): MapTaskAction => ({ type: 'rememberCamera', camera });
 
   it('restores the camera of the sheet a pop reveals', () => {
-    // Arrange
     const before = run(push(LINE), remember(CAMERA_A), push(STOP), remember(CAMERA_B));
     const { seen } = cameraOnReveal(null, 'transit', before);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', reduceMapTask(before, { type: 'pop' }));
 
-    // Assert
     expect(reveal.restore).toEqual(CAMERA_A);
   });
 
   it('restores nothing for a sheet just pushed, which has framed nothing yet', () => {
-    // Arrange
     const before = run(push(LINE), remember(CAMERA_A));
     const { seen } = cameraOnReveal(null, 'transit', before);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', reduceMapTask(before, push(STOP)));
 
-    // Assert
     expect(reveal.restore).toBeNull();
   });
 
   it('restores nothing while the same sheet stays on top and records a new camera', () => {
-    // Arrange
     const before = run(push(LINE), remember(CAMERA_A));
     const { seen } = cameraOnReveal(null, 'transit', before);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', reduceMapTask(before, remember(CAMERA_B)));
 
-    // Assert
     expect(reveal).toEqual({ seen, restore: null });
   });
 
   it('restores nothing on a tab switch, which leaves the map where it is, and records the new top', () => {
-    // Arrange
     const mapTask = run(push(BUILDING), remember(CAMERA_B));
     const { seen } = cameraOnReveal(null, 'transit', EMPTY_TASK);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'map', mapTask);
 
-    // Assert
     expect(reveal.restore).toBeNull();
     expect(cameraOnReveal(reveal.seen, 'map', mapTask).restore).toBeNull();
   });
 
   it('restores the camera of a pop made after a tab switch, so the switch costs the next reveal nothing', () => {
-    // Arrange
     const before = run(push(LINE), remember(CAMERA_A), push(STOP), remember(CAMERA_B));
     const { seen } = cameraOnReveal(cameraOnReveal(null, 'map', EMPTY_TASK).seen, 'transit', before);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', reduceMapTask(before, { type: 'pop' }));
 
-    // Assert
     expect(reveal.restore).toEqual(CAMERA_A);
   });
 
   it('keeps the shared camera on a return to a tab at its root', () => {
-    // Arrange
     const { seen } = cameraOnReveal(null, 'map', run(push(BUILDING), remember(CAMERA_B)));
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', EMPTY_TASK);
 
-    // Assert
     expect(reveal.restore).toBeNull();
   });
 
   it('keeps the shared camera when a pop empties the stack', () => {
-    // Arrange
     const before = run(push(LINE), remember(CAMERA_A));
     const { seen } = cameraOnReveal(null, 'transit', before);
 
-    // Act
     const reveal = cameraOnReveal(seen, 'transit', reduceMapTask(before, { type: 'pop' }));
 
-    // Assert
     expect(reveal.restore).toBeNull();
   });
 });
@@ -806,17 +741,14 @@ describe('fedPlaceLayers', () => {
   };
 
   it('opens a fed place with its own layers once its feed has answered', () => {
-    // Act / Assert
     expect(fedPlaceLayers(new Map([[STOP.id, STOP]]), 'seoul-01592')).toStrictEqual({ jongro07_route: true });
   });
 
   it('opens a place its feed does not list with no layers', () => {
-    // Act / Assert
     expect(fedPlaceLayers(new Map([[STOP.id, STOP]]), 'hssc-bus-lot')).toStrictEqual({});
   });
 
   it('says to wait while the feed has not answered', () => {
-    // Act / Assert
     expect(fedPlaceLayers(undefined, 'seoul-01592')).toBeNull();
   });
 });

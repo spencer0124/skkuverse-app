@@ -1,7 +1,5 @@
-/**
- * WHY: `abort-no-uid` never opens the gate: falling through to completeOnboarding() left the ghost state
- * (MMKV done, no preferences doc), and no self-heal runs, since Android's linkWithCredential keeps the uid.
- */
+import type { NotificationChoice } from './onboarding.types';
+
 export type OnboardingCompletionDecision =
   | 'finalize'
   | 'seed-declined'
@@ -9,12 +7,11 @@ export type OnboardingCompletionDecision =
 
 export function decideOnboardingCompletion({
   uid,
-  notificationsAccepted,
+  notificationChoice,
 }: {
   uid: string | null | undefined;
-  notificationsAccepted: boolean | null;
+  notificationChoice: NotificationChoice;
 }): OnboardingCompletionDecision {
   if (!uid) return 'abort-no-uid';
-  // WHY: null means the user never answered, which the SSOT records as declined intent.
-  return notificationsAccepted === true ? 'finalize' : 'seed-declined';
+  return notificationChoice === 'accepted' ? 'finalize' : 'seed-declined';
 }

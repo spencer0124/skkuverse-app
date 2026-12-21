@@ -8,9 +8,9 @@ import {
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { track } from '@/platform/analytics';
 import { ScheduleRow } from './ScheduleRow';
-import { attachmentsFor, isNewAttachmentView, toRunKey } from './run-attachments.rules';
-import { isPastBus, hasMultipleRouteTypes } from './schedule.rules';
-import { SHOW_CROWDING, TIMETABLE_COLUMNS } from './schedule.constants';
+import { attachmentsFor, isNewAttachmentView, toEtaRunKey } from './run-attachments.rules';
+import { isPastBus, hasCrowdingData, hasMultipleRouteTypes } from './schedule.rules';
+import { DOT_COLUMN, TIMETABLE_COLUMNS } from './schedule.constants';
 import type { OnStationPress, TimetableLayout } from './schedule.types';
 import { runStops } from './schedule-config.rules';
 import type { BoardingStop, BusService, ScheduleEntry, RouteBadge } from '../transit.types';
@@ -48,11 +48,12 @@ export function ScheduleList({
   const { t, tpl } = useT();
   const sectioned = layout === 'sectioned';
   const showBadge = hasMultipleRouteTypes(entries);
+  const showCrowding = hasCrowdingData(entries);
   const runs = entries.map((entry) => runStops(entry, sequences));
   const attached = entries.map((entry, i) =>
     attachmentSources
       ? {
-          runKey: toRunKey(attachmentSources.serviceId, attachmentSources.date, entry),
+          runKey: toEtaRunKey(attachmentSources.serviceId, attachmentSources.date, entry),
           placed: attachmentsFor(entry, runs[i], now, attachmentSources),
         }
       : null,
@@ -110,7 +111,7 @@ export function ScheduleList({
         >
           {t('transit.notes')}
         </Txt>
-        {SHOW_CROWDING && (
+        {showCrowding && (
           <Txt
             typography="t1"
             fontWeight="semiBold"
@@ -143,6 +144,7 @@ export function ScheduleList({
               now={now}
               routeBadges={routeBadges}
               showBadge={showBadge}
+              showCrowding={showCrowding}
               layout={layout}
               attachments={attached[index]?.placed}
               runKey={attached[index]?.runKey}
@@ -182,7 +184,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     gap: SdsSpacing.x2_5,
   },
   dotColumnHeader: {
-    width: 16,
+    width: DOT_COLUMN,
   },
   headerTime: {
     minWidth: 44,

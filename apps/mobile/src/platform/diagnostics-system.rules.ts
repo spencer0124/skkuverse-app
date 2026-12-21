@@ -9,9 +9,7 @@ import {
 import type { AppImage, ExitParams, SystemReport } from './diagnostics-system.types';
 import type { DiagnosticReport, ReleaseAttribution, TimeWindow } from './diagnostics.types';
 
-/** WHY: the innermost frames say what blocked; past them a system frame only repeats how the run loop got there. */
 export const INNER_FRAMES = 12;
-/** WHY: a runaway recursion is hundreds of equal frames, and its innermost ones already name it. */
 export const MAX_FRAMES = 50;
 
 interface Environment {
@@ -48,7 +46,6 @@ function exitReport(window: SystemReport, payload: MetricPayload, { releaseDurin
   };
 }
 
-/** WHY: `_other` sums every cause this build has no name for, so a new one shows up instead of vanishing. */
 function exitCounts({
   backgroundExitData,
   foregroundExitData,
@@ -135,10 +132,6 @@ function hangReport(
   };
 }
 
-/**
- * QUIRK(ios): a hang is a sampled call tree, outermost caller first, whose counts include the callees'.
- * The walk takes the heaviest callee until a frame's own samples outweigh it, where the time went.
- */
 function heaviestPath(rootFrames: readonly CallStackFrame[]): CallStackFrame[] {
   const path: CallStackFrame[] = [];
   let callees = rootFrames;
@@ -146,8 +139,7 @@ function heaviestPath(rootFrames: readonly CallStackFrame[]): CallStackFrame[] {
     const heaviest = heaviestOf(callees);
     path.push(heaviest);
     callees = framesSchema.parse(heaviest.subFrames);
-    const own = heaviest.sampleCount - callees.reduce((sum, callee) => sum + callee.sampleCount, 0);
-    if (callees.length > 0 && own > heaviestOf(callees).sampleCount) break;
+    if (callees.length > 0 && ownSamples(heaviest, callees) > heaviestOf(callees).sampleCount) break;
   }
   return path.reverse();
 }
@@ -155,7 +147,9 @@ function heaviestPath(rootFrames: readonly CallStackFrame[]): CallStackFrame[] {
 const heaviestOf = (frames: readonly CallStackFrame[]) =>
   frames.reduce((best, frame) => (frame.sampleCount > best.sampleCount ? frame : best));
 
-/** QUIRK(ios): MetricKit can leave a frame's `binaryName` out, and then only the UUID says whose frame it is. */
+const ownSamples = (frame: CallStackFrame, callees: readonly CallStackFrame[]) =>
+  frame.sampleCount - callees.reduce((total, callee) => total + callee.sampleCount, 0);
+
 function toStackFrame(frame: CallStackFrame, images: readonly AppImage[]): StackFrame {
   const uuid = frame.binaryUUID.toUpperCase();
   const own = images.find((image) => image.uuid.toUpperCase() === uuid || image.name === frame.binaryName);
@@ -170,7 +164,7 @@ function toStackFrame(frame: CallStackFrame, images: readonly AppImage[]): Stack
 const addressOf = (frame: StackFrame | undefined) =>
   frame ? `${frame.image}+0x${frame.offset.toString(16)}` : 'unknown';
 
-/** QUIRK(react-native-firebase): the SDK reads frames from a V8-style `stack`, so the UUID goes where a file name does. */
+/** the SDK reads frames from a V8-style `stack`, so the UUID goes where a file name does. */
 function hangError(message: string, frames: readonly StackFrame[]): Error {
   const error = new Error(message);
   const lines = frames
@@ -181,7 +175,6 @@ function hangError(message: string, frames: readonly StackFrame[]): Error {
   return error;
 }
 
-/** WHY: FNV-1a, enough to count one stack across devices. */
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
@@ -196,7 +189,6 @@ const MS_PER_UNIT: Readonly<Record<string, number>> = { ms: 1, sec: 1e3, secs: 1
 const megabytes = (text: string | null | undefined) => rounded(text, MEGABYTES_PER_UNIT);
 const milliseconds = (text: string) => rounded(text, MS_PER_UNIT);
 
-/** QUIRK(ios): MetricKit writes "412336 kB" and "2345 ms" today, and wrote "412,336 kB" and "20 sec" before. */
 function rounded(text: string | null | undefined, factorByUnit: Readonly<Record<string, number>>): number | undefined {
   const [, amount = '', unit = ''] = /^([\d.,]+)\s*([a-z]+)/i.exec(text ?? '') ?? [];
   const factor = factorByUnit[unit.toLowerCase()];

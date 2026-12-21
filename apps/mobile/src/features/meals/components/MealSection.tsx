@@ -72,8 +72,7 @@ export function MealSection({
   const styles = useStyles();
   const { tpl } = useT();
   const [showFixed, setShowFixed] = useState(false);
-  // WHY: a fold keeps the same-every-day board from burying today's menu; with no daily menu there is nothing to bury.
-  const folded = meal.daily.length > 0;
+  const foldsFixedCorners = meal.daily.length > 0;
   const fixedCount = meal.fixed.reduce((n, corner) => n + (corner.kind === 'items' ? corner.items.length : 1), 0);
 
   return (
@@ -84,8 +83,8 @@ export function MealSection({
       {meal.daily.map((corner) => (
         <Corner key={corner.key} corner={corner} />
       ))}
-      {meal.fixed.length > 0 && !folded && meal.fixed.map((corner) => <Corner key={corner.key} corner={corner} />)}
-      {meal.fixed.length > 0 && folded && (
+      {meal.fixed.length > 0 && !foldsFixedCorners && meal.fixed.map((corner) => <Corner key={corner.key} corner={corner} />)}
+      {meal.fixed.length > 0 && foldsFixedCorners && (
         <>
           <TextButton
             typography="t4"
@@ -124,7 +123,6 @@ const useStyles = createThemedStyles(() => ({
     alignItems: 'flex-start',
     gap: SdsSpacing.x3,
   },
-  // WHY: tags ride on the name's line and wrap under it when the name is long.
   itemName: {
     flex: 1,
     flexDirection: 'row',

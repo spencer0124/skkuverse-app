@@ -1,7 +1,4 @@
-/**
- * QUIRK(gorhom-bottom-sheet): below its top detent every scroll event puts the list back to the lock offset,
- * so a hold writes its offset into that capture and the library stays as it is. Runs on the UI thread.
- */
+/** Below its top detent, gorhom puts the list back to the lock offset on every scroll event. */
 
 export interface ScrollLockContext {
   shouldLockInitialPosition?: boolean;

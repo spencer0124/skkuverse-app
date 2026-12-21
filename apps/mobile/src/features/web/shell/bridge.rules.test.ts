@@ -1,12 +1,11 @@
 import { expect, test } from 'vitest';
-import { NOTIFY_METHODS, type HostMessage } from '@skkuverse/miniapp/protocol';
+import { NOTIFY_METHODS, type HostMessage, type MiniappNotifyMethod } from '@skkuverse/miniapp/protocol';
 import { resolveMiniAppCapabilities } from '../capabilities.rules';
 import { dispatchMiniAppMessage, type MiniAppEffects } from './bridge.rules';
 
 const PAGE = 'https://eskara.miniapp.skkuverse.com/booths?x=1';
 const ORIGIN = 'https://eskara.miniapp.skkuverse.com';
 
-/** Effects that record every call as `[name, ...args]`. */
 function recorder() {
   const calls: unknown[][] = [];
   const rec =
@@ -27,7 +26,7 @@ function recorder() {
   return { calls, effects };
 }
 
-const send = (msg: unknown, granted: readonly string[] = NOTIFY_METHODS, url: string | undefined = PAGE) => {
+const send = (msg: unknown, granted: readonly MiniappNotifyMethod[] = NOTIFY_METHODS, url: string | undefined = PAGE) => {
   const { calls, effects } = recorder();
   const outcome = dispatchMiniAppMessage({ data: JSON.stringify(msg), url }, granted, effects);
   return { calls, outcome };
@@ -76,7 +75,6 @@ test('analytics.track, app.ready and shell.set reach their effects', () => {
 test('shell.set cannot change bar, which is layout and manifest-only', () => {
   const { calls } = send({ method: 'shell.set', params: { bar: 'none', statusBar: 'light' } });
   expect(calls).toStrictEqual([['setShell', { statusBar: 'light' }]]);
-  // WHY: with nothing valid left the protocol drops the message outright.
   expect(send({ method: 'shell.set', params: { bar: 'none' } }).outcome).toBe('dropped');
 });
 
@@ -109,7 +107,6 @@ test('drops what the protocol does not parse, without answering', () => {
     JSON.stringify({ method: 'no.such.method', params: {} }),
     JSON.stringify({ method: 'haptic.impact', params: { style: 'huge' } }),
     JSON.stringify({ method: 'link.open', params: { url: 'javascript:alert(1)' } }),
-    // WHY: the old v1 bridge shape is not this protocol.
     JSON.stringify({ type: 'web:open-url', url: 'https://a.test/' }),
   ]) {
     expect(dispatchMiniAppMessage({ data, url: PAGE }, NOTIFY_METHODS, effects)).toBe('dropped');
@@ -131,7 +128,6 @@ test('answers a granted request unsupported, to the origin that asked', () => {
 });
 
 test('answers a request with a notify method name unsupported too', () => {
-  // WHY: a request is a request whatever it names, so it must not run the notification.
   const { calls, outcome } = send({ id: 'r2', method: 'haptic.impact', params: { style: 'light' } });
   expect(outcome).toBe('unsupported');
   expect(calls.filter((c) => c[0] === 'haptic').length).toBe(0);
@@ -160,7 +156,7 @@ test('drops a request with a malformed id rather than answering it', () => {
   expect(calls).toStrictEqual([]);
 });
 
-test('drops every game method: a mini-app origin is granted none, and the shell handles none', () => {
+test('drops every game method: a mini-app origin is granted none', () => {
   const over = { score: 999, ticks: 1, hit: null, revives: 0, revivesLeft: 0, validator: 'apple-game@1' };
   const granted = resolveMiniAppCapabilities(PAGE, [ORIGIN], { [ORIGIN]: 'eskara-2026' }, 'eskara-2026');
   expect(granted).toStrictEqual(NOTIFY_METHODS);
@@ -173,13 +169,8 @@ test('drops every game method: a mini-app origin is granted none, and the shell 
     expect(send(msg, granted).outcome, msg.method).toBe('dropped');
     expect(send(msg, granted).calls, msg.method).toStrictEqual([]);
   }
-  // A grant list that named it by mistake still reaches no effect.
-  const { calls, outcome } = send({ method: 'game.over', params: over }, [...NOTIFY_METHODS, 'game.over']);
-  expect(outcome).toBe('dropped');
-  expect(calls).toStrictEqual([]);
 });
 
-/** WHY: one valid notification per method, so a method a newer SDK adds fails here by name until it has a case. */
 const VALID_NOTIFICATION: Record<string, unknown> = {
   'haptic.impact': { style: 'medium' },
   'link.open': { url: 'https://open.spotify.com/track/1' },

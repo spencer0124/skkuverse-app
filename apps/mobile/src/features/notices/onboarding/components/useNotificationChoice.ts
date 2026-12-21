@@ -7,7 +7,7 @@ import {
   authStore,
   withRetry,
 } from '@skkuverse/shared';
-import { seedOnboardingPreferences } from '@/features/notifications/notifications.service';
+import { seedOnboardingIntent } from '@/features/notifications/notifications.service';
 import { checkPermission } from '@/platform/messaging';
 import {
   registerCurrentDeviceForNotifications,
@@ -36,16 +36,13 @@ export function useNotificationChoice({
 }: UseNotificationChoiceInputs) {
   const { t } = useT();
 
-  // WHY: advance only after the seed succeeds. Advancing on a failed seed left step 6's toggles
-  // failing silently and step 7's finalize hitting NOT_FOUND, a permanently broken wizard.
-  const prepareCategoryStepInFlight = useRef(false);
-  const prepareCategoryStep = useCallback(async () => {
-    if (prepareCategoryStepInFlight.current) return;
-    prepareCategoryStepInFlight.current = true;
+  const seedAndAdvanceInFlight = useRef(false);
+  const seedAcceptedPreferencesAndAdvance = useCallback(async () => {
+    if (seedAndAdvanceInFlight.current) return;
+    seedAndAdvanceInFlight.current = true;
     try {
       const uid = authStore.getState().uid;
       if (!uid || !campus || !tabsConfig) {
-        // WHY: after the login step all three must exist; a silent return leaves only a dead button.
         logHandledError(
           'onboarding/prepare-category-precondition',
           new Error(
@@ -61,14 +58,7 @@ export function useNotificationChoice({
         tabsConfig,
       });
       try {
-        // EVIDENCE: the seed is among the app's first Firestore writes and fails on a cold App Check
-        // token, mostly on Android's Play Integrity path; withRetry's backoff absorbs it.
-        await withRetry(() =>
-          seedOnboardingPreferences(uid, picker, {
-            enabled: true,
-            finalize: false,
-          }),
-        );
+        await withRetry(() => seedOnboardingIntent(uid, picker));
       } catch (err) {
         logHandledError('onboarding/seed-intent', err);
         Alert.alert(t('onboarding.seedErrorTitle'), t('onboarding.seedErrorMessage'));
@@ -77,15 +67,12 @@ export function useNotificationChoice({
       dispatch({ type: 'ACCEPT_NOTIFICATIONS', pickerSelections: picker });
       dispatch({ type: 'NEXT' });
     } finally {
-      prepareCategoryStepInFlight.current = false;
+      seedAndAdvanceInFlight.current = false;
     }
   }, [campus, primaryDeptId, interestDeptIds, tabsConfig, t, dispatch]);
 
   const decline = useCallback(() => {
     dispatch({ type: 'DECLINE_NOTIFICATIONS' });
-    // WHY: two NEXTs, 5 to 7: a declined user was never seeded, so step 6 is skipped.
-    dispatch({ type: 'NEXT' });
-    dispatch({ type: 'NEXT' });
   }, [dispatch]);
 
   const { handleEnable } = useEnableNotificationsFlow({
@@ -95,16 +82,14 @@ export function useNotificationChoice({
         action: granted ? 'permission_grant' : 'permission_deny',
       });
       if (granted) {
-        void prepareCategoryStep();
+        void seedAcceptedPreferencesAndAdvance();
       } else {
         decline();
       }
     },
   });
 
-  // WHY: a granted OS permission still registers the token (master off, so nothing sends). Read
-  // the OS status fresh: useAppInit's refresh is gated on onboardingCompleted, so the cache is stale.
-  const handleSkipNotifications = useCallback(async () => {
+  const skipNotificationsAndRegisterDevice = useCallback(async () => {
     logOnboardingStep({ step: 'notification', action: 'skip' });
     try {
       const status = await checkPermission();
@@ -115,11 +100,10 @@ export function useNotificationChoice({
         );
       }
     } catch (err) {
-      // WHY: a failed check only skips the token registration.
       logHandledError('onboarding/skip-check-permission', err);
     }
     decline();
   }, [decline]);
 
-  return { handleEnable, handleSkipNotifications };
+  return { handleEnable, skipNotificationsAndRegisterDevice };
 }

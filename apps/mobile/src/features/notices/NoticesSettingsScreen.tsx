@@ -81,7 +81,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     flex: 1,
     backgroundColor: color.bg.layerDefault,
   },
-  // WHY: a scrolling screen ends on x14 of bottom space (SPACE-07).
   scroll: {
     paddingBottom: SdsSpacing.x14,
   },

@@ -12,9 +12,9 @@ import { logHandledError } from '@/platform/crashlytics';
 import { requireSession } from '@/features/auth/auth.service';
 import {
   answersOf,
+  campusChosenInOnboarding,
   initialSetup,
   missingSteps,
-  prefillFromDevice,
   setupReducer,
   type ProfileStep,
   type SetupAction,
@@ -42,15 +42,18 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+function usePreloadKeyboardBeforeAutofocus() {
+  useEffect(() => {
+    KeyboardController.preload();
+  }, []);
+}
+
 export function useProfileSetup(requireNickname: boolean) {
   const router = useRouter();
   const uid = useAuthStore((s) => s.uid);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-  // WHY: at mount, while the loader shows, so the preload's hidden field cannot take focus from the autofocused nickname field.
-  useEffect(() => {
-    KeyboardController.preload();
-  }, []);
+  usePreloadKeyboardBeforeAutofocus();
 
   useEffect(() => {
     if (!uid) {
@@ -67,8 +70,7 @@ export function useProfileSetup(requireNickname: boolean) {
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- what to ask is decided once per user, from the server's copy
-  }, [uid]);
+  }, [uid, requireNickname, router]);
 
   return { uid, loaded };
 }
@@ -79,57 +81,54 @@ export function useSetupFlow({ uid, profile, steps }: { uid: string; profile: Us
   const [s, dispatch] = useReducer(setupReducer, undefined, () =>
     initialSetup(steps, {
       nickname: profile?.nickname ?? null,
-      prefill: prefillFromDevice(useSettingsStore.getState()),
+      prefill: campusChosenInOnboarding(useSettingsStore.getState()),
     }),
   );
   const [saving, setSaving] = useState(false);
-  // WHY: guards every way out (CTA, skip, keyboard return, back) during a save, so the screen closes once.
-  const busy = useRef(false);
+  const saveLock = useRef(false);
 
   const isFirst = s.current === s.steps[0];
   const isLast = s.current === s.steps[s.steps.length - 1];
 
   const save = async (answers: Partial<UserProfile>) => {
-    if (busy.current) return;
+    if (saveLock.current) return;
     const session = requireSession();
     if ('reason' in session) {
       Alert.alert(t(session.messageKey));
       return;
     }
-    // WHY: another uid signed in meanwhile has its own profile, so close rather than write under it.
     if (session.uid !== uid) {
       router.back();
       return;
     }
-    busy.current = true;
+    saveLock.current = true;
     setSaving(true);
     try {
-      // WHY: a write only resolves when the server answers, never offline, and a spinner must not trap the player.
+      // A write only resolves when the server answers, never offline, and a spinner must not trap the player.
       await withTimeout(withRetry(() => saveProfile(uid, answers)), SAVE_TIMEOUT_MS);
       router.back();
     } catch (err) {
       logHandledError('profile/save', err);
       Alert.alert(t('profile.saveError'));
-      busy.current = false;
+      saveLock.current = false;
       setSaving(false);
     }
   };
 
+  const nothingToAsk = steps.length === 0;
   useEffect(() => {
-    if (s.current === 'done') router.back();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- checks once, on mount: nothing to ask closes the screen
-  }, []);
+    if (nothingToAsk) router.back();
+  }, [nothingToAsk, router]);
 
-  // WHY: the move that would finish the flow saves instead, so a failed save leaves the player on the last question.
   const advance = (action: SetupAction) => {
-    if (busy.current) return;
+    if (saveLock.current) return;
     const nextState = setupReducer(s, action);
     if (nextState.current === 'done' && nextState !== s) void save(answersOf(nextState));
     else dispatch(action);
   };
 
   const back = useCallback(() => {
-    if (busy.current) return true;
+    if (saveLock.current) return true;
     if (isFirst) router.back();
     else dispatch({ type: 'PREV' });
     return true;

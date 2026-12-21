@@ -8,6 +8,7 @@ import { setCategoryEnabled, setNoticeTabEnabled } from '@/features/notification
 import { checkPermission } from '@/platform/messaging';
 import { logHandledError } from '@/platform/crashlytics';
 import { logNotificationTabToggle } from '@/platform/analytics';
+import { isNoticeTabEnabled } from './notice-tab-enabled.rules';
 import { useNoticeTabs } from './useNoticeTabs';
 
 export function useNoticesSettings() {
@@ -21,7 +22,6 @@ export function useNoticesSettings() {
     (s) => s.enableSheetDismissedThisSession,
   );
 
-  // WHY: reads the OS status on focus, so a change made in the OS settings heals on return.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -34,13 +34,12 @@ export function useNoticesSettings() {
     }, [setPermissionStatus]),
   );
 
-  // WHY: the dismissal is session-scoped in the store, so closing the sheet once silences it on both screens.
   const enableSheetRef = useRef<SheetRef>(null);
   useEffect(() => {
     const notGranted =
       permissionStatus === 'denied' || permissionStatus === 'notDetermined';
     if (notGranted && !enableSheetDismissed) {
-      enableSheetRef.current?.present?.();
+      enableSheetRef.current?.present();
     }
   }, [permissionStatus, enableSheetDismissed]);
 
@@ -88,9 +87,8 @@ export function useNoticesSettings() {
     [t],
   );
 
-  // WHY: undefined is on, as the functions derive it.
   const isNoticeTabOn = useCallback(
-    (key: string): boolean => preferences.noticeTabEnabled?.[key] !== false,
+    (key: string): boolean => isNoticeTabEnabled(preferences.noticeTabEnabled, key),
     [preferences.noticeTabEnabled],
   );
 

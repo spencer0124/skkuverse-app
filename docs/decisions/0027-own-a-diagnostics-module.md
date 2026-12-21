@@ -1,87 +1,57 @@
----
-title: Own a Diagnostics Module
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-12-16
-audience: internal
----
+# 0027. 진단 module은 앱이 직접 소유
 
-# 0027. Own a diagnostics module
+- 문제: 설치된 도구로 iOS background 종료의 원인·빈도와 main thread hang 위치를 OTA 번들별로 볼 수 없음
+- 결정: system 보고를 읽지 않고 넘기는 자체 native module, parse와 전송은 JavaScript의 source 목록
 
-> Why the app has its own diagnostics module instead of another SDK, and the two choices that keep it
-> small: the native side passes the system's reports through unread, and each kind of diagnosis is one
-> entry in a list. Read this before you add a crash, performance or monitoring SDK, or change how a
-> source plugs in.
+## 결정
 
-## Status
+### D1. module은 앱 소유, 기존 Analytics·Crashlytics로 보고
 
-Accepted on 2026-12-16.
+- 결정: native module과 `platform` JavaScript로 구성된 앱 자체 module
+  - 보고는 이미 쓰는 Analytics와 Crashlytics 설정으로 전송
+  - 보고는 `ota_id`를 포함한 release context와 함께
+- 근거: iOS MetricKit이 하루 1회 종료 횟수와 hang마다 call stack 제공, 빠진 것은 `ota_id`와 함께 내보낼 경로
+- 기각: Crashlytics만
+  - crash와 앱이 기록한 오류만, system 종료는 둘 다 아님
+  - iOS hang 보고 없음
+- 기각: App Store Connect, Xcode Organizer
+  - store version별 합계, OTA 번들별 분리 없음
+  - 3.6.2에 hang stack 없음
+- 기각: Sentry
+  - 종료 감지는 foreground만, 질문은 background
+  - 두 번째 crash handler가 Crashlytics와 충돌
+- 기각: `react-native-metrickit-sdk` 0.1.0
+  - 지난 payload를 읽지 않음
+  - Swift에서 field 선택, 새 field마다 store build
+- 기각: `expo-observe` 57
+  - MetricKit subscriber가 crash 보고만 유지, hang과 종료 횟수 버림
 
-## Context
+### D2. native는 보고를 읽지 않고 넘김
 
-Nothing installed could answer these questions about the app on iOS:
+- 결정: Swift module은 payload마다 `{ kind, from, to, json }` 전달
+  - `kind`: Apple class 이름
+  - `json`: Apple 자체 직렬화
+- 결정: parse, field 선택, 전송은 JavaScript
+  - 새 field는 OTA, 새 종류의 system 보고는 store build
+- 결정: 새 보고 종류는 새 `kind`, parser는 기존 parser 옆
+- 감수: 문서가 느슨하고 iOS version마다 바뀐 Apple JSON에 의존
+- 감수: system 전달과 전송 사이에 앱이 끝나면 보고 유실
+  - 횟수는 기기·일 표본, 드문 유실은 결과 불변
+- 기각: Swift에서 parse해 typed 객체 전송
+  - 새 field나 수정마다 store build
+- 기각: JavaScript 확인 전까지 payload를 파일로 보관
+  - system이 아직 전달하지 않은 보고는 system이 보관
+  - 파일은 전달과 전송 사이만 지킴, 크기 상한과 정리가 따로 필요
 
-1. Why does iOS end the app in the background, how often, and on which OTA bundle?
-2. Where does the main thread hang?
+### D3. source는 목록의 항목 하나, 나머지는 runner 몫
 
-iOS itself records both. MetricKit gives an app its own exit counts once a day and a call stack for
-each hang. What was missing is a way to get them out next to the `ota_id`, which is what most changes
-to this app are released by.
-
-## Decision
-
-### 1. The module is the app's own
-
-It lives in `apps/mobile/modules/diagnostics/` (native) and `apps/mobile/src/platform/diagnostics*`
-(JavaScript), and it reports through the Analytics and Crashlytics setup the app already has.
-
-| Alternative | Why not |
-| --- | --- |
-| Crashlytics alone | It records crashes and the errors the app logs. An exit by the system is neither, and it has no hang reports on iOS |
-| App Store Connect and Xcode Organizer | Totals per store version, with no split by OTA bundle. For 3.6.2 they held no hang stacks |
-| Sentry | Its termination detection covers the foreground only, and the question is about the background. A second crash handler also conflicts with Crashlytics |
-| `react-native-metrickit-sdk` 0.1.0 | It never reads past payloads, and it picks the fields in Swift, so each new field needs a store build |
-| `expo-observe` 57 | Its MetricKit subscriber keeps crash reports and drops hangs and exit counts |
-
-### 2. The native side hands a report over unread
-
-The Swift module passes each payload on as `{ kind, from, to, json }`, where `kind` is Apple's class
-name and `json` is Apple's own serialization. Parsing, choosing fields and sending happen in
-JavaScript. An OTA update can then change everything except which reports the system is asked for.
-
-Apple calls `MXMetricManager` legacy from iOS 27. Its successor arrives as a new `kind`, with its own
-parser beside the present one.
-
-| Alternative | Why not |
-| --- | --- |
-| Parse in Swift and send a typed object | Each new field or fix needs a store build |
-| Keep the payloads in files until JavaScript confirms each one | The system already holds what it has not delivered. The files would guard only the moment between delivery and the send, and they would need a size cap and a clean-up of their own |
-
-### 3. A source is one entry, and the runner owns the rest
-
-A `DiagnosticSource` has a name, a cap and a `start` that either begins collecting or answers
-`unavailable`. `diagnostics.ts` owns the rest, which every source needs. It starts them after the
-launch and contains their errors. It sends a report once, under the release the report is about, and
-within the limits of GA4 and Crashlytics.
-
-The list holds only sources that exist. A plugin interface or a remote switch waits until something
-needs one.
-
-## Consequences
-
-- **A new field is an OTA update. A new kind of system report is a store build.**
-- **The module must stay optional.** The same JavaScript reaches binaries built before the module
-  existed, and Android has no native part, so `unavailable` is a normal answer and never an error.
-- **The native sources sit under a folder named `ios/`**, which the ignore files used to drop
-  everywhere. The patterns are now anchored, and `scripts/native-modules.test.mjs` fails if a module's
-  sources are ignored again.
-- **A report can be lost** if the app ends between the system's delivery and the send. The counts are
-  a sample of device-days, so a rare missing one changes nothing.
-- **The app depends on Apple's JSON**, which is documented only loosely and has changed between iOS
-  versions. The tests read payloads written by the framework itself.
-
-## Related
-
-- [Diagnostics](../explanation/diagnostics.md): how the module works and how to add a source
-- [Check iOS diagnostics](../how-to/check-ios-diagnostics.md): simulate a report, read a hang stack
+- 결정: `DiagnosticSource`는 이름, 상한, `start`
+  - `start`는 수집 시작 또는 `unavailable` 응답
+- 결정: runner(`startDiagnostics`)가 모든 source에 공통인 일 담당
+  - launch 뒤 시작, 오류 격리
+  - 보고는 1회, 그 보고가 다루는 release로
+  - GA4와 Crashlytics 한도 안
+- 결정: 목록은 존재하는 source만, plugin interface와 원격 switch 없음
+- 결정: `unavailable`은 정상 응답, 오류 아님
+  - 같은 JavaScript가 module 이전 binary에 도달
+  - Android는 native 부분 없음

@@ -1,12 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { router, usePathname, useRootNavigationState } from 'expo-router';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { usePathname, useRootNavigationState } from 'expo-router';
 import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
-import { openPendingSharedNoticeLink, pendingSharedNoticeLink } from '@/features/notices/share-link/share-link.service';
+import {
+  openPendingExternalNoticeLink,
+  openPendingSharedNoticeLink,
+  pendingSharedNoticeLink,
+} from '@/features/notices/share-link/share-link.service';
 import { devLog } from '@/platform/dev-log';
 
-// WHY: its own component, since useRootNavigationState re-renders on every nav change and would take RootLayout with it.
 export function PendingNoticeLinkConsumer() {
   const navState = useRootNavigationState();
+  const rootKey = navState?.key;
   const pathname = usePathname();
   const path = useRef(pathname);
 
@@ -14,34 +18,20 @@ export function PendingNoticeLinkConsumer() {
     path.current = pathname;
   }, [pathname]);
 
-  useEffect(() => {
-    // WHY: RELEASE-GATE(debug-menu) diagnostic, ordering the push against navState ready; remove with the debug menu.
+  const logRootNavState = useEffectEvent(() => {
     devLog('rootNavState.change', {
-      hasKey: !!navState?.key,
+      hasKey: !!rootKey,
       index: navState?.index,
       routeCount: navState?.routes?.length,
     });
+  });
 
-    if (!navState?.key) return;
+  useEffect(() => {
+    logRootNavState();
 
-    const tryConsume = () => {
-      const p = pendingExternalNoticeLink.consume();
-      devLog('pendingLink.tryConsume', {
-        navStateKey: !!navState?.key,
-        hasPending: !!p,
-      });
-      if (!p) return;
-      // QUIRK(react-native-screens): a same-tick push can be coalesced with the caller's /(tabs)/notices navigate.
-      requestAnimationFrame(() => {
-        router.push({
-          pathname: '/notices/[sourceId]/[articleNo]',
-          params: {
-            sourceId: p.sourceId,
-            articleNo: p.articleNo,
-          },
-        });
-      });
-    };
+    if (!rootKey) return;
+
+    const tryConsume = () => openPendingExternalNoticeLink(() => path.current);
 
     const openShared = () => openPendingSharedNoticeLink(() => path.current);
 
@@ -53,8 +43,7 @@ export function PendingNoticeLinkConsumer() {
       unsubscribe();
       unsubscribeShared();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-runs only when the root navigator gets its key, not on every push
-  }, [navState?.key]);
+  }, [rootKey]);
 
   return null;
 }

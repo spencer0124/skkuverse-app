@@ -1,13 +1,10 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ResultSection, Txt } from '@skkuverse/sds';
 import { SdsSpacing, useT } from '@skkuverse/shared';
+import { ONBOARDING_CONTENT_INSET } from '@/components/OnboardingLayout';
 import { TabToggleRow } from '@/features/notifications/TabToggleRow';
 import { useNoticeCategoriesStep } from './useNoticeCategoriesStep';
 
-/**
- * WHY: until the seed's listener mirror arrives, every tab shows on, which matches the seed, since the
- * functions derive an undefined toggle as on.
- */
 export function NoticeCategoriesStep() {
   const { t } = useT();
   const { tabsConfig, tabsLoading, tabsError, refetchTabs, handleToggle, isOn } =
@@ -62,14 +59,14 @@ const styles = StyleSheet.create({
   },
   title: {
     marginBottom: SdsSpacing.x2,
+    paddingHorizontal: ONBOARDING_CONTENT_INSET,
   },
   subtitle: {
     marginBottom: SdsSpacing.x4,
+    paddingHorizontal: ONBOARDING_CONTENT_INSET,
   },
   listFlex: {
     flex: 1,
-    // WHY: cancels OnboardingLayout's padding, so TabToggleRow's own 24 matches the settings screen.
-    marginHorizontal: -SdsSpacing.x6,
   },
   listInner: {
     paddingBottom: SdsSpacing.x6,

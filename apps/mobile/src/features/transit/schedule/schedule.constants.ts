@@ -1,11 +1,17 @@
-/**
- * EVIDENCE: the time column fits a bold tabular "00:00" and the count column the English "Buses", each with a
- * few points spare; the crowding column fits a four-glyph t1 label and shrinks a longer one.
- */
-export const TIMETABLE_COLUMNS = { time: 50, route: 56, count: 32, notesInset: 10, crowding: 44 } as const;
+const HH_MM_TEXT_WIDTH = 50;
+const BUSES_HEADER_WIDTH = 32;
+const FOUR_GLYPH_LABEL_WIDTH = 44;
 
-// WHY: off while the server has no crowding for any run, so every row would read "no data"; turn it on once it does.
-export const SHOW_CROWDING = false;
+export const TIMETABLE_COLUMNS = {
+  time: HH_MM_TEXT_WIDTH,
+  route: 56,
+  count: BUSES_HEADER_WIDTH,
+  notesInset: 10,
+  crowding: FOUR_GLYPH_LABEL_WIDTH,
+} as const;
 
-// WHY: the route map draws its drop-offs with the same ring, so a drop-off looks alike in both sections.
 export const STOP_DOT = { size: 7, border: 1.5 } as const;
+
+const RAIL_WIDTH = 2;
+export const DOT_COLUMN = 16;
+export const RAIL = { width: RAIL_WIDTH, left: (DOT_COLUMN - RAIL_WIDTH) / 2 } as const;

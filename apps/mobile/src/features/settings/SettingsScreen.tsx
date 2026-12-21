@@ -8,8 +8,6 @@ import { isPrereleaseBuild } from '@/platform/ota';
 import { OPENABLE_APP_SCHEMES } from '../../../config/external-apps';
 import { openExternalUrl } from '@/platform/handoff';
 
-// QUIRK(kakao): pf.kakao.com reaches the app by universal link (iOS) or `intent://`
-// (Android), so it never goes through /webview; the path is what Kakao's iOS SDK builds.
 const KAKAO_CHANNEL = {
   appUrl: 'kakaoplus://plusfriend/talk/chat/_cjxexdG',
   url: 'https://pf.kakao.com/_cjxexdG/chat',
@@ -21,8 +19,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const { t } = useT();
 
-  // WHY: developer tooling reads isPrereleaseBuild directly; __DEV__ is false in TestFlight.
-  const showDevMenu = isPrereleaseBuild();
+  const showPrereleaseTools = isPrereleaseBuild();
 
   return (
     <View style={styles.container}>
@@ -61,10 +58,8 @@ export function SettingsScreen() {
             void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES);
           }}
         />
-        {/* WHY: RELEASE-GATE(debug-menu); remove the debug log row before an App Store release. */}
-        {showDevMenu && (
+        {showPrereleaseTools && (
           <>
-            {/* WHY: no role holds the dev buttons' dark fill, so the press only shrinks them. */}
             <Pressable
               style={devStyles.devButton}
               onPress={() => router.push('/settings/debug-logs' as never)}
@@ -81,7 +76,6 @@ export function SettingsScreen() {
                 <Txt typography="t4" fontWeight="semibold" style={devStyles.devButtonText}>🎨 SDS 상태 카탈로그 (dev only)</Txt>
               </View>
             </Pressable>
-            {/* WHY: the switch arms nothing on a beta build, so the row would mislead there. */}
             {__DEV__ && (
               <BadgeNavRow
                 badge="🧪"

@@ -1,17 +1,3 @@
-// Folders follow ADR 0020 D2:
-//   folder-roles   a folder under features/ holds at most one client,
-//                  repository, service and store (pure roles repeat by topic),
-//                  and a components/ folder holds only .tsx files, use* hooks
-//                  and topic-named .rules and .constants;
-//   folder-names   no folder under features/ is named after a code type;
-//   feature-depth  a sub-feature is one level deep: no role file, hook or .tsx
-//                  sits two folders below a feature outside components/;
-//   top-level      apps/mobile/src holds only features, components, platform,
-//                  bootstrap and dev;
-//   shared-domains packages/shared/src accepts new files only in its shared
-//                  folders, so domain code stops growing there; the package
-//                  entry its package.json names is the one root file.
-// Each rule keeps its own allowlist under allowlists/, which only shrinks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,7 +15,6 @@ const SHARED_ENTRY = `packages/shared/${JSON.parse(readFileSync(join(repoRoot, '
 const SINGLETON_ROLE_FILE = roleFile(SINGLETON_ROLES);
 const COMPONENT_PURE_FILE = roleFile(COMPONENT_PURE_ROLES);
 
-/** Every data, service or store file after the first of its role in the same folder, and every file in a components/ folder that is not a .tsx, a use* hook, a .rules or a .constants. */
 export function folderRoleViolations(paths) {
   const seen = new Map();
   const out = [];
@@ -49,7 +34,6 @@ export function folderRoleViolations(paths) {
   return out;
 }
 
-/** Every file inside a folder under features/ that is named after a code type. */
 export function folderNameViolations(paths) {
   return paths
     .filter((path) => path.startsWith(`${MOBILE}features/`))
@@ -59,10 +43,6 @@ export function folderNameViolations(paths) {
 
 const ROLE_FILE = roleFile(ROLES);
 
-/**
- * Every role file, hook or `.tsx` two or more folders below a feature, counting
- * only the folders above its first components/ (private at any depth, D3).
- */
 export function featureDepthViolations(paths) {
   return paths
     .filter((path) => path.startsWith(`${MOBILE}features/`))
@@ -78,7 +58,6 @@ export function featureDepthViolations(paths) {
     .sort();
 }
 
-/** Every file under apps/mobile/src outside the allowed top-level folders. */
 export function topLevelViolations(paths) {
   return paths
     .filter((path) => path.startsWith(MOBILE))
@@ -89,7 +68,6 @@ export function topLevelViolations(paths) {
     .sort();
 }
 
-/** Every file under packages/shared/src outside its shared folders, root files included except the package entry. */
 export function sharedDomainViolations(paths) {
   return paths
     .filter((path) => path.startsWith(SHARED) && path !== SHARED_ENTRY)
@@ -101,7 +79,6 @@ export function sharedDomainViolations(paths) {
 }
 
 test('a second repository in one folder is a violation; components, private hooks and topic rules are not', () => {
-  // Arrange
   const paths = [
     'apps/mobile/src/features/home/home.repository.ts',
     'apps/mobile/src/features/home/banner.repository.ts',
@@ -118,10 +95,8 @@ test('a second repository in one folder is a violation; components, private hook
     'apps/mobile/src/features/home/schedule/schedule.repository.ts',
   ];
 
-  // Act
   const violations = folderRoleViolations(paths);
 
-  // Assert
   assert.deepEqual(violations, [
     'apps/mobile/src/features/home/components/banner.client.ts',
     'apps/mobile/src/features/home/components/banner.schema.ts',
@@ -131,18 +106,14 @@ test('a second repository in one folder is a violation; components, private hook
 });
 
 test('a hooks/ folder inside a feature is a violation; a sub-feature folder is not', () => {
-  // Arrange
   const paths = ['apps/mobile/src/features/home/hooks/useX.ts', 'apps/mobile/src/features/bus/schedule/useSchedule.ts'];
 
-  // Act
   const violations = folderNameViolations(paths);
 
-  // Assert
   assert.deepEqual(violations, ['apps/mobile/src/features/home/hooks/useX.ts']);
 });
 
 test('only the five top-level folders are allowed under apps/mobile/src', () => {
-  // Arrange
   const paths = [
     'apps/mobile/src/features/home/useHome.ts',
     'apps/mobile/src/platform/storage.ts',
@@ -150,15 +121,12 @@ test('only the five top-level folders are allowed under apps/mobile/src', () => 
     'apps/mobile/src/loose.ts',
   ];
 
-  // Act
   const violations = topLevelViolations(paths);
 
-  // Assert
   assert.deepEqual(violations, ['apps/mobile/src/loose.ts', 'apps/mobile/src/services/analytics.ts']);
 });
 
 test('a file in a shared domain folder or another root file is a violation; one in a shared folder and the package entry are not', () => {
-  // Arrange
   const paths = [
     'packages/shared/src/home/schema.ts',
     'packages/shared/src/schema/tolerant.ts',
@@ -166,15 +134,12 @@ test('a file in a shared domain folder or another root file is a violation; one 
     'packages/shared/src/loose.ts',
   ];
 
-  // Act
   const violations = sharedDomainViolations(paths);
 
-  // Assert
   assert.deepEqual(violations, ['packages/shared/src/home/schema.ts', 'packages/shared/src/loose.ts']);
 });
 
 test('a sub-sub-feature holding a role file, hook or .tsx is a violation; components/ and a sub-feature are not', () => {
-  // Arrange
   const paths = [
     'apps/mobile/src/features/games/host/stage/PauseCard.tsx',
     'apps/mobile/src/features/games/host/stage/stage.rules.ts',
@@ -188,10 +153,8 @@ test('a sub-sub-feature holding a role file, hook or .tsx is a violation; compon
     'apps/mobile/src/components/previews/deep/Preview.tsx',
   ];
 
-  // Act
   const violations = featureDepthViolations(paths);
 
-  // Assert
   assert.deepEqual(violations, [
     'apps/mobile/src/features/games/host/stage/PauseCard.tsx',
     'apps/mobile/src/features/games/host/stage/stage.rules.ts',
@@ -199,11 +162,9 @@ test('a sub-sub-feature holding a role file, hook or .tsx is a violation; compon
   ]);
 });
 
-test('every folder follows ADR 0020 D2, or is allowlisted', () => {
-  // Arrange
+test('every folder follows the folder shape, or is allowlisted', () => {
   const files = repoFiles().filter((path) => !isUncheckedSource(path) && !path.includes('/__tests__/'));
 
-  // Act
   const errors = [
     ...ratchetAllowlist('folder-roles', folderRoleViolations(files)),
     ...ratchetAllowlist('folder-names', folderNameViolations(files)),
@@ -212,6 +173,5 @@ test('every folder follows ADR 0020 D2, or is allowlisted', () => {
     ...ratchetAllowlist('shared-domains', sharedDomainViolations(files)),
   ];
 
-  // Assert
   assert.deepEqual(errors, [], errors.join('\n'));
 });

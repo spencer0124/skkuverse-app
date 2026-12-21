@@ -1,27 +1,13 @@
-/**
- * Layer visibility resolution. The resolution is five tiers and the layer's
- * own schedule is the LAST of them:
- *
- *     locked ?? stackLens ?? userToggle ?? tabDefault ?? defaultVisibleAt(layer, now)
- *
- * Every tier is a fallback rather than an assignment, which is the property that
- * lets the last one move with the clock: the moment a resolved value is written
- * down, the schedule underneath it is frozen and the user's own choice becomes
- * indistinguishable from the server's suggestion.
- *
- * The fixture mirrors the live `/map/config`: two building layers outside every
- * group, 주점 scheduled to the evening, 부스 to the day, 편의시설 opt-in, the
- * rest always on.
- */
-
 import { describe, it, expect } from 'vitest';
 import type { MapLayerDef } from './map-config.types';
 import {
   defaultVisibleAt,
+  festivalLayerIdsOf,
   isFestivalLayer,
   isLayerDimmed,
   isLayerVisible,
   tabDefaultLens,
+  visibleFestivalLayerKey,
   type LayerVisibilityInputs,
 } from './layers.rules';
 
@@ -55,14 +41,9 @@ const byId = (id: string) => LAYERS.find((l) => l.id === id)!;
 
 
 
-/**
- * Written with an explicit `+09:00` offset rather than a bare local string, so
- * the fixture means one instant whatever machine runs the suite.
- */
 const NOON = Date.parse('2026-08-28T12:00:00+09:00');
 const DUSK = Date.parse('2026-08-28T19:00:00+09:00');
 
-/** The old two records, as the inputs the old callers pass: no tab default. */
 const state = (
   overrides: Record<string, boolean> = {},
   chip: { id: string; visibility: Record<string, boolean> } | null = null,
@@ -76,6 +57,14 @@ describe('isFestivalLayer — the discriminator', () => {
 
   it('reads a layer in no chip group as permanent', () => {
     expect(isFestivalLayer(byId('building_numbers'))).toBe(false);
+  });
+
+  it('reads the declared group alone, whatever endpoint the layer shares', () => {
+    const shared = '/map/overlays/shared';
+
+    expect(isFestivalLayer(layer({ id: 'a', endpoint: shared, chipGroupId: 'eskara-2026' }))).toBe(true);
+    expect(isFestivalLayer(layer({ id: 'b', endpoint: shared, chipGroupId: null }))).toBe(false);
+    expect(isFestivalLayer(layer({ id: 'c', endpoint: '/map/overlays/campus', chipGroupId: 'eskara-2026' }))).toBe(true);
   });
 });
 
@@ -96,20 +85,12 @@ describe('defaultVisibleAt — the last tier, and the only one that moves', () =
   });
 
   it('reads an UNREADABLE declaration as off, not as on all day', () => {
-    // The direction that matters. `null` is what the parser produces for a kind
-    // this build cannot resolve, and reading it as "always" would draw 주점 at
-    // noon the first time the server adds a kind — the exact crowding this axis
-    // exists to remove. It is deliberately NOT the same as `{ kind: 'never' }`,
-    // which is an authoring choice; this is "we could not tell".
     const unreadable = layer({ id: 'future', defaultVisibleWhen: null });
     expect(defaultVisibleAt(unreadable, NOON)).toBe(false);
     expect(defaultVisibleAt(unreadable, DUSK)).toBe(false);
   });
 
   it('reads a scheduled layer with no windows as off', () => {
-    // Unreachable through the parser, which turns it into `null`. Asserted so
-    // the belt holds if one is ever constructed by hand: `[].some()` is false,
-    // and false is the direction that cannot light a layer nobody scheduled.
     const empty = layer({ id: 'x', defaultVisibleWhen: { kind: 'scheduled', windows: [] } });
     expect(defaultVisibleAt(empty, NOON)).toBe(false);
   });
@@ -138,8 +119,6 @@ describe('isLayerVisible — four tiers, in order', () => {
   });
 
   it('leaves the override intact underneath, so dropping the chip restores it', () => {
-    // The reported bug, at the resolution level: the chip SHADOWS, it does not
-    // assign. `overrides` is byte-identical either side of the narrowing.
     const overrides = { eskara26_facility: true };
     const narrowed = state(overrides, {
       id: 'eskara26_view_bar',
@@ -150,8 +129,6 @@ describe('isLayerVisible — four tiers, in order', () => {
   });
 
   it('lets a forced layer outrank even a chip', () => {
-    // `userConfigurable: false` puts a layer out of a chip's reach, not only the
-    // filter sheet's. Inert today; asserted so it holds when it stops being.
     const locked = layer({ id: 'eskara26_stage', userConfigurable: false });
     const narrowed = state(
       { eskara26_stage: false },
@@ -240,7 +217,7 @@ describe('tabDefaultLens — a layer draws by default in the tabs it names', () 
   });
 });
 
-describe('isLayerDimmed — an open task comes first (ADR 0022 rule 1)', () => {
+describe('isLayerDimmed — an open task comes first', () => {
   const lens = (stackLens: Record<string, boolean>, userToggles: Record<string, boolean> = {}) => ({
     stackLens,
     userToggles,
@@ -264,3 +241,31 @@ describe('isLayerDimmed — an open task comes first (ADR 0022 rule 1)', () => {
   });
 });
 
+
+describe('visibleFestivalLayerKey — the festival layers whose pins collide, and only those', () => {
+  const NO_LENS: LayerVisibilityInputs = { stackLens: {}, userToggles: {}, tabDefault: {} };
+  const NOON_KST = Date.parse('2026-09-16T12:00:00+09:00');
+  const visibleAtNoon = (inputs: LayerVisibilityInputs) =>
+    [...festivalLayerIdsOf(visibleFestivalLayerKey(LAYERS, inputs, NOON_KST))];
+
+  it('keeps every visible festival layer in config order and never a building layer', () => {
+    expect(visibleAtNoon(NO_LENS)).toEqual(['eskara26_stage', 'eskara26_food', 'eskara26_booth', 'eskara26_etc']);
+  });
+
+  it('leaves out a building layer even when it is shown', () => {
+    expect(visibleAtNoon({ ...NO_LENS, userToggles: { building_numbers: true } })).not.toContain('building_numbers');
+  });
+
+  it('follows a toggle on a festival layer', () => {
+    expect(visibleAtNoon({ ...NO_LENS, userToggles: { eskara26_food: false, eskara26_facility: true } })).toEqual([
+      'eskara26_stage',
+      'eskara26_booth',
+      'eskara26_facility',
+      'eskara26_etc',
+    ]);
+  });
+
+  it('reads an empty key as no layer', () => {
+    expect([...festivalLayerIdsOf(visibleFestivalLayerKey([], NO_LENS, NOON_KST))]).toEqual([]);
+  });
+});

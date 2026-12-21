@@ -1,13 +1,8 @@
-import {
-  type Campus,
-} from '@skkuverse/shared';
+import { SKIPPED_PRIMARY_DEPT_ID, type Campus } from '@skkuverse/shared';
+import { DEPT_TAB_KEY } from '../notices.constants';
 import { computeOnboardingPickerSeed } from '../picker.rules';
 import type { NoticeTabsConfig } from '../notices.types';
 
-/**
- * WHY: general is left out, not an empty list, which settings would read as the user's opt-out; a missing
- * primary is the sentinel '', which the functions' derive filters out.
- */
 export function assembleOnboardingPickerSelections(args: {
   campus: Campus;
   primaryDeptId: string | null;
@@ -19,7 +14,7 @@ export function assembleOnboardingPickerSelections(args: {
   const combined: string[] = [];
   const seen = new Set<string>();
   if (primaryDeptId === null) {
-    combined.push('');
+    combined.push(SKIPPED_PRIMARY_DEPT_ID);
   } else {
     combined.push(primaryDeptId);
     seen.add(primaryDeptId);
@@ -30,12 +25,11 @@ export function assembleOnboardingPickerSelections(args: {
       combined.push(id);
     }
   }
-  // WHY: the server-side functions kept outside this repository use 'dept' too, so a rename is one coordinated change.
-  const deptTab = tabsConfig?.tabs.find((tab) => tab.key === 'dept');
+  const deptTab = tabsConfig?.tabs.find((tab) => tab.key === DEPT_TAB_KEY);
   const maxPicks = deptTab?.picker?.maxSelection ?? combined.length;
   const seedDeptIds = combined.slice(0, maxPicks);
 
-  const pickerSelections: Record<string, string[]> = { dept: seedDeptIds };
+  const pickerSelections: Record<string, string[]> = { [DEPT_TAB_KEY]: seedDeptIds };
 
   for (const seedKey of ['library', 'dorm']) {
     const tab = tabsConfig?.tabs.find((t) => t.key === seedKey);

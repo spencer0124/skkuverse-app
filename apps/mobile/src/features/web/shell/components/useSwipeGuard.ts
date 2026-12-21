@@ -1,22 +1,17 @@
-// SEE: docs/explanation/miniapp-shell.md ("The iOS back swipe: the WebView's frame stays put")
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigation, type NativeStackNavigationProp } from 'expo-router';
 import { useHeaderHeight, type ParamListBase } from 'expo-router/react-navigation';
 import type { WebView } from 'react-native-webview';
 import { scrollToRestore, stableHeaderHeight } from './swipe-guard.rules';
 
-// QUIRK(rnscreens): the layout comes back in a Fabric state update, so a reset can land a few
-// frames after gestureCancel; the offset is read this long after it.
-const RESTORE_DELAY_MS = 150;
+const FABRIC_LAYOUT_SETTLE_MS = 150;
 
-/** SEE: docs/explanation/miniapp-shell.md ("The iOS back swipe: the WebView's frame stays put") */
 export function useSwipeGuard(webRef: RefObject<WebView | null>) {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
 
   const reported = useHeaderHeight();
   const [closing, setClosing] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(reported);
-  // WHY: derived during render, not in an effect, so no frame paints the value it should ignore.
   const next = stableHeaderHeight(headerHeight, reported, closing);
   if (next !== headerHeight) setHeaderHeight(next);
 
@@ -54,11 +49,10 @@ export function useSwipeGuard(webRef: RefObject<WebView | null>) {
       clearTimer();
       timer.current = setTimeout(() => {
         timer.current = null;
-        // WHY: a load in between means a different page, whose offset is its own.
         if (loads.current !== before.loads) return;
         const y = scrollToRestore(before.y, scrollY.current);
         if (y !== null) webRef.current?.injectJavaScript(`window.scrollTo(0, ${y}); true;`);
-      }, RESTORE_DELAY_MS);
+      }, FABRIC_LAYOUT_SETTLE_MS);
     });
     return () => {
       offStart();

@@ -1,12 +1,3 @@
-/**
- * The TextField's recipe, after SEED's text-input: the insets are the ones
- * the field drew before it moved onto its recipe.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path. Spacing and radius are the real scales.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';
@@ -82,7 +73,7 @@ describe('textFieldRecipe', () => {
 describe('textFieldLabelFloats', () => {
   const idle = { focused: false, hasValue: false };
 
-  it('keeps the label above an empty, unfocused field by default (FIELD-02)', () => {
+  it('keeps the label above an empty, unfocused field by default', () => {
     assert.equal(textFieldLabelFloats(undefined, idle), true);
     assert.equal(textFieldLabelFloats('sustain', idle), true);
   });

@@ -5,6 +5,8 @@ import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { useT, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { maskedEmail, type BoardLine } from '../leaderboard.rules';
 
+export const ROW_MIN_HEIGHT = 52;
+
 function Glow({ rank }: { rank: number }) {
   const styles = useStyles();
   const glow = useSharedValue(1);
@@ -87,7 +89,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 52,
+    minHeight: ROW_MIN_HEIGHT,
     paddingVertical: SdsSpacing.x2,
     paddingHorizontal: SdsSpacing.x2_5,
     borderRadius: SdsRadius.r3,

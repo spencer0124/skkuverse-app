@@ -11,7 +11,7 @@ export function requestForegroundLocationPermission() {
 const LAST_KNOWN_MAX_AGE_MS = 5 * 60_000;
 
 /**
- * QUIRK(expo-location): asking for a fix with services off raises iOS's "turn on Location Services"
+ * asking for a fix with services off raises iOS's "turn on Location Services"
  * alert, and `mayShowUserSettingsDialog` defaults to true, which raises Android's location dialog.
  */
 export async function getFixWithoutPrompt(timeoutMs: number): Promise<{ latitude: number; longitude: number } | null> {

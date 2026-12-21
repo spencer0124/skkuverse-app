@@ -1,7 +1,3 @@
-// The guard behind `yarn lint` and CI that keeps eslint-suppressions.json from
-// growing. Each case builds a throwaway git repository holding a copy of the
-// script, commits a base record, changes the working tree the way a real
-// change would, and runs the script there as the CLI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -13,9 +9,6 @@ import { fileURLToPath } from 'node:url';
 const script = resolve(dirname(fileURLToPath(import.meta.url)), 'check-suppressions-ratchet.mjs');
 const RECORD = 'eslint-suppressions.json';
 
-// The fixture repositories must not pick up the developer's git config
-// (hooks, signing, templates), and the script must not see a CI summary file
-// unless a case asks for one.
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 delete env.GITHUB_STEP_SUMMARY;
 
@@ -27,7 +20,6 @@ function git(root, ...args) {
   });
 }
 
-/** A repository whose first commit holds `files` (path → text) and the script. */
 function repo(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'ratchet-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -56,7 +48,6 @@ function ratchet(root, args = [], extraEnv = {}) {
   return { status: result.status, out: result.stdout + result.stderr };
 }
 
-/** Two source files, `r1` recorded in both: 3 + 1. */
 function legacy(t) {
   return repo(t, {
     'src/a.js': 'a\n',
@@ -120,7 +111,7 @@ test('an entry that moved with a `git mv` still may not grow', (t) => {
 
 test('a rename git has not seen reads as a new entry and points at `git mv`', (t) => {
   const root = legacy(t);
-  write(root, 'src/renamed.js', 'a\n'); // untracked: a plain mv, not staged
+  write(root, 'src/renamed.js', 'a\n');
   rmSync(join(root, 'src/a.js'));
   write(root, RECORD, record({ 'src/renamed.js': { r1: { count: 3 } }, 'src/b.js': { r1: { count: 1 } } }));
   const { status, out } = ratchet(root);

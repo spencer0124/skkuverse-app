@@ -1,24 +1,8 @@
-// The pre-OTA games gate: the OTA publish, run from outside this repository,
-// runs this before it publishes, and refuses when it fails.
-//
-// The app bundles no game page, so an OTA reaching players before every
-// first-party game is listed, enabled and live would hide those games: no tile,
-// and a link opens home. This asks production what a device would ask, `GET
-// /games` and `GET /app/config` on the host every shipping build uses
-// (`PROD_API_URL`), decides each game the way the device does
-// (`resolveGamePage` with this build's `GAME_PROTOCOL` and `games.origins`),
-// and then loads each listed `entryUrl`, which must answer 200 itself.
-//
-// Run with type stripping, since the ids, the exposure rule, the registry
-// schema and the config parser are the app's own TypeScript:
-//   node --experimental-strip-types scripts/check-games-live.mjs
-// Exit 0 when every game is live, 1 otherwise (each problem printed).
 import { GAME_PROTOCOL } from '@skkuverse/miniapp/protocol';
 import { createRequire, register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolveGamePage } from '../src/features/games/exposure.rules.ts';
 
-// WHY: both parsers import their zod helpers in ways strip-types cannot resolve alone.
 register('./strip-types-resolve.mjs', import.meta.url);
 const { parseAppConfig } = await import('../../../packages/shared/src/schema/app-config.schema.ts');
 const { gameIndexSchema } = await import('../src/features/games/games.schema.ts');
@@ -29,14 +13,6 @@ function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/**
- * The registry's entries by id, from a `GET /games` answer parsed by the
- * app's own schema, or a problem when the answer is not a registry: a failed
- * request, a non-200 status, or a body whose `data.games` is not a list.
- *
- * @param {{ status: number, body: unknown } | { error: string }} registry
- * @returns {{ entries: Map<string, import('../src/features/games/games.types.ts').GameRegistryEntry> } | { problem: string }}
- */
 export function readRegistry(registry) {
   if ('error' in registry) return { problem: `GET /games failed: ${registry.error}` };
   if (registry.status !== 200) return { problem: `GET /games answered HTTP ${registry.status}` };
@@ -49,13 +25,6 @@ export function readRegistry(registry) {
   return { entries };
 }
 
-/**
- * `games.origins` from a `GET /app/config` answer, parsed by the app's own
- * parser, or a problem when the answer is not a config.
- *
- * @param {{ status: number, body: unknown } | { error: string }} appConfig
- * @returns {{ origins: Readonly<Record<string, string>> } | { problem: string }}
- */
 export function readGameOrigins(appConfig) {
   if ('error' in appConfig) return { problem: `GET /app/config failed: ${appConfig.error}` };
   if (appConfig.status !== 200) return { problem: `GET /app/config answered HTTP ${appConfig.status}` };
@@ -63,13 +32,6 @@ export function readGameOrigins(appConfig) {
   return { origins: parseAppConfig(appConfig.body).games.origins };
 }
 
-/**
- * The entry URLs worth probing: those of the first-party ids the registry
- * lists as enabled.
- *
- * @param {readonly string[]} ids
- * @param {Map<string, import('../src/features/games/games.types.ts').GameRegistryEntry>} entries
- */
 export function entryUrlsToProbe(ids, entries) {
   const urls = [];
   for (const id of ids) {
@@ -81,21 +43,6 @@ export function entryUrlsToProbe(ids, entries) {
   return urls;
 }
 
-/**
- * Whether the OTA may go: every first-party id listed, enabled, with an https
- * `entryUrl` that a device on `hostProtocol` would open (`minHostProtocol`
- * within it, its origin mapped to that id by `games.origins`), and that
- * answered HTTP 200 without a redirect. `problems` names each id that is not.
- *
- * @param {{
- *   ids: readonly string[],
- *   registry: { status: number, body: unknown } | { error: string },
- *   appConfig: { status: number, body: unknown } | { error: string },
- *   hostProtocol?: number,
- *   probes: Readonly<Record<string, number | { error: string }>>,
- * }} inputs
- * @returns {{ ok: boolean, problems: string[] }}
- */
 export function decideGamesLive({ ids, registry, appConfig, hostProtocol = GAME_PROTOCOL, probes }) {
   if (ids.length === 0) return { ok: false, problems: ['no first-party game ids were read from the app config'] };
   const read = readRegistry(registry);
@@ -128,7 +75,6 @@ export function decideGamesLive({ ids, registry, appConfig, hostProtocol = GAME_
       problems.push(`${id}: minHostProtocol ${minHostProtocol} is above this build's GAME_PROTOCOL ${hostProtocol}`);
       continue;
     }
-    // Everything else the device checks passed, so a null page is the origin.
     if (resolveGamePage(id, { index, hostProtocol, origins: config.origins }) === null) {
       problems.push(`${id}: ${url} is not on the origin /app/config games.origins maps to ${id}`);
       continue;
@@ -163,8 +109,6 @@ async function fetchJson(url) {
   }
 }
 
-// WHY manual: a followed redirect would report its target's status, and the
-// gate is about the entryUrl the registry serves answering itself.
 async function probe(url) {
   try {
     const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -175,7 +119,6 @@ async function probe(url) {
   }
 }
 
-/** The first-party game ids, in the config's order. */
 export async function loadFirstPartyGameIds() {
   const config = new URL('../src/features/games/registry.rules.ts', import.meta.url);
   const { FIRST_PARTY_GAMES } = await import(config.href);

@@ -1,10 +1,10 @@
 import { View } from 'react-native';
 import { Tossface, createThemedStyles } from '@skkuverse/sds';
 
-/**
- * WHY: the remote-image logo's footprint, so callers swap the two without touching layout. The 0.72 and
- * 0.95 ratios are unchecked on a device; a glyph that sits off-centre means adjusting those two.
- */
+const CORNER_RADIUS_RATIO = 0.22;
+const GLYPH_SIZE_RATIO = 0.72;
+const GLYPH_LINE_HEIGHT_RATIO = 0.95;
+
 export function MiniAppEmojiLogo({
   emoji,
   size,
@@ -17,11 +17,14 @@ export function MiniAppEmojiLogo({
     <View
       style={[
         styles.box,
-        { width: size, height: size, borderRadius: size * 0.22 },
+        { width: size, height: size, borderRadius: size * CORNER_RADIUS_RATIO },
       ]}
       accessible={false}
     >
-      <Tossface size={Math.round(size * 0.72)} style={[styles.emoji, { lineHeight: Math.round(size * 0.95) }]}>
+      <Tossface
+        size={Math.round(size * GLYPH_SIZE_RATIO)}
+        style={[styles.emoji, { lineHeight: Math.round(size * GLYPH_LINE_HEIGHT_RATIO) }]}
+      >
         {emoji}
       </Tossface>
     </View>

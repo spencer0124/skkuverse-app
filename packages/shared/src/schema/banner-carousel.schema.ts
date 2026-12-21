@@ -1,5 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/ui/ui.wire.ts builds `banner_carousel` for
-// both GET /ui/home and GET /ui/home/campus, so its schema is shared (ADR 0020 D2).
 import { z } from 'zod';
 import { parseActionType } from '../utils/sdui-action.rules';
 import { openUnionArray, optionalText, parsedBy, text } from './tolerant';
@@ -10,8 +8,6 @@ export type { BannerCarousel, BannerDefault, BannerImage, BannerItem } from './b
 export const DEFAULT_BANNER_ASPECT_RATIO = 2.25;
 export const DEFAULT_AUTO_ROTATE_SEC = 5;
 
-// WHY: the server validates the same ranges, so a value outside them is a bug;
-// it falls back to the default rather than a clamp that would look deliberate.
 const ASPECT_RATIO_RANGE = [1, 6] as const;
 const AUTO_ROTATE_SEC_RANGE = [2, 30] as const;
 
@@ -25,7 +21,6 @@ const imageItemSchema = z
     id: text,
     imageUrl: text.regex(/^https:\/\//),
     alt: optionalText,
-    // WHY: sdui's action parser is not migrated yet, so it is wrapped (ADR 0020 D6).
     actionType: parsedBy(parseActionType),
     actionValue: optionalText,
   })
@@ -36,7 +31,6 @@ const imageItemSchema = z
         id,
         imageUrl,
         alt: alt ?? id,
-        // WHY: an action this build cannot read makes the banner inert, not hidden.
         action: actionType !== 'unknown' && actionValue ? { actionType, actionValue } : undefined,
       }) satisfies BannerImage,
   );

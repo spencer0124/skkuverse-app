@@ -15,4 +15,6 @@ export {
   type ChipLabelProps,
   type ChipIconProps,
 } from './Chip';
+export { CHIP_LABEL_TEXT, chipRecipe, chipSurface } from './chipRecipe';
 export type { ChipSize, ChipTone, ChipVariant } from './chipRecipe';
+export { chipFeedback } from './chipState';

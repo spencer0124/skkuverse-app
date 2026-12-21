@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { Button, Sheet, Txt, useSheetBottomInset, type SheetRef, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing, useT, SdsRadius } from '@skkuverse/shared';
 
-// WHY: no analytics here; the parent owns funnel logging so a dismiss stays distinguishable from an explicit choice.
 type Props = {
   icon: ReactNode;
   title: string;
@@ -28,12 +27,12 @@ export const ReviewPromptSheet = forwardRef<SheetRef, Props>(
     );
 
     const handlePositive = () => {
-      sheetRef.current?.dismiss?.();
+      sheetRef.current?.dismiss();
       onPositive();
     };
 
     const handleNegative = () => {
-      sheetRef.current?.dismiss?.();
+      sheetRef.current?.dismiss();
       onNegative();
     };
 

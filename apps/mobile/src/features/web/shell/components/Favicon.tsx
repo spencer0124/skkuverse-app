@@ -4,7 +4,6 @@ import { GlobeSimpleIcon } from 'phosphor-react-native';
 import { SdsRadius } from '@skkuverse/shared';
 import { useSemanticColors } from '@skkuverse/sds';
 
-/** WHY: a new uri resets the failure during render, not in an effect, so no frame paints as failed. */
 export function Favicon({ uri, size }: { uri: string | null; size: number }) {
   const color = useSemanticColors();
   const [failed, setFailed] = useState(false);

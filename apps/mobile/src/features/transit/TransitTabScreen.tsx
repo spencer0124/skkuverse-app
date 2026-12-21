@@ -1,4 +1,5 @@
 
+import type { ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -10,12 +11,17 @@ import { TransitSections } from './components/TransitSections';
 import { TransitSkeleton } from './components/TransitSkeleton';
 import { useTransitTab } from './useTransitTab';
 
-/**
- * QUIRK(ios): NativeTabs insets only the first ScrollView, resolved at mount, so the skeleton lives inside it.
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md
- */
 const NEEDS_MANUAL_TOP_INSET =
   !(Platform.OS === 'ios' && isLiquidGlassAvailable());
+
+function ChainRootWithOverlays({ children, overlays }: { children: ReactNode; overlays: ReactNode }) {
+  return (
+    <>
+      {children}
+      {overlays}
+    </>
+  );
+}
 
 export function TransitTabScreen() {
   const styles = useStyles();
@@ -28,7 +34,14 @@ export function TransitTabScreen() {
   });
 
   return (
-    <>
+    <ChainRootWithOverlays
+      overlays={
+        <>
+          <View pointerEvents="none" style={[styles.statusBarBand, { height: insets.top }]} />
+          <ReviewPromptHost {...reviewHost} />
+        </>
+      }
+    >
       <ScrollView
         style={styles.container}
         contentContainerStyle={[styles.content, { paddingTop: topInset }]}
@@ -52,10 +65,7 @@ export function TransitTabScreen() {
         </>
       )}
     </ScrollView>
-      {/* WHY: a later Fragment child, so the ScrollView stays the chain root. */}
-      <View pointerEvents="none" style={[styles.statusBarBand, { height: insets.top }]} />
-      <ReviewPromptHost {...reviewHost} />
-    </>
+    </ChainRootWithOverlays>
   );
 }
 

@@ -1,7 +1,3 @@
-/**
- * What the notice schemas make of the server's production fixtures. Recorded
- * from the hand parsers before the zod port, which reproduces them unchanged.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import detail from './__fixtures__/notice-detail.json';
@@ -16,10 +12,8 @@ const envelope = (data: unknown) => ({ meta: { code: 200 }, data });
 
 describe('the notice schemas over the server fixtures', () => {
   it('reads a notice page', () => {
-    // Act
     const page = parseOrThrow(noticePageSchema, envelope(list.data).data, 'notices.page');
 
-    // Assert
     expect(page).toMatchInlineSnapshot(`
       {
         "hasMore": true,
@@ -51,10 +45,8 @@ describe('the notice schemas over the server fixtures', () => {
   });
 
   it('reads a notice page whose first item carries an image', () => {
-    // Act
     const page = parseOrThrow(noticePageSchema, envelope(listWithImage.data).data, 'notices.page');
 
-    // Assert
     expect(page.notices.map((notice) => notice.image)).toEqual([
       {
         url: 'https://www.skku.edu/_attach/image/2026/10/example-poster.png',
@@ -65,10 +57,8 @@ describe('the notice schemas over the server fixtures', () => {
   });
 
   it('reads the tab configuration', () => {
-    // Act
     const config = parseOrThrow(noticeTabsSchema, envelope(tabs.data).data, 'notices.tabs');
 
-    // Assert
     expect(config).toMatchInlineSnapshot(`
       {
         "schemaVersion": 1,
@@ -159,10 +149,8 @@ describe('the notice schemas over the server fixtures', () => {
   });
 
   it('reads a notice detail', () => {
-    // Act
     const notice = parseOrThrow(noticeDetailSchema, envelope(detail.data).data, 'notices.detail');
 
-    // Assert
     expect(notice).toMatchInlineSnapshot(`
       {
         "alsoPostedOn": [],
@@ -192,10 +180,8 @@ describe('the notice schemas over the server fixtures', () => {
     `);
   });
   it("reads a detail's brief, audience and refs, each link with its preview", () => {
-    // Act
     const notice = parseOrThrow(noticeDetailSchema, envelope(blocksDetail.data).data, 'notices.detail');
 
-    // Assert
     expect({ brief: notice.brief, audience: notice.audience, refs: notice.refs }).toMatchInlineSnapshot(`
       {
         "audience": {
@@ -222,7 +208,7 @@ describe('the notice schemas over the server fixtures', () => {
               "text": "선발되면 학기마다 TA로 활동해야 하고, 활동하지 않으면 장학금이 지급되지 않아요.",
             },
           ],
-          "language": "ko",
+          "noticeLanguage": "ko",
         },
         "refs": {
           "emails": [
@@ -237,7 +223,7 @@ describe('the notice schemas over the server fixtures', () => {
                 "siteName": "성균관대학교",
                 "title": "성균관대학교 대학원 지원 안내",
               },
-              "url": "www.example-department.skku.edu/apply",
+              "rawUrl": "www.example-department.skku.edu/apply",
             },
           ],
           "phones": [
@@ -254,7 +240,6 @@ describe('the notice schemas over the server fixtures', () => {
   });
 
   it('reads the list title, and null when absent or not a string', () => {
-    // Act
     const page = parseOrThrow(noticePageSchema, listWithListTitle.data, 'notices.page');
     const odd = parseOrThrow(
       noticePageSchema,
@@ -262,7 +247,6 @@ describe('the notice schemas over the server fixtures', () => {
       'notices.page',
     );
 
-    // Assert
     expect(page.notices.map((n) => n.listTitle)).toEqual(['2027년도 두산연강재단 장학생 선발', null]);
     expect(odd.notices.map((n) => n.listTitle)).toEqual([null, null]);
   });

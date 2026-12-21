@@ -21,7 +21,6 @@ interface SubwayTrackingInputs {
   retry: () => unknown;
 }
 
-// WHY: `subway_view` fires once per line and direction, not per poll; `onTap` must be marked before the state update.
 export function useSubwayTracking({
   station,
   lineParam,
@@ -39,7 +38,6 @@ export function useSubwayTracking({
     logOpen();
   }, [station]);
 
-  // WHY: the train count and the tap are read as they are when the line or direction changes; a poll changes neither.
   const logView = useEffectEvent(() => {
     if (!station || !shown) return;
     track('subway_view', {

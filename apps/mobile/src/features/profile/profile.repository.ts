@@ -10,7 +10,6 @@ import {
 import { primeAppCheck } from '@/platform/app-check';
 import { parseProfile, type UserProfile } from './profile.rules';
 
-// WHY: writes merge into the map, so a caller sends only what it answers; `updatedAt` is always the server's.
 const userRef = (uid: string) => doc(getFirestore(), 'users', uid);
 
 export function watchProfile(
@@ -29,10 +28,6 @@ export async function getProfile(uid: string): Promise<UserProfile | null> {
   return parseProfile((await getDoc(userRef(uid))).data());
 }
 
-/**
- * WHY: for deciding what to ask; a stale cached document would ask it all again
- * and overwrite another device's answers, so the server's copy comes first.
- */
 export async function getProfileFresh(uid: string): Promise<UserProfile | null> {
   try {
     return await getProfileFromServer(uid);

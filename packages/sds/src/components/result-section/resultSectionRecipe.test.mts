@@ -1,13 +1,3 @@
-/**
- * The ResultSection's recipe: SEED's layout at each size, and its text
- * styles carried over by pixel size rather than by name (ADR 0012).
- *
- * NOTE: the colors are a stand-in that answers every token with its own path
- * ('fg.neutral'); the values are pinned in
- * packages/shared/src/tokens/__tests__/semanticColors.test.ts. Spacing,
- * radius and the type scale are the real ones.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';
@@ -25,8 +15,6 @@ const definition = resultSectionRecipe({ scheme: 'light', color, spacing: SdsSpa
 const compiled = compileRecipe(definition);
 const resolve = (selection: Record<string, string> = {}) => resolveRecipe(compiled, selection as never);
 
-// SDS's type scale by pixel size (packages/shared/src/tokens/typography.ts),
-// copied rather than imported: that module imports react-native.
 const fontSize = { t4: 14, t6: 16, t10: 22 } as const;
 
 describe('resultSectionRecipe', () => {
@@ -80,7 +68,6 @@ describe('resultSectionRecipe', () => {
 
 describe('RESULT_SECTION_TEXT', () => {
   it('carries SEED’s text styles over by pixel size', () => {
-    // SEED: large t8Bold (22px) / t5Regular (16px), medium t5Bold (16px) / t4Regular (14px).
     const { title, description } = RESULT_SECTION_TEXT;
     assert.equal(fontSize[title.large.typography], 22);
     assert.equal(fontSize[description.large.typography], 16);

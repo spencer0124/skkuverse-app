@@ -5,14 +5,14 @@ import type { MapTabId } from '../../map-config.types';
 import type { MapOverlay } from '../../overlay.types';
 import type { MapLensName } from '../../sheet-stack.constants';
 import { applyMapLens, overlayLensOf, type PublishedLens } from '../../sheet-lens.rules';
-import type { LayerVisibilityInputs } from '../../layers.rules';
+import type { FestivalLayerIds, LayerVisibilityInputs } from '../../layers.rules';
 
 interface UseCanvasOverlaysInputs {
   lenses: ReadonlyMap<string, PublishedLens>;
   activeTab: MapTabId;
   presentationLens: MapLensName;
   layerState: LayerVisibilityInputs;
-  collisionPeers: ReadonlySet<string>;
+  festivalLayers: FestivalLayerIds;
   selectedPlaceId: string | null;
   selectedPlace: MapOverlay | null;
 }
@@ -22,7 +22,7 @@ export function useCanvasOverlays({
   activeTab,
   presentationLens,
   layerState,
-  collisionPeers,
+  festivalLayers,
   selectedPlaceId,
   selectedPlace,
 }: UseCanvasOverlaysInputs) {
@@ -32,27 +32,22 @@ export function useCanvasOverlays({
     () => overlayLensOf(lenses.values(), activeTab, stackIds),
     [lenses, activeTab, stackIds],
   );
-  /** WHY: the same object while nothing is dropped, so a settle redraws no marker. */
   const shownLens = useMemo(() => applyMapLens(overlayLens, presentationLens), [overlayLens, presentationLens]);
 
-  /**
-   * EVIDENCE: mounting the markers a pop re-shows took 1.2 s of a 1.8 s commit on a Note9 dev build, holding the
-   * back key's sheet; deferred, the sheet commits first. One object, so layers, lens and selection agree.
-   */
-  const canvasOverlays = useDeferredValue(
+  const deferredCanvasOverlays = useDeferredValue(
     useMemo(
       () => ({
         layerState,
-        collisionPeers,
+        festivalLayers,
         selectedPlaceId,
         selectedPlace,
         hiddenIds: overlayLens.hiddenIds,
         taskOverlays: shownLens.overlays,
         dimOthers: overlayLens.dimOthers,
       }),
-      [layerState, collisionPeers, selectedPlaceId, selectedPlace, overlayLens, shownLens],
+      [layerState, festivalLayers, selectedPlaceId, selectedPlace, overlayLens, shownLens],
     ),
   );
 
-  return { canvasOverlays, taskHeader: overlayLens.header };
+  return { canvasOverlays: deferredCanvasOverlays, taskHeader: overlayLens.header };
 }

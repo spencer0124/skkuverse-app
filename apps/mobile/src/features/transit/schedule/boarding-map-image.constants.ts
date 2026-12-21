@@ -1,9 +1,5 @@
 import type { BoardingMapImages } from './boarding-map-image.rules';
 
-/**
- * WHY: the campus shuttle's four stops are all the server gives a map card, and each card is a pin alone.
- * Naver labels these stops the same in en and zh, so zh reuses the en stills.
- */
 export const BOARDING_MAP_IMAGES: readonly BoardingMapImages<number>[] = [
   {
     coords: { lat: 37.587367, lng: 126.993643 },

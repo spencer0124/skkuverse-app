@@ -1,40 +1,23 @@
-// WHY: import-free so it loads under `node --experimental-strip-types --test`.
-
 export const EMBEDDED_BUNDLE = 'embedded';
 
-/**
- * WHY: the full id, not a prefix: bundle ids are UUIDv7 whose leading characters are a timestamp,
- * so a prefix tells apart only bundles published over a minute apart.
- */
 export function resolveOtaId(bundleId: string | null | undefined, minBundleId: string): string {
   return !bundleId || bundleId === minBundleId ? EMBEDDED_BUNDLE : bundleId;
 }
 
-/** WHY: `=== 'beta'`, not `!== 'production'`, fails closed: a build on an unexpected channel is production. */
 export function isPrerelease(isDevBuild: boolean, channel: string): boolean {
   return isDevBuild || channel === 'beta';
 }
 
-/**
- * WHY: the one list of what a store build leaves out. A closed gate means absent, never a fallback
- * in its place; releasing one deletes its name here, and the compiler names every site to clean up.
- */
 export const PRERELEASE_GATES = [
   'directionsChips',
 ] as const;
 
 export type PrereleaseGate = (typeof PRERELEASE_GATES)[number];
 
-/** WHY: the splash waits this long for an update; one that stages later waits for the next safe reload. */
 export const OTA_TIMEOUT_MS = 10_000;
 
-/** WHY: a return after this long starts a new visit, so a reload then interrupts no task. */
 export const BACKGROUND_THRESHOLD_MS = 5 * 60 * 1000;
 
-/**
- * WHY: one check runs at a time, so a check's answer is judged against the window that waits for it.
- * A window opens at launch, behind the splash, or at a long return, and closes when its check answers.
- */
 export interface OtaSession {
   readonly isChecking: boolean;
   readonly leftAt: number | null;

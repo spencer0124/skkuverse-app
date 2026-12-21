@@ -1,9 +1,3 @@
-/**
- * QUIRK(firebase): an update on a missing document fails with permission-denied, never not-found, so
- * narrowing this to not-found kills the self-heal; a real rules denial costs one wasted seed. Transient
- * codes stay out: the offline queue flushes them, and a seed there makes documents nobody needed.
- */
-
 const RECOVERABLE_CODES = new Set(['permission-denied', 'not-found']);
 
 export function isMissingPrefsDocError(err: unknown): boolean {

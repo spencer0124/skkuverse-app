@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNow } from '@/platform/clock';
 import { useRouter } from 'expo-router';
 import { logBusContentSelect, logBusRouteOpen } from '@/platform/analytics';
@@ -16,21 +16,22 @@ import { isPlaced } from './line.rules';
 export function useBusRealtime(groupId: string, source: string | undefined) {
   const router = useRouter();
   const { data: config, isLoading: configLoading, isError: configError } = useBusConfig(groupId);
-  // WHY: no error UI for the config; a failed one leaves the skeleton up.
   useTransitLoadError('bus_config', groupId, configError && !config);
 
   const isRealtime = config?.screenType === 'realtime';
   const screenConfig = isRealtime ? config.screen : undefined;
 
+  const openedGroupId = useRef<string | null>(null);
   useEffect(() => {
-    if (!config || !groupId) return;
+    if (!config || !groupId || openedGroupId.current === groupId) return;
+    openedGroupId.current = groupId;
     logBusRouteOpen({
       routeId: groupId,
       routeLabel: config.label,
       screenType: 'realtime',
       source: asEntrySource(source),
     });
-  }, [config?.label, groupId]); // eslint-disable-line react-hooks/exhaustive-deps -- one open per route, not per change of entry source
+  }, [config, groupId, source]);
 
   const { data: live, dataUpdatedAt, refetch } = useLiveGroup(
     screenConfig?.liveEndpoint,
@@ -38,8 +39,6 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
   );
 
   const clockOffsetMs = useServerClockOffset(live?.serverNowMs, dataUpdatedAt);
-  // WHY: one clock for the whole screen, so the markers, the countdowns and the hold after a
-  // return all read the same instant in the same render.
   const nowMs = useNow(1000);
   const resumedAtMs = useResumedAt(nowMs);
   const awaitingFreshPoll = useAwaitingFreshPoll(dataUpdatedAt, resumedAtMs, nowMs);
@@ -51,11 +50,8 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
     nowMs,
   );
   const vehicles = useMemo(() => live?.vehicles.filter(isPlaced) ?? [], [live]);
-  // WHY: the poller has stopped writing, so no bus is known, which is not "no bus".
-  const noInfo = live?.updatedAtMs === null;
+  const pollerStopped = live?.updatedAtMs === null;
 
-  // WHY: the server's empty `features[]` is the source for whether a line has an info page; never add a
-  // fallback URL, which showed the button on every bus and opened HSSC's page.
   const infoUrl = screenConfig ? toInfoUrl(screenConfig.features) : undefined;
 
   const handleInfoPress = useCallback(() => {
@@ -76,7 +72,7 @@ export function useBusRealtime(groupId: string, source: string | undefined) {
     configLoading,
     screenConfig,
     vehicles,
-    noInfo,
+    pollerStopped,
     dataUpdatedAt,
     resumedAtMs,
     awaitingFreshPoll,

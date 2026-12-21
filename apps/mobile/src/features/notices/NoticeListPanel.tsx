@@ -1,9 +1,3 @@
-/**
- * QUIRK(rnscreens): the FlatList is the Fragment's first child, so it stays RNSScreen's subviews[0], and the
- * chrome is an absolute sibling after it; a sticky Animated header throws on iOS (reanimated#8284).
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md ("How the notices tab applies it")
- */
-
 import type { ReactElement } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -11,7 +5,7 @@ import {
   RefreshControl,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { bookmarkKey, useT, SdsSpacing, type TabRoute } from '@skkuverse/shared';
 import { Loader, Txt, createThemedStyles } from '@skkuverse/sds';
@@ -21,7 +15,6 @@ import { NoticeEmptyState } from './NoticeEmptyState';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
 import { useTabBarInset } from '@/components/useTabBarInset';
-import { useMinimizeOnScroll } from '@/components/useTabBarMinimize';
 import { useNoticeList } from './useNoticeList';
 import { useMultiSourceNoticeList } from './useMultiSourceNoticeList';
 import { useNoticeTabs } from './useNoticeTabs';
@@ -33,13 +26,11 @@ type Props = (
   | { sourceId?: never; sourceIds: string[] }
 ) & {
   listHeader?: ReactElement;
-  /** WHY: also forwarded to each row as `highlightQuery`, which marks the matched text. */
   q?: string;
-  /** WHY: only a tab's root list scrolls to top on re-tap and drives the shared-map bar; a pushed page leaves both alone. */
   scrollsToTopOn?: TabRoute;
+  onScroll?: ScrollHandlerProcessed;
 };
 
-// WHY: the picker tabs' chrome height; overestimating briefly shows blank space, while under would cover the first row.
 const ESTIMATED_CHROME_HEIGHT = 94;
 
 export function NoticeListPanel(props: Props) {
@@ -77,7 +68,6 @@ export function NoticeListPanel(props: Props) {
     [data],
   );
   const { data: tabsConfig } = useNoticeTabs();
-  // WHY: one board needs no label on each row, since the tab or the page title already names it.
   const showsBoard = multi && props.sourceIds!.length >= 2;
 
   const navSourceId = multi ? undefined : props.sourceId;
@@ -122,15 +112,12 @@ export function NoticeListPanel(props: Props) {
   }, []);
   useScrollToTopOnRetap(props.scrollsToTopOn ?? null, scrollToTop);
 
-  // WHY: under the native tabs nothing provides the state, so this drives one nothing reads (ADR 0023 d3).
-  const minimizeTabBar = useMinimizeOnScroll();
-
   const isEmpty = items.length === 0;
   return (
     <>
       <Animated.FlatList
         ref={listRef}
-        onScroll={props.scrollsToTopOn ? minimizeTabBar : undefined}
+        onScroll={props.onScroll}
         scrollEventThrottle={16}
         style={[styles.list, listHeader ? { marginTop: chromeHeight } : null]}
         data={items}
@@ -144,7 +131,6 @@ export function NoticeListPanel(props: Props) {
         scrollIndicatorInsets={tabBarInset > 0 ? { bottom: tabBarInset } : undefined}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
-        // QUIRK(ios): the indicator sits at the scroll view's top edge, already below the chrome, so no offset is needed.
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
         }
@@ -173,7 +159,7 @@ export function NoticeListPanel(props: Props) {
           ) : null
         }
       />
-      {/* QUIRK(rnscreens): after the FlatList so subviews[0] stays the scroll view; box-none passes taps through. */}
+      {/* a sticky Animated header throws on iOS (software-mansion/react-native-reanimated#8284), so the chrome is an overlay */}
       {listHeader && (
         <View
           style={styles.chromeOverlay}

@@ -10,6 +10,7 @@ import Animated, {
 import { useEffect } from 'react';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { createThemedStyles } from '@skkuverse/sds';
+import { TRANSIT_ROW } from './TransitItemRow';
 
 function SkeletonRow({ opacity }: { opacity: SharedValue<number> }) {
   const styles = useStyles();
@@ -59,10 +60,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: SdsSpacing.gutter,
-    // WHY: matches TransitItemRow, so the skeleton swaps for the rows without a jump.
-    paddingVertical: SdsSpacing.x2_5,
-    gap: SdsSpacing.x3_5,
+    ...TRANSIT_ROW,
   },
   icon: {
     width: 24,

@@ -2,7 +2,6 @@ import type { Icon as PhosphorIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 
-/** WHY: the icon is a phosphor component, since the sheet is JSX, unlike the header. */
 export function MenuRow({
   icon: IconCmp,
   label,

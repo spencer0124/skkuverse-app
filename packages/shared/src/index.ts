@@ -1,5 +1,3 @@
-// WHY: the TDS color names (`SdsColors`, `resolveSdsColors`) stay unexported: only importers of
-// colors.ts itself read them, and the app reads roles (sds-7).
 export {
   SdsPalette,
   type AdaptiveColor,
@@ -25,12 +23,10 @@ export {
   type SdsTypeScaleKey,
   type SdsTypeStep,
 } from './tokens/typography';
-// WHY: typography.ts stays import-free for the web copies, so SdsTypo is resolved for this platform
-// in textStyles.ts.
 export { SdsTypo, wantedSans } from './tokens/textStyles';
 export { resolveWantedSansFace, type WantedSansFace } from './tokens/fontFace';
-export { SdsSpacing } from './tokens/spacing';
-export { SdsRadius } from './tokens/radius';
+export { SDS_SPACING_STEPS, SdsSpacing, type SdsSpacingStep } from './tokens/spacing';
+export { SDS_RADIUS_STEPS, SdsRadius, type SdsRadiusStep } from './tokens/radius';
 export { SdsShadows, type SdsShadowLevel } from './tokens/shadows';
 export { SdsDuration, SdsCurves } from './tokens/duration';
 
@@ -100,6 +96,11 @@ export {
 } from './utils/sdui-action.rules';
 export { parseMapPlaceRef, type MapPlaceRef, type PlaceKind } from './utils/map-place-ref.rules';
 export { parseI18nText } from './utils/i18n-text.rules';
+export {
+  MAX_INTEREST_DEPTS,
+  SKIPPED_PRIMARY_DEPT_ID,
+  deptSelectionFromPickerSeed,
+} from './utils/dept-selection.rules';
 
 export { hexToColor } from './utils/hex-color.rules';
 export { legibleOn, type LegibleOnOptions } from './utils/contrast';
@@ -152,7 +153,13 @@ export { markerLabelColumns, pickI18nText, wrapMarkerLabel } from './utils/marke
 export { formatKstDate, formatKstDateTime, formatKstTime, formatTimeWindow } from './time/kst-format.rules';
 
 export { dataOrFallback } from './store/fallback';
-export { createPendingSlot, type PendingSlot, type PendingSlotLog, type PendingSlotOptions } from './store/pending-slot.store';
+export {
+  createPendingSlot,
+  type LogFields,
+  type PendingSlot,
+  type PendingSlotLog,
+  type PendingSlotOptions,
+} from './store/pending-slot.store';
 
 export {
   parseMiniAppTarget,

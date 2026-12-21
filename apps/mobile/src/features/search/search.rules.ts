@@ -1,5 +1,3 @@
-// WHY: a name usually stands for two poles on opposite curbs, so a result is a name and each pole a sub-row told apart by its next stop.
-// Only served names are matched; a Jongno pole is named in Korean in every language and stays so.
 import { pickI18nText, type AppLanguage, type Campus, type I18nText, type TranslationKey } from '@skkuverse/shared';
 import type { CampusCounts, SearchCounts } from '@/features/map/building/building.types';
 import type { SubwayStation } from '@/features/transit/subway/subway.types';
@@ -20,7 +18,6 @@ export interface StopNameResult {
   poles: readonly StopPoleResult[];
 }
 
-// WHY: the served names mix spacing and separators freely ("Hyehwa Stn Exit 1" beside "Hyehwa StnExit 1", "Angukseonwon.Samgeori"), so case, spaces and separators are dropped.
 function matchForm(text: string): string {
   return text.normalize('NFC').toLowerCase().replace(/[\s.·,()-]/g, '');
 }
@@ -29,10 +26,6 @@ function servedNames(name: I18nText): string[] {
   return [name.ko, name.en, ...(name.zh ? [name.zh] : [])].map(matchForm);
 }
 
-/**
- * WHY: live routes only, since a stop served by timetable shuttles alone is a boarding spot
- * and how those join the map is deferred.
- */
 function isListed(stop: BusStop): boolean {
   return stop.routes.some((r) => r.kind === 'live');
 }
@@ -85,12 +78,10 @@ export function searchStops(stops: readonly BusStop[], query: string, lang: AppL
   }
 
   const ordered = [...results.values()];
-  // WHY: array sort is stable, so the served order survives within each rank.
   ordered.sort((a, b) => Number(b.prefix) - Number(a.prefix));
   return ordered.map(({ prefix: _prefix, ...result }) => result);
 }
 
-// WHY: only the served title is matched, which follows `Accept-Language`.
 export function searchStations(stations: readonly SubwayStation[], query: string): SubwayStation[] {
   const q = matchForm(query);
   if (q === '') return [];
@@ -99,7 +90,6 @@ export function searchStations(stations: readonly SubwayStation[], query: string
   return matching.sort((a, b) => prefix(b) - prefix(a));
 }
 
-// WHY: a station with no campus reads as both.
 export function stationsOnCampus(stations: readonly SubwayStation[], campus: Campus | undefined): SubwayStation[] {
   return stations.filter((s) => campus === undefined || s.campus === null || s.campus === campus);
 }

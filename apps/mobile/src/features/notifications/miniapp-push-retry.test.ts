@@ -1,13 +1,6 @@
-/**
- * An accept an earlier launch never saw land (killed offline mid-flow, or
- * during the OS permission dialog) is written once a later launch is up and
- * signed in, but only with a real grant. Every dependency is injected.
- */
 import { describe, expect, test, vi } from 'vitest';
 import { createPendingOptInRetry } from './useMiniAppPush';
 import { pendingOptInRetries } from './miniapp-push.rules';
-
-// vi.mock calls are hoisted above the imports.
 
 vi.mock('expo-router/react-navigation', () => ({ useFocusEffect: vi.fn() }));
 vi.mock('./useEnableNotificationsFlow', () => ({

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { TextField, Txt } from '@skkuverse/sds';
 import { useT, SdsSpacing } from '@skkuverse/shared';
-import { NICKNAME_MAX, validateNickname } from '../profile.rules';
+import { NICKNAME_MAX, nicknameTypingError } from '../profile.rules';
 
 interface Props {
   value: string;
@@ -11,14 +11,11 @@ interface Props {
 
 export function NicknameStep({ value, onChange, onSubmit }: Props) {
   const { t } = useT();
-  const check = validateNickname(value);
-  // WHY: too short and a lone jamo (a syllable still being typed) are not errors; a stray character is wrong whatever comes next.
-  const stray = /[^가-힣a-zA-Z0-9_ㄱ-ㅎㅏ-ㅣ]/.test(value.normalize('NFC').trim());
-  const composing = /[ㄱ-ㅎㅏ-ㅣ]/.test(value);
+  const typingError = nicknameTypingError(value);
   const error =
-    check === 'tooLong'
+    typingError === 'tooLong'
       ? t('profile.nicknameTooLong')
-      : check === 'invalidChars' && (stray || !composing)
+      : typingError === 'invalidChars'
         ? t('profile.nicknameInvalid')
         : null;
 

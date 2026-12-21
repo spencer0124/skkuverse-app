@@ -18,16 +18,16 @@ import { useNow } from '@/platform/clock';
 import { useAwaitingFreshPoll } from './components/useAwaitingFreshPoll';
 import { useRealtimeArrivals } from './components/useRealtimeArrivals';
 import { useResumedAt } from './components/useResumedAt';
-import { isPlaced, toLineSections, toLineStations } from './line.rules';
+import { isPlaced, restoreOwnsFraming, toLineSections, toLineStations, type FramedAt } from './line.rules';
 import { STATION_ROW_HEIGHT } from './marker-geometry.rules';
 import {
   SPY_OFFSET,
   activeSectionAt,
+  landingY,
   listBottomPadding,
   sectionOffsets,
   spyReduce,
   tabPressScroll,
-  tapScrollY,
   type SpyEvent,
   type SpyState,
 } from './scroll-spy.rules';
@@ -58,14 +58,13 @@ export function useLineSheet(
 
   const { data: config, isLoading: configLoading, isError: configError, refetch } = useBusConfig(groupId);
   const screen = config?.screenType === 'realtime' ? config.screen : undefined;
-  // WHY: a schedule group has no line to draw, so the sheet reads as a failed load.
-  const failed = (configError || (config !== undefined && !screen)) && !configLoading;
+  const isScheduleGroup = config?.screenType === 'schedule';
+  const failed = (configError || isScheduleGroup) && !configLoading;
   const loadError = useTransitLoadError('bus_config', groupId, failed, refetch);
   const { data: stops } = useBusStops();
 
   const { data: live, dataUpdatedAt, refetch: refetchLive } = useLiveGroup(screen?.liveEndpoint, screen?.refreshInterval);
   const clockOffsetMs = useServerClockOffset(live?.serverNowMs, dataUpdatedAt);
-  // WHY: one clock for the sheet, so the markers, the countdowns and the hold after a return read the same instant.
   const nowMs = useNow(1000);
   const resumedAtMs = useResumedAt(nowMs);
   const awaitingFreshPoll = useAwaitingFreshPoll(dataUpdatedAt, resumedAtMs, nowMs);
@@ -81,13 +80,12 @@ export function useLineSheet(
   );
   const vehicles = useMemo(() => live?.vehicles.filter(isPlaced) ?? [], [live]);
 
-  // WHY: the sheet's view is keyed by entry id, so a new line starts at section 0 with the list at offset 0.
   const sections = useMemo(() => (screen ? toLineSections(screen) : []), [screen]);
   const offsets = useMemo(() => sectionOffsets(sections, STATION_ROW_HEIGHT), [sections]);
   const [spy, setSpy] = useState<SpyState>({ kind: 'following', section: 0 });
   const dispatchSpy = useCallback((event: SpyEvent) => setSpy((state) => spyReduce(state, event)), []);
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
-  const measured = useRef({ content: 0, viewport: 0, y: 0 });
+  const measured = useRef({ content: 0, y: 0 });
   const { listScrolls } = presentation;
   const { holdListAt } = sheet;
 
@@ -114,15 +112,13 @@ export function useLineSheet(
   const onContentSizeChange = useCallback((_width: number, height: number) => {
     measured.current.content = height;
   }, []);
-  // WHY: the viewport is state as well as a ref because the list's bottom padding is laid out from it.
   const [viewportHeight, setViewportHeight] = useState(0);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
-    measured.current.viewport = e.nativeEvent.layout.height;
     setViewportHeight(e.nativeEvent.layout.height);
   }, []);
-  const [bodyHeight, setBodyHeight] = useState(0);
-  const onBodyLayout = useCallback((e: LayoutChangeEvent) => {
-    setBodyHeight(e.nativeEvent.layout.height);
+  const [rowsHeight, setRowsHeight] = useState(0);
+  const onRowsLayout = useCallback((e: LayoutChangeEvent) => {
+    setRowsHeight(e.nativeEvent.layout.height);
   }, []);
 
   const onSelectDirection = useCallback(
@@ -130,38 +126,34 @@ export function useLineSheet(
       const section = sections.findIndex((s) => s.id === id);
       if (section < 0) return;
       track('item_action', { view: 'line_sheet', item_id: groupId, action: 'direction', target: id });
-      const { content, viewport, y: fromY } = measured.current;
-      const y = tapScrollY(offsets[section]!, content, viewport);
+      const { content, y: fromY } = measured.current;
+      const y = landingY(offsets[section]!, content, viewportHeight);
       dispatchSpy({ type: 'tap', section, y, fromY });
       const press = tabPressScroll(listScrolls, y);
       if (press.kind === 'scroll') scrollRef.current?.scrollTo({ y: press.y, animated: true });
       else holdListAt(press.y);
     },
-    [groupId, sections, offsets, listScrolls, dispatchSpy, holdListAt],
+    [groupId, sections, offsets, viewportHeight, listScrolls, dispatchSpy, holdListAt],
   );
   const activeSectionId = sections[spy.section]?.id ?? null;
   const spies = sections.length > 1;
 
-  // WHY: a view mounted over an entry that already framed (`entry.framed`, a pop back from a stop) is the
-  // restore's to place; `entry.camera` cannot say so, since a push's padding change settles a camera first.
   const routeLayer = mapConfig?.layers.find((l) => l.id === `${groupId}_route`);
   const { data: routeOverlays } = useLayerOverlays(routeLayer?.endpoint ?? '', routeLayer !== undefined);
   const framePoints = useMemo(
     () => routeFramePoints(routeOverlays, groupId, lineStations),
     [routeOverlays, groupId, lineStations],
   );
-  const { visibleMapReady } = layout;
   const { framing } = presentation;
-  const framed = useRef<{ entry: number; detent: typeof entry.detent } | null>(null);
+  const framed = useRef<FramedAt | null>(null);
   useEffect(() => {
-    // WHY: not before the host knows its visible map, or the frame lands under a padding of 0 and stays there.
-    if (!visibleMapReady || framing.kind !== 'fit' || framePoints.every((p) => p === null)) return;
+    if (framing.kind !== 'fit' || framePoints.every((p) => p === null)) return;
     const last = framed.current;
     if (last?.entry === entry.id && last.detent === entry.detent) return;
     framed.current = { entry: entry.id, detent: entry.detent };
-    if (last === null && entry.framed) return;
+    if (restoreOwnsFraming(entry.framed, last)) return;
     fitBounds(framePoints, { request: 'sheet' });
-  }, [visibleMapReady, framing.kind, entry.id, entry.detent, entry.framed, framePoints, fitBounds]);
+  }, [framing.kind, entry.id, entry.detent, entry.framed, framePoints, fitBounds]);
 
   const title = config?.label;
   const directions = screen?.directions;
@@ -250,10 +242,10 @@ export function useLineSheet(
     resumedAtMs,
     awaitingFreshPoll,
     nowMs,
-    onBodyLayout,
+    onRowsLayout,
     bottomPadding: listBottomPadding(Math.max(layout.sheetContentBottom, tabBarInset + REFRESH_FAB_CLEARANCE), {
       viewport: viewportHeight,
-      body: bodyHeight,
+      rowsHeight,
       sectionOffsets: offsets,
     }),
     refreshBottomInset: tabBarInset,

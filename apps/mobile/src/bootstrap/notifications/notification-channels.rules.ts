@@ -6,17 +6,9 @@ export const NotificationChannelId = {
   DEPARTMENT: 'notice_department',
   ESSENTIAL: 'notice_essential',
   SERVICES: 'notice_services',
-  /**
-   * WHY: one channel for every mini app, since channels are created at startup before the registry is held.
-   * QUIRK(firebase): a device without this channel yet gets FCM's "Miscellaneous" fallback, still delivered.
-   */
   MINIAPP: 'miniapp_v2',
 } as const;
 
-/**
- * WHY: the Korean keys are the crawler's board labels verbatim; anything unlisted, the empty string included, is GENERAL.
- * WHY: a Map, since an object literal would answer "constructor" with a prototype member instead of falling back.
- */
 export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['academic', NotificationChannelId.ACADEMIC],
   ['학사', NotificationChannelId.ACADEMIC],
@@ -40,10 +32,6 @@ export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['services', NotificationChannelId.SERVICES],
 ]);
 
-/**
- * WHY: the server-side functions set the same `channelId` for background and quit state; if the two differ,
- * one notification lands in two channels by app state, and muting one silences only half.
- */
 export function resolveNotificationChannel(
   data: Record<string, unknown> | undefined,
 ): string {

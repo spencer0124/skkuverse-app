@@ -1,5 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/docs/reference/bus-stops-api.md keeps a route entry's
-// `kind` an open enum, so an unknown kind is skipped and a malformed known one drops alone.
 import { z } from 'zod';
 import { openEnum, openUnionArray, parsedBy, parseI18nText, text, tolerantArray } from '@skkuverse/shared';
 import { liveArrivalSchema, liveOperationSchema, liveVehicleSchema } from './live.schema';
@@ -68,8 +66,6 @@ const stopLiveRouteSchema = z
   })
   .transform(({ updatedAt, ...route }) => ({ kind: 'live', ...route, updatedAtMs: updatedAt }) satisfies StopRoute);
 
-// WHY: a run with no readable departure cannot be told from the others, so it is dropped; its time
-// prefers the estimate over the timetable, and a departure over an arrival.
 const timetableRunSchema = z
   .object({
     runDepartureAt: instantSchema,

@@ -1,54 +1,58 @@
----
-title: Local EAS Build + Fastlane over EAS Cloud
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-08-16
-audience: internal
----
+# 0003. 출시 빌드는 EAS cloud 대신 로컬 EAS Build와 Fastlane
 
-# 0003. Build locally with EAS and Fastlane rather than in the cloud
+- 문제: store 빌드 경로로 EAS cloud와 `eas build --local` + Fastlane 중 선택 필요
+- 결정: `eas build --local`로 빌드하고 Fastlane으로 올림, EAS cloud 빌드 없음
 
-## Status
+| ID | 결정 |
+| --- | --- |
+| D1 | 출시 빌드는 EAS Build `--local`, cloud 빌드 없음 |
+| D2 | 서명 credential은 로컬 관리 |
+| D3 | store 업로드는 Fastlane |
+| D4 | build 번호는 EAS remote version이 자동 증가 |
+| D5 | build archive는 `.easignore`로 거름 |
+| D6 | monorepo 로컬 빌드는 Metro workspace root를 끔 |
 
-Accepted — decided while setting up the build pipeline. The exact date was not recorded;
-this entry was written on 2026-07-21.
+## 결정
 
-## Context
+### D1. 출시 빌드는 EAS Build `--local`, cloud 빌드 없음
 
-An Expo app can reach the stores either through EAS cloud builds or through
-`eas build --local` followed by a Fastlane upload. Cloud builds cost credits and hand over
-control of the build environment, including the cache, the toolchain, and how secrets are
-injected. A solo setup has a macOS machine available at all times.
+- 결정: store 빌드는 maintainer의 macOS에서 `eas build --local`
+  - EAS cloud 빌드 미사용
+  - 플랫폼별 build·beta·release 진입 script는 이 저장소 밖
+- 근거: cloud 빌드는 credit 비용, cache·toolchain·secret 주입 통제를 넘김
+- 감수: 재현성이 빌드 기기 한 대의 상태에 의존
+  - 기기 교체 시 JDK 17, `ANDROID_HOME`, 인증서 재설정
 
-## Decision
+### D2. 서명 credential은 로컬 관리
 
-**Build and release entirely locally, with EAS Build `--local` and Fastlane.** EAS cloud builds
-are not used.
+- 결정: beta·production profile은 `credentialsSource: "local"`
+  - iOS 배포 인증서·provisioning profile과 Android upload keystore는 로컬 보관
 
-- The entry points are per-platform build, beta and release scripts, kept outside this
-  repository.
-- Credentials are managed locally in `credentials.json` (iOS dist.p12 and mobileprovision,
-  Android upload-keystore.jks), with `"credentialsSource": "local"` on the `eas.json`
-  production profile.
-- Fastlane uploads to TestFlight, the App Store, Play internal testing, and a Play
-  production draft. Release notes come from per-locale files kept with the scripts.
+### D3. store 업로드는 Fastlane
 
-## Consequences
+- 결정: Fastlane이 TestFlight, App Store, Play internal testing, Play production에 업로드
+  - release note는 locale별 파일, script와 함께 이 저장소 밖
 
-- (+) No build cost, full control of the build environment, and no cloud queue.
-- (+) `autoIncrement: true` still works under `--local`, so versioning stays with the EAS
-  remote version.
-- (−) **`.easignore` becomes a maintenance burden.** It replaces `.gitignore` for the build,
-  so the Firebase config has to stay *included*. Excluding one by
-  accident breaks the artifact silently, and the file has to be kept in step with `.gitignore`
-  by hand. It cuts both ways: `.env` has to stay *excluded*, since omitting a line there is
-  what includes a file, and that file holds the App Check debug tokens.
-- (−) The cloud's automatic `expo-channel-name` header is absent, so
-  `updates.requestHeaders` in `app.config.ts` has to set it by hand.
-- (−) **A monorepo trap.** Some combinations break the embedded bundle inside the EAS local
-  sandbox with `ARCHIVE FAILED`. It needs `EXPO_NO_METRO_WORKSPACE_ROOT=1` in `eas.json`
-  and a symlink-free `TMPDIR` in the iOS script. Details are in the troubleshooting section
-  of [../how-to/ios-build-deploy.md](../how-to/ios-build-deploy.md).
-- (−) Reproducibility now depends on one machine's state. Replacing it means setting up
-  JDK 17, `ANDROID_HOME` and the certificates again.
+### D4. build 번호는 EAS remote version이 자동 증가
+
+- 결정: `appVersionSource: "remote"`, beta·production profile `autoIncrement: true`
+- 근거: `--local`에서도 `autoIncrement` 동작
+
+### D5. build archive는 `.easignore`로 거름
+
+- 결정: 빌드 중 `.easignore`가 `.gitignore`를 대체
+  - Firebase client config 포함
+  - OTA 공개 키 포함
+  - `.env` 계열 제외, maintainer 전용 credential 보관
+- 감수: `.gitignore`와 손으로 동기화
+  - 줄 하나 누락이 artifact를 조용히 깸
+  - 제외 줄 누락은 credential 파일 포함
+
+### D6. monorepo 로컬 빌드는 Metro workspace root를 끔
+
+- 결정: beta·production env에 `EXPO_NO_METRO_WORKSPACE_ROOT=1`
+  - iOS 빌드는 symlink 없는 경로의 `TMPDIR`
+  - 이 flag가 끄는 autolinking module resolution은 `experiments.autolinkingModuleResolution: true`로 유지
+- 근거: EAS sandbox의 중첩 `node_modules`에서 Metro server root가 monorepo root가 되어 `ARCHIVE FAILED`
+- 감수: 이 실패는 완전히 hoist된 로컬 저장소에서 재현 안 됨
+  - EAS sandbox 안에서 `expo export:embed`를 직접 실행해 진단

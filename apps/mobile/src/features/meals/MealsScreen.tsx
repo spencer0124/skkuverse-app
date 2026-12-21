@@ -31,8 +31,6 @@ const MEAL_LABEL_KEYS: Record<MealsCode, TranslationKey> = {
   R: 'meals.code.R',
 };
 
-const toggleItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
-
 export function MealsScreen() {
   const styles = useStyles();
   const color = useSemanticColors();
@@ -59,7 +57,7 @@ export function MealsScreen() {
     ) : (
       <SegmentedControl value={vm.campus} onValueChange={(value) => vm.onCampusChange(value as Campus)}>
         {CAMPUSES.map((c, i) => (
-          <SegmentedControl.Item key={c} value={c} typography="t3" style={toggleItemStyle}>
+          <SegmentedControl.Item key={c} value={c} typography="t3">
             {campusLabels[i]}
           </SegmentedControl.Item>
         ))}
@@ -84,7 +82,6 @@ export function MealsScreen() {
             value={scroll.activeCode ?? ''}
             onChange={(value) => {
               const code = value as MealsCode;
-              // WHY: a tap only; the scroll moves the tab through `show`, which never reaches here.
               if (code !== scroll.activeCode) vm.onMealTabSelect(code);
               scroll.onTabChange(code);
             }}

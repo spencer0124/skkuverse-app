@@ -10,8 +10,6 @@ interface Props {
   figure: ReactNode;
 }
 
-// WHY: type matches the notices landing (t13, t8), so the third page and the notices gate read as
-// one screen shown twice.
 export function IntroPage({ width, title, body, figure }: Props) {
   const styles = useStyles();
   return (
@@ -31,11 +29,9 @@ export function IntroPage({ width, title, body, figure }: Props) {
 
 const useStyles = createThemedStyles(() => ({
   page: {
-    // QUIRK(react-native): no `flex: 1`; in a horizontal ScrollView it sets flexBasis 0 against the
+    // No `flex: 1`; in a horizontal ScrollView it sets flexBasis 0 against the
     // explicit `width` and collapses every page.
     paddingTop: SdsSpacing.x8,
-    // WHY: padding sits on the page, not a parent, so the ScrollView runs edge-to-edge and paging snaps on
-    // the window width.
     paddingHorizontal: SdsSpacing.x6,
   },
   subtitle: {

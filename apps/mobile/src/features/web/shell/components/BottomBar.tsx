@@ -33,7 +33,6 @@ export function BottomBar({
   const { leftW, setLeftW, rightW, setRightW, centerInset, leftStyle, rightStyle, centerStyle } = bar;
   return (
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, BAR_MIN_PAD_BOTTOM) }]}>
-        {/* WHY: an unpadded row aligns the three clusters; the safe-area padding sits outside it. */}
         <View style={styles.barRow}>
           <Animated.View
             style={[styles.leftCluster, leftStyle]}
@@ -41,7 +40,6 @@ export function BottomBar({
           >
             <GlassSurface interactive style={styles.bottomNav}>
               <Pressable
-                // WHY: real glass answers the press itself; the solid fallback shrinks.
                 feedback={GLASS_AVAILABLE ? 'none' : 'scale'}
                 onPress={goBack}
                 disabled={!canGoBack}
@@ -54,7 +52,6 @@ export function BottomBar({
             </GlassSurface>
           </Animated.View>
 
-          {/* WHY: only the pill's width animates, inside a fixed container, so nothing reflows. */}
           <View
             style={[styles.centerContainer, { left: centerInset(leftW), right: centerInset(rightW) }]}
             pointerEvents="box-none"
@@ -62,7 +59,6 @@ export function BottomBar({
             <Animated.View style={centerStyle}>
               <GlassSurface interactive style={styles.titlePill}>
                 <Pressable
-                  // WHY: inert, since nothing opens from the pill; the glass still answers a touch.
                   feedback="none"
                   style={styles.titlePillBtn}
                   accessibilityLabel="페이지 정보"
@@ -137,7 +133,6 @@ const useStyles = createThemedStyles(() => ({
     borderRadius: SdsRadius.full,
     paddingHorizontal: SdsSpacing.x1,
     gap: 0,
-    overflow: 'hidden',
   },
   navBtn: {
     width: 36,
@@ -146,12 +141,10 @@ const useStyles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   navBtnDisabled: { opacity: 0.3 },
-  // WHY: the radius stays at or above half the height, so the pill is a capsule at every size.
   titlePill: {
     width: '100%',
     height: '100%',
     borderRadius: SdsRadius.full,
-    overflow: 'hidden',
   },
   titlePillBtn: {
     flex: 1,

@@ -29,7 +29,7 @@ export function HighlightedText({ text, query, ...txtProps }: Props) {
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // QUIRK(android): each WantedSans weight is its own file, so the family is set here; inheriting the
+  // Each WantedSans weight is its own file on Android, so the family is set here; inheriting the
   // title's file and raising the weight finds no `_bold` variant and falls back to the system font.
   highlightedSegment: {
     color: color.fg.informative,

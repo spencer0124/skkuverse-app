@@ -53,7 +53,6 @@ export function TransitSheetBody({
           />
         ) : (
           <>
-            {/* WHY: only once the rows are there, so the card never shifts them. */}
             <PromoCard slot="transit_top" viewportRef={viewportRef} bottomInset={bottomPadding} />
             <TransitSections sections={data.sections} groups={groups} onOpenRow={onOpenRow} />
           </>

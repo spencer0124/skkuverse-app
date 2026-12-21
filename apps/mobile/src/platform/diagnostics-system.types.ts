@@ -1,6 +1,5 @@
 import type { TimeWindow } from './diagnostics.types';
 
-/** WHY: the kind is the system's own class name, so a successor API arrives as a new value, not a new shape. */
 export interface SystemReport extends TimeWindow {
   kind: string;
   json: string;
@@ -11,7 +10,6 @@ export interface AppImage {
   uuid: string;
 }
 
-/** WHY: a count is undefined, and so not sent, when the day's report had no exit section at all. */
 export type ExitParams = {
   window_start: number;
   window_ms: number;

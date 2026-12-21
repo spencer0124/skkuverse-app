@@ -127,7 +127,6 @@ function LegSegment({ segment, share }: { segment: BarSegmentView; share: number
         <Txt
           typography="t1"
           fontWeight="medium"
-          // WHY: white on a line's color in both modes, as on a brand fill.
           color={fill ? 'onBrandSolid' : 'neutralSubtle'}
           numberOfLines={1}
         >

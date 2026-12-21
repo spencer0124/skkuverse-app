@@ -1,7 +1,3 @@
-/**
- * The install source is asked for once per install, on Android alone, and again
- * only when Google Play did not answer.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
@@ -29,11 +25,9 @@ beforeEach(() => {
 
 describe('logInstallSource', () => {
   it('sends the campaign once, however many times the app launches', async () => {
-    // Act
     await logInstallSource();
     await logInstallSource();
 
-    // Assert
     expect(sent()).toEqual([
       ['install_source', { utm_source: 'google-play', utm_medium: 'organic', first_launch: 'false' }],
     ]);
@@ -41,27 +35,21 @@ describe('logInstallSource', () => {
   });
 
   it('asks again on the next launch when Google Play did not answer', async () => {
-    // Arrange
     play.getInstallReferrerAsync.mockRejectedValueOnce(new Error('ERR_APPLICATION_INSTALL_REFERRER'));
 
-    // Act
     await logInstallSource();
     const afterTheFailure = sent();
     await logInstallSource();
 
-    // Assert
     expect(afterTheFailure).toEqual([]);
     expect(sent()).toHaveLength(1);
   });
 
   it('asks nothing on iOS, which has no install referrer', async () => {
-    // Arrange
     Platform.OS = 'ios';
 
-    // Act
     await logInstallSource();
 
-    // Assert
     expect(play.getInstallReferrerAsync).not.toHaveBeenCalled();
     expect(sent()).toEqual([]);
   });

@@ -14,7 +14,6 @@ export function useHomeHeaderOptions(): NativeStackNavigationOptions {
     title: '',
     ...(Platform.OS === 'ios'
       ? {
-          // QUIRK(ios): the bar is transparent at scroll-top and iOS fades in the blur as content scrolls under it; this needs the inherited opaque headerStyle background overridden.
           headerBlurEffect: 'systemChromeMaterial',
           headerTransparent: true,
           headerStyle: { backgroundColor: 'transparent' },

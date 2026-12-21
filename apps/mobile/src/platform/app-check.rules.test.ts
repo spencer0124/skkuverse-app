@@ -13,8 +13,6 @@ import {
   type AppCheckProbe,
 } from './app-check.rules';
 
-// The messages are the ones 3.6.2 sent to Crashlytics (2026-10), as RNFB
-// rejects them: `[appCheck/token-error] ` plus the native message.
 const err = (message: string) => new Error(`[appCheck/token-error] ${message}`);
 
 test('an unreachable server is network, on either platform', () => {
@@ -92,7 +90,6 @@ test('a device without a working Play Store or App Attest is unsupported', () =>
   });
 });
 
-// AppCheckCore's App Attest failures name the DCError (GACAppCheckErrorUtil).
 const appAttest = (dcError: string) =>
   err(
     'The operation couldn’t be completed. Failed to generate a new cryptographic key for use with the App Attest service (`generateKeyWithCompletionHandler:`); ' +
@@ -177,10 +174,8 @@ const jwt = (payload: object) =>
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
-/** A token issued at `iatMs` that lives `ttlMs`, in whole seconds as the exchange writes them. */
 const tokenAt = (iatMs: number, ttlMs: number) => jwt({ sub: '1:0:android:0', iat: iatMs / 1000, exp: (iatMs + ttlMs) / 1000 });
 const T0 = 1_761_134_400_000;
-/** The clock right after a launch whose first token is `token`, read at `nowMs`. */
 const launched = (token: string, nowMs: number) => observeToken(INITIAL_REFRESH_CLOCK, token, nowMs, false);
 
 test("a token's lifetime is its iat and exp", () => {
@@ -188,7 +183,6 @@ test("a token's lifetime is its iat and exp", () => {
     issuedAtMs: 1761134400_000,
     expiresAtMs: 1761138000_000,
   });
-  // Payload lengths that need one and two padding characters.
   expect(tokenLifetime(jwt({ iat: 1, exp: 2 }))).toEqual({ issuedAtMs: 1000, expiresAtMs: 2000 });
   expect(tokenLifetime(jwt({ iat: 12, exp: 13, a: 'xyz' }))).toEqual({ issuedAtMs: 12_000, expiresAtMs: 13_000 });
 });
@@ -212,10 +206,8 @@ test('a fresh token is not refreshed', () => {
 
 test('a token is refreshed once less than half its lifetime is left', () => {
   const token = tokenAt(T0, HOUR);
-  // 51% left, then 49% left.
   expect(shouldForceRefresh(launched(token, T0 + 0.49 * HOUR), T0 + 0.49 * HOUR)).toBe(false);
   expect(shouldForceRefresh(launched(token, T0 + 0.51 * HOUR), T0 + 0.51 * HOUR)).toBe(true);
-  // The same token, held since launch.
   const clock = launched(token, T0 + 10 * MINUTE);
   expect(shouldForceRefresh(observeToken(clock, token, T0 + 29 * MINUTE, false), T0 + 29 * MINUTE)).toBe(false);
   expect(shouldForceRefresh(observeToken(clock, token, T0 + 31 * MINUTE, false), T0 + 31 * MINUTE)).toBe(true);
@@ -236,7 +228,6 @@ test('the half is taken from the token, so a longer TTL refreshes later', () => 
 
 test('a forced refresh dates the new token from the moment it arrived', () => {
   const stale = launched(tokenAt(T0, HOUR), T0 + 40 * MINUTE);
-  // The phone clock runs an hour ahead, so the new token already reads as half spent.
   const now = T0 + 2 * HOUR;
   const forced = observeToken(stale, tokenAt(T0 + HOUR, HOUR), now, true);
   expect(shouldForceRefresh(forced, now + MINUTE)).toBe(false);
@@ -245,7 +236,6 @@ test('a forced refresh dates the new token from the moment it arrived', () => {
 });
 
 test('a token from a clock ahead of the phone is dated from when the phone first held it', () => {
-  // Issued an hour in the phone's future: its age counts from launch, not from never.
   const token = tokenAt(T0 + HOUR, HOUR);
   const clock = launched(token, T0);
   expect(shouldForceRefresh(observeToken(clock, token, T0 + 29 * MINUTE, false), T0 + 29 * MINUTE)).toBe(false);
@@ -261,27 +251,23 @@ test('a token the SDK refreshed on its own is held from its iat', () => {
 
 test('a token older than the one held never moves the clock back', () => {
   const forced = observeToken(INITIAL_REFRESH_CLOCK, tokenAt(T0 + 40 * MINUTE, HOUR), T0 + 40 * MINUTE, true);
-  // One write's lookup lands after another write forced a newer token.
   const late = observeToken(forced, tokenAt(T0, HOUR), T0 + 41 * MINUTE, false);
   expect(late).toEqual(forced);
   expect(shouldForceRefresh(late, T0 + 41 * MINUTE)).toBe(false);
 });
 
 test('without a readable lifetime, a refresh is forced at most once per fallback interval', () => {
-  // No token at launch: the first write refreshes.
   expect(shouldForceRefresh(INITIAL_REFRESH_CLOCK, T0)).toBe(true);
   expect(shouldForceRefresh(launched('not-a-jwt', T0), T0)).toBe(true);
   const forced = observeToken(INITIAL_REFRESH_CLOCK, 'not-a-jwt', T0, true);
   expect(shouldForceRefresh(forced, T0 + FALLBACK_REFRESH_INTERVAL_MS - 1)).toBe(false);
   expect(shouldForceRefresh(forced, T0 + FALLBACK_REFRESH_INTERVAL_MS)).toBe(true);
-  // A token that stops parsing drops what was held.
   const held = observeToken(INITIAL_REFRESH_CLOCK, tokenAt(T0, HOUR), T0, true);
   expect(shouldForceRefresh(observeToken(held, 'a.!!!.c', T0 + 6 * MINUTE, false), T0 + 6 * MINUTE)).toBe(true);
 });
 
 type Timer = { id: number; fn: () => void; ms: number };
 
-/** Manual clock and timers; each getToken call takes the next queued answer, or hangs until settled by hand. */
 function probeHarness() {
   const timers: Timer[] = [];
   let nextId = 1;
@@ -324,7 +310,6 @@ function probeHarness() {
     advance: (ms: number) => {
       now += ms;
     },
-    /** Fire the oldest timer, moving the clock to it. */
     fire: () => {
       const t = timers.shift();
       expect(t, 'expected a timer').toBeTruthy();
@@ -338,57 +323,45 @@ const flush = () => new Promise((r) => setImmediate(r));
 
 describe('createAppCheckProbe', () => {
   test('a token within the timeout is ok, with how long it took, and the timer is cleared', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push('ok');
-    // Act
     const result = await h.probe();
-    // Assert
     expect(result).toEqual({ ok: true, ms: 0 });
     expect(h.timers.length).toBe(0);
     expect(h.reported).toEqual([{ probe: result, error: undefined }]);
   });
 
   test('a rejection is sorted by its message, with the code it carried', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push({ fail: 'com.google.android.play.core.integrity.IntegrityServiceException: -8: too many requests' });
-    // Act
     const result = await h.probe();
-    // Assert
     expect(result).toEqual({ ok: false, kind: 'throttled', code: '-8', ms: 0 });
     expect(h.reported[0]?.error).toBeInstanceOf(Error);
   });
 
   test('the timer winning is bounded, and the late answer is reported when it arrives', async () => {
-    // Arrange
     const h = probeHarness();
     const probing = h.probe();
     await flush();
     expect(h.timers[0]?.ms).toBe(PROBE_TIMEOUT_MS);
-    // Act
     h.fire();
     const result = await probing;
     h.advance(1_000);
     h.pending[0]!.resolve();
     await flush();
-    // Assert
     expect(result).toEqual({ ok: false, kind: 'bounded', ms: PROBE_TIMEOUT_MS });
     expect(h.reported.map((r) => r.probe)).toEqual([result, { ok: true, ms: PROBE_TIMEOUT_MS + 1_000 }]);
   });
 
   test('after a bound wins, the next probe joins the running exchange under a fresh bound, with no interval to wait', async () => {
-    // Arrange
     const h = probeHarness();
     const first = h.probe();
     await flush();
     h.fire();
     expect((await first).ok).toBe(false);
     h.advance(1_000);
-    // Act
     const second = h.probe();
     await flush();
-    // Assert
     expect(h.calls, 'no second request').toBe(1);
     expect(h.timers.map((t) => t.ms), 'a fresh bound, not the interval').toEqual([PROBE_TIMEOUT_MS]);
     h.pending[0]!.resolve();
@@ -399,7 +372,6 @@ describe('createAppCheckProbe', () => {
   });
 
   test('a failure that arrives after a bound counts the interval from when the SDK was asked', async () => {
-    // Arrange
     const h = probeHarness();
     const first = h.probe();
     await flush();
@@ -409,10 +381,8 @@ describe('createAppCheckProbe', () => {
     h.pending[0]!.reject(new Error('[appCheck/token-error] API request error.'));
     await flush();
     h.advance(1_000);
-    // Act
     const retried = h.probe();
     await flush();
-    // Assert
     expect(h.calls).toBe(1);
     expect(h.timers.map((t) => t.ms)).toEqual([PROBE_MIN_INTERVAL_MS - PROBE_TIMEOUT_MS - 2_000]);
     h.outcomes.push('ok');
@@ -422,7 +392,6 @@ describe('createAppCheckProbe', () => {
   });
 
   test('every bound that wins is reported, and the answer once', async () => {
-    // Arrange
     const h = probeHarness();
     const a = h.probe();
     await flush();
@@ -432,23 +401,18 @@ describe('createAppCheckProbe', () => {
     await flush();
     h.fire();
     await b;
-    // Act
     h.pending[0]!.resolve();
     await flush();
-    // Assert
     expect(h.reported.map((r) => (r.probe.ok ? 'ok' : r.probe.kind))).toEqual(['bounded', 'bounded', 'ok']);
     expect(h.calls).toBe(1);
   });
 
   test('an immediate probe takes a failure within the interval as its answer, where a spaced one waits', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push({ fail: 'com.google.android.play.core.integrity.IntegrityServiceException: -8: too many requests' });
     const failure = await h.probe();
     h.advance(5_000);
-    // Act
     const now = await h.probe('immediate');
-    // Assert
     expect(now).toBe(failure);
     expect(h.calls).toBe(1);
     expect(h.timers.length, 'nothing armed').toBe(0);
@@ -461,17 +425,14 @@ describe('createAppCheckProbe', () => {
   });
 
   test('an immediate probe asks past the interval, and joins an exchange in flight under its own bound', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push({ fail: 'API request error.' });
     await h.probe();
     h.advance(PROBE_MIN_INTERVAL_MS);
-    // Act
     const asked = h.probe('immediate');
     await flush();
     const joined = h.probe('immediate');
     await flush();
-    // Assert
     expect(h.calls).toBe(2);
     expect(h.timers.map((t) => t.ms)).toEqual([PROBE_TIMEOUT_MS, PROBE_TIMEOUT_MS]);
     h.pending[0]!.resolve();
@@ -481,29 +442,23 @@ describe('createAppCheckProbe', () => {
   });
 
   test('within the interval an ok is answered again without a request', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push('ok');
     const first = await h.probe();
     h.advance(PROBE_MIN_INTERVAL_MS - 1);
-    // Act
     const second = await h.probe();
-    // Assert
     expect(second).toBe(first);
     expect(h.calls, 'one request').toBe(1);
     expect(h.reported.length, 'one outcome').toBe(1);
   });
 
   test('after a failure the next probe waits out the interval, then asks again', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push({ fail: 'API request error.' }, 'ok');
     await h.probe();
     h.advance(5_000);
-    // Act
     const retried = h.probe();
     await flush();
-    // Assert
     expect(h.calls, 'not yet').toBe(1);
     expect(h.timers[0]?.ms).toBe(PROBE_MIN_INTERVAL_MS - 5_000);
     h.fire();
@@ -512,32 +467,25 @@ describe('createAppCheckProbe', () => {
   });
 
   test('past the interval a probe asks at once, ok or not', async () => {
-    // Arrange
     const h = probeHarness();
     h.outcomes.push('ok', 'ok');
     await h.probe();
     h.advance(PROBE_MIN_INTERVAL_MS);
-    // Act
     await h.probe();
-    // Assert
     expect(h.calls).toBe(2);
   });
 
   test('concurrent callers share one probe', async () => {
-    // Arrange
     const h = probeHarness();
-    // Act
     const a = h.probe();
     const b = h.probe();
     await flush();
     h.pending[0]!.resolve();
-    // Assert
     expect(await a).toBe(await b);
     expect(h.calls).toBe(1);
   });
 
   test('a getToken that throws synchronously is a failure, never a rejection', async () => {
-    // Arrange
     const probe = createAppCheckProbe({
       getToken: () => {
         throw new Error('App Check is not initialized');
@@ -549,7 +497,6 @@ describe('createAppCheckProbe', () => {
       minIntervalMs: PROBE_MIN_INTERVAL_MS,
       onOutcome: () => undefined,
     });
-    // Act & Assert
     expect(await probe()).toEqual({ ok: false, kind: 'other', ms: 0 });
   });
 });

@@ -6,7 +6,7 @@ export function HallOfFameTitle({ typography }: { typography: 't9' | 't7' }) {
   return (
     <Tossface
       size={SdsTypeScale[typography].fontSize}
-      // QUIRK(tossface): the glyph sits high in its em box, so the step's line height keeps it level with the row.
+      // The glyph sits high in its em box, so the step's line height keeps it level with the row.
       style={{ lineHeight: SdsTypeScale[typography].lineHeight }}
       accessibilityRole="header"
       accessibilityLabel={t('game.hallOfFame')}

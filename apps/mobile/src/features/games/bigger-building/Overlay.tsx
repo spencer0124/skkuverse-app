@@ -14,18 +14,10 @@ import type { StageProps } from '../games.types';
 import { PauseCard } from '../components/PauseCard';
 import { StageTitle } from '../components/StageTitle';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/bigger-building/src/layout.ts holds the same INK, SOFT_INK and
- * PAUSE_FILL.
- */
 const INK = '#FFFFFF';
 const SOFT_INK = 'rgba(255, 255, 255, 0.72)';
 const PAUSE_FILL = 'rgba(0, 0, 0, 0.88)';
 
-/**
- * WHY: the title sits clear of the page's campus control and never takes a touch; the control's taps and the first
- * tap belong to the page.
- */
 export function Overlay({ phase, hi }: StageProps) {
   const styles = useStyles();
   const { t, tpl } = useT();

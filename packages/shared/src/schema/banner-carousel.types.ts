@@ -4,7 +4,7 @@ export interface BannerImage {
   type: 'image';
   id: string;
   imageUrl: string;
-  /** WHY: never blank for a screen reader: the id when the server sends no alt. */
+  /** The id when the server sends no alt. */
   alt: string;
   action?: { actionType: ActionType; actionValue: string };
 }
@@ -19,7 +19,7 @@ export interface BannerCarousel {
   type: 'banner_carousel';
   id: string;
   aspectRatio: number;
-  /** WHY: 0 turns auto-rotation off. */
+  /** 0 turns auto-rotation off. */
   autoRotateSec: number;
   items: BannerItem[];
 }

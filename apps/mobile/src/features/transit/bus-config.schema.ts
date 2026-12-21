@@ -1,11 +1,9 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/bus/ writes the bus config; its produced
-// fixtures are the bus-config fixtures this feature's suites read.
 import { z } from 'zod';
 import { finiteNumber, openEnum, openUnionArray, optionalText, parsedBy, text, tolerantArray } from '@skkuverse/shared';
 import {
   integerSchema,
   latLngSchema,
-  optionalStringSchema,
+  optionalStringKeepingEmptySchema,
   servedList,
   wholeList,
   type ServedList,
@@ -26,8 +24,10 @@ import type {
   StopMap,
   StopMapMarker,
   StopMapPath,
+  StopMapWalkEnds,
   TransferLine,
 } from './transit.types';
+import { STOP_END } from './schedule/boarding-map.rules';
 
 const visibilitySchema = z
   .object({ type: z.literal('dateRange'), from: z.string(), until: z.string() })
@@ -36,13 +36,10 @@ const visibilitySchema = z
 
 const cardTextSchema = z.string().catch('');
 
-/** WHY: a card is decoration, so a missing or broken one reads as empty rather than failing the group. */
 const cardSchema = z
   .object({ themeColor: cardTextSchema, iconType: cardTextSchema, busTypeText: cardTextSchema })
   .catch({ themeColor: '', iconType: '', busTypeText: '' });
 
-// WHY: a `features` that is not a list reads as none rather than failing the whole group; each
-// feature is handed on as served.
 const featuresSchema = tolerantArray(
   z.custom<Record<string, unknown>>((raw) => raw !== null && typeof raw === 'object'),
   'bus.features',
@@ -56,15 +53,13 @@ const realtimeStationSchema = z
   .object({
     index: finiteNumber,
     name: z.string(),
-    subtitle: optionalStringSchema,
-    stationNumber: optionalStringSchema,
+    subtitle: optionalStringKeepingEmptySchema,
+    stationNumber: optionalStringKeepingEmptySchema,
     directionId: optionalText,
     isFirstStation: z.boolean().catch(false),
     isLastStation: z.boolean().catch(false),
     isRotationStation: z.boolean().catch(false),
-    // WHY: only a served true marks a pass; a server before the field, or any other value, reads as a stop.
     isPassThrough: z.boolean().catch(false),
-    // WHY: the same for drop-off-only, so a server without the flag lets riders board everywhere.
     isAlightOnly: z.boolean().catch(false),
     stopId: optionalText,
     transferLines: servedList(transferLineSchema, TRANSFER_LINES),
@@ -80,7 +75,6 @@ const realtimeStationSchema = z
       }) satisfies RealtimeStation,
   );
 
-/** WHY: a direction with any part missing is dropped alone, since a tab with no range would list no station. */
 const realtimeDirectionSchema = z.object({
   id: text,
   label: text,
@@ -112,24 +106,25 @@ const realtimeScreenSchema = z
       }) satisfies RealtimeScreenConfig,
   );
 
-// WHY: the boarding fields (`serviceSelector`, `stops`, `stopSequences`, `stopTimes`) are optional and
-// read strictly, so a malformed part drops alone and a bad stop costs its own row, never the screen.
-
-// QUIRK(skkuverse-server): a marker's and a path's `kind` is an open enum with kinds reserved for a
-// later build, so an unknown one drops that element alone, never the map.
 const stopMapMarkerSchemas = {
   subwayExit: z
     .object({ id: text, label: text, number: integerSchema, coords: latLngSchema })
     .transform((marker) => ({ kind: 'subwayExit', ...marker }) satisfies StopMapMarker),
 };
 
+const joinsStopToMarker = (ends: { from: string; to: string }): ends is StopMapWalkEnds =>
+  (ends.from === STOP_END) !== (ends.to === STOP_END);
+
 const stopMapPathSchemas = {
   walk: z
     .object({ from: text, to: text, points: wholeList(latLngSchema, 'bus.stopMap.points', 2) })
-    .transform((path) => ({ kind: 'walk', ...path }) satisfies StopMapPath),
+    .refine(joinsStopToMarker)
+    .transform(
+      ({ points: [start, next, ...rest], ...ends }) =>
+        ({ kind: 'walk', ...ends, points: [start, next, ...rest] }) satisfies StopMapPath,
+    ),
 };
 
-/** WHY: a path stays when the marker at one end was dropped; the walk is still where riders walk. */
 const stopMapSchema = z.object({
   markers: openUnionArray('kind', stopMapMarkerSchemas, 'bus.stopMap.markers').catch([]),
   paths: openUnionArray('kind', stopMapPathSchemas, 'bus.stopMap.paths').catch([]),
@@ -146,29 +141,25 @@ const boardingStopSchema = z
     photoUrl: httpsUrlSchema,
     streetViewUrl: httpsUrlSchema,
     map: stopMapSchema.optional().catch(undefined),
-    /** WHY: a link needs both its target and its text, so either half missing drops the station. */
     subwayStation: z.object({ id: text, title: text }).optional().catch(undefined),
   })
   .transform(
-    ({ detail, coords, photoUrl, streetViewUrl, map, subwayStation, ...stop }) =>
-      ({
+    ({ detail, coords, photoUrl, streetViewUrl, map, subwayStation, ...stop }): BoardingStop => {
+      const withoutPlace = {
         ...stop,
         ...(detail && { detail }),
-        ...(coords && { coords }),
         ...(photoUrl && { photoUrl }),
         ...(streetViewUrl && { streetViewUrl }),
-        // WHY: the stop is always the card's pin, so a map without coords has nothing to centre on.
-        ...(coords && map && { map }),
         ...(subwayStation && { subwayStation }),
-      }) satisfies BoardingStop,
+      };
+      return coords ? { ...withoutPlace, coords, ...(map && { map }) } : withoutPlace;
+    },
   );
 
 const sequenceStopSchema = z
   .object({
     label: text,
     action: parsedBy((action) => (action === 'board' || action === 'alight' ? action : null)),
-    // WHY: an unknown timing reads as estimated, since an estimated time never decides whether a
-    // run is past, so a wrong guess cannot hide a bus.
     timing: openEnum(['scheduled', 'estimated'], 'estimated'),
     stopId: optionalText,
     detail: optionalText,
@@ -179,12 +170,10 @@ const sequenceStopSchema = z
       ({ ...stop, ...(stopId && { stopId }), ...(detail && { detail }), ...(note && { note }) }) satisfies SequenceStop,
   );
 
-/**
- * WHY: a sequence with an unreadable stop drops whole, never shortened, since an entry's `stopTimes`
- * index into it and a shorter list would pair each time with the wrong stop.
- */
+const wholeSequenceOrDropped = wholeList(sequenceStopSchema, 'bus.stopSequences').optional().catch(undefined);
+
 const stopSequencesSchema = z
-  .record(z.string(), wholeList(sequenceStopSchema, 'bus.stopSequences').optional().catch(undefined))
+  .record(z.string(), wholeSequenceOrDropped)
   .transform((sequences) => {
     const read = Object.entries(sequences).flatMap(([routeType, stops]) => (stops ? [[routeType, stops] as const] : []));
     return read.length > 0 ? Object.fromEntries(read) : undefined;
@@ -193,16 +182,10 @@ const stopSequencesSchema = z
 
 const REFRESH_TARGETS: readonly RefreshTarget[] = ['traffic', 'crowding'];
 
-/**
- * CONTRACT(skkuverse-server): skkuverse-server/src/bus/eta/smart/bus-eta-smart.service.ts polls the
- * estimates every 60 s and serves them `max-age=60`, so asking more often gets the same answer.
- */
-const DEFAULT_REFRESH_INTERVAL_SEC = 60;
+const ESTIMATES_MAX_AGE_SEC = 60;
 
-/** WHY: a mistyped server value (a `1` meant as minutes) must not make every open screen poll each second. */
 const MIN_REFRESH_INTERVAL_SEC = 15;
 
-/** WHY: a refresh with no target this build knows is no refresh at all. */
 const serviceRefreshSchema = z
   .object({
     targets: z
@@ -213,7 +196,7 @@ const serviceRefreshSchema = z
       .number()
       .positive()
       .transform((sec) => Math.max(sec, MIN_REFRESH_INTERVAL_SEC))
-      .catch(DEFAULT_REFRESH_INTERVAL_SEC),
+      .catch(ESTIMATES_MAX_AGE_SEC),
   })
   .refine(({ targets }) => targets.length > 0)
   .optional()
@@ -234,7 +217,6 @@ const busServiceSchema = z
 
 const routeBadgeSchema = z.object({ id: z.string(), label: z.string(), color: z.string() }) satisfies z.ZodType<RouteBadge>;
 
-/** WHY: a `stopId` the catalog does not have would link to no stop, so that sequence stop keeps its label alone. */
 function linkedToCatalog(service: BusService, catalog: ReadonlySet<string>): BusService {
   if (!service.stopSequences) return service;
   const linked = Object.entries(service.stopSequences).map(([routeType, stops]) => [
@@ -248,7 +230,7 @@ const scheduleScreenSchema = z
   .object({
     stops: tolerantArray(boardingStopSchema, 'bus.stops').catch([]),
     services: servedList(busServiceSchema, { where: 'bus.services', keepsCache: true }),
-    defaultServiceId: optionalStringSchema,
+    defaultServiceId: optionalStringKeepingEmptySchema,
     serviceSelector: openEnum(['segmented', 'chips'], 'segmented'),
     routeBadges: servedList(routeBadgeSchema, { where: 'bus.routeBadges' }),
     features: featuresSchema,
@@ -265,24 +247,33 @@ const scheduleScreenSchema = z
     } satisfies ScheduleScreenConfig;
   });
 
-/** WHY: only a missing screen fails the group; any other value reads its fields, and a list or a primitive has none. */
+const isPresentWithoutFields = (raw: unknown) => raw != null && (typeof raw !== 'object' || Array.isArray(raw));
+
 function screenOf<T extends z.ZodType>(screen: T) {
-  return z.preprocess((raw) => (raw != null && (typeof raw !== 'object' || Array.isArray(raw)) ? {} : raw), screen);
+  return z.preprocess((raw) => (isPresentWithoutFields(raw) ? {} : raw), screen);
 }
 
 const groupFields = { id: z.string(), label: z.string(), visibility: visibilitySchema, card: cardSchema };
 
-export const busGroupSchema = z.union([
-  z.object({ ...groupFields, screenType: z.literal('schedule'), screen: screenOf(scheduleScreenSchema) }),
-  z.object({
-    ...groupFields,
-    // WHY: any type but `schedule` reads as realtime; this branch aborts on a schedule group, so a
-    // broken schedule screen fails with its own reason rather than the union's.
-    screenType: z
-      .unknown()
-      .optional()
-      .refine((type) => type !== 'schedule', { abort: true })
-      .transform(() => 'realtime' as const),
-    screen: screenOf(realtimeScreenSchema),
-  }),
-]) satisfies z.ZodType<BusGroup>;
+const scheduleGroupSchema = z.object({
+  ...groupFields,
+  screenType: z.literal('schedule'),
+  screen: screenOf(scheduleScreenSchema),
+});
+
+const realtimeGroupSchema = z.object({
+  ...groupFields,
+  screenType: z.literal('realtime'),
+  screen: screenOf(realtimeScreenSchema),
+});
+
+function readAnyScreenTypeButScheduleAsRealtime(raw: unknown): unknown {
+  if (raw === null || typeof raw !== 'object') return raw;
+  const group: Record<string, unknown> = { ...raw };
+  return group.screenType === 'schedule' ? raw : { ...group, screenType: 'realtime' };
+}
+
+export const busGroupSchema = z.preprocess(
+  readAnyScreenTypeButScheduleAsRealtime,
+  z.union([scheduleGroupSchema, realtimeGroupSchema]),
+) satisfies z.ZodType<BusGroup>;

@@ -12,7 +12,6 @@ import type { NoticeListItem } from './notices.types';
 interface Props {
   item: NoticeListItem;
   onPress: (item: NoticeListItem) => void;
-  /** WHY: null on a list of one board, where the tab already names it. */
   board?: string | null;
   emoji: string;
   highlightQuery?: string;
@@ -23,7 +22,6 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
   const dateText = useNoticeListDate(item.date);
   const hasMeta = dateText.length > 0 || Boolean(board);
   const thumbnailUrl = useMemo(() => (item.image ? buildThumbnailUrl(item.image) : null), [item.image]);
-  // WHY: the failure is stamped with the URL it was for, so a row that shows another notice starts clean.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const shownUrl = thumbnailUrl !== null && thumbnailUrl !== failedUrl ? thumbnailUrl : null;
 
@@ -70,7 +68,6 @@ export function NoticeRow({ item, onPress, board, emoji, highlightQuery }: Props
                   {board}
                 </Txt>
               ) : null}
-              {/* WHY: a glyph takes the meta's fg role; it is hidden from the spoken label, which would read it as "bullet". */}
               {board && dateText ? (
                 <Txt
                   typography="t3"
@@ -115,11 +112,10 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // WHY: the emoji is a stand-in for a missing photo, so it recedes behind the rows that have one.
   emoji: {
     opacity: 0.4,
   },
-  // QUIRK(react-native): iOS draws `filter: grayscale` only behind the off-by-default SwiftUI filters flag, so a
+  // iOS draws `filter: grayscale` only behind the off-by-default SwiftUI filters flag, so a
   // grey layer in saturation blend takes the colour out of the emoji under it on both platforms.
   desaturate: {
     borderRadius: SdsRadius.r3,
@@ -129,7 +125,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   image: {
     borderRadius: SdsRadius.r3,
   },
-  // EVIDENCE: the reference list's cards are all 96 tall; this gap keeps a two-line title and its meta within the 72pt thumbnail that sets it.
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',

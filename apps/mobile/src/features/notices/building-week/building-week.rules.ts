@@ -2,6 +2,7 @@ import { KST_OFFSET_MS, kstDate, type AuthState, type Campus } from '@skkuverse/
 import type { NoticeScheduleStatus } from '../notice-schedule.types';
 import type {
   BuildingWeek,
+  BuildingCalendarDay,
   BuildingWeekAccess,
   BuildingWeekBuilding,
   BuildingWeekDay,
@@ -45,6 +46,14 @@ function minutesOf(time: string | undefined): number | null {
   if (time === undefined) return null;
   const match = TIME_RE.exec(time);
   return match === null ? null : Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
+}
+
+const CALENDAR_META_SEPARATOR = ' · ';
+
+/** WHY: the meta line of a calendar row reads time, then room, then the sessions after it; a part a row lacks leaves no gap. */
+export function toCalendarMeta(parts: readonly (string | null)[]): string | null {
+  const shown = parts.filter((part): part is string => part !== null && part !== '');
+  return shown.length === 0 ? null : shown.join(CALENDAR_META_SEPARATOR);
 }
 
 function weekdayOf(date: string): number {
@@ -205,6 +214,16 @@ function toWhen({ occurrence, phase, part }: BuildingWeekPick, clock: Clock): Bu
   return { kind: 'time', time: start?.time ?? '', day: toDay(startDate, clock) };
 }
 
+/** WHY: a range under way sits on today, a deadline on the day it falls due, and anything else on its start. */
+function dateOfPick({ occurrence, phase, part }: BuildingWeekPick, clock: Clock): string {
+  if (phase === 'ongoing') return clock.today;
+  return (part === 'deadline' ? occurrence.end?.date : occurrence.start?.date) ?? clock.today;
+}
+
+function toDayOfMonth(pickOf: BuildingWeekPick, clock: Clock): number {
+  return Number(dateOfPick(pickOf, clock).slice(8, 10));
+}
+
 function isPickToday(pickOf: BuildingWeekPick, clock: Clock): boolean {
   if (pickOf.phase === 'past') return false;
   const first = pickOf.occurrence.start ?? pickOf.occurrence.end;
@@ -225,8 +244,48 @@ function toRow(pickOf: BuildingWeekPick, clock: Clock): BuildingWeekScreenRow {
     buildingName,
     rooms: toRooms(pickOf.entry),
     when: toWhen(pickOf, clock),
+    dayOfMonth: toDayOfMonth(pickOf, clock),
     moreSessions: pickOf.moreSessions,
   };
+}
+
+function pickAt(entry: BuildingWeekEntry, occurrence: BuildingWeekOccurrence, clock: Clock): BuildingWeekPick {
+  const part = decideBuildingWeekPart(occurrence);
+  return { entry, occurrence, phase: decidePhase(occurrence, clock), part, sortKey: sortKeyOf(occurrence, part), moreSessions: 0 };
+}
+
+function compareInDay(a: BuildingWeekPick & { index: number }, b: BuildingWeekPick & { index: number }): number {
+  return (
+    a.sortKey.localeCompare(b.sortKey) ||
+    PART_RANK[a.part] - PART_RANK[b.part] ||
+    itemKey(a.entry.item).localeCompare(itemKey(b.entry.item)) ||
+    a.index - b.index
+  );
+}
+
+/** WHY: the page of one building lists every occurrence the week holds, each on its own day, where the sheet shows an item once, at its next one. */
+export function toBuildingCalendarDays(entries: readonly BuildingWeekEntry[], now: Date): BuildingCalendarDay[] {
+  const clock = toClock(now);
+  const byDate = new Map<string, (BuildingWeekPick & { index: number })[]>();
+  for (const entry of entries) {
+    entry.item.occurrences.forEach((occurrence, index) => {
+      const pickOf = pickAt(entry, occurrence, clock);
+      const date = dateOfPick(pickOf, clock);
+      byDate.set(date, [...(byDate.get(date) ?? []), { ...pickOf, index }]);
+    });
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, picks]) => {
+      const [, month, dayOfMonth] = date.split('-').map(Number);
+      return {
+        date,
+        month,
+        dayOfMonth,
+        weekday: weekdayOf(date),
+        rows: picks.sort(compareInDay).map((pickOf) => ({ ...toRow(pickOf, clock), key: `${itemKey(pickOf.entry.item)}/${pickOf.index}` })),
+      };
+    });
 }
 
 /** WHY: one list, nearest first, with no group; a cancelled or finished entry stays in its place and is muted. */

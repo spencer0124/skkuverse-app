@@ -1,9 +1,4 @@
-/**
- * QUIRK(rnscreens): no outer View; each branch returns the list (or a Fragment led by it), since the
- * minimize finder sees only RNSScreen's subviews[0].
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md ("How the notices tab applies it")
- */
-
+import { useMinimizeOnScroll } from '@/components/useTabBarMinimize';
 import { NoticeListPanel } from './NoticeListPanel';
 import { NoticeSelector } from './NoticeSelector';
 import { NoticesTabStrip } from './components/NoticesTabStrip';
@@ -20,12 +15,11 @@ export function NoticesTabScreen() {
     hasValidTabs,
     activeTab,
     openPicker,
-    pickerSelectedIds,
+    selectedSourceIds,
     pickerSelectorLabel,
   } = useNoticesTabScreen();
+  const minimizeTabBar = useMinimizeOnScroll();
 
-  // QUIRK(rnscreens): the skeleton has no scroll view, so the finder returns nil until the root swaps to
-  // the list, which re-fires `mountChildComponentView(index==0)` and finds it.
   if (!activeTab) {
     if (isLoading) return <NoticeListSkeleton />;
     if (isError || !hasValidTabs) {
@@ -39,8 +33,9 @@ export function NoticesTabScreen() {
   if (activeTab.tabMode === 'picker' && activeTab.picker) {
     return (
       <NoticeListPanel
-        sourceIds={pickerSelectedIds}
+        sourceIds={selectedSourceIds}
         scrollsToTopOn="notices"
+        onScroll={minimizeTabBar}
         listHeader={
           <>
             <NoticesTabStrip />
@@ -59,6 +54,7 @@ export function NoticesTabScreen() {
       <NoticeListPanel
         sourceId={activeTab.fixed.sourceId}
         scrollsToTopOn="notices"
+        onScroll={minimizeTabBar}
         listHeader={<NoticesTabStrip />}
       />
     );

@@ -1,12 +1,3 @@
-/**
- * The TextButton's recipe: the label per variant and state.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path ('fg.neutral'). The values are pinned in
- * packages/shared/src/tokens/__tests__/semanticColors.test.ts.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';

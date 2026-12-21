@@ -1,5 +1,3 @@
-// WHY: renders nothing; the frame on screen is the one `dismissTo` replaces.
-
 import { useEffect } from 'react';
 import { asEntrySource } from '@/platform/analytics.rules';
 import { openTransitLine } from './transit.service';

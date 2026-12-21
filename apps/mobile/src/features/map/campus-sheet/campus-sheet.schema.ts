@@ -1,6 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/ui/ writes this shape and publishes its fixture as
-// ui-campus.campusSheet. WHY: a null or scalar section or button drops alone and is reported, and an
-// unknown section `type` reads as `unknown`, so a new section never takes the feed down.
 import { z } from 'zod';
 import { bannerCarouselSchema, finiteNumber, parseActionType, tolerantArray } from '@skkuverse/shared';
 import { maybeString } from '../map.schema';
@@ -16,7 +13,6 @@ import type {
   SduiUnknown,
 } from './campus-sheet.types';
 
-/** WHY: a missing or non-string field reads as blank, so its widget still draws instead of leaving the sheet. */
 const stringOrBlank = z.string().catch('');
 
 const actionType = z.unknown().optional().transform(parseActionType);
@@ -77,18 +73,17 @@ const unknownSectionSchema = z
   .object({ type: stringOrBlank, id: stringOrBlank })
   .transform(({ type, id }): SduiUnknown => ({ type: 'unknown', id, originalType: type }));
 
-/** WHY: `unknown` comes last, so a section none of the others reads, an unreadable carousel too, keeps its place. */
-const sectionSchema = z.union([
+const knownSectionSchema = z.union([
   buttonGridSchema,
   sectionTitleSchema,
   noticeSchema,
   bannerSchema,
   carouselSchema,
   spacerSchema,
-  unknownSectionSchema,
 ]);
 
-/** WHY: a non-object `data` fails the parse, so the query fails and `dataOrFallback` serves the bundled sections. */
+const sectionSchema = knownSectionSchema.or(unknownSectionSchema);
+
 export const campusSectionsSchema = z.object({
   minAppVersion: z.string().nullable().catch(null),
   sections: tolerantArray(sectionSchema, 'campus.sections'),

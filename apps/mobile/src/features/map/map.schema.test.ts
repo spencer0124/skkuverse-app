@@ -1,8 +1,3 @@
-/**
- * Design D4's named differences: a null or malformed layer, campus, chip or
- * overlay drops alone, the rest parse exactly as the hand parser parsed them
- * without it, and the drop is reported once under its list's name.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseOrThrow, setDropReporter } from '@skkuverse/shared';
 import { mapConfigSchema } from './map-config.schema';
@@ -22,7 +17,6 @@ afterEach(() => {
   reports.length = 0;
 });
 
-/** `data` with item `index` of `list` replaced, and with it removed. */
 function variants(data: Record<string, unknown[]>, list: string, index: number, item: unknown) {
   const replaced = [...data[list]];
   replaced[index] = item;
@@ -40,13 +34,10 @@ describe('a malformed config item drops alone and is reported once', () => {
       ),
     ),
   )('%s[%i] = %j', (list, index, item) => {
-    // Arrange
     const { withItem, without } = variants(CONFIG, list, index, item);
 
-    // Act
     const parsed = parseConfig(withItem);
 
-    // Assert
     expect(parsed).toStrictEqual(parseConfig(without));
     expect(reports).toStrictEqual([[`map.${list}`, index]]);
   });
@@ -58,26 +49,20 @@ describe('a malformed overlay drops alone and is reported once', () => {
       [null, 7].map((item) => [index, item] as const),
     ),
   )('overlays[%i] = %j', (index, item) => {
-    // Arrange
     const { withItem, without } = variants(OVERLAYS, 'overlays', index, item);
 
-    // Act
     const parsed = parseOverlays(withItem);
 
-    // Assert
     expect(parsed).toStrictEqual(parseOverlays(without));
     expect(reports).toStrictEqual([['map.overlays', index]]);
   });
 
   it('skips a kind this build has no renderer for without blanking the layer', () => {
-    // Arrange
     const unknown = { ...(OVERLAYS.overlays[0] as object), id: 'new', kind: 'heatmap' };
     const data = { overlays: [...OVERLAYS.overlays, unknown] };
 
-    // Act
     const parsed = parseOverlays(data);
 
-    // Assert
     expect(parsed).toStrictEqual(parseOverlays(OVERLAYS));
     expect(reports).toStrictEqual([]);
   });

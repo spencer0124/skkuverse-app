@@ -1,11 +1,7 @@
-/**
- * QUIRK(expo): native-intent's `path` may be a full URL or a bare pathname, so both are handled.
- * SEE: docs/reference/deep-link.md ("The authority fold: `skkuverse:` is a non-special scheme")
- */
+/** Expo Router's native-intent `path` may be a full URL or a bare pathname. */
 
 const APP_SCHEME = 'skkuverse:';
 
-/** WHY: its authority is an artifact of needing a base at all; never fold it. */
 const RELATIVE_BASE = 'skkuverse://app';
 
 export interface IncomingLink {
@@ -13,25 +9,28 @@ export interface IncomingLink {
   params: URLSearchParams;
 }
 
-export function parseIncomingLink(rawPath: string): IncomingLink {
+function tryParseUrl(raw: string, base?: string): URL | null {
   try {
-    const url = new URL(rawPath);
-    const path =
-      url.protocol === APP_SCHEME && url.hostname
-        ? `/${url.hostname.toLowerCase()}${url.pathname}`
-        : url.pathname;
-    return finish(path, url.searchParams);
+    return new URL(raw, base);
   } catch {
-    // WHY: a bare pathname throws here and takes the relative form below.
+    return null;
+  }
+}
+
+export function parseIncomingLink(rawPath: string): IncomingLink {
+  const absolute = tryParseUrl(rawPath);
+  if (absolute) {
+    const path =
+      absolute.protocol === APP_SCHEME && absolute.hostname
+        ? `/${absolute.hostname.toLowerCase()}${absolute.pathname}`
+        : absolute.pathname;
+    return finish(path, absolute.searchParams);
   }
 
-  try {
-    const url = new URL(rawPath, RELATIVE_BASE);
-    return finish(url.pathname, url.searchParams);
-  } catch {
-    // WHY: with `URL` broken, string surgery beats dropping the link.
-    return finish(stripQueryAndFragment(rawPath), new URLSearchParams());
-  }
+  const relative = tryParseUrl(rawPath, RELATIVE_BASE);
+  if (relative) return finish(relative.pathname, relative.searchParams);
+
+  return finish(stripQueryAndFragment(rawPath), new URLSearchParams());
 }
 
 export function normalizeIncomingPath(rawPath: string): string {

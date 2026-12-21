@@ -1,8 +1,3 @@
-/**
- * WHY: a removal the app makes never navigates; only the user's own close of an entry a page opened pushes the
- * page back (ADR 0022 d7). The reducer stays free of navigation.
- */
-
 import type { TabRoute } from '@skkuverse/shared';
 import { topEntry, type MapTaskAction } from './map-task.rules';
 import type { MapTaskState, PageOrigin } from './sheet-stack.types';
@@ -47,16 +42,10 @@ export function decideClose(task: MapTaskState, trigger: CloseTrigger): CloseDec
   }
 }
 
-/**
- * WHY: an origin lasts only while its tab stays in front; the tabs arriving from a page forget nothing, since
- * that is how the place arrives. Not a narrower rule for `select`, since a pin swapped in over the page's
- * place stands where it stood.
- */
-export function forgetsOrigins(previous: TabRoute | null, next: TabRoute | null): boolean {
+export function leftATab(previous: TabRoute | null, next: TabRoute | null): boolean {
   return previous !== null && previous !== next;
 }
 
-/** WHY: `source: 'return'`, so the page pushed back logs no second open and can restore its view. */
 export function toPageOrigin({ href, params }: PageOrigin): PageOrigin {
   return { href, params: { ...params, source: 'return' } };
 }

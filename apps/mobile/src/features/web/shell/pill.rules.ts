@@ -2,7 +2,6 @@ import type { ShellStatusBar } from '@skkuverse/miniapp/protocol';
 import type { Logo } from '@skkuverse/shared';
 import { faviconUrl } from './favicon.rules';
 
-/** WHY: `app` shows only on the app's own origin, so a page elsewhere cannot borrow the app's name. */
 export interface MiniAppScreenPill {
   kind: 'app' | 'site';
   name: string;
@@ -15,7 +14,6 @@ export interface ToMiniAppScreenPillInputs {
   ownOrigins: readonly string[];
   name: string;
   logo: Logo | null;
-  /** WHY: stands in for a missing name on the app's own origin only. */
   pageTitle: string;
 }
 
@@ -38,7 +36,6 @@ export function toMiniAppScreenPill(inputs: ToMiniAppScreenPillInputs): MiniAppS
 
 export type PillLabelTone = 'neutral' | 'staticWhite';
 
-/** WHY: glass shows the page through it, while the solid fallback is a layer in the device's scheme. */
 export function pillLabelTone(statusBar: ShellStatusBar, glass: boolean): PillLabelTone {
   return glass && statusBar === 'light' ? 'staticWhite' : 'neutral';
 }

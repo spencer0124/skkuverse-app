@@ -2,9 +2,9 @@ import { View } from 'react-native';
 import { useT, TranslationKey, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Pressable, Txt, createThemedStyles } from '@skkuverse/sds';
 import { logBusContentSelect } from '@/platform/analytics';
-import type { DaySchedule } from '../transit.types';
+import type { DaySchedule, IsoWeekday } from '../transit.types';
 
-const DAY_KEYS: Record<number, TranslationKey> = {
+const DAY_KEYS: Record<IsoWeekday, TranslationKey> = {
   1: 'day.mon', 2: 'day.tue', 3: 'day.wed', 4: 'day.thu', 5: 'day.fri', 6: 'day.sat', 7: 'day.sun',
 };
 
@@ -26,7 +26,6 @@ export function DayGrid({ days, selectedIndex, onSelect }: DayGridProps) {
         return (
           <Pressable
             key={day.date}
-            // WHY: the fill shows the selected day, so a press only shrinks the cell (PRESS-06).
             bg={isSelected ? 'neutralInverted' : 'transparent'}
             feedback="scale"
             style={styles.cell}
@@ -49,7 +48,7 @@ export function DayGrid({ days, selectedIndex, onSelect }: DayGridProps) {
               fontWeight="medium"
               color={isSelected ? 'neutralInvertedMuted' : 'neutralSubtle'}
             >
-              {DAY_KEYS[day.dayOfWeek] ? t(DAY_KEYS[day.dayOfWeek]) : String(day.dayOfWeek)}
+              {t(DAY_KEYS[day.dayOfWeek])}
             </Txt>
           </Pressable>
         );

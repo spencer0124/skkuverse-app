@@ -1,8 +1,3 @@
-/**
- * WHY: `NaverMapPathOverlay`, not the polyline overlay: its outline keeps a coloured line legible over
- * satellite. A dashed line arrives as its own `polyline` kind and gets its own component.
- */
-
 import { useCallback, useMemo } from 'react';
 import { useSemanticColors } from '@skkuverse/sds';
 import { NaverMapPathOverlay } from '@mj-studio/react-native-naver-map';

@@ -12,7 +12,7 @@ describe('resolveInitialTabRouteName', () => {
   it("falls back to 'home' for unknown string values", () => {
     expect(resolveInitialTabRouteName('invalid')).toBe('home');
     expect(resolveInitialTabRouteName('')).toBe('home');
-    expect(resolveInitialTabRouteName('Home')).toBe('home'); // case-sensitive
+    expect(resolveInitialTabRouteName('Home')).toBe('home');
   });
 
   it("falls back to 'home' for undefined / null (fresh install)", () => {

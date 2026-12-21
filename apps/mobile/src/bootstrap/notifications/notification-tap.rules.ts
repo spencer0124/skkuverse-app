@@ -12,10 +12,6 @@ import { isGameId } from '@/features/games/games.constants';
 import { toFeedRoute } from '@/features/web/feed/feed.constants';
 import { ALLOWED_PATHS, CHIP_ID_RE } from '../deep-links/deep-links.rules';
 
-/**
- * SEE: docs/reference/miniapp-notification-payload.md, the wire contract. QUIRK(firebase): FCM v1 sends
- * every `data` value as a string. WHY: `notificationId` is absent; only the server uses it, to audit delivery.
- */
 export interface NotificationTapData {
   type?: string;
   sourceId?: string;
@@ -37,7 +33,6 @@ export type NotificationTap =
 
 const MAP_ROUTE = '/campus';
 
-// WHY: each is checked alone and an invalid one dropped, as the server-side function drops it.
 function mapTapOf(data: NotificationTapData): NotificationTap {
   const chip = asNonEmptyString(data.chipId);
   const chipId = chip !== null && CHIP_ID_RE.test(chip) ? chip : null;
@@ -63,10 +58,8 @@ function isAcceptableValue(
   gameOrigins: Readonly<Record<string, string>>,
 ): boolean {
   if (actionType === 'route') {
-    // QUIRK(expo-router): it opens `//evil.com` as https://evil.com, so a route matches exactly, never by prefix.
     return ALLOWED_PATHS.includes(value) || (senderId !== null && value === toFeedRoute(senderId));
   }
-  // WHY: `openWebView` hands a non-web URL to `Linking.openURL` and opens a game origin as the game.
   if (!value.startsWith('https://') || /\s/.test(value)) return false;
   const url = toBrowserUrl(value);
   return url !== null && gameIdForUrl(url, gameOrigins) === null;
@@ -96,7 +89,6 @@ export function resolveNotificationTap(
         return map ?? { kind: 'sdui-action', actionType, actionValue };
       }
 
-      // WHY: another sender's game id is refused, since the consumer opens a game id as the game.
       if (id && parseActionType(data.actionType) === 'miniapp') {
         const target = parseMiniAppTarget(data.actionValue);
         if (target && (target.id === id || !isGameId(target.id))) {
@@ -105,8 +97,6 @@ export function resolveNotificationTap(
         }
       }
 
-      // WHY: anything else lands on the mini app by id rather than a dead tap; a registry-resolved id is never
-      // an arbitrary string. SEE: docs/reference/miniapp-notification-payload.md
       return id ? { kind: 'miniapp', id } : null;
     }
 

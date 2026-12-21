@@ -1,12 +1,3 @@
-/**
- * A URL on a first-party game origin, over the real service, client, schema,
- * cache and app config (spec games/game-host): it opens the game's screen, not
- * the mini-app shell or /webview, once the games registry has answered. It is
- * an in-app tap, so when the registry hides the game, does not list it, or
- * cannot be read with nothing cached, or the build cannot open it, nothing
- * happens and the page stays on screen ("Only external entries are sent
- * home"). Only the HTTP client, MMKV and the router are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheAppConfigResponse, queryClient, resetAppConfigMemo, writeCache } from '@skkuverse/shared';
 import { openWebView, resetGameOpens, unopenableGameTap } from './web.service';
@@ -55,7 +46,6 @@ const APP_CONFIG = {
 
 const toGame = (id: string, source: string) => ({ pathname: '/games/[id]', params: { id, source } });
 
-/** Waits until the open either pushed a screen or decided it opens nothing. */
 async function settled(): Promise<void> {
   await vi.waitFor(() => {
     const unopenable = devLog.mock.calls.some(([event]) => event === 'game.unopenable');
@@ -79,42 +69,33 @@ beforeEach(() => {
 
 describe('openWebView on a game origin', () => {
   it('opens a listed, enabled game, with the source a mini app would get', async () => {
-    // Arrange
     http.routes.set('/games', listed.data);
 
-    // Act
     openWebView({ url: `${APPLE}/some/page?x=1`, source: 'sdui' });
     await settled();
 
-    // Assert
     expect(router.push.mock.calls).toEqual([[toGame('apple-game', 'sdui')]]);
     expect(http.requests).toEqual(['/games']);
   });
 
   it('says other when the caller names no source', async () => {
-    // Arrange
     http.routes.set('/games', listed.data);
 
-    // Act
     openWebView({ url: `${APPLE}/` });
     await settled();
 
-    // Assert
     expect(router.push).toHaveBeenCalledWith(toGame('apple-game', 'other'));
   });
 
   it('leaves the page on screen for a game the registry does not list, and says so', async () => {
-    // Arrange
     http.routes.set('/games', listed.data);
     const toast = vi.fn();
     const unsubscribe = unopenableGameTap.subscribe(toast);
 
-    // Act
     openWebView({ url: `${WAVE}/`, source: 'webview' });
     await settled();
     unsubscribe();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(devLog).toHaveBeenCalledWith('game.unopenable', { id: 'wave-run', why: 'unknown', whenUnopenable: 'stay' });
@@ -122,42 +103,33 @@ describe('openWebView on a game origin', () => {
   });
 
   it('leaves the page on screen for a disabled game', async () => {
-    // Arrange
     http.routes.set('/games', listed.data);
 
-    // Act
     openWebView({ url: `${SUIKA}/` });
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(devLog).toHaveBeenCalledWith('game.unopenable', { id: 'suika-game', why: 'hidden', whenUnopenable: 'stay' });
   });
 
   it('leaves the page on screen for a game too new for this host', async () => {
-    // Arrange
     http.routes.set('/games', { games: [{ ...listed.data.games[0], minHostProtocol: 99 }] });
 
-    // Act
     openWebView({ url: `${APPLE}/` });
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it('leaves the page on screen for a game origin this build has no first-party config for, without asking', () => {
-    // Arrange
     const toast = vi.fn();
     const unsubscribe = unopenableGameTap.subscribe(toast);
 
-    // Act
     openWebView({ url: `${STRANGER}/` });
     unsubscribe();
 
-    // Assert
     expect(toast).toHaveBeenCalledTimes(1);
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
@@ -166,38 +138,29 @@ describe('openWebView on a game origin', () => {
   });
 
   it('decides from the cached registry when the fetch fails', async () => {
-    // Arrange
     writeCache('games:index:v1', listed.data);
     http.down = true;
 
-    // Act
     openWebView({ url: `${SUIKA}/` });
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it('leaves the page on screen when the registry is unreachable and nothing is cached', async () => {
-    // Arrange: the server answers 503 GAME_REGISTRY_UNAVAILABLE.
-
-    // Act
     openWebView({ url: `${SUIKA}/` });
     await settled();
 
-    // Assert
     expect(router.push).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(devLog).toHaveBeenCalledWith('game.unopenable', { id: 'suika-game', why: 'unknown', whenUnopenable: 'stay' });
   });
 
   it('still opens a mini-app origin in its shell, and any other page in /webview', () => {
-    // Act
     openWebView({ url: `${HSSC}/student/notice2.do`, source: 'webview' });
     openWebView({ url: 'https://www.skku.edu/notice.do', title: 'Notice' });
 
-    // Assert
     expect(router.push.mock.calls).toEqual([
       [{ pathname: '/mini-app', params: { id: 'hssc', path: '/student/notice2.do', source: 'webview' } }],
       [{ pathname: '/webview', params: { url: 'https://www.skku.edu/notice.do', title: 'Notice' } }],
@@ -206,15 +169,12 @@ describe('openWebView on a game origin', () => {
   });
 
   it('opens a game origin in /webview when the config lists no game origins', () => {
-    // Arrange: a config cached before the server sent `games`.
     resetMMKV();
     resetAppConfigMemo();
     cacheAppConfigResponse({ ...APP_CONFIG, games: undefined });
 
-    // Act
     openWebView({ url: `${APPLE}/`, title: '' });
 
-    // Assert
     expect(router.push).toHaveBeenCalledWith({ pathname: '/webview', params: { url: `${APPLE}/`, title: '' } });
   });
 });

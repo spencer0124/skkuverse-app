@@ -9,6 +9,7 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
+import { SectionHeader } from '@/components/SectionHeader';
 import { TossfaceButtonGrid } from '@/components/TossfaceButtonGrid';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
 import { useTabBarInset } from '@/components/useTabBarInset';
@@ -19,12 +20,8 @@ import { HomeBannerCarousel } from './components/HomeBannerCarousel';
 import { homeBottomRoom } from './home.rules';
 import { useHome, type HomeScreenPressableSection } from './useHome';
 
-// QUIRK(rnscreens): iOS 26 NativeTabs set the automatic inset on a root ScrollView; under the shared map the
-// ScrollView asks for it itself, and older iOS adds the header height by hand. Exit: the native-tabs shell retires.
-// SEE: docs/explanation/ios-26-native-tabs-minimize.md
-const AUTOMATIC_INSETS = Platform.OS === 'ios' && isLiquidGlassAvailable();
-// WHY: Android's opaque header already offsets the content; adding its height there would count it twice.
-const NEEDS_MANUAL_HEADER_INSET = Platform.OS === 'ios' && !AUTOMATIC_INSETS;
+const SCROLLVIEW_ADDS_HEADER_INSET = Platform.OS === 'ios' && isLiquidGlassAvailable();
+const NEEDS_MANUAL_HEADER_INSET = Platform.OS === 'ios' && !SCROLLVIEW_ADDS_HEADER_INSET;
 
 export function HomeScreen() {
   const styles = useStyles();
@@ -33,25 +30,22 @@ export function HomeScreen() {
   const scrollTopInset = (NEEDS_MANUAL_HEADER_INSET ? headerHeight : 0) + 16;
   const tabBarInset = useTabBarInset();
   const safeBottom = useSafeAreaInsets().bottom;
-  const bottom = homeBottomRoom({ automaticInsets: AUTOMATIC_INSETS, tabBarInset, safeBottom });
+  const bottom = homeBottomRoom({ automaticInsets: SCROLLVIEW_ADDS_HEADER_INSET, tabBarInset, safeBottom });
 
-  // WHY: under the automatic inset the top of the content rests at minus the header height, not 0.
+  const restOffset = SCROLLVIEW_ADDS_HEADER_INSET ? -headerHeight : 0;
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollToTop = useCallback(() => {
-    scrollRef.current?.scrollTo({ y: AUTOMATIC_INSETS ? -headerHeight : 0, animated: true });
-  }, [headerHeight]);
+    scrollRef.current?.scrollTo({ y: restOffset, animated: true });
+  }, [restOffset]);
   useScrollToTopOnRetap('home', scrollToTop);
 
-  // WHY: topInset tells the hook the rest offset is minus the header height; read raw, the bar never shrank (ADR 0023 d3).
-  const minimizeTabBar = useMinimizeOnScroll({ topInset: AUTOMATIC_INSETS ? headerHeight : 0 });
+  const minimizeTabBar = useMinimizeOnScroll({ topInset: -restOffset });
 
-  // QUIRK(rnscreens): the ScrollView stays the first child, or the tab bar never
-  // minimizes and the inset above never applies. SEE: docs/explanation/ios-26-native-tabs-minimize.md
   return (
     <Animated.ScrollView
       ref={scrollRef}
       style={styles.container}
-      contentInsetAdjustmentBehavior={AUTOMATIC_INSETS ? 'automatic' : undefined}
+      contentInsetAdjustmentBehavior={SCROLLVIEW_ADDS_HEADER_INSET ? 'automatic' : undefined}
       contentContainerStyle={[
         { paddingTop: scrollTopInset, paddingBottom: bottom.paddingBottom },
       ]}
@@ -78,11 +72,11 @@ function renderSection(section: HomeScreenPressableSection, styles: ReturnType<t
       return (
         <View key={section.key} style={styles.gridWrap}>
           {section.title ? (
-            <View style={styles.sectionHeader}>
+            <SectionHeader>
               <Txt typography="t9" fontWeight="bold" color="neutral">
                 {section.title}
               </Txt>
-            </View>
+            </SectionHeader>
           ) : null}
           <TossfaceButtonGrid items={section.tiles} />
         </View>
@@ -97,12 +91,5 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   gridWrap: {
     marginBottom: SdsSpacing.x6,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SdsSpacing.x5,
-    marginBottom: SdsSpacing.x3,
   },
 }));

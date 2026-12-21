@@ -1,5 +1,3 @@
-/** How a place or building sheet records the way it was reached. */
-
 import { describe, it, expect } from 'vitest';
 import { buildingDetailSourceOf, placeRequestSource, placeTapSource } from './entry-source.rules';
 

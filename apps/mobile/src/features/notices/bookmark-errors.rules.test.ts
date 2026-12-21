@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { classifyBookmarkToggleError } from './bookmark-errors.rules';
 
-// Synthesize a Firebase-shaped error.
 const fbErr = (code: string) => Object.assign(new Error('mock'), { code });
 
 describe('classifyBookmarkToggleError — permanent codes', () => {

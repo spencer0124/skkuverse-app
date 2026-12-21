@@ -1,7 +1,7 @@
 import type {
   SubwayChoice,
 } from '@skkuverse/shared';
-import type { SubwayDirection, SubwayLineArrivals } from './subway.types';
+import type { SubwayArrivals, SubwayDirection, SubwayLineArrivals } from './subway.types';
 
 export type SubwayTap = 'line' | 'direction';
 
@@ -20,7 +20,10 @@ export interface SubwayScreenChoice {
   source: SubwayChoiceSource;
 }
 
-// WHY: a code the station does not serve, and a saved direction the line lacks (a terminus), are skipped.
+export function isUnserved(arrivals: Pick<SubwayArrivals, 'lines'>): boolean {
+  return arrivals.lines.length === 0;
+}
+
 export function toSubwayScreenChoice(
   lines: readonly SubwayLineArrivals[],
   { lineParam, saved }: ToSubwayScreenChoiceInputs,

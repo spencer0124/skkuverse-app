@@ -6,7 +6,6 @@ import { authFaultError } from './auth-faults.rules';
 const statusCodes = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: 'ASYNC_OP_IN_PROGRESS', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' };
 const probeOk = { ok: true as const, ms: 1 };
 
-// The switch is only worth having if each shape lands in the branch it stands for.
 describe('authFaultError', () => {
   test('an anonymous sign-in fault classifies as App Check, quota and network', () => {
     expect(classifyAnonFailure(authFaultError('signIn', 'appCheckInvalid'), probeOk).cls).toBe('app_check');

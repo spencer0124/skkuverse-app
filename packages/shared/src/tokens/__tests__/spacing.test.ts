@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SdsSpacing } from '../spacing';
+import { SDS_SPACING_STEPS, SdsSpacing } from '../spacing';
 
-// The TDS names kept for the vendored web copies (docs/decisions/0013).
 const ALIASES = {
   xxs: 'x0_5',
   xs: 'x1',
@@ -13,7 +12,6 @@ const ALIASES = {
   xxl: 'x8',
 } as const;
 
-// The semantic spacings, each a step under its own name (docs/decisions/0017).
 const SEMANTIC = {
   gutter: 'x5',
 } as const;
@@ -21,8 +19,6 @@ const SEMANTIC = {
 const steps = Object.entries(SdsSpacing).filter(([name]) => !(name in ALIASES) && !(name in SEMANTIC));
 
 describe('SdsSpacing', () => {
-  // SEED's dimension scale (daangn/seed-design packages/rootage/dimension.yaml).
-  // A changed value is a visual change wherever the step is read.
   it('pins every step', () => {
     expect(Object.fromEntries(steps)).toEqual({
       x0_5: 2,
@@ -59,6 +55,10 @@ describe('SdsSpacing', () => {
     for (let i = 1; i < steps.length; i++) {
       expect(steps[i][1], `${steps[i][0]} vs ${steps[i - 1][0]}`).toBeGreaterThan(steps[i - 1][1]);
     }
+  });
+
+  it('lists the steps and no alias, smallest first', () => {
+    expect(SDS_SPACING_STEPS).toEqual(steps.map(([name]) => name));
   });
 
   it('points each semantic spacing at its step', () => {

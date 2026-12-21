@@ -39,7 +39,6 @@ export interface SduiBanner {
   actionValue: string;
 }
 
-/** WHY: images only; the campus feed has no built-in banner for a `default` item to stand for, so the parser drops it. */
 export interface SduiBannerCarousel {
   type: 'banner_carousel';
   id: string;
@@ -60,7 +59,6 @@ export interface SduiUnknown {
   originalType: string;
 }
 
-/** WHY: a section type is a new interaction, never a new arrangement of existing material, so the widget set stays bounded. */
 export type SduiSection =
   | SduiButtonGrid
   | SduiSectionTitle

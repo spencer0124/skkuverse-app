@@ -1,364 +1,366 @@
----
-title: App Architecture — MVVM and Repository in Feature Folders, Enforced by Lint and Tests
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0020. 앱 module은 기능 폴더 안 MVVM과 Repository 한 구조, lint와 아키텍처 테스트가 강제
 
-# 0020. App architecture: MVVM and Repository in feature folders, enforced by lint and tests
+- 문제: 같은 일을 여러 방식으로 처리, 기능 경계 없음, 옆 파일을 따라 쓴 코드가 계속 어긋남
+- 결정: 모든 module이 기능 폴더 안 MVVM·Repository 구조를 따름, 어긴 코드는 lint와 테스트에서 실패
 
-> The one shape every module of the mobile app converges on: layers, folders, file names, the cross-feature door, ViewModels, data and state, response parsing, caching, comments and tests. It also names the lint rules and architecture tests that reject code which breaks that shape. Read it before adding a file under `apps/mobile/src/`.
-
-## Status
-
-Accepted on 2026-10-20, when every module had migrated and `apps/mobile/src/` held only `bootstrap`, `components`, `dev`, `features` and `platform`. [ADR 0026](0026-comments-say-only-what-the-code-cannot.md) amends D8 (2026-10-27). What the records still hold is under [Remaining records](#remaining-records).
-
-## Quick reference
-
-| Role | File | Holds | May import |
-| --- | --- | --- | --- |
-| Route | `app/**/x.tsx` | Params, then one screen | Public files of any feature |
-| Screen, section | `XScreen.tsx`, root `X.tsx` | Rendering | Its own `use*`, `components/`, other features' public files |
-| Component | `components/X.tsx` | Rendering, private | Its own feature's hooks, SDS |
-| ViewModel | `useX.ts` (root public, `components/` private) | Screen state, handlers, refs; always an object | Everything below, and other features' data hooks |
-| Data hook | root `use<Resource>.ts` | A query result or a store selector, the door another feature reads this feature's data through | Its own feature's data files |
-| Service | `x.service.ts` | The feature's entry points outside React: combines data sources, or runs ordered steps (navigation, submit) | Client, repository, store, pure |
-| Client | `x.client.ts` | Calls to one backend domain or external system, parsed; its `queryOptions` | Transport, schema, pure |
-| Repository | `x.repository.ts` | Data the app owns: Firestore, Functions, user-owned MMKV. Reads, writes, `subscribe` | SDKs, schema, pure |
-| Store | `x.store.ts` | Zustand client state | Pure |
-| Pure | `.schema`, `.rules`, `.types`, `.constants` | Parsing, every decision and reshape, types, constants | Other pure files, never I/O. The clock is an argument |
-| Native | `src/platform/<resource>.ts` | One native SDK, or the device clock | The SDK |
-
-- A feature that only renders needs only a screen (or a section) and maybe `components/`.
-- Another feature reaches you only through your root, or a sub-feature's root: `*.tsx`, `use*.ts`, `.service.ts`, `.constants.ts`. It reads your data through a `use<Resource>.ts` data hook, never by repeating your fetch.
-- A copy of a server response goes through `cachedQueryOptions` from `@skkuverse/shared`, never a repository (D7).
-- `components/` is private at any depth. There are no barrels and no cycles.
-- The minimal feature is in the [appendix](#appendix-a-minimal-feature).
-
-## Context
-
-The app does the same job several ways:
-
-- **Logic has no fixed home.** It sits in route files, in components (some call Firestore directly), in hooks, in `apps/mobile/src/services/` and in `packages/shared`.
-- **Role names have no fixed meaning.** `repository`, `service`, `schema` and `domain` mean different things in different files.
-- **Features are split across packages.** A feature often lives half in `packages/shared/src/<domain>` and half in `apps/mobile/src/features/<x>`, though nothing outside the app imports the shared domain code.
-- **Feature boundaries are not enforced.** Features import each other's internals, and some pairs import each other.
-- **Parsers have holes.** The hand-written response parsers check types with `typeof`, and some crash or return an empty result on inputs they should tolerate.
-
-Agents write most of this code by imitating the file next to it. With no single pattern to imitate, new code drifts further, and a rule written only in prose holds only if it is read. skkuverse-server settled the same problem in its ADR 0010, "one module shape, enforced by tests". This decision is the app's counterpart, and it keeps the server's vocabulary and definitions wherever the role is the same.
-
-## Decision
-
-### D1. MVVM with hooks as ViewModels, plus Repository
-
-| Layer | Files | Does |
-| --- | --- | --- |
-| View | `app/**` route file | Reads params and renders one screen |
-| View | `*Screen.tsx`, root sections, components | Renders. Calls only its own feature's hooks |
-| ViewModel | `use*.ts` | Composes queries, stores and actions into screen state and handlers (D11) |
-| Domain (optional) | `*.service.ts` | The feature's entry points outside React. It combines data sources or runs ordered steps (navigation, an auth transition, a score submit). No React |
-| Data | `*.client.ts` | The feature's calls to one backend domain or external system, several functions if needed. Each one calls the backend and parses the response, then returns app data or throws. Never imports a repository |
-| Data | `*.repository.ts` | Data the app owns: Firestore, Cloud Functions, user-owned MMKV. Reads, writes and subscriptions |
-| Data | `*.store.ts` | Client state in Zustand (D12) |
-| Pure | `*.schema.ts`, `*.rules.ts`, `*.types.ts`, `*.constants.ts` | Parsing, decisions and reshaping, types and constants. No I/O, and the clock is passed in |
-| Native | `src/platform/<resource>` | Wraps one native SDK, named by the resource it wraps. `platform/clock.ts` holds the device clock. Its pure half may sit beside it as a companion, such as `analytics.rules.ts` |
-
-Dependencies point down the table only.
-
-- **A `.client` is defined by what it talks to, not by endpoint**, exactly as server ADR 0010 defines a client: every call the feature makes to one backend domain (a server module such as `/bus` or `/notices`) or one external system, plus the translation of its payload. WHY: one file per HTTP resource would split one domain's error handling and transport settings across folders.
-- **A `.service` has one definition:** the feature's entry points outside React. It combines data sources, or runs steps in order, such as opening a mini app from a deep link or submitting a score. One that would only forward one call is not written. WHY: the first pilot pass used the word for three different things, and an agent copies whichever it reads first.
-- **A `.repository` holds data the app owns.** A copy of a server response is not that, and goes through `cachedQueryOptions` (D7). WHY: a repository that caches a server response becomes a second client for the same data, with its own idea of freshness.
-
-The server mapping is one to one: controller is route + screen, service, client and repository keep their names, and the server's `.rules` and `.mapper` are the app's `.rules` (D4).
-
-The Android "Guide to app architecture" uses other words for the same layers. Its RemoteDataSource is the `.client`, and its LocalDataSource is the `.repository`. Its Repository, which combines sources, is the `.service`, or the single client or repository itself when a feature has one source.
-
-Rejected:
-
-| Alternative | Why not |
+| ID | 결정 |
 | --- | --- |
-| Class-based MVVM (MobX) | Hooks already are the React ViewModel; Ignite dropped MobX-State-Tree |
-| Full Clean Architecture (ports, entities, an interface paired with each concrete module) | Every role has only one concrete module; the server rejected such pairs for the same reason |
-| Redux or another Flux store | React Query owns server state and Zustand owns client state |
-| Feature-Sliced Design | Its layers scatter one domain across folders. Its `app` layer collides with Expo Router's `src/app`, and its linter is beta |
-| A `.repository` that combines remote and local, as in Android | Bus, map and search have no local source, so every one would gain a file that only forwards |
-| Renaming `.client` to `.api` and `.repository` to `.storage` | `api` is a banned folder name, `.storage` misdescribes Firestore listeners and Functions calls, and both break the server mapping |
-| One `.client` per HTTP resource | It turns endpoints into sub-features; the server defines a client by the system it talks to |
+| D1 | hook ViewModel의 MVVM과 Repository |
+| D2 | 역할 파일은 평평하게, 하위 폴더는 `components/`와 sub-feature만 |
+| D3 | 기능의 공개 면은 root와 sub-feature root |
+| D4 | 파일 이름은 닫힌 역할 suffix 목록 |
+| D5 | `arch` lint 규칙과 allowlist 구조 테스트가 강제 |
+| D6 | 서버 응답은 zod로 관대하게 parse |
+| D7 | cache는 서버가 보낸 값 저장, 실패한 fetch는 실패 |
+| D9 | 순수 파일은 표 테스트, I/O 파일은 경계에서 테스트 |
+| D10 | 새 guardrail은 기존 위반을 기록하고 green으로 켬 |
+| D11 | 화면과 공개 section마다 ViewModel 하나, 반환은 객체 |
+| D12 | 상태 종류마다 집 하나 |
 
-### D2. Feature folders: role files flat, `components/` the only subfolder
+## 결정
 
-- **A folder holds at most one file of each data, service and store role:** `.client`, `.repository`, `.service`, `.store`. When a flow needs a second one, it becomes a sub-feature folder with its own role files (`transit/realtime/`, `transit/schedule/`), one level deep.
-- **Sub-features follow user flows, not endpoints.** A second call to the same backend domain is a second function in the folder's `.client`, not a second folder. WHY: a folder per endpoint would leave each with a client and nothing else.
-- **Sibling sub-features never import each other. What two of them share lives at their parent.** It goes to the parent's root if another feature needs it, to the parent's `components/` if not: `web/shell/` and `web/browser/` both read `capabilities.rules.ts` and `web.service.ts` from `web/`, and transit's three sub-features share `transit/components/`. `arch/sibling-import` enforces it. WHY: a sibling door would let sub-features grow a dependency graph inside one feature that no rule orders, and a sub-feature stays removable alone.
-- **Pure roles may repeat by topic:** `.schema`, `.rules`, `.types` and `.constants`, as in `chips.rules.ts` beside `layers.rules.ts`. A pure file is split by subject, not by size.
-- **`components/` holds the components and the private hooks** (D11). A pure helper that only components use may also live there as a topic-named `.rules.ts` or `.constants.ts`. It is private like the rest of the folder. WHY: lifting it to the root would make it look like part of the feature's data model. A folder named after a code type (`hooks`, `utils`, `helpers`, `store`, `stores`, `services`, `lib`, `types`, `api`, `data`) is not allowed.
-- **Outside `features/`, `apps/mobile/src/` holds only four folders:** `components/` (cross-feature UI, prop-driven, no copy), `platform/`, `bootstrap/` (providers, init, deep links) and `dev/` (dev-only screens).
-- **`bootstrap/` holds what runs the app rather than a feature.** Its root holds the providers and the launch, OTA and tab-focus code, and the push delivery path has the one sub-folder, `bootstrap/notifications/`. No feature imports `bootstrap/`. The FCM background handler is its own `bootstrap/background-message.service.ts`, which `index.ts` registers through `platform/notifications.ts`. WHY: `index.ts` also runs as Android's headless background task, so its import graph stays as small as it was. The delivery service would pull in `expo-router` and two features.
-- **A deep-link queue belongs to the feature that drains it.** The pending notice link sits in `notices.store`, the mini-app link and SDUI action in `web.store`, the map place link in `map.store`, each written and drained through that feature's `.service`. Where draining needs another feature, the dependency is registered at load time instead of imported: `app/_layout.tsx` registers map's `openMapAtPlace` with `web.service`. WHY: queues in `bootstrap/` would make features import it, and an import from web to map would close a cycle that `feature-cycles.test.mjs` rejects.
-- **`dev/` holds dev and pre-release-only screens, one folder per screen, each shaped like a feature:** the screen is at the folder's root and its private parts are in `components/` (`dev/sds-states/`, `dev/debug-logs/`), and the file-name rules apply as they do under `features/`. WHY: two dev screens in one flat folder would share a root and each other's private parts, and the shape is the one every agent already copies.
-- **`platform/` holds one wrapper per resource, `<resource>.ts`, and its pure companions, `<resource>.<pure role>.ts`.** A companion takes the decisions and vocabulary out of the wrapper, as `handoff.rules.ts` holds the hand-off window beside `handoff.ts`. It is a pure file under `arch/pure-files`, so a pure file anywhere may import it, while importing the wrapper stays I/O. WHY: a test can then check the decisions without the SDK. A name such as `analytics-params.ts` names a part of a resource, so it does not invite a second wrapper for the same SDK.
-- **A load-time side effect is its own platform module, imported where it has to run.** `platform/ota-init.ts` holds only `HotUpdater.init`, which `app/_layout.tsx` imports first. WHY: a wrapper loads wherever its first caller loads. `index.ts` loads crashlytics, which reads `ota.ts`, so an init inside `ota.ts` would run earlier than hot-updater's rollback detection was verified with.
-- **A registry holds data, never a component.** A game's page, score spec and flags sit in a pure `registry.rules.ts` keyed by id, and the view a game supplies is mapped by id in a root component, `GameOverlay.tsx`. WHY: the board rules and the analytics types read the registry, and a pure file can't import a `.tsx`.
-- **Domain code moves out of `packages/shared` into the feature that owns it.** The shared package keeps transport, i18n, tokens, cross-feature pure helpers (time, URL, colour, the schema helpers and the schema of a wire shape two features read), `cachedQueryOptions` and app-wide state. Shared domain folders accept no new file. A file added to a shared folder takes the role suffixes, as `time/kst.rules.ts`, `time/clock.rules.ts` and `schema/*.schema.ts` do.
-- **The app has thirteen features**, each named by what it owns: map, hssc, notices, notifications, transit, web, home, games, profile, tour, feedback, settings and auth. The smaller ads, campus-routes, meals, search and video sit beside them.
-  - Map holds three sub-features: `eventmap` (event places and their sheet), `building` (the building detail sheet) and `campus-sheet` (the campus sheet's server feed). `hssc`, the indoor map, is its own feature, because the building sheet reads its names through `hssc`'s constants rather than through map.
-  - The first-launch intro is `tour`. The notices onboarding wizard is a notices sub-feature, `notices/onboarding`, since what it sets up is the notices tab. Its `DeptRow` and `UnsupportedDeptSheet` sit at that sub-feature's root because the picker route renders them.
+### D1. hook ViewModel의 MVVM과 Repository
 
-Rejected: typed subfolders inside a feature (`api/`, `hooks/`, `stores/`, `utils/`). The server measured them on its own history and rejected them. Nothing checkable keeps them from becoming catch-alls, and Obytes, the most-copied Expo starter, keeps this flat shape.
+- 결정: 계층마다 역할 하나, 의존은 아래로만
+  - View: route 파일은 params를 읽고 screen 하나 render
+  - View: screen, section, component는 render만, 자기 기능 hook만 호출
+  - ViewModel: `use*.ts`, query·store·action을 화면 상태와 handler로 조합 (D11)
+  - Domain(선택): `.service`, React 밖 기능 진입점
+  - Data: `.client`, `.repository`, `.store` (Zustand, D12)
+  - Pure: `.schema`, `.rules`, `.types`, `.constants`, I/O 없음, 시계는 인자
+  - Native: `platform/<resource>`, native SDK 하나 또는 기기 시계
+- 결정: `.client`는 endpoint 아닌 상대 시스템 단위
+  - backend domain 하나(`/bus`, `/notices`)나 외부 시스템 하나의 모든 호출과 payload 번역
+  - 호출하고 parse해 앱 데이터 반환, 실패는 throw
+  - repository import 금지
+  - resource마다 파일이면 한 domain의 오류 처리와 transport 설정이 분산
+- 결정: `.service`는 React 밖 기능 진입점
+  - data source 조합 또는 순서 있는 단계 (deep link로 mini app 열기, 점수 제출)
+  - 호출 하나만 넘기는 service는 만들지 않음
+- 결정: `.repository`는 앱이 소유한 데이터
+  - Firestore, Cloud Functions, 사용자 소유 MMKV
+  - 서버 응답 사본은 repository 아닌 `cachedQueryOptions` (D7)
+  - 서버 응답을 cache하는 repository는 같은 데이터의 두 번째 client
+- 결정: 서버 ADR 0010과 1:1 대응
+  - controller는 route + screen, service·client·repository는 같은 이름
+  - 서버 `.rules`와 `.mapper`는 앱 `.rules` 하나 (D4)
+  - Android 가이드의 RemoteDataSource는 `.client`, LocalDataSource는 `.repository`
+  - Android의 source 조합 Repository는 `.service`, source가 하나면 그 client나 repository
+- 근거: 첫 pilot에서 `service`가 세 뜻, 에이전트는 먼저 읽은 뜻을 복사
+- 감수: games가 `profile.repository`를 직접 읽는 import는 suppression으로 유지
+  - 읽기만 넘기는 public `profile.service`는 위 규칙이 금지
+- 기각: class 기반 MVVM (MobX)
+  - hook이 이미 React ViewModel, Ignite도 MobX-State-Tree 폐기
+- 기각: 완전한 Clean Architecture (port, entity, interface·구현 쌍)
+  - 역할마다 구현 하나, 서버도 같은 이유로 기각
+- 기각: Redux 등 Flux store
+  - 서버 상태는 React Query, 클라이언트 상태는 Zustand
+- 기각: Feature-Sliced Design
+  - layer가 한 domain을 여러 폴더로 분산
+  - `app` layer가 Expo Router `src/app`과 충돌, linter는 beta
+- 기각: Android처럼 remote와 local을 합치는 `.repository`
+  - bus, map, search는 local source 없음, 넘기기만 하는 파일 증가
+- 기각: `.client`를 `.api`로, `.repository`를 `.storage`로 개명
+  - `api`는 금지 폴더 이름, `.storage`는 Firestore listener와 Functions 호출을 잘못 설명
+  - 서버 대응 깨짐
+- 기각: HTTP resource마다 `.client` 하나
+  - endpoint가 sub-feature가 됨, 서버는 상대 시스템으로 client 정의
 
-### D3. A feature's public surface is its root and its sub-features' roots
+### D2. 역할 파일은 평평하게, 하위 폴더는 `components/`와 sub-feature만
 
-| From another feature or a route | Allowed |
-| --- | --- |
-| A root-level `*.tsx` (a screen or an embeddable section) | yes |
-| A root-level `use*.ts` (a section's ViewModel or a data hook) | yes |
-| The root `*.service.ts` | yes |
-| A root-level `*.constants.ts` | yes |
-| The same four kinds at a sub-feature's root (`games/leaderboard/HomeHallOfFame.tsx`) | yes |
-| `import type` of anything | yes |
-| Anything under a `components/` folder, at any depth | no |
-| `.client`, `.repository`, `.store`, `.schema`, `.rules`, `.types` (at runtime) | no |
+- 결정: 폴더마다 `.client`, `.repository`, `.service`, `.store` 각 최대 하나
+  - 두 번째가 필요한 flow는 자기 역할 파일을 가진 sub-feature 폴더
+  - sub-feature는 한 단계 깊이 (transit의 `realtime/`, `schedule/`)
+  - sub-feature는 endpoint 아닌 사용자 flow 단위
+  - 같은 backend domain의 두 번째 호출은 폴더 `.client`의 두 번째 함수
+- 결정: 형제 sub-feature는 서로 import 금지
+  - 둘이 공유하는 코드는 부모에 둠
+  - 다른 기능도 쓰면 부모 root, 아니면 부모 `components/`
+  - sub-feature는 따로 지울 수 있게 유지
+- 결정: 순수 역할은 주제마다 반복 가능 (`layers.rules.ts` 옆 `chips.rules.ts`)
+  - 순수 파일은 크기 아닌 주제로 분리
+- 결정: `components/`는 component, private hook, 주제 이름의 `.rules`·`.constants`만
+  - 폴더 전체가 private
+  - components만 쓰는 순수 helper를 root로 올리면 기능 data model로 보임
+- 결정: 코드 종류 이름 폴더 금지
+  - `hooks`, `utils`, `helpers`, `store`, `stores`, `services`, `lib`, `types`, `api`, `data`
+- 결정: `features/` 밖 최상위 폴더는 `components/`, `platform/`, `bootstrap/`, `dev/`만
+  - `components/`: 기능 공용 UI, prop 기반, 문구 없음
+  - `bootstrap/`: 기능 아닌 앱 실행 코드 (provider, launch, OTA, tab, push 전달, deep link)
+  - `dev/`: dev와 pre-release 전용 화면, 화면마다 기능 모양 폴더 하나
+- 결정: 기능은 `bootstrap/` import 금지
+  - FCM background handler는 자기 `bootstrap` service, `index.ts`가 `platform` wrapper로 등록
+  - `index.ts`는 Android headless background task로도 실행, import graph를 작게 유지
+- 결정: deep link 대기열은 그것을 비우는 기능 소유
+  - 공지 link는 `notices.store`, mini app link와 SDUI action은 `web.store`, 지도 장소 link는 `map.store`
+  - 각 기능 `.service`가 쓰고 비움
+  - 비울 때 다른 기능이 필요하면 import 대신 load 시점 등록 (`registerMapPlaceOpener`)
+  - web에서 map으로의 import는 기능 cycle
+- 결정: `platform/`은 resource마다 wrapper와 순수 companion `<resource>.<pure role>.ts`
+  - companion은 순수 파일, 어디서든 import 가능
+  - companion의 판단은 SDK 없이 테스트
+- 결정: load 시점 부작용은 자기 `platform` module, 실행할 곳에서 import (`ota-init`, `splash-init`)
+  - wrapper는 첫 호출자가 load될 때 load, wrapper 안 init은 실행 시점이 불확실
+- 결정: registry는 데이터만, component 금지
+  - game의 page, 점수 spec, flag는 id로 찾는 순수 `registry.rules.ts`
+  - game이 주는 view는 root component `GameOverlay.tsx`가 id로 대응
+  - board 규칙과 analytics 타입이 registry를 읽음, 순수 파일은 `.tsx` import 불가
+- 결정: domain 코드는 `@skkuverse/shared`에서 소유 기능으로 이동
+  - shared에 남는 것: transport, i18n, token, 기능 공용 순수 helper, `cachedQueryOptions`, 앱 전역 상태
+  - shared domain 폴더는 새 파일 거부
+  - shared의 새 파일은 역할 suffix (`kst.rules.ts`)
+- 근거: 기능 하나가 폴더 하나, 에이전트가 작업 하나에 한 곳만 읽음
+- 기각: 기능 안 코드 종류 하위 폴더 (`api/`, `hooks/`, `stores/`, `utils/`)
+  - 서버가 자기 이력으로 측정하고 기각, catch-all을 막을 검사 없음
+  - 가장 많이 복사되는 Expo starter인 Obytes도 평평한 구조
 
-- **Placing a file at a root declares it public.** A feature such as home composes other features' sections, so an embeddable section has to be importable.
-- **A sub-feature imports its parent feature's root files, its `.client` included.** The door governs imports between features, and a sub-feature is part of its parent: `web/feed/useMiniAppFeed.ts` reads `miniAppFeedQueryOptions` from `web.client.ts`. WHY: a second `.client` in the sub-feature for the same backend domain would split one domain's calls in two (D1).
-- **The door matches what the caller needs.**
-  - **Data another feature reads** goes through a root `use<Resource>.ts` data hook that returns a query result or a store selector. WHY: the owner keeps one query key and one fetch, so two features never cache the same data twice or disagree on it.
-  - **A section another screen hosts** is a root `<Name>.tsx` with its `use<Name>.ts` ViewModel beside it. Home mounts `web/feed`'s `MiniAppFeedSection` this way.
-  - **An action that runs outside React**, such as opening a mini app from a deep link or an SDUI action, goes through a `.service`.
-  - **Static data**, such as the bundled game ids, goes through `.constants`.
-  - A hook that only returns a constant is not a door.
-- No cycle between features is allowed, and there are no barrel files. `scripts/architecture/feature-cycles.test.mjs` enforces the first: it builds the runtime import graph between features and reports every feature in a cycle with the import that closes it.
-- **A feature that knows another only through `import type` never names that feature's kinds at run time.** Such a feature cannot ask the owner, so it must not decide the owner's cases: what it needs travels on the request (its key, a table row keyed by kind) or comes from the view table the owner supplies. `scripts/architecture/type-seams.test.mjs` enforces it. For every pair where all imports are type-only, the type checker resolves each `kind` literal of an imported type, and one in a value position of the importer fails unless the importer's own types declare that kind too. A type it cannot resolve fails the test rather than passing it. WHY: the map's task reducer branched on transit's `line`, `bus_stop` and `subway_station`, so a new place kind from a third feature needed edits in four of map's switches.
+### D3. 기능의 공개 면은 root와 sub-feature root
 
-Rejected:
+- 결정: 다른 기능과 route가 import할 수 있는 파일
+  - root의 `*.tsx` (screen, 끼워 넣는 section)
+  - root의 `use*.ts` (section ViewModel, data hook)
+  - root의 `.service`, `.constants`
+  - sub-feature root의 같은 네 종류 (games `leaderboard/`의 `HomeHallOfFame.tsx`)
+  - 모든 파일의 `import type`
+- 결정: 다른 기능과 route의 import 금지
+  - 깊이와 무관한 `components/` 아래 전부
+  - runtime의 `.client`, `.repository`, `.store`, `.schema`, `.rules`, `.types`
+- 결정: root에 둔 파일은 공개 선언
+  - home은 다른 기능 section의 조합, 끼워 넣는 section은 import 가능해야 함
+- 결정: sub-feature는 부모 root 파일 import 가능, `.client` 포함
+  - 같은 domain의 두 번째 `.client`는 호출을 둘로 나눔 (D1)
+- 결정: 문은 호출자의 필요에 맞춤
+  - 다른 기능이 읽는 데이터: root `use<Resource>.ts` data hook, query 결과나 store selector 반환
+  - 소유 기능이 query key와 fetch 하나 유지, 두 기능의 이중 cache 없음
+  - 다른 화면이 담는 section: root `<Name>.tsx`와 옆 `use<Name>.ts`
+  - React 밖 action (deep link, SDUI action): `.service`
+  - 정적 데이터 (번들 game id): `.constants`
+  - 상수만 반환하는 hook은 문 아님
+- 결정: 기능 사이 cycle과 barrel 파일 금지
+- 결정: `import type`으로만 아는 기능의 `kind`는 runtime에 쓰지 않음
+  - 필요한 값은 요청에 실음 (key, kind로 찾는 표 행)
+  - 또는 소유 기능이 주는 view 표
+  - 해석 못 하는 타입은 통과 아닌 실패
+- 근거: 지도 task reducer가 transit의 `line`·`bus_stop`·`subway_station`으로 분기, 새 장소 kind마다 switch 4곳 수정
+- 기각: 기능 간 import 금지, route에서 조합 (bulletproof-react)
+  - home 자체가 다른 기능의 조합, 모든 section이 route 파일로 이동
+- 기각: 기능마다 `index.ts` 공개 API
+  - Obytes, Ignite, bulletproof-react가 Fast Refresh, tree-shaking, cycle 문제로 폐기
+  - Metro는 tree-shaking 없음
 
-- **No cross-feature imports, with composition in routes (bulletproof-react).** Home is itself a composition of other features, so every section would move into route files.
-- **An `index.ts` public API per feature.** Obytes, Ignite and bulletproof-react dropped barrels over Fast Refresh, tree-shaking and cycles, and Metro does not tree-shake.
+### D4. 파일 이름은 닫힌 역할 suffix 목록
 
-### D4. File names: a closed vocabulary
+- 결정: React 파일은 주 export 이름 (`HomeScreen.tsx`, `useHome.ts`)
+- 결정: 그 밖 파일은 kebab-case `<base>.<role>.ts`
+  - role: `.service`, `.client`, `.repository`, `.store`, `.schema`, `.rules`, `.types`, `.constants`, `.test`, `.generated`
+  - data·service·store 파일의 base는 폴더 이름 (`games.client.ts`)
+  - 순수 파일의 base는 폴더 이름이나 주제 (`chips.rules.ts`)
+- 결정: `.rules`가 모든 순수 로직 (판단, 변환, reducer)
+  - bus, notices, map, games 코드에서 rule과 mapper 경계는 대부분 판단 문제
+- 결정: 타입과 query options 접두어, query key 첫 원소는 기능의 domain 명사
+  - 대개 폴더 이름: `GameRegistryEntry`, `gameIndexQueryOptions`, `['games', 'index']`
+  - 폴더가 화면 면이면 resource의 domain 명사: `web/`의 `MiniAppIndexEntry`, `['miniapp', 'index']`
+  - 화면 면은 여러 종류의 데이터를 담음
+- 결정: 타입 이름
+  - 서버 모양: `<Domain><Resource>…` (`HomeLayoutTile`), 판별자는 서버 field와 값 그대로
+  - 화면 모양: `<Domain>Screen<Thing>` (`HomeScreenTile`), 판별자 `kind`
+  - `…View`는 component 전용
+  - 인자 묶음: `<Function>Inputs` (`ToHomeSectionsInputs`), React context로 읽히는 `Context` 금지
+  - `.types.ts`는 `.tsx`를 타입으로도 import 금지, view가 타입에 맞춤
+- 결정: 함수 동사는 반환 계약
+  - `.client`: `fetch`·`post`·`send<Noun>`, 앱 데이터 또는 throw
+  - `.rules`: `to<Target>`는 변환, `is`·`has`·`can`은 boolean, `decide<X>`는 닫힌 union 중 하나
+  - `.schema`: `<name>Schema` (목록은 복수), `parse<X>`는 값 또는 `null`
+  - 값을 반환하거나 `cachedQueryOptions`에 `parse`를 주는 client는 `parseOrThrow`
+  - `.client`·`.service`: `<domain><Resource>QueryOptions`, key `[domain, resource]`
+  - ViewModel: `on<Event>`, `open<Target>` handler
+- 근거: 이름만으로 wire 층과 화면 층 구분, 둘 사이 값 이동은 compiler가 잡음
+- 감수: 앱 `.rules`가 서버의 `.rules`와 `.mapper`를 겸함, 서버 개발자는 역할 하나를 더 읽음
 
-- **React files are named after their main export:** `HomeScreen.tsx`, `useHome.ts`.
-- **Every other file is kebab-case with a role suffix,** `<base>.<role>.ts`, from this list: `.service`, `.client`, `.repository`, `.store`, `.schema`, `.rules`, `.types`, `.constants`, `.test`, `.generated`.
-- **The base of a data, service or store file is its folder's name** (`home.client.ts`, `schedule.repository.ts`). A pure file's base is its folder's name or its topic (`chips.rules.ts`).
-- **`.rules` holds all pure logic:** decisions, reshaping and reducers. The bus, notices, map and games code showed that the line between a rule and a mapper is a judgement call on most functions, so the app keeps one role where the server keeps two.
-- **The prefix of a type or a query-options function, and the first element of a query key, is the feature's domain noun** (`<Domain>` below). For most features that is the folder's name: `HomeLayout`, `homeLayoutQueryOptions`, `['home', 'layout']`. When the folder names a surface rather than a domain, as `web/` does, it is the resource's domain noun: `MiniAppIndexEntry`, `miniAppIndexQueryOptions`, `['miniapp', 'index']`. WHY: the name says what the data is, and a surface hosts more than one kind of it.
+### D5. `arch` lint 규칙과 allowlist 구조 테스트가 강제
 
-**Type names.** WHY for all: a reader tells the wire layer from the screen layer by the name alone, and the compiler catches a value crossing between them.
+- 결정: import와 순수성 규칙은 local ESLint plugin `arch`, 규칙마다 ID 하나, `error`
+  - `arch/feature-door`: D3, `components/` 아래 importer에도 적용
+  - `arch/banned-folder-door`: 코드 종류 이름 폴더 안 파일도 private
+  - `arch/layer-imports`: D1 방향
+  - `arch/data-direction`: pure < store < client·repository < service, client와 repository 상호 import 금지
+  - `arch/store-access`: view는 `@skkuverse/shared`의 `use*Store` 금지, ViewModel만 (D12)
+  - `arch/shared-io`: view와 순수 파일은 shared barrel의 I/O 금지
+  - `arch/view-data`: view는 `@tanstack/react-query` 금지
+  - `arch/pure-files`: network, storage, Firebase, native import와 인자 없는 `Date.now()`·`new Date()` 금지
+  - `arch/platform-sdk`: 공용 native SDK는 `platform` wrapper만 runtime import
+  - `arch/sibling-import`: D2 형제 규칙
+  - `arch/zod-usage`, `arch/tolerant-schema`, `arch/schema-cast`: D6
+  - `arch/file-size`: hook, view, route, service, data, platform 파일의 빈 줄 아닌 줄 예산, 주석 포함 (ADR 0025 D1)
+- 결정: `arch/layer-imports` 세부
+  - route, screen, component는 `.client`·`.repository`·`.store`, Firestore, Functions, MMKV, axios 접근 금지
+  - route는 기능 private 파일 import 금지
+  - data와 순수 파일은 runtime `.tsx` import 금지
+  - analytics 같은 platform wrapper는 view에서 호출 가능
+- 결정: `arch/platform-sdk` 대상
+  - Analytics, Crashlytics, App Check, Messaging, hot-updater, haptics, store review, location, notifications
+  - AdMob 제외, banner가 `.ts` wrapper로 못 그리는 native view
+  - wrapper가 유일한 importer, throw 없음, dev build 미전송, release context 하나가 어디서나 성립
+- 결정: 폴더와 이름 규칙은 `node:test` 구조 테스트
+  - 파일 이름, 폴더당 역할 파일 하나, sub-feature 깊이, 금지 폴더 이름
+  - 최상위 폴더, 닫힌 shared domain 폴더, 기능 cycle, type-only seam의 `kind`
+  - 규칙마다 allowlist, 목록에 없는 위반과 더는 위반 아닌 항목 모두 실패
+  - 같은 변경이 추가한 파일은 목록에 못 오름
+- 결정: 판단 문제는 이 문서, heuristic 테스트 없음
+  - join 위치, 순수 파일의 주제 분리, 이름
+- 결정: `bootstrap/`, `dev/`, `platform/` 포함 모든 파일이 D3의 문을 거침
+- 근거: 산문만의 규칙은 읽힐 때만 성립, 에이전트는 옆 파일을 따라 씀
+- 기각: eslint-plugin-boundaries, dependency-cruiser
+  - local 규칙과 테스트가 이미 하는 일에 새 의존성
+- 기각: 내장 `no-restricted-imports`
+  - 기존 금지와 rule ID 하나 공유, 관심사별 기록 불가
+- 기각: 가장 큰 파일 크기의 `max-lines` 상한
+  - review가 통과시킬 것만 막음, 크기 예산은 ADR 0025
 
-| Kind | Name | Discriminant |
-| --- | --- | --- |
-| Server-shaped (what a schema outputs) | `<Domain><Resource>…`, as in `HomeLayout`, `HomeLayoutSection`, `HomeLayoutTile` | The server's own field and values (`type: 'tile_grid'`), unchanged |
-| Screen-shaped (what `.rules` returns for a view) | `<Domain>Screen<Thing>`, as in `HomeScreenSection`, `HomeScreenTile` | `kind` |
-| Component | `…View` | — the suffix is reserved for components |
-| A bag of arguments | `<Function>Inputs`, as in `ToHomeSectionsInputs` | — never `Context`, which reads as React context |
+### D6. 서버 응답은 zod로 관대하게 parse
 
-- **A `.types.ts` never imports from a `.tsx`, even type-only.** WHY: a type that names a component's props ties the data layer to one rendering; the view adapts to the type, not the reverse.
+- 결정: object는 `z.object`, 모르는 key 제거
+  - 옛 OTA 번들이 몇 달 설치, 새 서버 field로 parse 실패 금지
+- 결정: 목록과 enum은 shared helper (`arch/tolerant-schema`)
+  - `tolerantArray`: 잘못된 항목만 버리고 log
+  - `openUnionArray`: 모르는 판별자는 조용히 건너뜀, 잘못된 아는 항목은 버리고 log
+  - `openEnum`: 모르는 값은 선언한 fallback
+  - `text`: 빈 문자열 아님, `optionalText`: 비거나 없거나 문자열 아니면 없음
+  - `parsedBy`: hand parser의 `null`은 그 field 실패, 목록에서는 그 항목만 버림
+  - `opt`: 서버 `null`은 없음
+  - `finiteNumber`: 숫자나 공백 아닌 숫자 문자열, `null`을 0으로 읽지 않음
+  - `parseOrThrow`: 못 쓰는 응답은 zod 이유와 함께 throw, hook의 `dataOrFallback` 적용
+- 결정: 잘못된 부분만 버림, 화면이 못 쓸 때만 응답 실패
+  - 잘못된 section은 unknown, 잘못된 항목은 버림, 목록 자리의 값은 빈 목록
+  - 실패 때 마지막 정상 사본을 유지하는 목록(실시간 버스 위치)은 응답 실패
+  - 목록이 아니거나, 항목이 있는데 하나도 못 읽을 때
+  - 필수 문자열은 `z.string()` 아닌 `text`, 빈 값은 그 부분을 버림
+- 결정: 버린 항목은 `setDropReporter`가 설치한 reporter가 기록
+  - 앱 reporter `logSchemaDrop`: dev build는 console 경고, release는 Crashlytics breadcrumb
+  - 목록마다 process당 1회
+  - 항목마다 non-fatal이면 서버 변경 하나가 기기마다 fetch마다 보고
+- 결정: `arch/zod-usage` 금지: `z.strictObject`·`.strict()`, `z.coerce`, `z.discriminatedUnion`
+  - transform 안 schema 생성도 금지, parse마다 재compile, review 몫
+- 결정: domain 타입은 `.types.ts`에 손으로, schema 출력은 `satisfies`로 대조
+  - transform의 `z.output`은 branch union, 타입의 문서 손실
+- 결정: Firestore 문서도 repository가 `.schema`로 parse
+- 결정: schema는 값을 검사, cast 금지 (`arch/schema-cast`)
+  - `as`(`as const` 제외), `<T>`, non-null `!`, `any` 금지
+  - `parsedBy`가 감싸는 hand parser 포함
+  - `raw.label as string`이 빠진 label을 타입 있는 값으로 통과시킴
+- 결정: 서버 `.wire.ts` schema 재사용 안 함
+  - enum이 닫혀 옛 클라이언트가 새 값 거부
+- 결정: zod classic, import하는 모든 workspace에서 한 버전 exact pin
+  - React context와 앱 상태가 없어 singleton 검사 대상 아님
+  - build 도구의 자체 사본은 bundle에 들어가지 않음
+- 감수: zod 의존성, bundle 비용, bump마다 smoke test
+  - zod가 React Native와 Metro에서 깨진 전례
+- 기각: `zod/mini`
+  - tree-shaking 없는 Metro에서 절감 없음
+- 기각: valibot
+  - 서버 zod와 다른 방언
 
-**Function names.** WHY for all: each verb has a return contract (server ADR 0010 D4 sets the same for its roles), so a call site reads without opening the file.
+### D7. cache는 서버가 보낸 값 저장, 실패한 fetch는 실패
 
-| File | Verb | Returns |
-| --- | --- | --- |
-| `.client` | `fetch<Noun>`, `post<Noun>`, `send<Noun>` | App data, or throws |
-| `.repository` | `read<Noun>`, `write<Noun>`, `subscribe<Noun>`, `clear<Noun>` | `subscribe` returns its unsubscribe. The app's repositories hold documents and keys, not queried collections, so the server's `find`/`list` set does not fit |
-| `.rules` | `to<Target>` | A reshape |
-| `.rules` | `is<X>`, `has<X>`, `can<X>` | A boolean, and only those do |
-| `.rules` | `decide<X>` | A decision, one of a closed union of outcomes |
-| `.schema` | `<name>Schema` (plural for a list, `homeSectionsSchema`) | A zod schema |
-| `.schema` | `parse<X>` | The value or `null`, for a reader with its own fallback. A client that returns a parsed value, or hands `cachedQueryOptions` its `parse`, calls `parseOrThrow` instead, which throws with zod's reason |
-| `.client`, `.service` | `<domain><Resource>QueryOptions`, as in `homeLayoutQueryOptions` | Query options keyed `[domain, resource]`, as in `['home', 'layout']` |
-| ViewModel | `on<Event>`, `open<Target>` | A bound handler |
+- 결정: 서버 응답의 마지막 정상 사본은 shared helper `cachedQueryOptions` 하나로
+  - 입력 `CachedQueryOptionsInputs<T>`: `queryKey`, `cacheKey`, `fetch`, `parse`, `staleTime`, `retiredCacheKeys`
+  - `queryKey`는 `[domain, resource]` (D4)
+  - MMKV `cacheKey`는 저장 형식이 바뀌면 바뀜
+  - `staleTime`은 서버 `max-age` 이하
+  - `retiredCacheKeys`는 첫 성공 쓰기에서 삭제
+- 결정: 원본 payload를 저장하고 읽을 때 parse
+  - parse한 값의 cache는 parser 입력이어야 함, transform이 깨뜨림
+  - 옛 home cache가 왕복에서 link tile 전부 손실
+  - 새 번들이 옛 번들이 저장한 field를 읽음
+  - 응답보다 오래 남으면 안 되는 값은 `toCopy`로 뺀 서버 모양 사본 저장
+- 결정: cache는 query의 seed, 실패한 fetch의 답 아님
+  - cache를 `initialData`로, `initialDataUpdatedAt: 0`이라 즉시 재검증
+  - `queryFn`은 성공 때 cache 쓰기, 실패 때 throw (`parse` 거부 포함)
+  - 그 오류는 cache key와 parser 이유 포함
+  - `parse`가 throw하면 cache read는 `null`, 이 build가 못 읽는 사본은 seed 없음
+  - React Query는 이미 가진 data 유지
+- 결정: 이 helper로 만든 query options는 `.client` (D12)
+  - 예: `gameIndexQueryOptions`는 `games.client.ts`
+- 결정: cache하면 안 되는 source는 cache 없음
+  - 실시간 버스 위치, 낡은 위치는 오도
+- 근거: 실패한 `queryFn`이 cache를 반환하면 실패가 새 성공으로 기록, stale time 내내 refetch 없음
+- 기각: 사본을 두는 기능마다 seed, 쓰기, fallback 구현
+  - 사본마다 실패를 cache로 답할 기회
 
-### D5. Enforcement: lint rules on ADR 0016's ratchet, structure tests on allowlists
+### D9. 순수 파일은 표 테스트, I/O 파일은 경계에서 테스트
 
-- **Import and purity rules live in the local ESLint plugin `arch`** (`scripts/eslint/plugin-arch.cjs`):
-  - `arch/feature-door`: D3. It also applies to importers under `apps/mobile/src/components/`, so cross-feature UI never reaches a feature's private file.
-  - `arch/banned-folder-door`: D2 with D3. A folder named after a code type (`hooks/`, `utils/`, …) is no sub-feature, so a component, hook, `.service` or `.constants` inside it is private too, from another feature, a shared component or a route. WHY its own ID: its record stays apart from `arch/feature-door`'s.
-  - `arch/layer-imports`: D1's direction.
-    - A route, screen or component never reaches data access: a `.client`, `.repository` or `.store` file, Firestore, Functions, MMKV or axios.
-    - A route never imports a feature's private file.
-    - A data or pure file never imports a `.tsx` at runtime. A `.types.ts` also never imports a `.tsx` type (D4).
-    - A platform wrapper such as analytics stays callable from a view, since a side effect a view triggers on tap gains nothing from a ViewModel hop.
-  - `arch/data-direction`: imports between non-UI role files only go down (pure < store < client and repository < service). A client and a repository never import each other.
-  - `arch/store-access`: a route, screen or component never reads a store hook from `@skkuverse/shared` (`use*Store`). A ViewModel reads it (D12).
-  - `arch/shared-io`: a view or a pure file never imports I/O from the `@skkuverse/shared` barrel: `safeGet*`, `getApiClient`, `readCache`, `writeCache`, `clearCache`, or a `*Store` store object.
-  - `arch/view-data`: a route, screen or component never imports `@tanstack/react-query`. Queries belong to ViewModels.
-  - `arch/pure-files`: no network, storage, Firebase or native import, and no argumentless `Date.now()` / `new Date()`.
-  - `arch/platform-sdk`: D2's platform layer. Analytics, Crashlytics, App Check, Messaging, hot-updater, haptics (`expo-haptics`), store review (`expo-store-review`), location (`expo-location`) and notifications (`expo-notifications`) are imported at runtime only by their wrapper under `platform/`, from a feature, a route or `index.ts` alike. AdMob stays off the list because its banners are native views beyond what a `.ts` wrapper can render. Its home is the ads feature's components plus `platform/ads.ts`. WHY: with one importer per SDK, the wrapper's guarantees hold everywhere. The wrapper never throws, sends nothing from a dev build and uses one release context.
-  - `arch/sibling-import`: D2's sibling rule. A file in one sub-feature never imports, at runtime, a file in a sibling sub-feature of the same feature. `components/` and code-type folders are no sub-features. WHY its own ID: its record stays apart from `arch/feature-door`'s.
-  - `arch/zod-usage`: D6's bans.
-  - `arch/tolerant-schema`: an app `.schema.ts` builds lists with `tolerantArray` or `openUnionArray` and enums with `openEnum`, never bare `z.array` or a closed `z.enum` (D6).
-  - `arch/schema-cast`: a `.schema.ts` never casts with `as` (except `as const`) or `<T>`, asserts non-null (`!`) or writes `any`. WHY: a cast asserts what the server sent instead of checking it, so `raw.label as string` let a missing label through as typed.
-  - `arch/file-size`: every `use*` hook, view, route, service, data file and platform wrapper stays within a budget of lines of code, reported once per step past it. Pure files have none (D2). The budgets, the step and why size is ratcheted rather than capped are [ADR 0025](0025-ratchet-file-size.md). WHY: every rule above checks a file's shape, and `useMapHost.ts` grew to 842 lines of code while passing all of them.
+- 결정: 순수 파일은 table-driven 테스트
+- 결정: schema는 서버가 공개한 fixture와 tolerance case로 테스트
+- 결정: client, repository, service는 경계에서 테스트
+  - HTTP client와 MMKV만 대체, 실제 파일 실행
+- 결정: mobile workspace의 새 테스트는 vitest
+  - 남은 `*.test.mts`는 `node:test`
+  - strip-types runner는 상대 runtime import 파일을 못 읽음, D1 순수 파일에 필요
+- 결정: 서버 fixture는 기능의 `__fixtures__/`에 commit
+  - 서버가 공개한 fixture의 사본은 고정한 서버 commit과 같음, CI가 대조
+  - 사본마다 출처를 적은 `_about`
 
-  Each is its own rule ID at `error`. A rule's existing violations are recorded in `eslint-suppressions.json` and held there by the guard, exactly as ADR 0016 prescribes for any rule switched on over a backlog.
-- **Folder and naming rules are `node:test` suites in `scripts/architecture/`.** The suites cover file names, one data, service or store file per folder, sub-features at most one level deep, banned folder names, the top-level folders, the closed shared domain folders, import cycles between features (`feature-cycles`), and the kinds a type-only seam may not name (`type-seams`, D3).
-  - Each reads an allowlist at `scripts/architecture/allowlists/<rule>.json`.
-  - A check fails on an unlisted violation and on a listed path that no longer violates. It prints why each path violates and the regenerated list.
-  - An entry for a file the same change adds fails, so a new file is never on a list.
-- **A judgement call stays in this document**, not in a heuristic test. Examples are where a join goes, how to split a pure file by topic and how to name.
-- **Every file under `apps/mobile/src/` goes through the door,** `bootstrap/`, `dev/` and `platform/` included. Those folders stay (D2), so nothing empties them into a feature. The shell reaches the map's sheet stack through `map.service.ts` (`backOnMapTab`, `popMapTaskToRoot`) and the map tab of a route through `map-tabs.constants.ts`.
+### D10. 새 guardrail은 기존 위반을 기록하고 green으로 켬
 
-Rejected:
+- 결정: 새 검사는 tree 전체에서 green으로 켬, 기존 위반은 기록
+  - lint 규칙은 bulk suppression 기록 (ADR 0016)
+  - 구조 규칙은 allowlist (D5)
+- 결정: 기록된 항목을 고친 변경은 같은 commit에서 그 항목 삭제
+  - 더는 위반 아닌 기록 항목은 검사 실패
 
-- eslint-plugin-boundaries and dependency-cruiser are new dependencies for what a local rule and a test already do.
-- The built-in `no-restricted-imports` shares one rule ID with the existing bans, so its record could not be kept per concern.
-- A `max-lines` cap at the largest file blocks nothing that a review would let through, and costs a test to keep it in step. A budget below the largest file, held by the ratchet, is `arch/file-size` ([ADR 0025](0025-ratchet-file-size.md)).
+### D11. 화면과 공개 section마다 ViewModel 하나, 반환은 객체
 
-### D6. Server responses are parsed with zod, tolerantly
+- 결정: query, store, data 파일, async action을 쓰는 screen과 section은 ViewModel 보유
+  - local UI 상태, analytics 기록, navigation만 하면 없음
+- 결정: screen마다, 공개 section마다 ViewModel 하나
+  - 다른 화면에 끼운 section은 자기 데이터를 직접 fetch (home의 Hall of Fame)
+  - host ViewModel은 다른 기능의 query를 갖지 않음
+- 결정: ViewModel은 다른 기능의 공개 data hook 호출 가능 (D3), fetch 반복 금지
+  - 같은 resource의 두 번째 fetch는 첫째와 어긋날 수 있는 두 번째 cache entry
+- 결정: ViewModel은 render용 data, handler, ref를 담은 객체 반환
+  - JSX와 배열 반환 금지, field를 추가해도 호출부 불변
+  - data 변환은 `t`와 `now`를 인자로 받는 `.rules` 함수
+  - ViewModel은 handler와 명령형 부분 bind (`fetchNextPage`, `onPress`, scroll target)
+- 결정: view가 loading이나 error로 분기하면 객체에 `status` union
+  - 화면은 root 교체 대신 목록의 빈 상태 안에서 분기 (iOS 26 tab 규칙)
+  - 분기하지 않는 view는 `status` 없음 (home은 `{ sections }`)
+- 결정: private hook은 `components/`
+  - 화면 내부 ViewModel (지도 camera), view 전용 명령형 hook (scroll landing)
+  - 모든 `use*.ts`는 D5 layer 규칙상 ViewModel, 폴더는 importer만 결정
+- 결정: 명령형 native helper는 종류대로 배치
+  - 판단은 순수 `.rules` (`camera-move.rules.ts`, `pinch-lock.rules.ts`, `sheet-handoff.rules.ts`)
+  - mount된 view의 ref 호출(지도 camera, sheet)은 ref를 가진 ViewModel이나 옆 `components/` private hook
+  - 앱이 부르는 native SDK는 `platform` wrapper (`expo-location`)
+- 근거: ref는 SDK singleton 아닌 mount된 view 하나 소유, 순수 판단만 기기 없이 테스트
 
-- **Objects use `z.object`, which strips unknown keys.** Old OTA bundles stay installed for months, so a new server field must never fail a parse. `z.strictObject` is banned.
-- **Lists and enums use the shared helpers** in `packages/shared/src/schema/`, which `arch/tolerant-schema` requires:
-  - `tolerantArray` drops and logs a malformed item alone;
-  - `openUnionArray` skips an unknown discriminant silently, and drops and logs a malformed known member;
-  - `openEnum` maps an unknown value to its declared fallback;
-  - `text` is a non-empty string, and `optionalText` reads an empty, missing or non-string value as absent;
-  - `parsedBy` reads one field through a hand parser, and a `null` from it fails the field, so in a list it drops that item alone;
-  - `opt` reads a server `null` as absent;
-  - `finiteNumber` accepts a number or a non-blank numeric string, never `null` as zero;
-  - `parseOrThrow` makes a response that cannot be used throw, with zod's reason in the message, so the hook's `dataOrFallback` applies.
-- **A malformed part drops alone, and a response fails only when the screen cannot use it.**
-  - A malformed section reads as unknown, a malformed list item drops, and a value where a list belongs reads as an empty list.
-  - A list whose failure keeps the last good copy on screen (D7), such as the live bus positions, fails the response instead. That happens when the value is not a list, or when the list was served with items and none of them reads.
-  - A required string is `text`, never `z.string()`, so a blank one drops its part.
-- **A dropped item leaves a trace.** The helpers hand every drop to the reporter `setDropReporter` installs. `useAppInit.ts` installs `logSchemaDrop` (`apps/mobile/src/platform/crashlytics.ts`). It logs a console warning in a dev build and a Crashlytics breadcrumb in a release build, once per list per process. WHY: a breadcrumb rides on the next report, while a non-fatal per drop would turn one server change into a report per fetch on every device.
-- **Banned by `arch/zod-usage`:** `z.strictObject` and `.strict()`, `z.coerce`, and `z.discriminatedUnion`. Building a schema inside a transform is banned too, and left to review: it recompiles on every parse.
-- **Domain types stay hand-written in `.types.ts`,** and each schema's output is checked against them with `satisfies`. A transform's `z.output` is a union of its branches, and it would lose the documentation the types carry.
-- **A Firestore document is parsed by a `.schema` too**, read by its repository.
-- **A schema checks a value and never casts it** (`arch/schema-cast`), a hand parser that `parsedBy` wraps included.
-- **The server's `.wire.ts` schemas are not reused.** Their enums are closed, which would reject a new member on an old client. The server's published fixtures are what each parser is tested against.
-- **Library choice.** zod classic, pinned exactly at one version in every workspace that imports it. It is not on the `scripts/check-singletons.mjs` list because it holds no React context or app state. Build tools such as `@expo/cli` carry their own copies, which never reach the bundle. `zod/mini` saves nothing without tree-shaking, which Metro does not do, and valibot is a different dialect from the server's zod.
+### D12. 상태 종류마다 집 하나
 
-### D7. A cache stores what the server sent, and a failed fetch is a failure
-
-- **A last-known-good copy of a server response goes through one shared helper,** `cachedQueryOptions` in `packages/shared/src/store/cached-query-options.ts`, exported from `@skkuverse/shared`. WHY: every feature that keeps such a copy would otherwise rebuild the seed, the write and the fallback. Each copy of that code is a chance to answer a failure with the cache.
-
-  Its inputs (`CachedQueryOptionsInputs<T>`) are the `queryKey` (`[domain, resource]`, D4), the MMKV `cacheKey` of the copy, which changes when the stored format does, a `fetch` that returns the raw payload or throws, a `parse` that returns the value or `null` or throws (the query's error keeps a thrown reason, such as the one `parseOrThrow` gives), a `staleTime` of at most the server's `max-age`, and optional `retiredCacheKeys`, older keys removed on the first successful write.
-
-- **It stores the raw payload, and parses it when read.**
-  - A cache of parsed values has to be valid parser input, which a transform breaks: home's cache lost every link tile on a round trip.
-  - Parsing on read also lets a newer bundle read fields an older one cached.
-- **The cache seeds the query and is never the answer to a failed fetch.**
-  - The helper reads the cache into `initialData` with `initialDataUpdatedAt: 0`, so it revalidates at once.
-  - Its `queryFn` writes the cache on success and throws on failure, including a payload `parse` rejects. That error names the cache key and keeps the parser's reason.
-  - A cache read answers `null` to a `parse` that throws, so a copy this build cannot read seeds nothing.
-  - React Query keeps the data it already has. Returning the cached copy from a failed `queryFn` would record the failure as a fresh success, and no refetch would follow for the whole stale time.
-- **A feature's `.repository` is for data the app owns** (Firestore, Functions, user-owned MMKV), never for a copy of a server response.
-- **Query options built with it live in the `.client`**, the lowest file that has everything the `queryFn` needs (D12). So home has no repository and no service: `homeLayoutQueryOptions` is in `home.client.ts`.
-- **A source that must not be cached** is never given one. Realtime bus positions are one such source: a stale position misleads.
-
-### D8. Comments say only what the code cannot
-
-A comment opens with a tag (`WHY:`, `QUIRK(<system>):`, `CONTRACT(<repo>):`, `EVIDENCE:` or `SEE: docs/<path>`) and runs at most three lines. It never narrates history, restates the code or marks a section, except for a test's step markers (D9). A longer rationale goes to `docs/`, and the comment points at it. [ADR 0026](0026-comments-say-only-what-the-code-cannot.md) holds the full rule and its checks, and amends this decision: the rule covers every file in scope, and a JSDoc on an export needs a tag like any other comment. This follows server ADR 0010 D10.
-
-### D9. Tests
-
-- **A pure file gets a table-driven test.** A schema is tested against the server's published fixtures and the tolerance cases. A client, repository or service is tested at its edge: the HTTP client and MMKV are replaced, and the real files run.
-- **Each test body marks its steps** with one-line comments, exactly `// Arrange`, `// Act` and `// Assert`, in that order, as skkuverse-server ADR 0011 and its `.claude/rules/tests.md` set. `// Arrange` is left out when there is nothing to set up, and `// Act` when the act ran in a shared setup. `// Act & Assert` covers a call made inside the `expect`. Any other comment goes on its own line below a marker. WHY: one convention across the fleet, so a test reads the same in either repository. No checker exists yet.
-- **New tests in `apps/mobile` run under vitest.** The `*.test.mts` suites left run on `node:test`, whose strip-types runner cannot load a file with a relative runtime import, which D1's pure files need.
-- **Server fixtures** are committed trimmed in the module's `__fixtures__/` folder, each with an `_about` naming its source and capture date, until the umbrella copies the server's published contracts into this repository.
-- **Migration scaffolding leaves with the migration.** A characterization test or a parity test against the old parser proves a move in the commits that make it, and is deleted once the old code is gone.
-
-### D10. Order
-
-A guardrail switches on green over the tree, with its existing violations recorded, and a change that fixes a recorded entry removes it in the same commit. The migration ran that way, one module at a time after the home pilot, smallest first and map last.
-
-### D11. ViewModels
-
-- **A screen or section gets a ViewModel when it uses a query, a store, a data file or an async action.** One that holds only local UI state, logs analytics or navigates does not.
-- **One ViewModel per screen and per public section.** A section embedded elsewhere, such as the hall of fame on home, fetches its own data. The host's ViewModel never holds another feature's query.
-- **A ViewModel may call another feature's public data hook** (D3). It never repeats another feature's fetch. WHY: a second fetch of the same resource is a second cache entry that can disagree with the first.
-- **A ViewModel always returns an object** of render-ready data, handlers and refs. It never returns JSX, and never a bare array. WHY: adding a field later then changes no call site.
-  - Turning data into other data is a `.rules` function that takes `t` and `now` as arguments.
-  - The ViewModel binds handlers and imperative parts: `fetchNextPage`, `onPress`, a scroll target.
-- **The object carries a `status` union when the view branches on loading or error** (`{ status: 'loading' | 'error' | 'ready', … }`), so a screen branches inside one list's empty state instead of swapping its root, as the iOS 26 tab rule requires. A view that never branches has no `status`. Home always has a layout (its default one at worst) and returns `{ sections }`.
-- **A private hook lives in `components/`.** That covers a screen's internal ViewModels, such as the map's camera, and view-only imperative hooks, such as scroll landing. Any `use*.ts` is a ViewModel for D5's layer rules. Its folder decides only who may import it.
-- **An imperative native helper goes where its kind says.**
-  - A decision is a pure `.rules` file: `camera-move.rules.ts` chooses between an animation and a command, and `pinch-lock.rules.ts` and `sheet-handoff.rules.ts` decide their steps.
-  - A call on a mounted view's ref (the map camera, a sheet) runs in the ViewModel that owns the ref, or in a private hook in `components/` beside it. `useMapHost` composes the private hooks in `components/host/`, where `useCameraDriver` holds the camera calls and the camera prop, and the private `components/useSheetStack.ts` holds the sheet hand-off.
-  - A native SDK the app calls is a `platform/` wrapper, such as `platform/location.ts` for `expo-location`.
-  - WHY: a ref belongs to one mounted view rather than to an SDK singleton. A module wrapper would need that ref passed in on every call. Only a pure decision can be tested without a device.
-
-### D12. Data and state patterns
-
-- **`queryOptions` live in the lowest file that has everything the `queryFn` needs.** For a server resource that is the `.client`, also when `cachedQueryOptions` keeps a copy of it. For a Firestore read it is the `.repository`, and when sources combine it is the `.service`. Infinite lists use `infiniteQueryOptions` the same way.
-- **Where state lives.** WHY: each kind has exactly one home, so a reader never has to ask which of two copies is current.
-
-  | State | Lives in | Fed by |
-  | --- | --- | --- |
-  | A Firestore document the app listens to | A `.store` | A repository `subscribe<Noun>`, attached by a service that bootstrap calls |
-  | A one-shot Firestore read | A query | Its repository `read<Noun>` |
-  | An MMKV value that is user intent | A persisted `.store` | The user's actions, through a ViewModel or a service |
-  | A copy of server data | `cachedQueryOptions` (D7) | The `.client` |
-  | Server data | React Query | The `.client` |
-
-- **Firestore.**
-  - A repository exposes reads, writes and `subscribe<Noun>(…) → unsubscribe`.
-  - A service attaches and detaches subscriptions as the user changes, and bootstrap calls it.
-  - A mutation is a repository write that a ViewModel calls through `useMutation`.
-  - The notifications rules (each intent is one dot-path `updateDoc`, written outside a transaction) are repository contracts.
-- **A store is the data layer for client state.**
-  - Only ViewModels and services read it, and only they write it.
-  - It holds user intent and session state; derived values come from `.rules`, and server data stays in React Query.
-  - One file may create several stores.
-  - A feature's own state moves into its feature with an MMKV key migration; app-wide state (auth, settings) stays in `packages/shared`.
-- **Time.** Pure functions take `now` as an argument, and KST is derived from the epoch, never from `Date.getHours()`. A ViewModel or view reads `now` from `platform/clock.ts`: `useNow(everyMs)` for a label that moves on a period, `useClock(nextEdge)` for one that changes at a moment its caller computes, such as the end of a window. Both re-render when the app returns to the foreground. A handler or an effect reads `readNow()` from the same file. The scheduling is pure, in `packages/shared/src/time/clock.rules.ts`.
-  - Transit's timetable reads one `useNow(30_000)` and passes `now` down.
-  - Map's private `useWindowEdgeClock(items, dailyWindows)` in `features/map/components/canvas/` computes its next edge (`window-edge.rules.ts`) and calls `useClock`, so the map moves on a return to the foreground too.
-  - WHY one primitive: a time label goes stale at the edge its caller names, and three of the four clocks that existed already held time in state and armed one timer for it.
-
-## Remaining records
-
-What the ratchets still hold once every module has migrated, and why:
-
-| Record | Entry | Reason |
-| --- | --- | --- |
-| `eslint-suppressions.json`, `arch/feature-door` | `features/games/host/components/useAutoSubmit.ts` imports `getProfile` from `profile.repository` | A public `profile.service` function that only forwards the read is what D1 forbids, so the one import stays recorded |
-
-This is the one entry left, and it stays on purpose.
-
-Every other record is empty: `file-names`, `top-level`, `folder-names`, `folder-roles`, `feature-depth`, `feature-cycles`, `type-seams`, `shared-domains`, `arch/sibling-import`, `arch/store-access`, `arch/layer-imports`, `arch/schema-cast` and `arch/file-size`. `shared-domains` reads the package entry from `packages/shared/package.json`'s `main`. The bootstrap imports that once reached a feature's private files now go through each feature's door, so `arch/feature-door` names no exception in its own code.
-
-## Consequences
-
-What gets easier:
-
-- **Placement is decidable from the rules.** A server call goes in a client, a copy of its response through `cachedQueryOptions`, a Firestore read in a repository, a combination or an ordered flow in a service, a decision or a reshape in `.rules`.
-- **Mistakes fail lint or tests**, not a review.
-- **One feature is one folder**, so an agent reads one place for one task.
-- **Old bundles survive server changes.** New fields, new enum members and one malformed item no longer break a screen on an installed build.
-
-What gets harder:
-
-- **zod adds a dependency**, a bundle cost and a smoke test on every bump. That smoke test exists because zod has broken on React Native and Metro before.
-- **The app's `.rules` covers what the server splits into `.rules` and `.mapper`**, so a server engineer reads one more role into the app's file.
-
-## Appendix: a minimal feature
-
-A feature that lists one server resource and keeps a last-known-good copy:
-
-```text
-features/cafeteria/
-  CafeteriaScreen.tsx       renders; root is a SectionList
-  useCafeteria.ts           { status, sections, openMenu }
-  useCafeteriaMenus.ts      data hook: what another feature reads
-  cafeteria.client.ts       fetchCafeteriaMenus (raw payload); cafeteriaMenusQueryOptions via cachedQueryOptions,
-                            key ['cafeteria', 'menus'], cacheKey 'cafeteria:menus:v1',
-                            parse with parseOrThrow(cafeteriaMenusSchema, …)
-  cafeteria.schema.ts       cafeteriaMenusSchema; output satisfies the types
-  cafeteria.rules.ts        toCafeteriaScreenSections(menus, inputs), takes t and now
-  cafeteria.types.ts        CafeteriaMenu (server-shaped), CafeteriaScreenSection (screen-shaped)
-  cafeteria.schema.test.ts  fixtures and tolerance cases
-  __fixtures__/
-  components/MenuRow.tsx
-app/cafeteria.tsx           export { CafeteriaScreen as default }
-```
-
-A Firestore source adds a `.repository`. A `.service` comes with a second source that must be combined with the first, or with a flow that runs outside React. A second flow with its own data becomes a sub-feature folder of the same shape. The data hook exists only once another feature reads the menus.
-
-## Related
-
-- skkuverse-server `docs/decisions/0010-server-architecture.md`
-- skkuverse-server `docs/decisions/0011-test-strategy.md`
-- [0016-ratchet-lint-debt-with-bulk-suppressions.md](0016-ratchet-lint-debt-with-bulk-suppressions.md)
+- 결정: `queryOptions`는 `queryFn`에 필요한 것을 모두 가진 가장 낮은 파일
+  - 서버 resource: `.client`, `cachedQueryOptions` 사본 포함
+  - Firestore read: `.repository`
+  - source 조합: `.service`
+  - 무한 목록도 `infiniteQueryOptions`로 동일
+- 결정: 상태의 집
+  - 앱이 listen하는 Firestore 문서: `.store`, bootstrap이 부르는 service가 repository subscription 연결
+  - 한 번 읽는 Firestore 문서: query, repository read
+  - 사용자 의도인 MMKV 값: 영속 `.store`, ViewModel이나 service가 기록
+  - 서버 데이터 사본: `cachedQueryOptions` (D7), `.client`
+  - 서버 데이터: React Query, `.client`
+- 결정: Firestore
+  - repository는 read, write, unsubscribe를 반환하는 subscription 제공
+  - service가 사용자 변경에 맞춰 subscription 연결과 해제, bootstrap이 호출
+  - mutation은 ViewModel이 `useMutation`으로 부르는 repository write
+  - 알림 intent는 dot-path `updateDoc` 하나씩, transaction 밖, repository 계약
+- 결정: store는 클라이언트 상태의 data 층
+  - ViewModel과 service만 읽고 씀
+  - 사용자 의도와 session 상태만, 파생 값은 `.rules`, 서버 데이터는 React Query
+  - 파일 하나가 store 여럿 생성 가능
+  - 기능 상태는 MMKV key 이전과 함께 기능으로, 앱 전역 상태(auth, settings)는 `@skkuverse/shared`
+- 결정: 시간
+  - 순수 함수는 `now`를 인자로, KST는 epoch에서 도출, `Date.getHours()` 금지
+  - 주기로 움직이는 label: `platform` clock의 `useNow(everyMs)`
+  - 호출자가 계산한 순간에 바뀌는 label: `useClock(nextEdge)`
+  - 둘 다 foreground 복귀 때 re-render
+  - handler와 effect: `readNowOutsideRender()`
+  - 예약 계산은 shared 순수 `clock.rules.ts`
+- 근거: 종류마다 집 하나, 어느 사본이 최신인지 묻지 않음

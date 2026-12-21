@@ -29,7 +29,6 @@ export function TransitMapTab() {
       <MapSheetStack
         tab="transit"
         root={{
-          profile: 'transitRoot',
           onDetent: onRootDetent,
           label: t('nav.transit'),
           body: (

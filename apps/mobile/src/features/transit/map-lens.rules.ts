@@ -1,7 +1,3 @@
-/**
- * WHY: at the feature root because the line, stop and station sheets all read it, and a sub-feature may not import a sibling's file.
- */
-
 import type { Campus, I18nText, LatLng, MapPlaceRef } from '@skkuverse/shared';
 import { FOCUSED_PLACE_LAYER } from '@/features/map/map.constants';
 import type { MapCameraMotion, MapChipCamera, MapLayerDef } from '@/features/map/map-config.types';
@@ -14,7 +10,6 @@ import type { SubwayStation } from './subway/subway.types';
 import type { BusStop, LineStation, RealtimeDirection, TransitSheetRequest, TransitSheetRequestOf } from './transit.types';
 import { STOP_FOCUS_ZOOM } from '@/features/map/camera.constants';
 
-// WHY: the served route layer is `<groupId>_route`, and the lens names it only when the config holds it.
 export function toRouteLayers(
   groupIds: readonly string[],
   layers: readonly Pick<MapLayerDef, 'id'>[],
@@ -102,6 +97,10 @@ export function toFocusedPlacePin(place: { id: string; name: string; coords: Lat
   });
 }
 
+function sameInEveryLanguage(text: string): I18nText {
+  return { ko: text, en: text, zh: text };
+}
+
 function mapText(text: I18nText, f: (s: string) => string): I18nText {
   return { ko: f(text.ko), en: f(text.en), ...(text.zh !== undefined && { zh: f(text.zh) }) };
 }
@@ -118,16 +117,15 @@ interface PlacePinInputs {
   tap: MapOverlay['tap'];
 }
 
-/**
- * WHY: a stop with no campus falls to `hssc`; every realtime line runs there today and an overlay must name a campus.
- */
+const PIN_CAMPUS_WHEN_UNSERVED: Campus = 'hssc';
+
 function placePin({ role, id, layerId, campus, text, subtitle, order, coords, tap }: PlacePinInputs): TaskOverlay {
   return {
     kind: 'marker',
     role,
     id,
     layerId,
-    campus: campus ?? 'hssc',
+    campus: campus ?? PIN_CAMPUS_WHEN_UNSERVED,
     text,
     subtitle,
     hours: [],
@@ -152,7 +150,6 @@ export function toStationRequest(place: MapSheetPlace): TransitSheetRequestOf<'s
   return { kind: 'subway_station', stationId: place.placeId, source: place.source };
 }
 
-// WHY: the source and the line a stop was opened from are not part of a sheet's identity.
 export function toTransitSheetKey(request: TransitSheetRequest): string {
   switch (request.kind) {
     case 'line':
@@ -196,8 +193,7 @@ export function toStationPlaces(stations: readonly SubwayStation[]): MapPlace[] 
       ? [
           {
             id,
-            // WHY: the list follows Accept-Language, so the one title it serves stands for every language.
-            name: { ko: title, en: title, zh: title },
+            name: sameInEveryLanguage(title),
             coords,
             layers: {},
           },
@@ -216,7 +212,6 @@ export function stopRouteLayers(
   return toRouteLayers(stop ? stop.routes.map((r) => r.groupId) : [fallbackGroupId], layers);
 }
 
-// EVIDENCE: a served path overshoots the stops' box by up to 86 m a side on the live lines.
 export function routeFramePoints(
   overlays: readonly MapOverlay[] | undefined,
   groupId: string,
@@ -228,9 +223,9 @@ export function routeFramePoints(
   return path ? path.line : stations.map((s) => s.coords);
 }
 
-// WHY: a line's two directions stop at distinct poles, and both drawn at once make a double column of pins.
-export function directionOnMap(directions: readonly RealtimeDirection[], selectedId: string | null): RealtimeDirection | null {
-  if (directions.length < 2) return null;
+export function isolatedDirection(directions: readonly RealtimeDirection[], selectedId: string | null): RealtimeDirection | null {
+  const hasSiblingDirection = directions.length >= 2;
+  if (!hasSiblingDirection) return null;
   return directions.find((d) => d.id === selectedId) ?? null;
 }
 
@@ -251,7 +246,7 @@ export function lineMapOverlays({
   towardsLabel,
   routeColor,
 }: LineMapInputs): TaskOverlay[] {
-  const shown = directionOnMap(directions, selectedDirectionId);
+  const shown = isolatedDirection(directions, selectedDirectionId);
   const onMap = shown
     ? stations.filter((s) => s.station.index >= shown.fromIndex && s.station.index <= shown.toIndex)
     : stations;

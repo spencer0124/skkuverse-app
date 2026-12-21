@@ -6,16 +6,12 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
 } from '@react-native-firebase/firestore';
 import type { BookmarkEntry } from '@skkuverse/shared';
 import { logHandledError } from '@/platform/crashlytics';
 import { primeAppCheck } from '@/platform/app-check';
-
-/**
- * WHY: a bookmark's cached fields only label the saved-list row; the detail always re-fetches. Writes revert
- * only on a permanent error, since the offline queue absorbs network errors on every wifi dead spot.
- */
 
 const USERS = 'users';
 const BOOKMARKS = 'bookmarks';
@@ -28,14 +24,19 @@ function bookmarksColRef(uid: string) {
   return collection(getFirestore(), USERS, uid, BOOKMARKS);
 }
 
-/** WHY: `savedAt` is `serverTimestamp()`, so client clock drift never reorders the list. */
+export type BookmarkFields = Omit<BookmarkEntry, 'savedAt'>;
+
+export function toPendingBookmark(fields: BookmarkFields): BookmarkEntry {
+  return { ...fields, savedAt: serverTimestamp() };
+}
+
 export async function saveBookmark(
   uid: string,
   key: string,
-  entry: BookmarkEntry,
+  fields: BookmarkFields,
 ): Promise<void> {
   await primeAppCheck();
-  await setDoc(bookmarkDocRef(uid, key), entry);
+  await setDoc(bookmarkDocRef(uid, key), toPendingBookmark(fields));
 }
 
 export async function removeBookmark(uid: string, key: string): Promise<void> {
@@ -43,10 +44,7 @@ export async function removeBookmark(uid: string, key: string): Promise<void> {
   await deleteDoc(bookmarkDocRef(uid, key));
 }
 
-/**
- * WHY: the secondary sort keeps ms-tied serverTimestamp() writes from flickering, and its composite index is
- * required; without it the listener fails with FAILED_PRECONDITION on attach.
- */
+/** A composite index on this query is required; without it the listener fails with FAILED_PRECONDITION on attach. */
 export function onBookmarksChanged(
   uid: string,
   callback: (entries: Record<string, BookmarkEntry>) => void,

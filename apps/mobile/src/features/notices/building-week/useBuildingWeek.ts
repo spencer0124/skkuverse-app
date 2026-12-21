@@ -14,6 +14,6 @@ export function useBuildingWeek() {
   const from = kstDate(now);
   const to = kstDate(now + (WINDOW_DAYS - 1) * DAY_MS);
   const access = useAuthStore(toBuildingWeekAccess);
-  const { data, isError } = useQuery(buildingWeekQueryOptions(from, to, access));
-  return { data, isError: isBuildingWeekFailed(access, isError), now };
+  const { data, isError, refetch } = useQuery(buildingWeekQueryOptions(from, to, access));
+  return { data, isError: isBuildingWeekFailed(access, isError), canRetry: access === 'signedIn', refetch, now };
 }

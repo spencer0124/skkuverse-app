@@ -9,14 +9,10 @@ const briefSchema = z.object({
   version: z.string(),
 });
 
-/**
- * WHY: a payload that is no brief reads as no brief and never fails the notice;
- * a bullet this build cannot read is dropped and reported alone.
- */
 export const noticeBriefSchema = briefSchema
   .nullable()
   .catch(null)
   .transform(
     (brief): NoticeBriefAnswer | null =>
-      brief && { language: brief.language, bullets: brief.bullets },
+      brief && { noticeLanguage: brief.language, bullets: brief.bullets },
   );

@@ -1,10 +1,6 @@
 import { expect, test } from 'vitest';
 import { parseWebMessage } from '../../../../../../packages/bridge/src/receiver';
 
-// `web:action` is the first message whose payload the receiver checks: its
-// fields go straight to an allowlist that expects strings, so a message one
-// field short must be refused here rather than reach it.
-
 test('parses a well-formed web:action', () => {
   const msg = parseWebMessage(
     JSON.stringify({ type: 'web:action', actionType: 'map', actionValue: 'event:x' }),
@@ -22,9 +18,6 @@ for (const [label, payload] of [
     expect(parseWebMessage(JSON.stringify(payload))).toBe(null);
   });
 }
-
-// `web:open-url` reaches `Linking.openURL`, and `web:haptic`'s style picks the
-// impact to play — both now have their fields checked too.
 
 test('parses a web:open-url with and without an appUrl', () => {
   expect(parseWebMessage(JSON.stringify({ type: 'web:open-url', url: 'https://x.test' }))).toStrictEqual({

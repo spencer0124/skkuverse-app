@@ -28,20 +28,17 @@ describe('toFeedAge', () => {
   const sent = Date.parse('2026-10-01T20:00:00+09:00');
 
   it('under a minute (and a slightly fast server clock) is "just now"', () => {
-    // Act & Assert
     expect(toFeedAge(new Date(sent).toISOString(), sent + 59_000)).toEqual({ kind: 'justNow' });
     expect(toFeedAge(new Date(sent).toISOString(), sent - 30_000)).toEqual({ kind: 'justNow' });
   });
 
   it('minutes, then hours', () => {
-    // Act & Assert
     expect(toFeedAge(new Date(sent).toISOString(), sent + 5 * 60_000)).toEqual({ kind: 'minutes', value: 5 });
     expect(toFeedAge(new Date(sent).toISOString(), sent + 59 * 60_000)).toEqual({ kind: 'minutes', value: 59 });
     expect(toFeedAge(new Date(sent).toISOString(), sent + 3 * 3_600_000)).toEqual({ kind: 'hours', value: 3 });
   });
 
   it('a day or more is a KST month/day', () => {
-    // Act & Assert
     expect(toFeedAge(new Date(sent).toISOString(), sent + 25 * 3_600_000)).toEqual({
       kind: 'date',
       month: 10,
@@ -60,10 +57,8 @@ describe('toFeedAgeText', () => {
     ['hours', sent + 3 * 3_600_000, '<miniappFeed.hoursAgo:3>'],
     ['a KST date', sent + 25 * 3_600_000, '10/1'],
   ])('%s', (_case, now, expected) => {
-    // Act
     const text = toFeedAgeText(sentAt, now, t, tpl);
 
-    // Assert
     expect(text).toBe(expected);
   });
 });
@@ -77,17 +72,14 @@ describe('isFreshEntry — the home card glows for 15 minutes', () => {
     ['14:59 later: still fresh', SENT, sentMs + 14 * 60_000 + 59_000, undefined, true],
     ['exactly 15:00 later: no longer fresh', SENT, sentMs + FRESH_WINDOW_MS, undefined, false],
     ['long past: not fresh', SENT, sentMs + 3 * 3600_000, undefined, false],
-    // The server clock runs a little ahead: sentAt lands in our future.
     ['future timestamp from a fast server clock: fresh', SENT, sentMs - 20_000, undefined, true],
     ['invalid date: not fresh', 'not-a-date', sentMs, undefined, false],
     ['empty date: not fresh', '', sentMs, undefined, false],
     ['a custom window is honoured, inside', SENT, sentMs + 59_000, 60_000, true],
     ['a custom window is honoured, at its end', SENT, sentMs + 60_000, 60_000, false],
   ])('%s', (_case, sentAt, now, windowMs, expected) => {
-    // Act
     const fresh = isFreshEntry(sentAt, now, windowMs);
 
-    // Assert
     expect(fresh).toBe(expected);
   });
 });
@@ -101,7 +93,6 @@ describe('isFeedRefetchDue — a return to home fetches unless the data is secon
     ['exactly five seconds old: not due', NOW - 5_000, false],
     ['just over five seconds old: due', NOW - 5_001, true],
   ])('%s', (_case, updatedAt, expected) => {
-    // Act & Assert
     expect(isFeedRefetchDue(updatedAt, NOW)).toBe(expected);
   });
 });
@@ -117,10 +108,8 @@ describe('toFreshRemainingMs — the timer that switches the glow off', () => {
     ['never negative', SENT, sentMs + FRESH_WINDOW_MS + 1, 0],
     ['0 for an invalid date', 'garbage', sentMs, 0],
   ])('%s', (_case, sentAt, now, expected) => {
-    // Act
     const left = toFreshRemainingMs(sentAt, now);
 
-    // Assert
     expect(left).toBe(expected);
   });
 });
@@ -136,10 +125,8 @@ describe("toFreshEdge — useClock's next edge for the glow", () => {
     ['with no entry, none', undefined, sentMs, null],
     ['for an invalid date, none', 'garbage', sentMs, null],
   ])('%s', (_case, sentAt, now, expected) => {
-    // Act
     const edge = toFreshEdge(sentAt, now);
 
-    // Assert
     expect(edge).toBe(expected);
   });
 });
@@ -156,7 +143,6 @@ describe('toFeedPush — which pushes refresh a feed', () => {
     ['a non-string mini-app id: none', { type: 'miniapp', miniAppId: 3 }, null],
     ['no data: none', undefined, null],
   ])('%s', (_case, data, expected) => {
-    // Act & Assert
     expect(toFeedPush(data)).toEqual(expected);
   });
 });
@@ -169,7 +155,6 @@ describe('hasFeedEntry — whether the refetch already brought the pushed entry'
     ['not listed yet: no', [{ ...entry, id: 'n0' }], false],
     ['no data: no', undefined, false],
   ])('%s', (_case, entries, expected) => {
-    // Act & Assert
     expect(hasFeedEntry(entries, 'n1')).toBe(expected);
   });
 });
@@ -181,11 +166,9 @@ describe('the feed title, the same on home and on the screen', () => {
   ];
 
   it('names ESKARA the same in both places', () => {
-    // Act
     const section = toFeedSectionTitle('eskara-2026', 'Server title', t);
     const screen = toFeedScreenTitle('eskara-2026', index, t);
 
-    // Assert
     expect(section).toBe('<eskaraPush.feedTitle>');
     expect(screen).toBe(section);
   });
@@ -194,7 +177,6 @@ describe('the feed title, the same on home and on the screen', () => {
     ["the server's section title", 'hssc', 'Server title', 'Server title'],
     ['the generic title without one', 'hssc', undefined, '<miniappFeed.title>'],
   ])('home uses %s for any other feed', (_case, miniAppId, sectionTitle, expected) => {
-    // Act & Assert
     expect(toFeedSectionTitle(miniAppId, sectionTitle, t)).toBe(expected);
   });
 
@@ -204,7 +186,6 @@ describe('the feed title, the same on home and on the screen', () => {
     ['the generic title for an unlisted id', 'other', index, '<miniappFeed.title>'],
     ['the generic title before the index loads', 'hssc', undefined, '<miniappFeed.title>'],
   ])('the screen uses %s for any other feed', (_case, miniAppId, entries, expected) => {
-    // Act & Assert
     expect(toFeedScreenTitle(miniAppId, entries, t)).toBe(expected);
   });
 });
@@ -233,7 +214,6 @@ describe('decideEntryAction', () => {
       { kind: 'action', actionType: 'external', actionValue: 'https://skku.edu' },
     ],
   ])('%s', (_case, action, expected) => {
-    // Act & Assert
     expect(decideEntryAction({ ...base, ...action }, 'eskara-2026')).toEqual(expected);
   });
 });
@@ -257,7 +237,6 @@ describe('decideEntryAction — a stored action is checked for shape before it r
     ['a mini-app target naming a game', 'miniapp', 'apple-game'],
     ['a mini-app target naming a game page', 'miniapp', 'suika-game/x'],
   ])('%s: the list', (_case, actionType, actionValue) => {
-    // Act & Assert
     expect(decideEntryAction({ ...base, actionType, actionValue }, 'eskara-2026')).toEqual({ kind: 'list' });
   });
 
@@ -267,7 +246,6 @@ describe('decideEntryAction — a stored action is checked for shape before it r
     ['an https page', 'webview', 'https://webview.skkuverse.com/eskara'],
     ['another mini app', 'miniapp', 'timetable'],
   ])('%s: still runs', (_case, actionType, actionValue) => {
-    // Act & Assert
     expect(decideEntryAction({ ...base, actionType, actionValue }, 'eskara-2026')).toEqual({
       kind: 'action',
       actionType,
@@ -281,16 +259,13 @@ describe('toFeedScreenRows', () => {
   const now = Date.parse(sentAt) + 5 * 60_000;
 
   it('words each entry\'s age, keeping the server\'s order', () => {
-    // Arrange
     const entries: MiniAppFeedEntry[] = [
       { id: 'n2', title: 'T2', body: 'B2', sentAt },
       { id: 'n1', title: 'T1', body: 'B1', sentAt: '2026-09-30T09:00:00.000Z' },
     ];
 
-    // Act
     const rows = toFeedScreenRows(entries, { miniAppId: 'eskara-2026', now, t, tpl });
 
-    // Assert
     expect(rows.map((row) => [row.entry.id, row.timeText])).toEqual([
       ['n2', '<miniappFeed.minutesAgo:5>'],
       ['n1', '9/30'],
@@ -308,13 +283,10 @@ describe('toFeedScreenRows', () => {
       { kind: 'action', actionType: 'miniapp', actionValue: 'eskara-2026/map' },
     ],
   ])('%s', (_case, action, expected) => {
-    // Arrange
     const entry: MiniAppFeedEntry = { id: 'n1', title: 'T', body: 'B', sentAt, ...action };
 
-    // Act
     const [row] = toFeedScreenRows([entry], { miniAppId: 'eskara-2026', now, t, tpl });
 
-    // Assert
     expect(row?.action).toEqual(expected);
   });
 });
@@ -326,7 +298,6 @@ describe('toFeedItemAction — what a tap logs', () => {
     ['external', 'link'],
     ['webview', 'link'],
   ] as const)('%s logs %s', (actionType, expected) => {
-    // Act & Assert
     expect(toFeedItemAction(actionType)).toBe(expected);
   });
 });
@@ -340,10 +311,10 @@ describe("decideFeedCard — what home's card holds", () => {
     miniAppSendsPush: true,
     deviceReceivesPush: true,
     permissionStatus: 'authorized',
-    optedInHere: false,
+    optimisticOptIn: false,
     latest,
-    now: sentMs + 5 * 60_000,
-    freshNow: sentMs + 5 * 60_000,
+    ageLabelNow: sentMs + 5 * 60_000,
+    glowNow: sentMs + 5 * 60_000,
     t,
     tpl,
   };
@@ -375,18 +346,17 @@ describe("decideFeedCard — what home's card holds", () => {
     ['permission denied: the ask to allow', { deviceReceivesPush: false, permissionStatus: 'denied' }, ASK_ALLOW],
     ['permission not asked yet: the ask to allow', { deviceReceivesPush: false, permissionStatus: 'notDetermined' }, ASK_ALLOW],
     ['granted, not subscribed: the ask to turn on', { deviceReceivesPush: false }, ASK_ENABLE],
-    ['granted and opted in here, preferences loading: no ask', { deviceReceivesPush: false, optedInHere: true }, LATEST],
-    ['provisional and opted in here: no ask', { deviceReceivesPush: false, optedInHere: true, permissionStatus: 'provisional' }, LATEST],
-    ['opted in here but denied: the ask to allow', { deviceReceivesPush: false, optedInHere: true, permissionStatus: 'denied' }, ASK_ALLOW],
+    ['granted and opted in here, preferences loading: no ask', { deviceReceivesPush: false, optimisticOptIn: true }, LATEST],
+    ['provisional and opted in here: no ask', { deviceReceivesPush: false, optimisticOptIn: true, permissionStatus: 'provisional' }, LATEST],
+    ['opted in here but denied: the ask to allow', { deviceReceivesPush: false, optimisticOptIn: true, permissionStatus: 'denied' }, ASK_ALLOW],
     ['nothing sent yet: the empty line', { latest: undefined }, { kind: 'empty', body: '<miniappFeed.empty>', a11yLabel: 'Feed. <miniappFeed.empty>' }],
-    ['a stale entry: no glow', { freshNow: sentMs + FRESH_WINDOW_MS }, { ...LATEST, fresh: false }],
+    ['a stale entry: no glow', { glowNow: sentMs + FRESH_WINDOW_MS }, { ...LATEST, fresh: false }],
     [
       'an entry with its own action: the card carries it',
       { latest: { ...latest, actionType: 'miniapp', actionValue: 'eskara-2026/map' } },
       { ...LATEST, action: { kind: 'action', actionType: 'miniapp', actionValue: 'eskara-2026/map' } },
     ],
   ])('%s', (_case, inputs, expected) => {
-    // Act & Assert
     expect(decideFeedCard({ ...base, ...inputs })).toEqual(expected);
   });
 });

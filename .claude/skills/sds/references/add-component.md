@@ -41,8 +41,8 @@ A prop the component refuses (a free color, a `style` key it owns) gets a case i
 
 ## 5. Document it
 
-- The API is its props' types. A reason the code cannot carry goes in a tagged comment at it
-  (ADR 0026), and a behavior the product decided goes in `packages/sds/SDS.md`
+- The API is its props' types. A reason the code cannot carry goes in a comment at it,
+  and a behavior the product decided goes in `packages/sds/SDS.md`
   ("Decided behaviors").
 - When to use it in `docs/reference/design-usage.md`: a "To draw X, use Y" row, and a rule under
   a new ID if it brings one. A lint message that cites an ID needs its section there, or

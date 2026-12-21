@@ -18,6 +18,7 @@ import {
   type UserDocument,
 } from '@skkuverse/shared';
 import type { SessionRequirement } from '@/features/auth/auth.types';
+import { ALL_NOTICE_TABS_ON, DEFAULT_PREFS } from './prefs-defaults.constants';
 import { writeWithSelfHeal } from './prefs-self-heal.rules';
 import {
   createKeyedSingleFlight,
@@ -30,18 +31,15 @@ import type { EventMap } from '@/platform/analytics.types';
 import { logBreadcrumb, logHandledError } from '@/platform/crashlytics';
 import { isMissingPrefsDocError } from './prefs-write-errors.rules';
 
-/**
- * WHY: the client writes intent only, never `subscribedTopics` or `derivedAt`, each write one dot-path
- * `updateDoc` with no transaction, since a transaction fails at once offline (campus Wi-Fi dead spots).
- * SEE: docs/explanation/fcm-architecture.md ("The principle: what is recorded is intent, what is sent is derived")
- */
-
 const USERS = 'users';
 const PREFERENCES = 'preferences';
 const PREFERENCES_DOC_ID = 'main';
 
-// WHY: auth's `requireSession` also retries a lost anonymous sign-in, and auth.service imports this
-// file, so bootstrap registers it here at load (ADR 0020 D2). Until then a signed-in store answers.
+interface PrefsRestore {
+  pickerSelections: Record<string, string[]>;
+  onboarded: boolean;
+}
+
 let sessionGate: () => SessionRequirement = () => {
   const uid = authStore.getState().uid;
   return uid ? { uid } : { reason: 'connecting', messageKey: 'auth.sessionConnecting' };
@@ -51,7 +49,6 @@ export function registerSessionGate(gate: () => SessionRequirement): void {
   sessionGate = gate;
 }
 
-/** WHY: call it from a tap, never an effect. */
 export function requireNotificationSession(): SessionRequirement {
   return sessionGate();
 }
@@ -90,15 +87,10 @@ export function syncUserLocale(locale: UserDocument['locale']): void {
   });
 }
 
-/**
- * WHY: `update()` cannot create a missing document (the ghost state), so every writer shares one recovery.
- * `restore` seeds the user's MMKV selection: a seed with a null `onboardedAt` is permanent, since
- * `ensurePreferencesDoc` returns early on an existing document.
- */
 async function updatePrefsWithSelfHeal(
   uid: string,
   mutation: Record<string, unknown>,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<void> {
   await primeAppCheck();
   await writeWithSelfHeal({
@@ -124,7 +116,6 @@ export async function setCategoryEnabled(
   await updatePrefsWithSelfHeal(uid, { [`categoryEnabled.${key}`]: on });
 }
 
-/** WHY: meaningful only under `categoryEnabled.notices`; the derive returns nothing while it is off. */
 export async function setNoticeTabEnabled(
   uid: string,
   tabKey: string,
@@ -133,24 +124,14 @@ export async function setNoticeTabEnabled(
   await updatePrefsWithSelfHeal(uid, { [`noticeTabEnabled.${tabKey}`]: on });
 }
 
-export async function setPickerSelectionRemote(
-  uid: string,
-  tabKey: string,
-  ids: string[],
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
-): Promise<void> {
+export async function setPickerSelectionRemote(uid: string, tabKey: string, ids: string[]): Promise<void> {
   await updatePrefsWithSelfHeal(
     uid,
     { [`pickerSelections.${tabKey}`]: ids },
-    restore,
+    { pickerSelections: { [tabKey]: ids }, onboarded: true },
   );
 }
 
-/**
- * WHY: arrayUnion/arrayRemove, one atomic field mutation Firestore queues offline, so two devices toggling
- * different mini apps cannot clobber each other. Self-heals, since an anonymous or never-onboarded
- * subscriber may have no document.
- */
 export async function setMiniAppSubscribed(
   uid: string,
   miniAppId: string,
@@ -162,25 +143,24 @@ export async function setMiniAppSubscribed(
   await updatePrefsWithSelfHeal(uid, mutation);
 }
 
-/**
- * WHY: a `set()` over an existing document rewrites the derived `subscribedTopics`, so a missing one gets
- * the full seed and an existing one a dot-path update of the changed fields. The wizard seeds with a null
- * `onboardedAt` and finalizes later; the decline seeds and finalizes in one call.
- */
-export async function seedOnboardingPreferences(
+const ONBOARDING_SEEDS = {
+  intent: { noticesEnabled: true, finalize: false },
+  declined: { noticesEnabled: false, finalize: true },
+  accepted: { noticesEnabled: true, finalize: true },
+} as const;
+
+async function writeOnboardingPreferences(
   uid: string,
   pickerSelections: Record<string, string[]>,
-  opts: { enabled?: boolean; finalize?: boolean } = { enabled: true, finalize: true },
+  seedKind: keyof typeof ONBOARDING_SEEDS,
 ): Promise<void> {
-  const enabled = opts.enabled ?? true;
-  const finalize = opts.finalize ?? true;
+  const { noticesEnabled, finalize } = ONBOARDING_SEEDS[seedKind];
   await primeAppCheck();
 
   const existing = await getPreferences(uid);
 
-  // WHY: (C2) the decline is of notices; a mini-app opt-in keeps the master switch on, or the derive emits nothing for it.
   const masterEnabled =
-    enabled ||
+    noticesEnabled ||
     enabledAfterOnboardingDecline({
       miniAppSelections: existing?.miniAppSelections,
       optIns: useSettingsStore.getState().miniAppOptIns,
@@ -189,10 +169,8 @@ export async function seedOnboardingPreferences(
   if (!existing) {
     const seed: PreferencesDocument = {
       enabled: masterEnabled,
-      // WHY: `essential` is always seeded on; `notices: enabled` records a decline as an explicit false.
-      categoryEnabled: { essential: true, services: false, notices: enabled },
-      // WHY: an empty record means every notice tab is on, by the derive's contract.
-      noticeTabEnabled: {},
+      categoryEnabled: { essential: true, services: false, notices: noticesEnabled },
+      noticeTabEnabled: ALL_NOTICE_TABS_ON,
       pickerSelections,
       subscribedTopics: [],
       derivedAt: null,
@@ -204,27 +182,28 @@ export async function seedOnboardingPreferences(
     return;
   }
 
-  // WHY: dot-path updates only, so the derived fields stay untouched. `noticeTabEnabled: {}` deletes every
-  // sub-key, since re-entering the wizard is a fresh seed and a leftover OFF would show as OFF.
   const updates: Record<string, unknown> = {
     enabled: masterEnabled,
-    'categoryEnabled.notices': enabled,
-    noticeTabEnabled: {},
+    'categoryEnabled.notices': noticesEnabled,
+    noticeTabEnabled: ALL_NOTICE_TABS_ON,
   };
   for (const [tabKey, ids] of Object.entries(pickerSelections)) {
     updates[`pickerSelections.${tabKey}`] = ids;
   }
-  // WHY: `onboardedAt` goes one way, null to a timestamp.
   if (finalize && existing.onboardedAt == null) {
     updates.onboardedAt = serverTimestamp();
   }
   await updateDoc(prefsRef(uid), updates);
 }
 
-/**
- * WHY: idempotent, since the completion gate waits for it: an existing timestamp succeeds with no write
- * (re-onboarding after a local wipe), and a missing document gets a full seed from `pickerSelections`.
- */
+export function seedOnboardingIntent(uid: string, pickerSelections: Record<string, string[]>): Promise<void> {
+  return writeOnboardingPreferences(uid, pickerSelections, 'intent');
+}
+
+export function seedOnboardingDeclined(uid: string, pickerSelections: Record<string, string[]>): Promise<void> {
+  return writeOnboardingPreferences(uid, pickerSelections, 'declined');
+}
+
 export async function finalizeOnboardingAccepted(
   uid: string,
   pickerSelections: Record<string, string[]>,
@@ -232,10 +211,7 @@ export async function finalizeOnboardingAccepted(
   const existing = await getPreferences(uid);
   if (existing?.onboardedAt != null) return;
   if (!existing) {
-    await seedOnboardingPreferences(uid, pickerSelections, {
-      enabled: true,
-      finalize: true,
-    });
+    await writeOnboardingPreferences(uid, pickerSelections, 'accepted');
     return;
   }
   await primeAppCheck();
@@ -244,7 +220,7 @@ export async function finalizeOnboardingAccepted(
   });
 }
 
-/** QUIRK(firebase): the listener ends on its first error; `onError` replaces the default log. */
+/** the listener ends on its first error; `onError` replaces the default log. */
 export function onPreferencesChanged(
   uid: string,
   callback: (prefs: PreferencesDocument | null) => void,
@@ -263,56 +239,36 @@ export function onPreferencesChanged(
   );
 }
 
-const DEFAULT_PREFS: PreferencesDocument = {
-  enabled: false,
-  // WHY: `essential` is never seeded off.
-  categoryEnabled: { essential: true, services: false, notices: false },
-  noticeTabEnabled: {},
-  pickerSelections: {},
-  subscribedTopics: [],
-  derivedAt: null,
-  onboardedAt: null,
-};
-
-/**
- * WHY: runs whatever the FCM token or permission, since a missing document silently kills every patch
- * write, for a user who refused notifications too. `restore` seeds the MMKV onboarding history with
- * `onboardedAt` set, so the listener's auto-restore works after.
- */
-/** WHY: (C3) one seed per uid at a time, or a second full `set()` wipes the first caller's follow-up write. */
-const ensureFlight = createKeyedSingleFlight<PreferencesDocument>();
+const singleSeedPerUid = createKeyedSingleFlight<PreferencesDocument>();
 
 export function ensurePreferencesDoc(
   uid: string,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<PreferencesDocument> {
-  return ensureFlight(uid, () => ensurePreferencesDocOnce(uid, restore));
+  return singleSeedPerUid(uid, () => seedPreferencesIfMissing(uid, restore));
 }
 
-async function ensurePreferencesDocOnce(
+function seedForRestore({ pickerSelections, onboarded }: PrefsRestore): PreferencesDocument {
+  return {
+    ...DEFAULT_PREFS,
+    pickerSelections,
+    onboardedAt: onboarded ? (serverTimestamp() as unknown) : null,
+  };
+}
+
+async function seedPreferencesIfMissing(
   uid: string,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<PreferencesDocument> {
   const existing = await getPreferences(uid);
   if (existing) return existing;
 
-  const seed: PreferencesDocument = {
-    ...DEFAULT_PREFS,
-    ...(restore
-      ? {
-          pickerSelections: restore.pickerSelections,
-          onboardedAt: restore.onboarded
-            ? (serverTimestamp() as unknown)
-            : null,
-        }
-      : {}),
-  };
+  const seed = restore ? seedForRestore(restore) : { ...DEFAULT_PREFS };
   await primeAppCheck();
   await setDoc(prefsRef(uid), seed);
   return seed;
 }
 
-/** WHY: the uid is read per attempt, so a retry landing after a uid transition writes the current uid. */
 export function retryForCurrentUid(write: (uid: string) => Promise<void>): Promise<void> {
   return withRetry(() => {
     const currentUid = getAuth().currentUser?.uid;
@@ -323,16 +279,8 @@ export function retryForCurrentUid(write: (uid: string) => Promise<void>): Promi
   });
 }
 
-/**
- * WHY: GA4 `push_sub` counts outcomes in Realtime during a festival, and the Crashlytics breadcrumb gives a
- * later crash the subscription history. Never throws: logging must not break a subscription.
- */
 export function logPushSub(params: EventMap['push_sub']): void {
-  try {
-    track('push_sub', params);
-  } catch {
-    // WHY: logging never throws.
-  }
+  track('push_sub', params);
   const line = `[push_sub] ${params.miniapp_id} ${params.op} ${params.source} ${params.result}${
     params.error ? ` ${params.error}` : ''
   }`;

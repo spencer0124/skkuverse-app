@@ -1,9 +1,5 @@
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
-/**
- * WHY: the app injects the token getter, so this package never imports @react-native-firebase/auth
- * and runs in tests.
- */
 type AuthTokenProvider = (forceRefresh?: boolean) => Promise<string | null>;
 
 let tokenProvider: AuthTokenProvider | null = null;
@@ -21,7 +17,6 @@ async function getToken(forceRefresh = false): Promise<string | null> {
   }
 }
 
-// WHY: concurrent 401s await one refresh instead of each forcing their own.
 let refreshPromise: Promise<string | null> | null = null;
 
 const AUTH_RETRIED = '__authRetried';

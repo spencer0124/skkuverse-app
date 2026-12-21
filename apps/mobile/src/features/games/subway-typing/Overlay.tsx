@@ -6,17 +6,13 @@ import { FIRST_PARTY_GAMES } from '../registry.rules';
 import { StageTitle } from '../components/StageTitle';
 import { useSemanticColors } from '@skkuverse/sds';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/subway-typing/src/layout.ts holds the same CHROME_HEIGHT and
- * TITLE_HEIGHT, in points below the top inset.
- */
 const CHROME_HEIGHT = 56;
 const TITLE_HEIGHT = 136;
 
 const { format } = FIRST_PARTY_GAMES['subway-typing'].score;
 
 /**
- * QUIRK(ios): only a tap inside the page raises the keyboard, so the page draws its own start button and the
+ * only a tap inside the page raises the keyboard, so the page draws its own start button and the
  * overlay draws the title alone.
  */
 export function Overlay({ phase, hi }: StageProps) {

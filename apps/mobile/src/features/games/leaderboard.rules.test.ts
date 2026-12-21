@@ -166,7 +166,6 @@ describe('boardLines', () => {
 });
 
 describe('a time board (asc: less is better)', () => {
-  // Board order for a time: fastest first.
   const times = [e('a', 30_000), e('b', 41_000), e('c', 41_000), e('d', 52_000), e('f', 60_000)];
 
   test('isBetter reads the order, and a tie is never better', () => {

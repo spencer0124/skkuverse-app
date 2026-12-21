@@ -1,6 +1,3 @@
-// The baked marker images are the size the renderer draws them at
-// (marker.constants.ts) at every density, so an asset and its geometry
-// cannot drift. Rerun export-marker-icons.mjs when this fails.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -21,7 +18,6 @@ const EXPECTED = [
   })),
 ];
 
-/** Width and height from a PNG's IHDR chunk, which follows the 8-byte signature. */
 function pngSize(path) {
   const bytes = readFileSync(path);
   assert.equal(bytes.toString('latin1', 12, 16), 'IHDR', `${path} is not a PNG`);

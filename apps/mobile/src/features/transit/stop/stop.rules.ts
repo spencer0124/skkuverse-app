@@ -1,5 +1,5 @@
 import { kstMinutesOfDay } from '@skkuverse/shared';
-import { arrivalLines, type ArrivalLine } from '../arrival.rules';
+import { stationArrival, type ArrivalLine } from '../arrival.rules';
 import type { RealtimeStation, StopArrivals, TimetableOperation, TimetableRun } from '../transit.types';
 
 export type StopSheetRow =
@@ -25,15 +25,6 @@ export function toStopSheetRows(page: StopArrivals, nowMs: number): StopSheetRow
   return page.routes.map((route): StopSheetRow => {
     const isAlightOnly = route.action === 'alight';
     if (route.kind === 'live') {
-      // WHY: the line is the one station here, so a station-level `ended` or
-      // `noData` reads as the row's text rather than emptying the whole page.
-      const lines = arrivalLines(
-        {
-          operation: 'running',
-          stations: [{ stationIndex: route.stationIndex, operation: route.operation, arrivals: route.arrivals }],
-        },
-        nowMs,
-      );
       return {
         kind: 'live',
         key: route.groupId,
@@ -41,7 +32,7 @@ export function toStopSheetRows(page: StopArrivals, nowMs: number): StopSheetRow
         direction: route.direction?.label ?? null,
         towards: route.towards,
         isAlightOnly,
-        arrival: lines.get(route.stationIndex),
+        arrival: stationArrival(route, nowMs),
       };
     }
     return {
@@ -55,7 +46,6 @@ export function toStopSheetRows(page: StopArrivals, nowMs: number): StopSheetRow
   });
 }
 
-// WHY: positions without a page (no `stopId`, such as the HSSC rotary passes) are skipped.
 export function toLineNeighbours(
   stations: readonly RealtimeStation[],
   stationIndex: number,

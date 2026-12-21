@@ -1,16 +1,7 @@
-/**
- * What each game's result card and board say (spec games/game-host, "Results,
- * revives, overlays and copy stay native"): the headline for every way a run
- * ends, the detail rows under the score, how a score reads, and the flags and
- * colours the host draws with. The expected values were written from the
- * registry as it stood while it still imported the game packages, so moving a
- * value into the app cannot change what a player sees.
- */
 import { describe, expect, it } from 'vitest';
 import type { TranslationKey } from '@skkuverse/shared';
-import { FIRST_PARTY_GAMES, scoreText } from './registry.rules';
+import { FIRST_PARTY_GAMES, isRanked, scoreText } from './registry.rules';
 
-/** Echoes the key and its arguments, so a row pins both. */
 const tpl = (key: TranslationKey, ...args: (string | number)[]) => (args.length ? `${key}(${args.join(',')})` : key);
 const t = (key: TranslationKey) => `t:${key}`;
 const over = (hit: string | null) => ({ score: 1, ticks: 1, hit, revives: 0, revivesLeft: 0 });
@@ -30,13 +21,26 @@ describe('flags and colours', () => {
       homeEmoji: game.homeEmoji,
       order: game.score.order,
       leaderboard: game.leaderboard && { maxEntry: game.leaderboard.maxEntry },
-      revives: game.revives,
-      pauses: game.pauses,
-      keyboard: game.keyboard,
+      revives: game.hasRevive,
+      pauses: game.shouldPauseOnBack,
+      keyboard: game.needsKeyboard,
       sound: game.sound,
       background: game.background,
       scrim: game.scrim,
     }).toStrictEqual(expected);
+  });
+});
+
+describe('ranked games', () => {
+  it.each([
+    ['wave-run', true],
+    ['subway-typing', true],
+    ['apple-game', false],
+    ['suika-game', false],
+    ['building-stack', false],
+    ['bigger-building', false],
+  ] as const)('%s is ranked: %s', (id, expected) => {
+    expect(isRanked(FIRST_PARTY_GAMES[id])).toBe(expected);
   });
 });
 

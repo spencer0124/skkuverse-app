@@ -1,24 +1,8 @@
-/**
- * `parsePlaceDetails`, the sheet bodies of `GET /map/overlays/event/details`.
- *
- * Two enums with opposite openness, and both directions are pinned here:
- *
- * - A block `type` is OPEN. An unknown one drops that block alone, so the
- *   server can ship a sixth type before every installed build can draw it.
- * - A `kind` is CLOSED. An unknown one drops the whole detail — the server
- *   refuses anything outside the same list, so this only fires on a bug.
- *
- * The live suite at the bottom feeds it a slice of what production served, for
- * the reason `map.schema.live-overlays.test.ts` gives: a parser reading a key the server
- * does not send reports success and draws nothing.
- */
-
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseOrThrow, setDropReporter, type ApiEnvelope } from '@skkuverse/shared';
 import { placeDetailsSchema } from './place-detail.schema';
 import detailsLive from '../__fixtures__/map-overlays-event-details-live.json';
 
-// The hand parser's call shape, over the schema that replaced it (migrate-map-data 4.4).
 const parsePlaceDetails = (envelope: ApiEnvelope<unknown>) =>
   parseOrThrow(placeDetailsSchema, envelope.data, 'eventmap.details');
 
@@ -50,9 +34,12 @@ describe('parsePlaceDetails', () => {
     expect(Object.keys(out).sort()).toEqual(['a', 'b']);
   });
 
-  it('answers an empty record for a closed festival or a missing envelope', () => {
+  it('answers an empty record for a closed festival', () => {
     expect(parsePlaceDetails(envelope({}))).toEqual({});
-    expect(parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toEqual({});
+  });
+
+  it('fails an envelope whose data is missing, so the query keeps its last good details', () => {
+    expect(() => parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toThrow('eventmap.details');
   });
 
   it('drops a whole detail whose kind this build does not know', () => {
@@ -112,36 +99,35 @@ describe('placeDetailsSchema', () => {
     ['null', null],
     ['a string', 'details'],
     ['a list', []],
+  ])('fails a body that is %s, so the query keeps its last good details', (_name, data) => {
+    expect(() => parseData(data)).toThrow('eventmap.details');
+  });
+
+  it.each([
     ['an object without details', {}],
     ['an object whose details are null', { details: null }],
     ['an object whose details are a string', { details: 'x' }],
     ['an object whose details are a number', { details: 3 }],
   ])('reads a body that is %s as no details', (_name, data) => {
-    // Act & Assert
     expect(parseData(data)).toStrictEqual({});
   });
 
   it('reads a list of details as it reads a record of them', () => {
-    // Act
     const out = parseData({ details: [wire({ placeId: 'a' }), wire({ placeId: 'b' })] });
 
-    // Assert
     expect(Object.keys(out)).toStrictEqual(['a', 'b']);
   });
 
   it('keys a detail by its own placeId, the later of two winning', () => {
-    // Act
     const out = parseData({
       details: { x: wire({ placeId: 'p', isUnion: false }), y: wire({ placeId: 'p', isUnion: true }), z: wire({ placeId: 'q' }) },
     });
 
-    // Assert
     expect(Object.keys(out)).toStrictEqual(['p', 'q']);
     expect(out.p?.isUnion).toBe(true);
   });
 
   it('skips an unknown kind silently and reports a detail it cannot read', () => {
-    // Act
     const out = parseData({
       details: {
         a: wire({ placeId: 'a', kind: 'spaceship' }),
@@ -154,7 +140,6 @@ describe('placeDetailsSchema', () => {
       },
     });
 
-    // Assert
     expect(Object.keys(out)).toStrictEqual(['f']);
     expect(drops).toStrictEqual([
       ['eventmap.details', 1],
@@ -165,19 +150,15 @@ describe('placeDetailsSchema', () => {
   });
 
   it('reads a well-formed detail of every kind back unchanged', () => {
-    // Arrange
     const kinds = ['pub', 'booth', 'promo', 'foodTruck', 'goods', 'facility', 'stage', 'etc'];
     const details = Object.fromEntries(kinds.map((kind) => [kind, wire({ placeId: kind, kind })]));
 
-    // Act
     const out = parseData({ details });
 
-    // Assert
     expect(out).toStrictEqual(details);
   });
 
   it('reads isUnion as true only for true itself', () => {
-    // Act
     const out = parseData({
       details: [
         wire({ placeId: 'a', isUnion: true }),
@@ -187,12 +168,10 @@ describe('placeDetailsSchema', () => {
       ],
     });
 
-    // Assert
     expect(Object.values(out).map((d) => d.isUnion)).toStrictEqual([true, false, false, false]);
   });
 
   it('reads an i18n text without its ko as null, and fills a missing en from ko', () => {
-    // Act
     const out = parseData({
       details: [
         wire({ placeId: 'a', org: { ko: '총학', en: '', zh: '' }, locationLabel: { en: 'only en' } }),
@@ -201,7 +180,6 @@ describe('placeDetailsSchema', () => {
       ],
     });
 
-    // Assert
     expect(Object.values(out).map((d) => [d.org, d.locationLabel])).toStrictEqual([
       [{ ko: '총학', en: '총학' }, null],
       [{ ko: '총학', en: 'Council', zh: '学生会' }, null],
@@ -215,15 +193,12 @@ describe('placeDetailsSchema', () => {
     ['an object', { 0: { type: 'text', id: 't', title: null, body: ko('b') } }],
     ['a string', 'blocks'],
   ])('reads actions and blocks that are %s as none', (_name, list) => {
-    // Act
     const detail = parseOne({ actions: list, blocks: list });
 
-    // Assert
     expect(detail).toStrictEqual(wire());
   });
 
   it('reads each action field the way the sheet draws it', () => {
-    // Act
     const detail = parseOne({
       actions: [
         { type: 'instagram', id: 'ig1', label: ko('인스타'), profileUrl: 'https://instagram.com/a', postUrl: 'http://instagram.com/p' },
@@ -237,7 +212,6 @@ describe('placeDetailsSchema', () => {
       ],
     });
 
-    // Assert
     expect(detail?.actions).toStrictEqual([
       { type: 'instagram', id: 'ig1', label: ko('인스타'), profileUrl: 'https://instagram.com/a', postUrl: null },
       { type: 'instagram', id: 'ig2', label: ko('인스타'), profileUrl: 'https://instagram.com/a', postUrl: null },
@@ -246,7 +220,6 @@ describe('placeDetailsSchema', () => {
   });
 
   it('reads each block field the way the sheet draws it', () => {
-    // Act
     const detail = parseOne({
       blocks: [
         { type: 'text', id: '', title: null, body: ko('no id') },
@@ -275,7 +248,6 @@ describe('placeDetailsSchema', () => {
       ],
     });
 
-    // Assert
     expect(detail?.blocks).toStrictEqual([
       { type: 'text', id: 'untitled', title: null, body: ko('본문') },
       {
@@ -294,7 +266,6 @@ describe('placeDetailsSchema', () => {
   });
 
   it('reports an action, block or row it drops, and skips an unknown type silently', () => {
-    // Act
     parseOne({
       actions: [{ type: 'tiktok', id: 'x', label: ko('틱톡') }, { type: 'link', id: 'bad', label: ko('링크'), url: 'http://x' }],
       blocks: [
@@ -304,7 +275,6 @@ describe('placeDetailsSchema', () => {
       ],
     });
 
-    // Assert
     expect(drops).toStrictEqual([
       ['eventmap.actions', 1],
       ['eventmap.list.items', 1],
@@ -318,7 +288,6 @@ describe('the live details, parsed whole', () => {
   const OUT = parsePlaceDetails(detailsLive as unknown as ApiEnvelope<unknown>);
 
   it('keeps every detail and every block the fixture holds', () => {
-    // Nothing dropped: a drop here is the parser rejecting something real.
     expect(Object.keys(OUT).sort()).toEqual(Object.keys(RAW).sort());
     for (const [id, raw] of Object.entries(RAW)) {
       expect(OUT[id]?.blocks).toHaveLength(raw.blocks.length);
@@ -326,7 +295,6 @@ describe('the live details, parsed whole', () => {
   });
 
   it('reads every detail back unchanged', () => {
-    // Assert
     expect(OUT).toStrictEqual(RAW);
   });
 

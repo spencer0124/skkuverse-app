@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent } from 'react';
 import { track } from '@/platform/analytics';
 import type { TransitLoadSurface } from '@/platform/analytics.types';
 
-/** WHY: a retry that fails again keeps `failed` true, so it is the same failure, not a second one. */
 export function useTransitLoadError(
   surface: TransitLoadSurface,
   itemId: string | undefined,

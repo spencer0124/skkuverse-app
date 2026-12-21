@@ -2,31 +2,25 @@ import { useEffect, useState } from 'react';
 import { useLaunchStore } from '@skkuverse/shared';
 import { isTrackingAnswered, settleTracking } from '@/platform/tracking';
 
-// WHY: a request iOS never answers must not hold an ad slot shut.
-const MAX_WAIT_MS = 30_000;
+const TRACKING_ANSWER_TIMEOUT_MS = 30_000;
 
-/**
- * WHY: on iOS the first ad request waits for the App Tracking Transparency answer, so an allowed user's
- * request carries the advertising id. The dialog never shows over the launch splash, and a slot that is
- * not `wanted` never raises it.
- */
-export function useAdsReady(wanted = true): boolean {
+export function useAdsReady(mayPromptTracking = true): boolean {
   const splashUp = useLaunchStore((s) => s.splashUp);
-  const [ready, setReady] = useState(isTrackingAnswered);
+  const [trackingSettled, setTrackingSettled] = useState(isTrackingAnswered);
 
   useEffect(() => {
-    if (!wanted || ready || splashUp) return;
+    if (!mayPromptTracking || trackingSettled || splashUp) return;
     let live = true;
-    const release = () => {
-      if (live) setReady(true);
+    const settle = () => {
+      if (live) setTrackingSettled(true);
     };
-    void settleTracking().then(release);
-    const timer = setTimeout(release, MAX_WAIT_MS);
+    void settleTracking().then(settle);
+    const timer = setTimeout(settle, TRACKING_ANSWER_TIMEOUT_MS);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [wanted, ready, splashUp]);
+  }, [mayPromptTracking, trackingSettled, splashUp]);
 
-  return ready;
+  return trackingSettled;
 }

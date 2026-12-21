@@ -1,15 +1,3 @@
-// Every external action a workflow runs is pinned to a commit, and Dependabot
-// keeps the pins current (the server's workflow-pins test, ported):
-//
-//   - each `uses:` in `.github/workflows/*.yml` is a local `./...` workflow or
-//     `<owner>/<repo>[/<path>]@<40 hex>` followed by `# v<version>`, so a tag
-//     moved upstream cannot change what runs, and a reader still sees which
-//     release it is;
-//   - `.github/dependabot.yml` updates the `github-actions` ecosystem monthly,
-//     seven days after a release, as one grouped pull request into `dev`, and on
-//     npm only the `@skkuverse/*` packages.
-//
-// Patterns rather than a YAML parser: the repo avoids the dependency.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -20,7 +8,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOWS = '.github/workflows';
 const PINNED = /^[\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[0-9a-f]{40} # v\d+(?:\.\d+)*$/;
 
-/** `<line>: <uses value>` for each `uses:` that is neither local nor pinned to a SHA with its version. */
 function unpinnedUses(yaml) {
   return yaml.split('\n').flatMap((line, i) => {
     const value = /^\s*(?:-\s+)?uses:\s*(.*?)\s*$/.exec(line)?.[1];

@@ -1,19 +1,12 @@
-// Every GitHub link to a skkuverse repository names the owner and a public
-// repository from repo-links.json, so moving the repositories to another owner
-// is one edit there plus the rewrite command the failure prints. A link to a
-// private repository, or an `owner/repo#NN` issue reference to one, answers
-// 404 to a reader who is signed out.
-//
-// Every URL the check refuses is built from parts below: a literal one would
-// make this file match its own cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SELF = relative(root, fileURLToPath(import.meta.url));
 const config = JSON.parse(readFileSync(join(root, 'repo-links.json'), 'utf8'));
 
 const REPO = '(skkuverse[\\w-]*)(?![\\w-])';
@@ -23,7 +16,6 @@ const PATTERNS = [
   { kind: 'issue', re: new RegExp(`(?<![\\w./-])([\\w-]+)/(skkuverse[\\w.-]*)#\\d+`, 'g') },
 ];
 
-/** Each reference in `text` that leaves the configured owner or its public repositories. */
 function badReferences(text, { owner, public: open }) {
   return text.split('\n').flatMap((line, i) =>
     PATTERNS.flatMap(({ kind, re }) =>
@@ -34,14 +26,13 @@ function badReferences(text, { owner, public: open }) {
   );
 }
 
-const url = (...parts) => parts.join('/');
 const cfg = { owner: 'spencer0124', public: ['skkuverse-server', 'skkuverse-app', 'skkuverse-miniapp'] };
 
 test('a link to a public repository under the configured owner passes', () => {
   const text = [
-    url('https://github.com', cfg.owner, 'skkuverse-miniapp', 'blob/main/docs/reference/protocol.md'),
-    `git@${url('github.com:' + cfg.owner, 'skkuverse-server.git')}`,
-    url(`https://${cfg.owner}.github.io`, 'skkuverse-miniapp', ''),
+    `https://github.com/${cfg.owner}/skkuverse-miniapp/blob/main/docs/reference/protocol.md`,
+    `git@github.com:${cfg.owner}/skkuverse-server.git`,
+    `https://${cfg.owner}.github.io/skkuverse-miniapp/`,
     `${cfg.owner}/skkuverse-app#12`,
   ].join('\n');
   assert.deepEqual(badReferences(text, cfg), []);
@@ -49,18 +40,18 @@ test('a link to a public repository under the configured owner passes', () => {
 
 test('a link under the wrong owner fails, whatever follows it', () => {
   const text = [
-    url('https://github.com', 'skkuverse', 'skkuverse-server'),
-    `${url('https://github.com', 'another-owner', 'skkuverse-web')}, followed by text`,
-    `${url('https://github.com', 'skkuverse', 'skkuverse-app')}.`,
+    'https://github.com/skkuverse/skkuverse-server',
+    'https://github.com/another-owner/skkuverse-web, followed by text',
+    'https://github.com/skkuverse/skkuverse-app.',
   ].join('\n');
   assert.deepEqual(badReferences(text, cfg).map((r) => r.kind), ['link', 'link', 'link']);
 });
 
 test('a link to a private repository fails, the github.io form included', () => {
   const text = [
-    url('https://github.com', cfg.owner, 'skkuverse', 'issues/49'),
-    url('https://github.com', cfg.owner, 'skkuverse-web'),
-    url(`https://${cfg.owner}.github.io`, 'skkuverse-web'),
+    `https://github.com/${cfg.owner}/skkuverse/issues/49`,
+    `https://github.com/${cfg.owner}/skkuverse-web`,
+    `https://${cfg.owner}.github.io/skkuverse-web`,
   ].join('\n');
   assert.equal(badReferences(text, cfg).length, 3);
 });
@@ -76,7 +67,9 @@ test('a file path or a package name is not an issue reference', () => {
 });
 
 test(`every tracked file links only to ${config.owner}'s public repositories`, () => {
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+    .split('\0')
+    .filter((file) => file && file !== SELF);
   const found = files.flatMap((file) => {
     const buf = readFileSync(join(root, file));
     if (buf.includes(0)) return [];

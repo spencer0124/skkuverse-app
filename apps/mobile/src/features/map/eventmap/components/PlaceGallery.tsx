@@ -1,9 +1,3 @@
-/**
- * WHY: photos are keyed by URL, not block id: ids repeat across places, the sheet stays mounted across pins,
- * and expo-image holds the old bitmap until the new one loads. A plain React Native ScrollView, since a
- * gorhom scrollable cannot nest inside another.
- */
-
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
@@ -40,8 +34,7 @@ const SOLO_MAX_WIDTH = 320;
 const SOLO_MAX_HEIGHT = 440;
 const SHEET_MAX_WIDTH = 600;
 
-/** WHY: media keys are content-hashed, so a URL's aspect never changes and a reopened sheet starts at the right height. */
-const soloAspects = new Map<string, number>();
+const lastLoadedAspectByUrl = new Map<string, number>();
 
 export function PlaceGallery({ images }: { images: readonly PlaceImage[] }) {
   const styles = useStyles();
@@ -93,7 +86,6 @@ export function PlaceGallery({ images }: { images: readonly PlaceImage[] }) {
         </ScrollView>
       )}
 
-      {/* QUIRK(ios): a Modal's children stay mounted until its dismiss finishes, and Fabric's ScrollView emits onMomentumScrollEnd when it leaves the window, so a pager that wrote openIndex reopened the viewer on every X. */}
       <Modal
         visible={openIndex !== null}
         animationType="fade"
@@ -110,7 +102,6 @@ export function PlaceGallery({ images }: { images: readonly PlaceImage[] }) {
   );
 }
 
-/** WHY: dark in either theme; a caption and the close mark sit on the photo and are static white. */
 function ViewerPages({
   images,
   viewerRef,
@@ -161,7 +152,6 @@ function ViewerPages({
   );
 }
 
-/** WHY: an upward sheet drag past the tap slop is left alone, even before a nested ScrollView claims it. */
 function useTapNotDrag(onTap: () => void) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
@@ -211,7 +201,6 @@ function GalleryThumbnail({
   );
 }
 
-/** WHY: `contain`, not `cover`: before the aspect loads, a wrong guess letterboxes rather than cutting the poster. */
 function SoloImage({
   uri,
   caption,
@@ -224,7 +213,7 @@ function SoloImage({
   const styles = useStyles();
   const tap = useTapNotDrag(onOpen);
   const { width: windowWidth } = useWindowDimensions();
-  const [aspect, setAspect] = useState(() => soloAspects.get(uri) ?? SOLO_IMAGE_DEFAULT_ASPECT);
+  const [aspect, setAspect] = useState(() => lastLoadedAspectByUrl.get(uri) ?? SOLO_IMAGE_DEFAULT_ASPECT);
   const size = useMemo(() => {
     const column = Math.min(windowWidth, SHEET_MAX_WIDTH) - 2 * SHEET_GUTTER;
     return soloImageSize(aspect, Math.min(column, SOLO_MAX_WIDTH), SOLO_MAX_HEIGHT);
@@ -239,7 +228,7 @@ function SoloImage({
         onLoad={(event) => {
           const loaded = event.source.width / event.source.height;
           if (!Number.isFinite(loaded) || loaded <= 0) return;
-          soloAspects.set(uri, loaded);
+          lastLoadedAspectByUrl.set(uri, loaded);
           setAspect(loaded);
         }}
         accessibilityLabel={caption ?? undefined}
@@ -258,10 +247,6 @@ function SoloImage({
   );
 }
 
-/**
- * WHY: the shimmer sits behind the image, so a cached photo covers it on its first frame; it goes on
- * `onDisplay` (drawn, not just fetched) or `onError`.
- */
 function LoadingImage({
   uri,
   style,

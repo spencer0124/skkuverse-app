@@ -1,9 +1,7 @@
 import type { DiagnosticReport } from './diagnostics.types';
 
-/** WHY: the values the `auth_state` user property already takes, so one word names one state. */
 export type AuthStateValue = 'anon' | 'google' | 'signed_out';
 
-/** WHY: read before the launch signs anyone in or registers the device, so it is what the data brought along. */
 export type InstallArrival = {
   auth_state: AuthStateValue;
   onboarded: boolean;
@@ -21,10 +19,6 @@ export function authStateOf(user: { isAnonymous: boolean } | null): AuthStateVal
   return user.isAnonymous ? 'anon' : 'google';
 }
 
-/**
- * WHY: no stored identifier is a first run, never a move: an install from before this code holds none,
- * so it cannot be told from one that arrived.
- */
 export function decideInstallMove(stored: string | null, current: string | null): InstallMove {
   if (current === null) return { kind: 'unavailable' };
   if (stored === null) return { kind: 'first_run', identifier: current };

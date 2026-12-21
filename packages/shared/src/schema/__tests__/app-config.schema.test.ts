@@ -3,13 +3,6 @@ import { parseAppConfig } from '../app-config.schema';
 import type { ApiEnvelope } from '../../api/types';
 import production from '../__fixtures__/app-config.production.json';
 
-/**
- * `webview.bridgeOrigins` is a SECURITY list — it decides which pages may reach
- * the native bridge from the /webview shell. Every degraded path here must
- * shrink the grant, never widen it, which is the opposite of how the rest of
- * this package falls back (useMapConfig serves defaults when the API dies).
- */
-
 const envelope = (data: unknown): ApiEnvelope<unknown> => ({
   meta: { code: 200 },
   data,
@@ -57,7 +50,6 @@ describe('parseAppConfig — version gate', () => {
     for (const minOsVersion of [16.4, 24, null, '', 'abc', '16.x', '16..4', '-1', '16.4 beta', '16.4.1.2']) {
       expect(parseAppConfig(envelope({ ios: { minVersion: '3.6.2', minOsVersion } })).ios.minOsVersion).toBeNull();
     }
-    // An Android floor is an API level, never a dotted version.
     for (const minOsVersion of [24, '7.0', '24.1', '', 'API 24', '-1']) {
       expect(parseAppConfig(envelope({ android: { minVersion: '3.6.2', minOsVersion } })).android.minOsVersion).toBeNull();
     }
@@ -78,8 +70,6 @@ describe('parseAppConfig — bridgeOrigins (fail-closed)', () => {
   });
 
   it('grants nothing when the section is missing or malformed', () => {
-    // An older server, a partial response, or a shape change must all mean
-    // "grant nobody" — never a baked-in default list.
     for (const data of [
       { ...platforms },
       { ...platforms, webview: null },
@@ -95,8 +85,6 @@ describe('parseAppConfig — bridgeOrigins (fail-closed)', () => {
   });
 
   it('normalizes entries to bare origins so comparison can match', () => {
-    // The client compares against `new URL(pageUrl).origin`, which never has a
-    // path or trailing slash. An un-normalized entry would silently never match.
     const cfg = parseAppConfig(
       envelope({
         ...platforms,
@@ -210,13 +198,10 @@ describe('parseAppConfig — miniapps.origins', () => {
 
 describe('parseAppConfig — games.origins', () => {
   it('parses origin → game id', () => {
-    // Arrange
     const origins = { 'https://apple-game.game.skkuverse.com': 'apple-game' };
 
-    // Act
     const cfg = parseAppConfig(envelope({ ...platforms, games: { origins } }));
 
-    // Assert
     expect(cfg.games.origins).toStrictEqual(origins);
   });
 
@@ -227,7 +212,6 @@ describe('parseAppConfig — games.origins', () => {
   });
 
   it('drops entries a page origin could never match, or whose id is not a registry id', () => {
-    // Act
     const cfg = parseAppConfig(
       envelope({
         ...platforms,
@@ -244,17 +228,14 @@ describe('parseAppConfig — games.origins', () => {
       }),
     );
 
-    // Assert
     expect(cfg.games.origins).toStrictEqual({ 'https://apple-game.game.skkuverse.com': 'apple-game' });
   });
 
   it('keeps game origins out of the mini-app map and the bridge list', () => {
-    // Act
     const cfg = parseAppConfig(
       envelope({ ...platforms, games: { origins: { 'https://apple-game.game.skkuverse.com': 'apple-game' } } }),
     );
 
-    // Assert
     expect(cfg.miniapps.origins).toStrictEqual({});
     expect(cfg.webview.bridgeOrigins).toStrictEqual([]);
   });
@@ -262,7 +243,6 @@ describe('parseAppConfig — games.origins', () => {
 
 describe('parseAppConfig — the published fixture', () => {
   it('reads the production response whole', () => {
-    // Act & Assert
     expect(parseAppConfig(envelope(production.data))).toMatchSnapshot();
   });
 });
@@ -280,37 +260,30 @@ describe('parseAppConfig — an unreadable response', () => {
   it.each([undefined, null, 'x', 0, 5, true, [], [platforms], {}, { ios: 'x', android: [], webview: 5, web: true, miniapps: 'x', games: [] }])(
     'reads %j as no config, granting nothing and gating nobody',
     (data) => {
-      // Act & Assert
       expect(parseAppConfig(envelope(data))).toStrictEqual(NO_CONFIG);
     },
   );
 
   it('gives every response its own copy of the defaults', () => {
-    // Act
     const first = parseAppConfig(envelope(null));
     const second = parseAppConfig(envelope(null));
 
-    // Assert
     expect(first.webview.bridgeOrigins).not.toBe(second.webview.bridgeOrigins);
     expect(first.games.origins).not.toBe(second.games.origins);
     expect(first.ios).not.toBe(second.ios);
   });
 
   it('reads a blank minVersion and updateUrl as missing, gating nobody and offering no store link', () => {
-    // Act
     const blank = { minVersion: '', updateUrl: '' };
     const cfg = parseAppConfig(envelope({ ios: blank, android: blank }));
 
-    // Assert
     expect(cfg.ios).toStrictEqual({ minVersion: '0.0.0', updateUrl: null, minOsVersion: null });
     expect(cfg.android).toStrictEqual({ minVersion: '0.0.0', updateUrl: null, minOsVersion: null });
   });
 
   it('reads each platform field on its own', () => {
-    // Act
     const cfg = parseAppConfig(envelope({ ios: { minVersion: '', updateUrl: '' }, android: { minVersion: 3, updateUrl: 5 } }));
 
-    // Assert
     expect(cfg.ios).toStrictEqual({ minVersion: '0.0.0', updateUrl: null, minOsVersion: null });
     expect(cfg.android).toStrictEqual({ minVersion: '0.0.0', updateUrl: null, minOsVersion: null });
   });
@@ -318,7 +291,6 @@ describe('parseAppConfig — an unreadable response', () => {
 
 describe('parseAppConfig — origins as a URL reads them', () => {
   it('normalizes a bridge origin and a web origin the way URL does', () => {
-    // Act
     const cfg = parseAppConfig(
       envelope({
         webview: { bridgeOrigins: ['https://A.TEST', 'https://b.test:443/x', ' https://c.test'] },
@@ -326,13 +298,11 @@ describe('parseAppConfig — origins as a URL reads them', () => {
       }),
     );
 
-    // Assert
     expect(cfg.webview.bridgeOrigins).toStrictEqual(['https://a.test', 'https://b.test', 'https://c.test']);
     expect(cfg.web.origin).toBe('https://skkuverse.com');
   });
 
   it('keeps an origin-map key only when it is already the bare origin URL makes of it', () => {
-    // Act
     const cfg = parseAppConfig(
       envelope({
         miniapps: {
@@ -349,7 +319,6 @@ describe('parseAppConfig — origins as a URL reads them', () => {
       }),
     );
 
-    // Assert
     expect(Object.entries(cfg.miniapps.origins)).toStrictEqual([
       ['https://b.mini.skkuverse.com', 'b'],
       ['https://d.mini.skkuverse.com:8443', 'd'],
@@ -360,10 +329,8 @@ describe('parseAppConfig — origins as a URL reads them', () => {
 
 describe('parseAppConfig — the retired features section', () => {
   it('drops a features section, so a body cached while the shell switch was served decides nothing', () => {
-    // Act
     const cfg = parseAppConfig(envelope({ ...platforms, features: { sharedMapShell: false } }));
 
-    // Assert
     expect('features' in cfg).toBe(false);
   });
 });

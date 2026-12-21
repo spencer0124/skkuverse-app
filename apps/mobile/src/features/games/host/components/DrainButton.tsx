@@ -7,7 +7,6 @@ import { SdsRadius, type FgColorName } from '@skkuverse/shared';
 interface Props {
   label: string;
   durationMs: number;
-  /** WHY: false holds the fill where it is (an ad on screen, the app in the background). */
   running: boolean;
   done: boolean;
   enabled: boolean;
@@ -16,10 +15,6 @@ interface Props {
   onExpire(): void;
 }
 
-/**
- * WHY: the label is drawn twice, on the pale track and on the fill that clips its copy, so it stays crisp
- * wherever the edge is. The JS clock decides when time is up; the fill only draws it on the UI thread.
- */
 export function DrainButton({ label, durationMs, running, done, enabled, busy, onPress, onExpire }: Props) {
   const styles = useStyles();
   const remaining = useRef(durationMs);

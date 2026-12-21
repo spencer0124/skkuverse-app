@@ -1,4 +1,3 @@
-/** WHY: both schemes' definitions are built at module load, as `createThemedStyles` builds its sheets; a render only resolves a cached selection. */
 import { SdsRadius, SdsSpacing, type ColorMode } from '@skkuverse/shared';
 import { useResolvedScheme } from './ColorSchemeProvider';
 import {

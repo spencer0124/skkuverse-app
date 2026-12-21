@@ -1,8 +1,3 @@
-/**
- * WHY: each link is held until what it needs has arrived, then opened or abandoned after
- * `PLACE_LINK_ABANDON_MS`. A place a page opened is pushed over what is open and replaces nothing.
- */
-
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { logMapPlaceNotFound } from '@/platform/analytics';
@@ -44,7 +39,6 @@ export function useMapLinks(): void {
     request: MapSheetRequestOf<'skku_building'>;
     origin?: PageOrigin;
   } | null>(null);
-  /** WHY: held until the feed answers, so the sheet draws the stop's routes from its first frame. */
   const [pendingFed, setPendingFed] = useState<{
     request: MapSheetRequest;
     kind: FedPlaceKind;
@@ -59,8 +53,6 @@ export function useMapLinks(): void {
     [queryClient],
   );
 
-  // WHY: no root-layout consumer: `redirectSystemPath` already returned this tab, so it is mounted, and only it
-  // can resolve a placeId.
   useEffect(() => {
     const tryConsume = () => {
       const p = pendingMapPlaceLink.consume('map');
@@ -69,18 +61,14 @@ export function useMapLinks(): void {
       if (origin) {
         devLog('map.placeFromPage', { placeId: p.placeId });
       } else if (decideLinkArrival(p.source) === 'startOver') {
-        // WHY: a station linked over an open stop would stack on it, and a page's return focus would re-raise the sheet.
         closeSheet('map', { kind: 'linkArrival' });
       } else {
-        // WHY: a place asked for from a place sheet replaces that place, and the
-        // chip under it stays; the return focus must not re-raise the old card.
         const open = topmostEntry(useMapStore.getState().tasks.map, 'event');
         if (open) closeSheet('map', { kind: 'linkArrival', id: open.id });
       }
       const request = toSheetRequest(p, views);
       const fed = fedKindOf(p.kind);
       if (!request) return;
-      // WHY: a building needs nothing but its id, so it does not wait on the event markers.
       if (request.kind === 'skku_building') {
         prefetchBuilding(Number(request.placeId));
         setPendingBuilding({ request, origin });
@@ -89,11 +77,10 @@ export function useMapLinks(): void {
       } else if (fed && views[fed]?.layersFromFeed) {
         setPendingFed({ request, kind: fed, placeId: p.placeId, origin });
       } else {
-        // WHY: a station's sheet frames itself from the page it fetches, so nothing waits here.
         openPlace(request, undefined, origin);
       }
     };
-    tryConsume(); // WHY: a cold-start link was set before this tree existed
+    tryConsume();
     return pendingMapPlaceLink.subscribe(tryConsume);
   }, [openPlace, prefetchBuilding, views]);
 
@@ -103,16 +90,14 @@ export function useMapLinks(): void {
       const link = pendingMapChipLink.consume();
       if (link) setPendingChip(link);
     };
-    take(); // WHY: a cold-start link was set before this tree existed
+    take();
     return pendingMapChipLink.subscribe(take);
   }, []);
 
-  // WHY: the host runs a chip in the tab in front, and a warm link is stashed before navigating to this tab.
   const activeTab = useMapStore((s) => s.activeTab);
   useEffect(() => {
     if (!pendingChip) return;
     if (!mapConfig || activeTab !== 'map') {
-      // WHY: abandoned like a place link, so a late chip never yanks the camera after the user moved on.
       const abandon = setTimeout(() => {
         devLog('map.chipLinkAbandoned', { chipId: pendingChip.chipId });
         setPendingChip(null);
@@ -121,7 +106,6 @@ export function useMapLinks(): void {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the link consumed once the config can name the chip
     setPendingChip(null);
-    // WHY: an id this config does not serve runs nothing, and neither does a `layers` chip under the native shell.
     const chip = chipOfTap(tabScope, 'map', mapConfig.chips, pendingChip.chipId);
     if (!chip) {
       devLog('map.chipLinkNotFound', { chipId: pendingChip.chipId });
@@ -135,7 +119,6 @@ export function useMapLinks(): void {
     if (!pendingFed) return;
     const layers = fedPlaceLayers(pendingFeed, pendingFed.placeId);
     if (layers === null) {
-      // WHY: abandoned like a place link, so a late sheet never yanks the camera after the user moved on.
       const abandon = setTimeout(() => {
         devLog('map.fedLinkAbandoned', { kind: pendingFed.kind, placeId: pendingFed.placeId });
         setPendingFed(null);
@@ -149,13 +132,10 @@ export function useMapLinks(): void {
 
   useSearchedBuilding('map');
 
-  // WHY: a cold-start link routinely beats the config request.
   useEffect(() => {
     if (!pendingBuilding || !mapConfig) return;
     const timer = setTimeout(() => {
       openPlace(pendingBuilding.request, undefined, pendingBuilding.origin);
-      // WHY: cleared here, not before the timer: `pendingBuilding` is a dependency, so clearing it first re-runs the
-      // effect, whose cleanup would clear the timeout that opens the sheet.
       setPendingBuilding(null);
     }, PRESENT_AFTER_MS);
     return () => clearTimeout(timer);
@@ -164,7 +144,6 @@ export function useMapLinks(): void {
   useEffect(() => {
     if (!pendingPlace) return;
 
-    // WHY: abandon rather than fire late; offline, `settled` can take minutes, and the camera would yank then.
     const abandon = setTimeout(() => setPendingPlace(null), PLACE_LINK_ABANDON_MS);
     if (!eventPlaces.settled) return () => clearTimeout(abandon);
     clearTimeout(abandon);
@@ -172,15 +151,12 @@ export function useMapLinks(): void {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the link consumed once the async marker fetch settles; the camera and sheet it drives are native
     setPendingPlace(null);
     const place = eventPlaces.byId.get(pendingPlace.placeId);
-    // WHY: logged, since nothing on screen says why a stale or mistyped id opened no sheet.
     if (!place) {
       devLog('campus.placeNotFound', { placeId: pendingPlace.placeId });
       logMapPlaceNotFound({ placeId: pendingPlace.placeId });
       return;
     }
 
-    // WHY: the camera leads and the sheet opens PRESENT_AFTER_MS later, the same wait
-    // as a searched building's. The campus selection stays, as it does for that one.
     setTimeout(() => moveTo(toPlaceCamera(mapConfig, place), { request: 'sheet' }), CAMERA_LEAD_MS);
     const request = toPlaceRequest(place, pendingPlace.source);
     const { origin } = pendingPlace;

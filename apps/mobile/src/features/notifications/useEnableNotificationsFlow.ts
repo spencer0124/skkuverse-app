@@ -5,7 +5,6 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useNotificationStore, useSettingsStore } from '@skkuverse/shared';
 import {
   checkPermission,
-  ensureRegistered,
   getDeviceToken,
   requestPermission,
   requestPermissionInteractive,
@@ -16,12 +15,9 @@ import { logHandledError } from '@/platform/crashlytics';
 
 interface UseEnableNotificationsFlowOptions {
   onResolved: (outcome: { granted: boolean }) => void;
-  /** WHY: onboarding passes none, since `seedOnboardingPreferences` already writes `enabled: true`. */
-  additionalOnGranted?: () => Promise<void> | void;
 }
 
 export async function registerCurrentDeviceForNotifications(): Promise<void> {
-  await ensureRegistered();
   const fcmToken = await getDeviceToken();
   if (!fcmToken) return;
   useNotificationStore.getState().setFcmToken(fcmToken);
@@ -48,21 +44,13 @@ export async function registerCurrentDeviceForNotifications(): Promise<void> {
   useNotificationStore.getState().setIsTokenRegistered(true);
 }
 
-/**
- * QUIRK(ios): a denied permission never re-prompts, so `denied` opens the OS settings and the return to
- * the foreground re-checks; `sentToSettingsRef` keeps every other foreground return a no-op.
- */
-export function useEnableNotificationsFlow({
-  onResolved,
-  additionalOnGranted,
-}: UseEnableNotificationsFlowOptions) {
+/** a denied permission never re-prompts on iOS. */
+export function useEnableNotificationsFlow({ onResolved }: UseEnableNotificationsFlowOptions) {
   const sentToSettingsRef = useRef(false);
 
   const onResolvedRef = useRef(onResolved);
-  const additionalOnGrantedRef = useRef(additionalOnGranted);
   useEffect(() => {
     onResolvedRef.current = onResolved;
-    additionalOnGrantedRef.current = additionalOnGranted;
   });
 
   const runGrantedSideEffects = useCallback(async () => {
@@ -71,20 +59,11 @@ export function useEnableNotificationsFlow({
     } catch (err) {
       logHandledError('notifications/register', err);
     }
-    const extra = additionalOnGrantedRef.current;
-    if (extra) {
-      try {
-        await extra();
-      } catch (err) {
-        logHandledError('notifications/additional-on-granted', err);
-      }
-    }
   }, []);
 
   const handleEnable = useCallback(async () => {
     const prior = useNotificationStore.getState().permissionStatus;
-    // QUIRK(android): ask even when the status reads denied. A device never asked reads denied on 13+ and
-    // can still show the dialog; only a permanent denial answers without one (requestPermissionInteractive).
+    // a device never asked reads denied on Android 13+ and can still show the dialog; only a permanent denial answers without one.
     if (Platform.OS === 'android') {
       const { status, settingsOnly } = await requestPermissionInteractive();
       useNotificationStore.getState().setPermissionStatus(status);
@@ -94,7 +73,6 @@ export function useEnableNotificationsFlow({
         onResolvedRef.current({ granted });
         return;
       }
-      // WHY: only when no dialog can appear, so a first refusal is not bounced into Settings.
       if (settingsOnly) {
         sentToSettingsRef.current = true;
         await openOsSettings();
@@ -121,7 +99,7 @@ export function useEnableNotificationsFlow({
     const sub = AppState.addEventListener('change', async (nextState) => {
       if (nextState !== 'active' || !sentToSettingsRef.current) return;
       sentToSettingsRef.current = false;
-      // QUIRK(android): requestPermission() reports authorized whatever the user did in Settings.
+      // on Android requestPermission() reports authorized whatever the user did in Settings.
       const status = Platform.OS === 'android' ? await checkPermission() : await requestPermission();
       useNotificationStore.getState().setPermissionStatus(status);
       const granted = status === 'authorized' || status === 'provisional';

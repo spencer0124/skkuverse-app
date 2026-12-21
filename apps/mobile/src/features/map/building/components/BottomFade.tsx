@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+import MaskedView from '@react-native-masked-view/masked-view';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { SdsSpacing } from '@skkuverse/shared';
+
+const FADE_HEIGHT = SdsSpacing.x8;
+const FADE_STOPS = [
+  { offset: 0, opacity: 1 },
+  { offset: 0.4, opacity: 0.78 },
+  { offset: 0.75, opacity: 0.32 },
+  { offset: 1, opacity: 0 },
+];
+
+interface BottomFadeProps {
+  width: number;
+  height: number;
+  children: ReactNode;
+}
+
+export function BottomFade({ width, height, children }: BottomFadeProps) {
+  return (
+    <MaskedView
+      style={{ width, height }}
+      maskElement={
+        <Svg width={width} height={height}>
+          <Defs>
+            <LinearGradient id="bottom-fade" x1="0" y1="0" x2="0" y2="1">
+              {FADE_STOPS.map((stop) => (
+                <Stop key={stop.offset} offset={stop.offset} stopOpacity={stop.opacity} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={width} height={height - FADE_HEIGHT} />
+          <Rect x="0" y={height - FADE_HEIGHT} width={width} height={FADE_HEIGHT} fill="url(#bottom-fade)" />
+        </Svg>
+      }
+    >
+      {children}
+    </MaskedView>
+  );
+}

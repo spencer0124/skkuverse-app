@@ -1,11 +1,15 @@
 import React from 'react';
 import { View } from 'react-native';
 import {
+  BUTTON_SIZE_TYPOGRAPHY,
   Button,
   ColorSchemeProvider,
   Txt,
+  buttonSurfaceToken,
   buttonVariantMap,
+  txtSlot,
   useResolvedScheme,
+  useStaticPressFeedback,
   type ButtonDisplay,
   type ButtonSize,
   type ButtonTone,
@@ -16,8 +20,7 @@ import { Group } from './Group';
 import { Row } from './Row';
 import { useStyles } from './Section';
 import { DARK_BACKDROP_NAME, noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
-import { BUTTON_SIZE_TYPOGRAPHY, buttonCatalog, buttonSurfaceToken, txtSlot } from './catalog.rules';
+import { buttonCatalog } from './catalog.rules';
 
 const { tone: TONES, variant: VARIANTS, size: SIZES, display: DISPLAYS } = buttonVariantMap;
 
@@ -116,7 +119,7 @@ function StaticPressedButton({
 }) {
   const scheme = useResolvedScheme();
   const styles = buttonCatalog.resolve(scheme, { tone, variant, size, display, disabled: false });
-  const press = useStaticPress({ bg: buttonSurfaceToken(tone, variant) });
+  const press = useStaticPressFeedback({ bg: buttonSurfaceToken(tone, variant) });
   const contentScale = display === 'full';
 
   return (

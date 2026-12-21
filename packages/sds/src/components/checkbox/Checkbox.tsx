@@ -1,4 +1,3 @@
-/** WHY: the touch stays React Native's `Pressable`, which reaches the handler while disabled, so a disabled press can wiggle the box. */
 import React, { type ReactNode, useCallback, useEffect } from 'react';
 import {
   Pressable,

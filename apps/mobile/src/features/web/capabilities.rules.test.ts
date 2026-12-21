@@ -8,7 +8,6 @@ import {
 } from './capabilities.rules';
 
 const ALLOWED = ['https://webview.legacy.example.com'];
-// `miniapps.origins`: each first-party mini-app origin and the one app it belongs to.
 const MINIAPP_ORIGINS = {
   'https://eskara.miniapp.skkuverse.com': 'eskara-2026',
   'https://mukja.mini.skkuverse.com': 'mukja',
@@ -33,8 +32,6 @@ test('ignores path, query and hash when matching the origin', () => {
 });
 
 test('grants nothing to a notice source page', () => {
-  // The case this whole gate exists for: an arbitrary university page now
-  // reaches this screen, and must not be able to drive the app.
   const caps = resolveWebviewCapabilities(
     'https://www.skku.edu/skku/campus/skk_comm/notice.do',
     ALLOWED,
@@ -44,8 +41,6 @@ test('grants nothing to a notice source page', () => {
 });
 
 test('grants nothing after the page navigates off the allowed origin', () => {
-  // A grant made when the screen opened would still be live here. Resolving
-  // per message from nativeEvent.url is what prevents that.
   const caps = resolveWebviewCapabilities('https://evil.test/landing', ALLOWED, MINIAPP_ORIGINS);
   expect([...caps]).toStrictEqual([]);
 });
@@ -62,8 +57,6 @@ test('does not match a look-alike host', () => {
 });
 
 test('treats http as a different origin from https', () => {
-  // Origin comparison includes the scheme, so a downgraded page loses the
-  // bridge rather than inheriting it.
   const caps = resolveWebviewCapabilities(
     'http://webview.legacy.example.com/',
     ALLOWED,
@@ -82,7 +75,6 @@ test('treats a non-default port as a different origin', () => {
 });
 
 test('grants nothing when the allowlist is empty (fail-closed)', () => {
-  // Config never fetched, fetch failed, or the server sent none.
   const caps = resolveWebviewCapabilities(
     'https://webview.legacy.example.com/',
     [],
@@ -98,8 +90,6 @@ test('grants nothing for an undefined or unparseable url', () => {
 });
 
 test('grants nothing for opaque origins that stringify to "null"', () => {
-  // `new URL('data:...').origin === 'null'`. If "null" ever entered the
-  // allowlist this would otherwise match.
   for (const url of ['data:text/html,<h1>hi</h1>', 'about:blank']) {
     expect([...resolveWebviewCapabilities(url, ALLOWED, MINIAPP_ORIGINS)]).toStrictEqual([]);
     expect([...resolveWebviewCapabilities(url, ['null'], MINIAPP_ORIGINS)]).toStrictEqual([]);
@@ -107,9 +97,6 @@ test('grants nothing for opaque origins that stringify to "null"', () => {
 });
 
 test('never grants web:navigate', () => {
-  // Our SPA has never sent it, and the old handler ran router.push() on it
-  // unguarded. Regression guard against it being re-added without a path
-  // allowlist.
   const caps = resolveWebviewCapabilities(
     'https://webview.legacy.example.com/',
     ALLOWED,
@@ -119,8 +106,6 @@ test('never grants web:navigate', () => {
 });
 
 test('grants web:haptic to a first-party page only', () => {
-  // The setlist mini app's counter buzzes the phone through it. A notice
-  // source page must not be able to.
   expect(resolveWebviewCapabilities('https://webview.legacy.example.com/', ALLOWED, MINIAPP_ORIGINS).includes('web:haptic')).toBe(true);
   expect(resolveWebviewCapabilities('https://www.skku.edu/notice.do', ALLOWED, MINIAPP_ORIGINS).includes('web:haptic')).toBe(false);
 });
@@ -132,8 +117,6 @@ test('bridgedOrigin returns the matched origin, or null', () => {
   expect(bridgedOrigin(undefined, ALLOWED)).toBe(null);
 });
 
-// ── Mini-app shell: the miniapp protocol's methods over the same gate ──
-
 const MINIAPP_ALLOWED = ['https://eskara.miniapp.skkuverse.com'];
 
 test('grants every miniapp notify method to an allowlisted mini-app origin', () => {
@@ -142,10 +125,8 @@ test('grants every miniapp notify method to an allowlisted mini-app origin', () 
 });
 
 test('grants a mini-app origin no game method', () => {
-  // Act
   const caps: readonly string[] = resolveMiniAppCapabilities('https://eskara.miniapp.skkuverse.com/', MINIAPP_ALLOWED, MINIAPP_ORIGINS, 'eskara-2026');
 
-  // Assert
   expect(caps.filter((method) => (GAME_NOTIFY_METHODS as readonly string[]).includes(method))).toStrictEqual([]);
   expect(caps.some((method) => method.startsWith('game.'))).toBe(false);
 });
@@ -163,28 +144,21 @@ test('grants a mini-app page nothing off the allowlist, or with none fetched', (
   }
 });
 
-// ── Grants bound to the app id (`miniapps.origins`) ──
-
 const BOTH_ALLOWED = ['https://webview.legacy.example.com', 'https://eskara.miniapp.skkuverse.com', 'https://mukja.mini.skkuverse.com'];
 
 test("grants a sibling mini app's origin nothing inside another app's shell", () => {
-  // Act
   const caps = resolveMiniAppCapabilities('https://mukja.mini.skkuverse.com/', BOTH_ALLOWED, MINIAPP_ORIGINS, 'eskara-2026');
 
-  // Assert
   expect([...caps]).toStrictEqual([]);
 });
 
 test("grants a mini app's own origin the full set in its own shell", () => {
-  // Act
   const caps = resolveMiniAppCapabilities('https://mukja.mini.skkuverse.com/spin', BOTH_ALLOWED, MINIAPP_ORIGINS, 'mukja');
 
-  // Assert
   expect([...caps]).toStrictEqual([...NOTIFY_METHODS]);
 });
 
 test('grants a mini-app shell nothing for a bridged origin no mini app owns, or without an id', () => {
-  // Assert
   expect([...resolveMiniAppCapabilities('https://webview.legacy.example.com/', BOTH_ALLOWED, MINIAPP_ORIGINS, 'mukja')]).toStrictEqual([]);
   expect([...resolveMiniAppCapabilities('https://mukja.mini.skkuverse.com/', BOTH_ALLOWED, MINIAPP_ORIGINS, undefined)]).toStrictEqual([]);
   expect([...resolveMiniAppCapabilities('https://webview.legacy.example.com/', BOTH_ALLOWED, MINIAPP_ORIGINS, undefined)]).toStrictEqual([]);
@@ -192,10 +166,8 @@ test('grants a mini-app shell nothing for a bridged origin no mini app owns, or 
 });
 
 test('grants a mini-app origin nothing in /webview', () => {
-  // Act
   const caps = resolveWebviewCapabilities('https://mukja.mini.skkuverse.com/', BOTH_ALLOWED, MINIAPP_ORIGINS);
 
-  // Assert
   expect([...caps]).toStrictEqual([]);
   expect([...resolveWebviewCapabilities('https://webview.legacy.example.com/', BOTH_ALLOWED, MINIAPP_ORIGINS)]).toStrictEqual([...FIRST_PARTY_CAPABILITIES]);
 });

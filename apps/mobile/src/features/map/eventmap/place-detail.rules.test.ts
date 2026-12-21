@@ -1,17 +1,5 @@
-/**
- * The festival place sheet's decisions.
- *
- * Two rules worth pinning, because each fails quietly in the UI:
- *
- * - `facts` is always in the section list. Most served places have no
- *   detail, and dropping the section took their opening hours with it.
- * - An unknown block type drops alone. An exhaustive check here would blank a
- *   whole body on an older build the day a new type ships.
- */
-
 import { describe, expect, it } from 'vitest';
 import {
-  heroGallery,
   highlightBlock,
   placeBody,
   placeSections,
@@ -19,6 +7,7 @@ import {
   SOLO_IMAGE_DEFAULT_ASPECT,
   soleInstagram,
   soloImageSize,
+  splitHero,
 } from './place-detail.rules';
 import type { I18nText } from '@skkuverse/shared';
 import type { PlaceAction, PlaceBlock, PlaceDetail } from './place-detail.types';
@@ -61,10 +50,6 @@ const imageBlock = (id: string, url: string): PlaceBlock => ({
 });
 
 describe('placeSections', () => {
-  // The regression that matters: most served places have no detail, and
-  // every one of them carries `hours` on the overlay wire. Returning an empty
-  // list here is what used to drop the facts card, and with it the opening
-  // times of five sixths of the map.
   it('gives a place with no detail its facts, so the hours still show', () => {
     expect(placeSections(null)).toEqual(['facts']);
   });
@@ -95,15 +80,11 @@ describe('highlightBlock', () => {
     expect(highlightBlock([textBlock('a'), tableBlock('b')])?.id).toBe('b');
   });
 
-  // The operator chooses the highlight by ordering their blocks, which is what
-  // replaced the old per-kind fallback table.
   it('lets the authored order decide between a list and a table', () => {
     expect(highlightBlock([tableBlock('t'), listBlock('l')])?.id).toBe('t');
     expect(highlightBlock([listBlock('l'), tableBlock('t')])?.id).toBe('l');
   });
 
-  // An older build must drop the one block it cannot draw, never the body. An
-  // exhaustive `never` here is what would blank the whole sheet.
   it('walks past a block type it does not know', () => {
     const unknown = { type: 'video', id: 'v' } as unknown as PlaceBlock;
     expect(highlightBlock([unknown, listBlock('l')])?.id).toBe('l');
@@ -112,7 +93,6 @@ describe('highlightBlock', () => {
 
 describe('placeBody', () => {
   it('folds consecutive images into one gallery, in order', () => {
-    // The food truck shape: a menu, then one photo per dish.
     const body = placeBody([tableBlock('menu'), imageBlock('p1', 'one.png'), imageBlock('p2', 'two.png')]);
     expect(body.map((i) => [i.type, i.id])).toEqual([
       ['block', 'menu'],
@@ -136,14 +116,17 @@ describe('placeBody', () => {
   });
 });
 
-describe('heroGallery', () => {
-  it('is null without an image', () => {
-    expect(heroGallery(placeBody([textBlock('a')]))).toBeNull();
+describe('splitHero', () => {
+  it('has no hero without an image, and keeps the whole body', () => {
+    const { hero, rest } = splitHero([textBlock('a')]);
+    expect(hero).toBeNull();
+    expect(rest.map((i) => i.id)).toEqual(['a']);
   });
 
-  it('takes the first gallery, whatever else is around it', () => {
-    const body = placeBody([textBlock('a'), imageBlock('i1', 'one.png'), textBlock('b'), imageBlock('i2', 'two.png')]);
-    expect(heroGallery(body)?.id).toBe('i1');
+  it('takes the first gallery as the hero, whatever else is around it, and leaves it out of the rest', () => {
+    const { hero, rest } = splitHero([textBlock('a'), imageBlock('i1', 'one.png'), textBlock('b'), imageBlock('i2', 'two.png')]);
+    expect(hero?.id).toBe('i1');
+    expect(rest.map((i) => i.id)).toEqual(['a', 'b', 'i2']);
   });
 });
 
@@ -239,7 +222,6 @@ describe('placeSheetOpensTall — a pin that names an area opens the sheet tall'
   });
 
   it('opens low for a zone, which the map above the sheet shows itself', () => {
-    // Only `kind` matters to the rule, so the ring's shape is not built out.
     const zone = { ...base, kind: 'polygon' } as unknown as MapOverlay;
     expect(placeSheetOpensTall(zone)).toBe(false);
   });

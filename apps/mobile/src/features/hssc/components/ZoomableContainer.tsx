@@ -42,28 +42,10 @@ export const ZoomableContainer = forwardRef<
   { contentWidth, contentHeight, onElementTap, onBackgroundTap, onReady, children },
   ref,
 ) {
-  // WHY: the window size is the first estimate so nothing flashes blank before onLayout corrects it.
   const dims = useWindowDimensions();
   const [containerW, setContainerW] = useState(dims.width);
   const [containerH, setContainerH] = useState(dims.height * 0.85);
   const [measured, setMeasured] = useState(false);
-
-  const onContainerLayout = useCallback(
-    (e: { nativeEvent: { layout: { width: number; height: number } } }) => {
-      const { width, height } = e.nativeEvent.layout;
-      setContainerW(width);
-      setContainerH(height);
-      if (!measured) {
-        setMeasured(true);
-        const fitScale = height / contentHeight;
-        scale.value = fitScale;
-        savedScale.value = fitScale;
-        onReady?.();
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the shared values are stable, and onReady fires once with the first layout
-    [measured, contentHeight],
-  );
 
   const initialScale = containerH / contentHeight;
   const minScale = initialScale * 0.7;
@@ -80,13 +62,28 @@ export const ZoomableContainer = forwardRef<
   const cW = useSharedValue(containerW);
   const cH = useSharedValue(containerH);
   const minS = useSharedValue(minScale);
-  // QUIRK(react-native-reanimated): writing shared values during render trips its strict-mode warning.
+  // Writing shared values during render trips reanimated's strict-mode warning.
   useEffect(() => {
     cW.value = containerW;
     cH.value = containerH;
     minS.value = minScale;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the shared values are stable refs
-  }, [containerW, containerH, minScale]);
+  }, [containerW, containerH, minScale, cW, cH, minS]);
+
+  const onContainerLayout = useCallback(
+    (e: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = e.nativeEvent.layout;
+      setContainerW(width);
+      setContainerH(height);
+      if (!measured) {
+        setMeasured(true);
+        const fitScale = height / contentHeight;
+        scale.value = fitScale;
+        savedScale.value = fitScale;
+        onReady?.();
+      }
+    },
+    [measured, contentHeight, onReady, scale, savedScale],
+  );
 
   const clampTranslation = useCallback(
     (tx: number, ty: number, s: number) => {
@@ -100,8 +97,7 @@ export const ZoomableContainer = forwardRef<
         y: clamp(ty, -maxTy, maxTy),
       };
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a worklet over shared values, which are stable refs
-    [contentWidth, contentHeight],
+    [contentWidth, contentHeight, cW, cH],
   );
 
   const pinchGesture = Gesture.Pinch()
@@ -215,7 +211,6 @@ export const ZoomableContainer = forwardRef<
         </View>
       ) : (
         <GestureDetector gesture={composed}>
-          {/* WHY: the outer view keeps the container size, which is the reference for tap coordinates. */}
           <Animated.View style={{ flex: 1 }}>
             <Animated.View
               style={[

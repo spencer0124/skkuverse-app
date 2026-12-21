@@ -1,5 +1,3 @@
-/** WHY: nothing here reads the detent; collapsed shows as much as fits (SEE: docs/explanation/bottom-sheet-system.md). */
-
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
@@ -13,11 +11,8 @@ import { FactsSection } from './FactsSection';
 import { PlaceBlocks } from './PlaceBlocks';
 import { placeSections, type PlaceSectionKey } from '../place-detail.rules';
 import type { PlaceDetail } from '../place-detail.types';
+import { placeIdOf } from '../../map-task.rules';
 import type { MapOverlay } from '../../overlay.types';
-
-export function placeIdOf(place: MapOverlay): string {
-  return place.tap?.kind === 'event' ? place.tap.placeId : place.id;
-}
 
 interface PlaceSheetScrollProps {
   place: MapOverlay;
@@ -40,7 +35,6 @@ export function PlaceSheetScroll({
 
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
 
-  // WHY: another pin tapped while the sheet is up starts the new place from the top.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [placeId]);

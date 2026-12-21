@@ -1,8 +1,3 @@
-/**
- * Every endpoint's path maps to a template that carries none of its ids, so a
- * log groups calls by endpoint. The table is keyed by endpoint: a new one does
- * not compile until it says which template it should have.
- */
 import { describe, expect, it } from 'vitest';
 import { ApiEndpoints } from '../endpoints';
 import { routeTemplate } from '../route-template';

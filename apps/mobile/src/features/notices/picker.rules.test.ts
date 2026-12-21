@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   computeOnboardingPickerSeed,
   resolvePickerSelection,
+  resolveTabSelection,
 } from './picker.rules';
 import type { NoticeTab } from './notices.types';
 
@@ -172,11 +173,11 @@ describe('resolvePickerSelection (post-rename)', () => {
   );
 
   it('returns stored when valid', () => {
-    expect(resolvePickerSelection(tab, ['lib-hssc'])).toEqual(['lib-hssc']);
+    expect(resolvePickerSelection(tab, ['lib-hssc']).ids).toEqual(['lib-hssc']);
   });
 
   it('falls back to defaultIds (common only — does NOT merge campus)', () => {
-    expect(resolvePickerSelection(tab, undefined)).toEqual(['lib-all']);
+    expect(resolvePickerSelection(tab, undefined).ids).toEqual(['lib-all']);
   });
 
   it('falls back to first source when defaults empty', () => {
@@ -187,27 +188,19 @@ describe('resolvePickerSelection (post-rename)', () => {
       { hssc: [], nsc: [] },
       3,
     );
-    expect(resolvePickerSelection(empty, undefined)).toEqual(['first']);
+    expect(resolvePickerSelection(empty, undefined).ids).toEqual(['first']);
   });
 });
 
-// ── The 건축학과 fallback — 2026-07 / 2026-09 department-picker bug ──────────
-//
-// These fixtures mirror the SERVER's categories.json, where the `dept` and
-// `general` tabs carry NO defaultIds key at all. That makes rung 2 a dead rung
-// for them, so any empty or unresolvable stored value drops to rung 3 and
-// renders sources[0] — 'arch' (건축학과) for dept, 'health' for general.
-// Reordering those arrays server-side silently changes which department a
-// broken save impersonates, which is why both tabs are pinned here.
 describe('resolvePickerSelection — the sources[0] fallback', () => {
   const deptTab = pickerTab(
     'dept',
     [
-      { id: 'arch', campus: 'nsc' }, // 건축학과 — first by Korean collation
+      { id: 'arch', campus: 'nsc' },
       { id: 'cs', campus: 'nsc' },
       { id: 'biz-undergrad', campus: 'hssc' },
     ],
-    [], // server sends no defaultIds for dept
+    [],
     { hssc: [], nsc: [] },
   );
 
@@ -217,68 +210,93 @@ describe('resolvePickerSelection — the sources[0] fallback', () => {
       { id: 'health', campus: null },
       { id: 'lib-all', campus: null },
     ],
-    [], // server sends no defaultIds for general either
+    [],
     { hssc: [], nsc: [] },
   );
 
   it('falls back to sources[0] for a first-time user (stored undefined)', () => {
-    expect(resolvePickerSelection(deptTab, undefined)).toEqual(['arch']);
-    expect(resolvePickerSelection(generalTab, undefined)).toEqual(['health']);
+    expect(resolvePickerSelection(deptTab, undefined).ids).toEqual(['arch']);
+    expect(resolvePickerSelection(generalTab, undefined).ids).toEqual(['health']);
   });
 
-  // S2: '대표학과 스킵' sentinel with no interest depts. The doc is healthy,
-  // yet the user still sees 건축학과 — a wholly separate route to the same
-  // symptom as the ghost-doc case.
   it("falls back when stored is only the '' primary-skip sentinel", () => {
-    expect(resolvePickerSelection(deptTab, [''])).toEqual(['arch']);
+    expect(resolvePickerSelection(deptTab, ['']).ids).toEqual(['arch']);
   });
 
   it('drops the sentinel but keeps real interest ids', () => {
-    expect(resolvePickerSelection(deptTab, ['', 'cs'])).toEqual(['cs']);
+    expect(resolvePickerSelection(deptTab, ['', 'cs']).ids).toEqual(['cs']);
   });
 
   it('falls back when every stored id has been retired server-side', () => {
-    expect(resolvePickerSelection(deptTab, ['retired-dept'])).toEqual(['arch']);
+    expect(resolvePickerSelection(deptTab, ['retired-dept']).ids).toEqual(['arch']);
   });
 
   it('falls back on an empty stored array', () => {
-    expect(resolvePickerSelection(deptTab, [])).toEqual(['arch']);
+    expect(resolvePickerSelection(deptTab, []).ids).toEqual(['arch']);
   });
 
-  // Instrumentation: rung 3 is kept (never blank the notices tab) but it must
-  // no longer be silent. Reaching it means either a first-time user or a
-  // broken save, and only telemetry tells those apart in the field — the
-  // 2026-07 incident ran 84 days precisely because nothing reported this.
-  it('invokes onFallback ONLY when rung 3 is reached', () => {
-    let hits = 0;
-    const count = () => {
-      hits++;
-    };
-
-    resolvePickerSelection(deptTab, ['cs'], count);
-    expect(hits).toBe(0); // rung 1 — stored is valid
-
-    resolvePickerSelection(
-      pickerTab('library', [{ id: 'lib-all', campus: null }], ['lib-all'], {
-        hssc: [],
-        nsc: [],
-      }),
-      undefined,
-      count,
+  it('names rung 3 only when the first source was taken', () => {
+    const libraryTab = pickerTab(
+      'library',
+      [{ id: 'lib-all', campus: null }],
+      ['lib-all'],
+      { hssc: [], nsc: [] },
     );
-    expect(hits).toBe(0); // rung 2 — server defaultIds exist
 
-    resolvePickerSelection(deptTab, [''], count);
-    expect(hits).toBe(1); // rung 3 — the 건축학과 path
-
-    resolvePickerSelection(deptTab, undefined, count);
-    expect(hits).toBe(2);
+    expect(resolvePickerSelection(deptTab, ['cs']).rung).toBe('stored');
+    expect(resolvePickerSelection(libraryTab, undefined).rung).toBe('defaults');
+    expect(resolvePickerSelection(deptTab, ['']).rung).toBe('first-source');
+    expect(resolvePickerSelection(deptTab, undefined).rung).toBe('first-source');
   });
 
-  it('does not invoke onFallback when there are no sources to fall back to', () => {
-    let hits = 0;
+  it('names no rung when there are no sources to fall back to', () => {
     const empty = pickerTab('dept', [], [], { hssc: [], nsc: [] });
-    expect(resolvePickerSelection(empty, undefined, () => hits++)).toEqual([]);
-    expect(hits).toBe(0);
+    expect(resolvePickerSelection(empty, undefined)).toEqual({ ids: [], rung: 'none' });
+  });
+});
+
+describe('resolveTabSelection', () => {
+  const deptTab = pickerTab(
+    'dept',
+    [
+      { id: 'arch', campus: 'nsc' },
+      { id: 'cs', campus: 'nsc' },
+    ],
+    [],
+    { hssc: [], nsc: [] },
+  );
+  const fixedTab: NoticeTab = {
+    key: 'academic',
+    label: 'Academic',
+    tabMode: 'fixed',
+    fixed: { sourceId: 'academic-board', name: 'Academic', campus: 'both' },
+  };
+
+  it("reads the picker tab's own stored entry, never another tab's", () => {
+    expect(resolveTabSelection(deptTab, { dept: ['cs'], library: ['lib-all'] })).toEqual({
+      ids: ['cs'],
+      rung: 'stored',
+    });
+  });
+
+  it('carries the picker rung, so a first-source fallback stays visible', () => {
+    expect(resolveTabSelection(deptTab, { library: ['lib-all'] })).toEqual({
+      ids: ['arch'],
+      rung: 'first-source',
+    });
+  });
+
+  it("a fixed tab's scope is its one board", () => {
+    expect(resolveTabSelection(fixedTab, { academic: ['ignored'] })).toEqual({
+      ids: ['academic-board'],
+      rung: 'fixed',
+    });
+  });
+
+  it('a tab whose mode has no config for it has no scope', () => {
+    const pickerWithoutConfig: NoticeTab = { key: 'dept', label: 'Dept', tabMode: 'picker' };
+    const fixedWithoutConfig: NoticeTab = { key: 'academic', label: 'Academic', tabMode: 'fixed' };
+    expect(resolveTabSelection(pickerWithoutConfig, {})).toEqual({ ids: [], rung: 'none' });
+    expect(resolveTabSelection(fixedWithoutConfig, {})).toEqual({ ids: [], rung: 'none' });
   });
 });

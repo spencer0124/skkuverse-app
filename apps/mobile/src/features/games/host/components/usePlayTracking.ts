@@ -23,10 +23,6 @@ interface Play {
 
 const bgMsOf = (p: Play, now: number) => p.bgMs + (p.bgSince === null ? 0 : now - p.bgSince);
 
-/**
- * WHY: one play is one `game:start` (a revive carries it on), timed by the host's clock, with time out of the app
- * counted apart.
- */
 export function usePlayTracking({ gameId, source, session }: { gameId: GameId; source: EntrySource; session: SessionState }) {
   const play = useRef<Play | null>(null);
 
@@ -65,8 +61,6 @@ export function usePlayTracking({ gameId, source, session }: { gameId: GameId; s
     [gameId],
   );
 
-  // WHY: reported once nothing can change it; a network failure the player may still retry is held back until the
-  // run is dropped.
   const submitLog = useRef(initialSubmitLog);
   useEffect(() => {
     const { log, reports } = trackSubmit(submitLog.current, session, play.current?.id ?? null);

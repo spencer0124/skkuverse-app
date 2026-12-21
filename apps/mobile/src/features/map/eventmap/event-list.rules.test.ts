@@ -1,15 +1,3 @@
-/**
- * What the event list shows, and in what order.
- *
- * Both halves used to be the server's — the snapshot carried its own item set
- * and a `sorts` array declaring the orders on offer. Neither exists now, so
- * these are the client's rules and this suite is what keeps them honest.
- *
- * The asymmetry worth pinning: the list shows a place whose LAYER is drawn, and
- * says nothing about whether that place won its coordinate. A booth suppressed
- * by a bar at 19:00 is still open and still listed.
- */
-
 import { describe, it, expect } from 'vitest';
 import type { MapChipList, MapLayerDef } from '../map-config.types';
 import type { MapOverlay, MarkerOverlay } from '../overlay.types';
@@ -33,8 +21,6 @@ const layer = (over: Partial<MapLayerDef> & { id: string }): MapLayerDef => ({
   ...over,
 });
 
-// Typed on the MARKER arm rather than on `MapOverlay`: every place here has a
-// coordinate, and `Partial` over a union cannot express "the marker one".
 const place = (over: Partial<MarkerOverlay> & { id: string }): MarkerOverlay => ({
   kind: 'marker',
   layerId: 'eskara26_booth',
@@ -63,7 +49,6 @@ describe('selectVisibleOverlays', () => {
     place({ id: 'b1', layerId: 'eskara26_booth' }),
     place({ id: 'r1', layerId: 'eskara26_bar' }),
   ];
-  /** Any instant works for `always` layers; the scheduled case names its own. */
   const NOW = Date.parse('2026-09-16T12:00:00+09:00');
   const state = (overrides: Record<string, boolean> = {}) => ({ stackLens: {}, userToggles: overrides, tabDefault: {} });
 
@@ -83,9 +68,6 @@ describe('selectVisibleOverlays', () => {
   });
 
   it('follows a scheduled layer across its boundary', () => {
-    // The list and the map read the same `isLayerVisible`, so a 주점 row appears
-    // exactly when its pin does — which is the whole reason `now` is threaded in
-    // rather than read from the clock here.
     const scheduled = [
       layer({
         id: 'eskara26_booth',
@@ -162,8 +144,6 @@ describe('sortPlaces', () => {
   });
 
   it('is total: an order tie falls through to id, not to input order', () => {
-    // A tie anywhere makes the result depend on input order, and the input is
-    // re-derived on every clock boundary.
     expect(ids(sortPlaces([place({ id: 'b' }), place({ id: 'a' })]))).toEqual(['a', 'b']);
   });
 });
@@ -324,7 +304,6 @@ describe('toggleChecklist — no tap is refused, and nothing-selected cannot exi
   it('counts anything but 전체 as narrowed', () => {
     expect(isFacetNarrowed(DAY, ALL)).toBe(false);
     expect(isFacetNarrowed(DAY, ['day1'])).toBe(true);
-    // A single choice has no 전체, so it always narrows.
     const single = { ...DAY, select: 'required' as const };
     expect(isFacetNarrowed(single, ['day1'])).toBe(true);
   });

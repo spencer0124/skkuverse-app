@@ -1,15 +1,17 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/bus/ writes the smart schedule; its produced
-// fixtures are the smart-schedule fixtures this feature's suites read.
 import { z } from 'zod';
 import { finiteNumber, openEnum, text } from '@skkuverse/shared';
-import { optionalStringSchema, servedList, wholeList, type ServedList } from './transit.schema';
+import { linkActionSchema, optionalStringKeepingEmptySchema, servedList, wholeList, type ServedList } from './transit.schema';
+import { ISO_WEEKDAYS } from './schedule/week.rules';
 import type { DaySchedule, ScheduleEntry, ScheduleNotice, SmartSchedule } from './transit.types';
 
-const noticeSchema = z.object({
-  style: openEnum(['info', 'warning', 'ai'], 'info'),
-  text: z.string(),
-  source: z.string(),
-}) satisfies z.ZodType<ScheduleNotice>;
+const noticeSchema = z
+  .object({
+    style: openEnum(['info', 'warning', 'ai'], 'info'),
+    text: z.string(),
+    source: z.string(),
+    link: linkActionSchema.optional().catch(undefined),
+  })
+  .transform(({ link, ...notice }) => ({ ...notice, ...(link && { link }) }) satisfies ScheduleNotice);
 
 const etaSchema = z.object({
   source: openEnum(['live', 'frozen', 'predicted', 'unknown'], 'unknown'),
@@ -21,8 +23,12 @@ const stopTimeSchema = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
   .nullable();
 
-/** WHY: one malformed time drops the whole list, so the row shows no stop times rather than a partly wrong set. */
 const stopTimesSchema = wholeList(stopTimeSchema, 'bus.schedule.stopTimes');
+
+const startsAtRunTime = (
+  stopTimes: (string | null)[] | undefined,
+  time: string,
+): stopTimes is NonNullable<ScheduleEntry['stopTimes']> => stopTimes?.[0] === time;
 
 const entrySchema = z
   .object({
@@ -30,15 +36,19 @@ const entrySchema = z
     time: z.string(),
     routeType: z.string(),
     busCount: finiteNumber.catch(1),
-    notes: optionalStringSchema,
+    notes: optionalStringKeepingEmptySchema,
     stopTimes: stopTimesSchema.optional().catch(undefined),
     eta: etaSchema.optional().catch(undefined),
-    // QUIRK(skkuverse-server): crowding is not served yet; it arrives with rider voting.
     crowding: openEnum(['unknown', 'spacious', 'crowded', 'full'], 'unknown'),
   })
   .transform(
     ({ notes, stopTimes, eta, ...entry }) =>
-      ({ ...entry, ...(notes !== undefined && { notes }), ...(stopTimes && { stopTimes }), ...(eta && { eta }) }) satisfies ScheduleEntry,
+      ({
+        ...entry,
+        ...(notes !== undefined && { notes }),
+        ...(startsAtRunTime(stopTimes, entry.time) && { stopTimes }),
+        ...(eta && { eta }),
+      }) satisfies ScheduleEntry,
   );
 
 const NOTICES: ServedList = { where: 'bus.schedule.notices' };
@@ -47,9 +57,9 @@ const ENTRIES: ServedList = { where: 'bus.schedule.entries', keepsCache: true };
 const daySchema = z
   .object({
     date: z.string(),
-    dayOfWeek: finiteNumber,
+    dayOfWeek: z.literal(ISO_WEEKDAYS),
     display: z.string(),
-    label: optionalStringSchema,
+    label: optionalStringKeepingEmptySchema,
     notices: servedList(noticeSchema, NOTICES),
     schedule: servedList(entrySchema, ENTRIES),
   })
@@ -59,11 +69,11 @@ export const smartScheduleSchema = z
   .object({
     serviceId: z.string(),
     status: z.string(),
-    from: optionalStringSchema,
-    selectedDate: optionalStringSchema,
+    from: optionalStringKeepingEmptySchema,
+    selectedDate: optionalStringKeepingEmptySchema,
     days: servedList(daySchema, { where: 'bus.schedule.days', keepsCache: true, inner: { schedule: { ...ENTRIES, item: entrySchema } } }),
-    resumeDate: optionalStringSchema,
-    message: optionalStringSchema,
+    resumeDate: optionalStringKeepingEmptySchema,
+    message: optionalStringKeepingEmptySchema,
   })
   .transform(
     ({ from, selectedDate, resumeDate, message, ...schedule }) =>

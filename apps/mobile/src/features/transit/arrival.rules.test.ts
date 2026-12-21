@@ -1,8 +1,3 @@
-/**
- * What the realtime screen shows from a live line's arrivals, counted down at
- * the server's clock.
- */
-
 import { describe, expect, it } from 'vitest';
 import { arrivalLines, formatArrivalText, isServiceOver, lowFloorVehicleIds, stationLine, type ArrivalText } from './arrival.rules';
 import { parseOrThrow, t, tpl } from '@skkuverse/shared';
@@ -51,13 +46,10 @@ describe('arrivalLines counts a bus down from its instant', () => {
   });
 
   it('reads the instant at the server clock it is given, so the count moves between polls', () => {
-    // Arrange
     const a = enRoute(5 * 60);
 
-    // Act
     const later = arrivalLines(line([stop(3, a)]), NOW + 3 * 60_000).get(3)?.text;
 
-    // Assert
     expect(later).toStrictEqual({ kind: 'minutes', minutes: 2, stopsAway: null });
   });
 
@@ -113,7 +105,6 @@ describe('arrivalLines by status', () => {
 
 describe('arrivalLines shows one bus per stop', () => {
   it('shows a bus pulling in over a waiting bus TOPIS listed first (jongro02, 2026-10-18)', () => {
-    // Act
     const lines = arrivalLines(
       line([
         stop(12, arrival({ status: 'waitingToDepart', stopsAway: 11 }), arrival({ status: 'arriving', stopsAway: 0 })),
@@ -122,7 +113,6 @@ describe('arrivalLines shows one bus per stop', () => {
       NOW,
     );
 
-    // Assert
     expect(lines.get(12)).toStrictEqual({ text: { kind: 'arriving' }, isLastRun: false });
     expect(lines.get(16)).toStrictEqual({
       text: { kind: 'minutes', minutes: 7, stopsAway: 4 },
@@ -131,13 +121,10 @@ describe('arrivalLines shows one bus per stop', () => {
   });
 
   it('shows the bus laying over at 농구장 ahead of the one arriving to lay over after it (HSSC)', () => {
-    // Arrange
     const live = parseOrThrow(liveGroupSchema, { meta: {}, data: hsscLayover.data }, 'GET bus live');
 
-    // Act
     const lines = arrivalLines(live, Date.parse('2026-10-20T10:00:00+09:00'));
 
-    // Assert
     expect(lines.get(0)?.text).toStrictEqual({ kind: 'waiting' });
   });
 
@@ -146,10 +133,8 @@ describe('arrivalLines shows one bus per stop', () => {
   });
 
   it('passes over a long-overdue bus to the next one', () => {
-    // Act
     const lines = arrivalLines(line([stop(3, enRoute(-300), enRoute(420))]), NOW);
 
-    // Assert
     expect(lines.get(3)?.text).toStrictEqual({ kind: 'minutes', minutes: 7, stopsAway: null });
   });
 
@@ -160,7 +145,6 @@ describe('arrivalLines shows one bus per stop', () => {
 
 describe('the line and station operation', () => {
   it('says a station is done, or has no data, in place of its arrivals', () => {
-    // Act
     const lines = arrivalLines(
       line([
         { stationIndex: 1, operation: 'ended', arrivals: [arrival({ providerText: '운행종료' })] },
@@ -169,16 +153,13 @@ describe('the line and station operation', () => {
       NOW,
     );
 
-    // Assert
     expect(lines.get(1)?.text).toStrictEqual({ kind: 'ended' });
     expect(lines.get(2)?.text).toStrictEqual({ kind: 'noInfo' });
   });
 
   it('shows no line on any stop once the whole line has ended, which the screen says once', () => {
-    // Arrange
     const ended = line([{ stationIndex: 1, operation: 'ended', arrivals: [] }], 'ended');
 
-    // Assert
     expect(isServiceOver(ended)).toBe(true);
     expect(arrivalLines(ended, NOW).size).toBe(0);
   });

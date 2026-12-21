@@ -25,6 +25,11 @@ import { useLineSheet } from './useLineSheet';
 
 const PAGE_TITLE_SCALE = SdsTypeScale.t6.fontSize / SdsTypeScale.t9.fontSize;
 
+function toBodyY(containerY: number, sheetTop: number) {
+  'worklet';
+  return containerY - sheetTop - SHEET_HANDLE_HEIGHT;
+}
+
 export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps<'line'>) {
   const styles = useStyles();
   const color = useSemanticColors();
@@ -46,7 +51,7 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
     onScrollToTop,
     onContentSizeChange,
     onLayout,
-    onBodyLayout,
+    onRowsLayout,
     rows,
     lineShape,
     onStationPress,
@@ -66,8 +71,6 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
 
   const lineColor = hexToColor(themeColor, color.bg.dataBrand);
   const { pageProgress } = sheet;
-  // WHY: body coordinates start at the sheet's live top plus the grabber, not at the page's status-bar spacer,
-  // since an absolute child is placed from the body's own top whatever its siblings take up.
   const layout = useMapLayout();
   const { sheetTop } = layout;
   const sheetTopValue = sheetTop[tab];
@@ -75,12 +78,7 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
   const { bodyReveal } = sheet;
   const refreshPlacement = useAnimatedStyle(() => ({
     opacity: bodyReveal.get(),
-    top:
-      containerHeight -
-      refreshBottomInset -
-      REFRESH_FAB_CLEARANCE -
-      sheetTopValue.get() -
-      SHEET_HANDLE_HEIGHT,
+    top: toBodyY(containerHeight - refreshBottomInset - REFRESH_FAB_CLEARANCE, sheetTopValue.get()),
   }));
   const compactHeader = useAnimatedStyle(() => ({ paddingBottom: SdsSpacing.x2 * (1 - pageProgress.get()) }));
   const compactTitle = useAnimatedStyle(() => ({
@@ -123,7 +121,7 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
               contentContainerStyle={{ paddingBottom: bottomPadding }}
             >
               {lineShape ? (
-                <View onLayout={onBodyLayout}>
+                <View onLayout={onRowsLayout}>
                   {rows.map((row) => (
                     <StationRow
                       key={row.station.index}
@@ -169,7 +167,7 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
           </Sheet.ScrollView>
         )}
       </Revealing>
-      {/* QUIRK(gorhom-bottom-sheet): the body is sized to the largest detent, so its bottom is under the screen at
+      {/* The body is sized to the largest detent, so its bottom is under the screen at
           every other one; the button is placed from the sheet's live top instead. */}
       {status === 'ready' ? (
         <Animated.View style={[styles.refresh, refreshPlacement]} pointerEvents="box-none">
@@ -185,7 +183,6 @@ export function LineSheet({ tab, entry, sheet, presentation }: MapSheetViewProps
   );
 }
 
-/** WHY: hidden hides it from assistive tech too, so a screen reader does not walk rows nobody can see. */
 function Revealing({ reveal, hidden, children }: { reveal: SharedValue<number>; hidden: boolean; children: ReactNode }) {
   const styles = useStyles();
   const fading = useAnimatedStyle(() => ({ opacity: reveal.get() }));

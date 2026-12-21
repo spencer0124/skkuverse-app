@@ -1,4 +1,5 @@
-// CONTRACT(skkuverse-server): skkuverse-server/docs/reference/notices-api.md ("GET /v2/notices/places"): `{ from, to, buildings: [{ building, items }] }`, one item per notice, entry and building, with that building's `places` and every `occurrences` touching the window.
+// CONTRACT(skkuverse-server): skkuverse-server/docs/reference/notices-api.md ("GET /v2/notices/places"): `{ from, to, buildings: [{ building, items }] }`, one item per entry and building, with that building's `places` and every `occurrences` touching the window.
+// An event announced by several notices is one item, the earliest-posted notice's; the others sit in `foldedNotices`, which this schema strips.
 import { z } from 'zod';
 import { openEnum, optionalText, text, tolerantArray } from '@skkuverse/shared';
 import { SCHEDULE_STATUSES } from '../notice-schedule.constants';

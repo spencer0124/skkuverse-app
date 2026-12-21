@@ -6,8 +6,6 @@ import { useSemanticColors } from '@skkuverse/sds';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { logNoticesContentSelect } from '@/platform/analytics';
 
-// QUIRK(rnscreens): an opaque bar, not transparent with blur: the root is a FlatList that native-stack does
-// not always auto-inset, so a transparent bar hid the tab strip beneath it.
 export function useNoticesHeaderOptions(): NativeStackNavigationOptions {
   const color = useSemanticColors();
   const router = useRouter();

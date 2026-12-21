@@ -86,8 +86,7 @@ function TitleParagraph({
 
 interface RightTextProps {
   children: ReactNode;
-  /** WHY: TDS draws a header's right text only at t3 (13px) or t5 (15px). */
-  typography?: TypographyKeys;
+  typography?: 't3' | 't5';
   color?: FgColorName;
   style?: StyleProp<TxtStyle>;
 }
@@ -107,8 +106,7 @@ function RightText({ children, typography = 't3', color, style }: RightTextProps
 
 interface RightArrowProps {
   children: ReactNode;
-  /** WHY: TDS draws a header's right text only at t3 (13px) or t5 (15px). */
-  typography?: TypographyKeys;
+  typography?: 't3' | 't5';
   color?: FgColorName;
   onPress?: (event: GestureResponderEvent) => void;
   style?: StyleProp<ViewStyle>;

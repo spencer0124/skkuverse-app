@@ -1,7 +1,3 @@
-/**
- * The stop sheet's rows (ADR 0022 d4): one per route serving the pole, by
- * kind, counted down at the server's clock.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { kstClockOf, lineEntryOf, toLineNeighbours, toStopSheetRows } from './stop.rules';
@@ -20,10 +16,8 @@ const page = (fixture: { data: unknown }) => parseOrThrow(stopArrivalsSchema, { 
 
 describe('toStopSheetRows', () => {
   it('lists each live line with its direction, the next stop and the arrival counted down now', () => {
-    // Act
     const rows = toStopSheetRows(page(hyehwaPole), NOW);
 
-    // Assert
     expect(rows).toStrictEqual([
       {
         kind: 'live',
@@ -47,10 +41,8 @@ describe('toStopSheetRows', () => {
   });
 
   it('lists a timetable route with its next run at this stop, and keys two route types of one service apart', () => {
-    // Act
     const rows = toStopSheetRows(page(busLot), NOW);
 
-    // Assert
     expect(rows.map((r) => r.key)).toStrictEqual(['campus:campus-inja:regular', 'campus:campus-inja:hakbu', 'jongro07']);
     expect(rows[0]).toStrictEqual({
       kind: 'timetable',
@@ -64,15 +56,12 @@ describe('toStopSheetRows', () => {
   });
 
   it('marks a drop-off-only stop on its row from the entry’s action', () => {
-    // Act
     const rows = toStopSheetRows(page(olympicHall), NOW);
 
-    // Assert
     expect(rows[0]).toMatchObject({ kind: 'live', isAlightOnly: true, direction: '하교', towards: '혜화동우체국' });
   });
 
   it('shows a line whose service is over as ended, and a route with no run as none', () => {
-    // Arrange
     const ended = page(hyehwaPole);
     const live = ended.routes[0]!;
     if (live.kind !== 'live') throw new Error('expected a live entry');
@@ -83,24 +72,20 @@ describe('toStopSheetRows', () => {
     timetable.operation = 'suspended';
     timetable.runs = [];
 
-    // Act
     const [endedRow] = toStopSheetRows(ended, NOW);
     const [idleRow] = toStopSheetRows(idle, NOW);
 
-    // Assert
     expect(endedRow).toMatchObject({ kind: 'live', arrival: { text: { kind: 'ended' } } });
     expect(idleRow).toMatchObject({ kind: 'timetable', operation: 'suspended', next: null });
   });
 
   it('lists nothing for a page with no route', () => {
-    // Act & Assert
     expect(toStopSheetRows({ ...page(hyehwaPole), routes: [] }, NOW)).toStrictEqual([]);
   });
 });
 
 describe('kstClockOf', () => {
   it('reads an instant as the KST wall clock, whatever zone the device is set to', () => {
-    // Act & Assert
     expect(kstClockOf(at('2026-10-20T14:30:00+09:00'))).toBe('14:30');
     expect(kstClockOf(at('2026-10-20T00:05:00+09:00'))).toBe('00:05');
     expect(kstClockOf(Date.parse('2026-10-19T23:59:00Z'))).toBe('08:59');
@@ -115,14 +100,11 @@ const realtimeStations = (fixture: { data: unknown }) => {
 
 describe('toLineNeighbours: the stop sheet’s ‹ ›', () => {
   it('steps over a position without a page, both ways', () => {
-    // Arrange
     const stations = realtimeStations(hsscConfig);
 
-    // Act
     const fromPostOffice = toLineNeighbours(stations, 4);
     const fromExit1 = toLineNeighbours(stations, 6);
 
-    // Assert
     expect(stations.map((s) => [s.index, s.stopId ?? null])).toStrictEqual([
       [4, 'hssc-hyehwa-post-office'],
       [5, null],
@@ -133,14 +115,11 @@ describe('toLineNeighbours: the stop sheet’s ‹ ›', () => {
   });
 
   it('has no stop before the line’s first or after its last', () => {
-    // Arrange
     const stations = realtimeStations(jongro07Config);
 
-    // Act
     const first = toLineNeighbours(stations, 0);
     const last = toLineNeighbours(stations, 1);
 
-    // Assert
     expect(first.prev).toBeNull();
     expect(first.next?.index).toBe(1);
     expect(last.prev?.index).toBe(0);
@@ -154,13 +133,11 @@ describe('lineEntryOf: the toward line under a stop opened from a line', () => {
   });
 
   it('reads a line’s last stop as heading nowhere', () => {
-    // Arrange
     const terminal = page(hyehwaPole);
     const live = terminal.routes[0]!;
     if (live.kind !== 'live') throw new Error('expected a live entry');
     live.towards = null;
 
-    // Act & Assert
     expect(lineEntryOf(terminal, 'jongro07')).toStrictEqual({ towards: null });
   });
 

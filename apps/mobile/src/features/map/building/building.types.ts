@@ -1,5 +1,10 @@
-import type { Campus, LocalizedText } from '@skkuverse/shared';
+import type { Campus, LatLng, LocalizedText } from '@skkuverse/shared';
 import type { MapTabId } from '../map-config.types';
+import type { FACILITY_KINDS } from './building.constants';
+
+export type FacilityKind = (typeof FACILITY_KINDS)[number];
+
+export type FacilityIconKind = Exclude<FacilityKind, 'other'>;
 
 export interface BuildingImage {
   url: string;
@@ -15,13 +20,11 @@ export interface Building {
   skkuId: number;
   buildNo?: string;
   displayNo?: string;
-  type: string; // CONTRACT(skkuverse-server): skkuverse-server/src/building/ sends "building" or "facility"
   campus: Campus;
   campusLabel: string;
   name: LocalizedText;
   description?: LocalizedText;
-  lat: number;
-  lng: number;
+  position?: LatLng;
   image?: BuildingImage;
   accessibility?: Accessibility;
   attachments: unknown[];
@@ -35,7 +38,17 @@ export interface FloorSpace {
 
 export interface FloorInfo {
   floor: LocalizedText;
+  departments: string[];
   spaces: FloorSpace[];
+}
+
+export interface BuildingFacility {
+  id: string;
+  kind: FacilityKind;
+  label: LocalizedText;
+  name: LocalizedText;
+  floor: string | null;
+  spaceCd: string | null;
 }
 
 export interface BuildingConnection {
@@ -51,6 +64,7 @@ export interface BuildingDetail {
   building: Building;
   floors: FloorInfo[];
   connections: BuildingConnection[];
+  facilities: BuildingFacility[];
 }
 
 export interface SearchSpaceItem {
@@ -59,11 +73,19 @@ export interface SearchSpaceItem {
   floor: LocalizedText;
 }
 
+export interface SearchFacilityHit {
+  id: string;
+  kind: FacilityKind;
+  label: LocalizedText;
+  name: LocalizedText;
+  floor: LocalizedText;
+  spaceCd: string | null;
+}
+
 export interface SpaceGroup {
   skkuId?: number;
   buildNo: string;
   displayNo?: string;
-  /** WHY: a space result has no campus, so null means the API did not say. */
   campus: Campus | null;
   campusLabel: string;
   buildingName: LocalizedText;
@@ -85,12 +107,13 @@ export interface BuildingSearchResult {
   keyword: string;
   buildingCount: number;
   spaceCount: number;
+  facilityCount: number;
   buildings: Building[];
   spaces: SpaceGroup[];
+  facilities: SearchFacilityHit[];
   counts: SearchCounts;
 }
 
-/** WHY: no coordinates; the building's sheet frames it from its own detail. */
 export interface MapNavPayload {
   kind: 'building';
   skkuId: number;

@@ -49,7 +49,7 @@ export const SHOW = {
 [성균관대 스캔들]`,
   channelName: 'SUBS 성대방송국',
   channelUrl: 'https://youtube.com/channel/UCCwTQy5erJK34z9-VW1aMtQ',
-  // QUIRK(android): AAPT trusts the extension, so JPEG data named .png fails
+  // AAPT trusts the extension, so JPEG data named .png fails
   // `mergeReleaseResources`; debug builds (Metro) and iOS never notice.
   hero: require('../../../assets/video/subs-poster.jpg'),
   staff: [

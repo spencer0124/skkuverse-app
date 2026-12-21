@@ -22,7 +22,7 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
     configLoading,
     screenConfig,
     vehicles,
-    noInfo,
+    pollerStopped,
     dataUpdatedAt,
     resumedAtMs,
     awaitingFreshPoll,
@@ -62,7 +62,7 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
 
       <TopInfoBar
         totalBuses={vehicles.length}
-        noInfo={noInfo}
+        pollerStopped={pollerStopped}
         serviceOver={arrivals.serviceOver}
       />
 
@@ -81,7 +81,6 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
 
           {screenConfig?.isLoop && <View style={styles.loopReturn} />}
 
-          {/* WHY: keyed by vehicle id so a marker stays mounted and glides from stop to stop. */}
           {screenConfig &&
             vehicles.map((vehicle) => (
               <BusMarker

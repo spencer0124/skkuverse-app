@@ -1,53 +1,28 @@
----
-title: User Data in Firebase, Public Data in MongoDB
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0005. 사용자 데이터는 Firebase, 공개 데이터는 MongoDB
 
-# 0005. User data in Firebase, public data in MongoDB
+- 문제: 앱 데이터가 한 사람 소유의 사용자 데이터와 모두에게 같은 공개 데이터로 나뉨
+- 결정: 사용자 데이터는 client가 Firebase에 직접, 공개 데이터는 backend API를 거쳐 MongoDB에서
 
-## Status
+## 결정
 
-Accepted — an early data architecture decision. The exact date was not recorded; this entry
-was written on 2026-07-21.
+### D1. 사용자 데이터는 Firebase, client가 직접 읽고 씀
 
-## Context
+- 결정: 인증 상태, 알림 설정, 기기 등록은 Firebase Auth와 Firestore
+  - client가 Firestore를 직접 읽고 씀 (`users/{uid}/preferences/main`, `devices/{deviceId}`)
+  - 서버 logic이 필요하면 Cloud Functions trigger가 유도, 이 저장소 밖
+- 근거: Firestore offline queue로 캠퍼스 wifi 음영에서도 설정 쓰기 유지
+- 감수: 새 사용자 field·collection은 이 저장소 밖 rules·functions 변경 필요
+  - 그 변경이 먼저 배포, 쓰는 앱 변경은 그 뒤
 
-The data this app handles splits cleanly in two.
+### D2. 공개 데이터는 MongoDB, client는 backend API로만 읽음
 
-**User data** is owned by one person and needs permissions: authentication state,
-notification preferences, device registrations.
+- 결정: 공지, 건물, 버스 시간표 같은 공개 데이터는 MongoDB
+  - client는 DB에 직접 연결하지 않음
+  - skkuverse-server API로만 읽음
+- 근거: 서버가 crawler 출력을 client 계약으로 바꾸고 schema 변경을 흡수
+- 감수: 두 저장소가 만나는 곳마다 계약 mirror
+  - 공지 발송이 MongoDB 공지와 Firestore `devices`에 함께 의존
 
-**Public data** reads the same for everyone and is produced by the crawler and the backend:
-notices, building information, bus timetables.
+### D3. 저장소 선택 기준은 사용자별 소유와 권한
 
-The choice was whether to unify these in one store, or to let the data's nature decide
-between a client that talks to the database directly and one that goes through an API.
-
-## Decision
-
-- **All user data lives in Firebase.** The client reads and writes Firebase Auth and
-  Firestore **directly**, as with `users/{uid}/preferences/main` and `devices/{deviceId}`.
-  Where server logic is needed, a Cloud Functions trigger derives it.
-- **All public data lives in MongoDB.** The client never connects to that database. It reads
-  through the backend API, skkuverse-server.
-
-## Consequences
-
-- (+) User data gets Firestore's offline queueing and realtime listeners for free, which is
-  what lets a preferences write survive a campus wifi dead spot.
-- (+) For public data the server acts as the caching, shaping and aggregation layer. It
-  turns crawler output into a client contract such as `GET /notices/tabs`, and absorbs
-  schema changes before they reach the app.
-- (−) A new user-data field or collection needs a change to the server-side rules and
-  functions kept outside this repository, and that change is deployed before the app change that
-  writes it.
-- (−) Splitting the data across two stores creates a contract mirror wherever the two meet,
-  such as the server sending a notice to an FCM topic and then querying Firestore devices.
-  See the [add-notice-tab runbook](../how-to/add-notice-tab.md).
-- Choosing a store for a new feature costs no thought, because the test is one question:
-  does this need per-user ownership and permissions? If yes, Firebase. If no, MongoDB behind
-  the API.
+- 결정: 사용자별 소유와 권한이 필요하면 Firebase, 아니면 API 뒤 MongoDB

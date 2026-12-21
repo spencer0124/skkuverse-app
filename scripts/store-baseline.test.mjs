@@ -1,6 +1,3 @@
-// store-baseline.mjs as the CI step runs it: each case builds a throwaway git
-// repository holding one file per first-launch path, cuts a "store build"
-// there, changes it the way later work would, and runs the script as the CLI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -11,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const script = resolve(dirname(fileURLToPath(import.meta.url)), 'store-baseline.mjs');
 
-// The fixture repositories must not pick up the developer's git config (hooks, signing, templates).
 const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
 const INIT_GATE = 'apps/mobile/src/bootstrap/InitGate.tsx';
@@ -53,7 +49,6 @@ function commit(root, message, files) {
 
 const appConfig = (version) => `export default {\n  name: 'app',\n  runtimeVersion: '1',\n  version: "${version}",\n};\n`;
 
-/** A repository whose first commit is a store build at 1.0.0, with no record yet. */
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), 'store-baseline-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

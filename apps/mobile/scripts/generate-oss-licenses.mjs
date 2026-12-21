@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generates apps/mobile/assets/oss-licenses.json by BFS-traversing the
- * production dependency tree of apps/mobile starting from its top-level
- * `dependencies`.
- *
- * Yarn workspaces hoist packages to the monorepo root, so for each dep we
- * try monorepo `node_modules/<name>` first, then `apps/mobile/node_modules/<name>`.
- *
- * Run:  yarn licenses:generate
- *
- * Output: { generatedAt, count, packages: Array<{name, version, license, homepage, repository, author}> }
- */
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -77,15 +65,8 @@ function normalizeAuthor(pkg) {
   return null;
 }
 
-/**
- * Libraries copied into the app's own tree, which the walk below cannot find
- * because they are not in node_modules. Each is listed by hand with its
- * notice beside the code; the shipped bundle carries their derived code, so
- * the licences screen must name them.
- */
 const VENDORED = [
   {
-    // apps/mobile/src/bootstrap/glass-tabs/ (LICENSE and README there)
     name: 'expo-glass-tabs',
     version: '0.1.1',
     license: 'MIT',
@@ -108,7 +89,6 @@ async function collectPackages() {
     if (visited.has(name)) continue;
     visited.add(name);
 
-    // Skip our own workspace packages — not "open source" in disclosure sense.
     if (name.startsWith('@skkuverse/')) continue;
 
     const pkgPath = await findPackageJson(name);

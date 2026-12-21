@@ -10,12 +10,10 @@ import {
   logReviewPromptPositive,
   logReviewPromptShown,
 } from '@/platform/analytics';
-import { DEV_ALWAYS_SHOW } from './feedback.constants';
-import { shouldShowReviewPrompt } from './review-prompt.rules';
+import { shouldShowReviewPrompt, type ReviewPromptReason } from './review-prompt.rules';
 
 export interface UseReviewPromptOptions {
-  // WHY: stable across versions, since it is the analytics `reason`, the per-surface cooldown key and the feedback `source`.
-  reason: string;
+  reason: ReviewPromptReason;
   minInstallAgeMs: number;
   title: string;
   icon: ReactNode;
@@ -27,10 +25,6 @@ export interface UseReviewPromptReturn {
   host: ReviewPromptHostProps;
 }
 
-/**
- * WHY: a positive answer on any surface sets `hasGivenPositiveReview`, a global kill-switch;
- * a negative or dismissed one only starts that surface's 90-day cooldown in `reviewPromptHistory[reason]`.
- */
 export function useReviewPrompt({
   reason,
   minInstallAgeMs,
@@ -42,8 +36,8 @@ export function useReviewPrompt({
   const helpfulSheetRef = useRef<SheetRef>(null);
   const feedbackSheetRef = useRef<SheetRef>(null);
 
-  // QUIRK(gorhom-bottom-sheet): `onDismiss` fires for a swipe-close and for the dismiss after a choice alike, so this ref stops a made choice from also recording 'dismissed'.
-  const explicitOutcomeRef = useRef<'positive' | 'negative' | null>(null);
+  // `onDismiss` fires for a swipe-close and for the dismiss after a choice alike, so this ref stops a made choice from also recording 'dismissed'.
+  const choiceMadeRef = useRef(false);
 
   const [isFeedbackSubmitting, setIsFeedbackSubmitting] = useState(false);
   const [showThanks, setShowThanks] = useState(false);
@@ -55,32 +49,39 @@ export function useReviewPrompt({
   const triggerIfEligible = useCallback(
     (count: number) => {
       const store = useEngagementStore.getState();
-      if (!DEV_ALWAYS_SHOW && !shouldShowReviewPrompt(store, reason, Date.now(), minInstallAgeMs)) {
+      if (!shouldShowReviewPrompt(store, reason, Date.now(), minInstallAgeMs)) {
         return;
       }
       markPromptShown(reason);
       logReviewPromptShown({ reason, count });
-      explicitOutcomeRef.current = null;
-      helpfulSheetRef.current?.present?.();
+      choiceMadeRef.current = false;
+      helpfulSheetRef.current?.present();
     },
     [reason, minInstallAgeMs, markPromptShown],
   );
 
   const handlePositive = useCallback(() => {
-    explicitOutcomeRef.current = 'positive';
+    choiceMadeRef.current = true;
     setOutcome(reason, 'positive');
     logReviewPromptPositive({ reason });
     void requestNativeReview(reason);
   }, [reason, setOutcome]);
 
+  const recordNegative = useCallback(
+    (hasText: boolean) => {
+      setOutcome(reason, 'negative');
+      logReviewPromptNegative({ reason, hasText });
+    },
+    [reason, setOutcome],
+  );
+
   const handleNegative = useCallback(() => {
-    explicitOutcomeRef.current = 'negative';
-    // WHY: no 'negative' outcome yet, so the funnel tells a thumbs-down that submitted text from one that bailed.
-    feedbackSheetRef.current?.present?.();
+    choiceMadeRef.current = true;
+    feedbackSheetRef.current?.present();
   }, []);
 
   const handleDismiss = useCallback(() => {
-    if (explicitOutcomeRef.current !== null) return;
+    if (choiceMadeRef.current) return;
     setOutcome(reason, 'dismissed');
     logReviewPromptDismissed({ reason });
   }, [reason, setOutcome]);
@@ -94,30 +95,24 @@ export function useReviewPrompt({
         text,
         noticeRef: context,
       })
-        .then((success) => {
-          if (!success) {
-            // WHY: no outcome here, so a submit that never wrote a doc does not inflate the submit count.
+        .then((result) => {
+          if (result !== 'sent') {
             setToastText(t('feedback.reviewPrompt.retry'));
             return;
           }
-          setOutcome(reason, 'negative');
-          logReviewPromptNegative({ reason, hasText: text.length > 0 });
-          feedbackSheetRef.current?.dismiss?.();
+          recordNegative(text.length > 0);
+          feedbackSheetRef.current?.dismiss();
           setShowThanks(true);
         })
         .finally(() => setIsFeedbackSubmitting(false));
     },
-    [reason, resolveContext, setOutcome, t],
+    [reason, resolveContext, recordNegative, t],
   );
 
   const handleFeedbackDismiss = useCallback(() => {
-    // WHY: a bail records 'negative' too, so the per-surface cooldown applies.
     const history = useEngagementStore.getState().reviewPromptHistory[reason];
-    if (history?.lastOutcome == null) {
-      setOutcome(reason, 'negative');
-      logReviewPromptNegative({ reason, hasText: false });
-    }
-  }, [reason, setOutcome]);
+    if (history?.lastOutcome == null) recordNegative(false);
+  }, [reason, recordNegative]);
 
   const closeThanks = () => setShowThanks(false);
   const clearToast = () => setToastText(null);

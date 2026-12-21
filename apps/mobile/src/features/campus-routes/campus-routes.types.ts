@@ -1,6 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/docs/decisions/0022-journey-and-call-spec.md
-// WHY: the server plans every option per request, so these types carry its answer and the app renders the order sent.
-
 import type { ActionType } from '@skkuverse/shared';
 
 export interface PlaceAction {
@@ -19,7 +16,6 @@ export interface RoutePlace {
 }
 
 export interface BoardCall {
-  // WHY: a headway guess has neither `runId` nor `vehicleId`; a predicted bus has a vehicle and is not one.
   isHeadwayGuess: boolean;
   isLastRun: boolean;
 }
@@ -35,12 +31,10 @@ interface LegBase {
   endAt: number;
   durationSec: number;
   label: string;
-  // WHY: open key; an unknown one draws the generic mark.
   icon: string;
   color?: string;
 }
 
-// WHY: `other` is a leg kind this build does not know, drawn from the base fields alone.
 export type RouteLeg =
   | (LegBase & { kind: 'walk' })
   | (LegBase & { kind: 'transfer' })
@@ -53,12 +47,10 @@ export type RouteLeg =
     })
   | (LegBase & { kind: 'other' });
 
-// WHY: an unknown reason on the wire reads as `ended`.
 export type NotRunningReason = 'ended' | 'notStarted' | 'unavailable';
 
 export interface RouteWarning {
   code: string;
-  // WHY: `code` is an open set; `message` is product copy, shown as given.
   message: string;
 }
 
@@ -73,7 +65,6 @@ export type RouteOption =
       status: 'running';
       leaveAt: number;
       arriveAt: number;
-      // WHY: a running option always has at least one leg.
       legs: [RouteLeg, ...RouteLeg[]];
     })
   | (OptionBase & {
@@ -134,6 +125,7 @@ export type TimelineItemView =
 
 export type OptionView =
   | {
+      id: string;
       status: 'running';
       name: string;
       minutes: number;
@@ -143,6 +135,7 @@ export type OptionView =
       timeline: TimelineItemView[];
     }
   | {
+      id: string;
       status: 'notRunning';
       name: string;
       statusLine: string;

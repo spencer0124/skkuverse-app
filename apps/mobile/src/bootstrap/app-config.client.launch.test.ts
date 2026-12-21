@@ -1,8 +1,3 @@
-/**
- * The launch asks for `/app/config` at mount and reads the answer once the
- * update check and init are done. Both reads must share one request, and the
- * gate must follow the fresh answer, never a cached pass that came back first.
- */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { resetMMKV } from '../../test-support/react-native-mmkv';
 
@@ -21,6 +16,9 @@ vi.mock('@skkuverse/shared', async (importOriginal) => {
   };
 });
 vi.mock('expo-application', () => ({ nativeApplicationVersion: '3.6.1' }));
+
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./app-config.client');
 
 const STORE = 'https://apps.apple.com/app/id1';
 const blocking = { ios: { minVersion: '3.6.2', updateUrl: STORE, minOsVersion: '16.4' } };
