@@ -14,7 +14,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SdsPalette, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { createThemedStyles, Txt } from '@skkuverse/sds';
 
-/** WHY: about 5,000 pages of runway either way from the middle, seven hours of 5-second auto-advance. */
 const LOOP_PAGES = 10_000;
 
 interface Slide {
@@ -37,7 +36,6 @@ function middleOf(n: number, page = 0): number {
 interface Props {
   pageCount: number;
   pageKey: string;
-  // WHY: `estimatedWidth` sizes the slot before the first layout, so it does not grow from zero.
   height?: { forWidth(width: number): number; estimatedWidth: number };
   autoRotateMs: number;
   renderPage(page: number, current: boolean): ReactNode;
@@ -46,10 +44,6 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * WHY: a plain VirtualizedList over a long run of virtual pages, not a native pager module, because this
- * ships over OTA; it never rewinds across the strip or swaps clones mid-swipe.
- */
 export function LoopingPager({
   pageCount,
   pageKey,
@@ -73,8 +67,6 @@ export function LoopingPager({
   const appActive = useAppActive();
   const reducedMotion = useReducedMotion();
 
-  // WHY: reset during render, not in an effect: the list is keyed on pageKey and must remount with the
-  // new index as its initialScrollIndex, not the old one.
   const [seenPageKey, setSeenPageKey] = useState(pageKey);
   if (seenPageKey !== pageKey) {
     setSeenPageKey(pageKey);
@@ -82,7 +74,6 @@ export function LoopingPager({
   }
 
   const page = n > 0 ? index % n : 0;
-  // WHY: an effect event, so a new `onPageChange` identity never reports the same page again.
   const reportPage = useEffectEvent((p: number) => onPageChange?.(p));
   useEffect(() => {
     reportPage(page);
@@ -90,8 +81,6 @@ export function LoopingPager({
 
   const canRotate = looping && autoRotateMs > 0 && width > 0 && focused && appActive && !dragging && !reducedMotion;
 
-  // WHY: one timeout per page, not an interval: every change of `index` re-arms it, so a swipe never
-  // gets cut short by a tick that was already due.
   useEffect(() => {
     if (!canRotate) return undefined;
     const timer = setTimeout(() => {
@@ -111,7 +100,6 @@ export function LoopingPager({
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
       const next = Math.round(e.nativeEvent.layout.width);
-      // WHY: the list is keyed on width, so it remounts at `index` for the new size.
       if (next !== width) setWidth(next);
     },
     [width],
@@ -130,8 +118,6 @@ export function LoopingPager({
   const getItem = useCallback((_: unknown, i: number): Slide => ({ index: i }), []);
   const getItemLayout = useCallback((_: unknown, i: number) => ({ length: width, offset: width * i, index: i }), [width]);
 
-  // QUIRK(yoga): an explicit height, not `aspectRatio` on the slot, which Yoga resolves against the
-  // margins and draws the card narrower than the rows around it.
   const height = sizing?.forWidth(width || sizing.estimatedWidth);
 
   const renderItem = useCallback(
@@ -163,7 +149,6 @@ export function LoopingPager({
           scrollEnabled={looping}
           showsHorizontalScrollIndicator={false}
           onScrollBeginDrag={() => setDragging(true)}
-          // QUIRK(react-native): a drag that settles without momentum never fires the momentum end.
           onScrollEndDrag={() => setDragging(false)}
           onMomentumScrollEnd={onMomentumScrollEnd}
         />
@@ -181,8 +166,6 @@ export function LoopingPager({
 }
 
 const useStyles = createThemedStyles(() => ({
-  // WHY: a count, not dots: dots in one colour vanish on either a light page or a dark photo, and a
-  // dark pill reads on both.
   counter: {
     position: 'absolute',
     paddingHorizontal: SdsSpacing.x2,

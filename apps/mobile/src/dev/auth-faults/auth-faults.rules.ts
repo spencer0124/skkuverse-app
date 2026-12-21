@@ -1,9 +1,6 @@
-// EVIDENCE: the messages below are the ones recorded from iOS 3.6.2 Crashlytics and Play Integrity,
-// so the classifiers take the same branches a device takes under App Check enforcement.
-
 export type AuthFaultTarget = 'signIn' | 'signInWithGoogle' | 'probe';
 
-// QUIRK(firebase): on an Auth call iOS reports a refused App Check token as a generic `auth/internal-error` whose message alone names App Check.
+// On an Auth call iOS reports a refused App Check token as a generic `auth/internal-error` whose message alone names App Check.
 export type AuthFaultShape = 'appCheckInvalid' | 'throttled' | 'network';
 
 export const AUTH_FAULT_TARGETS: readonly AuthFaultTarget[] = ['signIn', 'signInWithGoogle', 'probe'];
@@ -36,7 +33,7 @@ const PROBE_ERRORS: Record<AuthFaultShape, string> = {
     '[appCheck/token-error] java.net.UnknownHostException: Unable to resolve host "firebaseappcheck.googleapis.com": No address associated with hostname',
 };
 
-// QUIRK(firebase): an Auth error carries a `code`, a probe error only its message.
+// An Auth error carries a `code`, a probe error only its message.
 export function authFaultError(target: AuthFaultTarget, shape: AuthFaultShape): Error {
   if (target === 'probe') return new Error(PROBE_ERRORS[shape]);
   const { code, message } = AUTH_ERRORS[shape];

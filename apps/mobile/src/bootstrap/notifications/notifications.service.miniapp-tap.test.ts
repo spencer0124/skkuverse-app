@@ -1,10 +1,3 @@
-/**
- * A mini-app push whose `miniapp` target names another mini app, from the tap to the open, over
- * the real tap rule, service, web service, client and cache: a
- * registered mini app opens, an unregistered id is dropped, and a game id or a page on a game
- * origin opens the sender.
- * Only the HTTP client, MMKV, the router and the native wrappers are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheAppConfigResponse, queryClient, resetAppConfigMemo } from '@skkuverse/shared';
 import { openPendingMiniAppLink } from '@/features/web/web.service';
@@ -20,7 +13,6 @@ const devLog = vi.hoisted(() => vi.fn());
 vi.mock('expo-router', () => ({ router }));
 vi.mock('@/platform/dev-log', () => ({ devLog }));
 vi.mock('@/platform/analytics', () => ({ track: vi.fn() }));
-// WHY: expo-notifications, expo-web-browser, Crashlytics, App Check, Firestore and hot-updater cannot load in Node.
 vi.mock('@/platform/notifications', () => ({ AndroidImportance: {} }));
 vi.mock('@/platform/handoff', () => ({ openExternalUrl: vi.fn() }));
 vi.mock('@/platform/crashlytics', () => ({ logHandledError: vi.fn() }));
@@ -55,7 +47,6 @@ const APP_CONFIG = {
 
 function tap(actionType: string, actionValue: string): void {
   applyTap(resolveTap({ type: 'miniapp', miniAppId: 'eskara-2026', actionType, actionValue }));
-  // WHY: a push tap puts the user on home before the pending link opens.
   openPendingMiniAppLink(() => '/home');
 }
 
@@ -87,14 +78,11 @@ beforeEach(() => {
 
 describe('a push tap naming another mini app', () => {
   it('opens a registered mini app at the page named', async () => {
-    // Arrange
     http.routes.set('/miniapps/hssc', hssc.data);
 
-    // Act
     tapMiniAppTarget('hssc/student/notice2.do');
     await settled();
 
-    // Assert
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/mini-app',
       params: { id: 'hssc', path: '/student/notice2.do', source: 'push' },
@@ -102,24 +90,19 @@ describe('a push tap naming another mini app', () => {
   });
 
   it('opens nothing for an id the registry does not list', async () => {
-    // Act
     tapMiniAppTarget('not-registered');
     await settled();
 
-    // Assert
     expect(http.requests).toEqual(['/miniapps/not-registered']);
     expect(router.push).not.toHaveBeenCalled();
   });
 
   it('opens the sender, never the game, for a game id', async () => {
-    // Arrange
     http.routes.set('/miniapps/eskara-2026', eskara.data);
 
-    // Act
     tapMiniAppTarget('apple-game');
     await settled();
 
-    // Assert
     expect(http.requests).toEqual(['/miniapps/eskara-2026']);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/mini-app', params: { id: 'eskara-2026', source: 'push' } });
   });
@@ -127,14 +110,11 @@ describe('a push tap naming another mini app', () => {
 
 describe('a push tap naming a web page on a first-party game origin', () => {
   it('opens the sender, never the game', async () => {
-    // Arrange
     http.routes.set('/miniapps/eskara-2026', eskara.data);
 
-    // Act
     tap('webview', `${APPLE}/`);
     await settled();
 
-    // Assert
     expect(router.push).toHaveBeenCalledWith({ pathname: '/mini-app', params: { id: 'eskara-2026', source: 'push' } });
   });
 });

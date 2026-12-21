@@ -12,7 +12,6 @@ describe('shouldHandleResponse', () => {
   });
 
   test('a tap on a notification the app drew is handled once', () => {
-    // Android reports an immediate {channelId} trigger with no type.
     assert.equal(shouldHandleResponse(undefined, 'a', []), true);
     assert.equal(shouldHandleResponse(undefined, 'a', ['a']), false);
   });

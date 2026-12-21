@@ -1,10 +1,6 @@
 import { View } from 'react-native';
 import { Tossface, createThemedStyles } from '@skkuverse/sds';
 
-/**
- * WHY: the remote-image logo's footprint, so callers swap the two without touching layout. The 0.72 and
- * 0.95 ratios are unchecked on a device; a glyph that sits off-centre means adjusting those two.
- */
 export function MiniAppEmojiLogo({
   emoji,
   size,

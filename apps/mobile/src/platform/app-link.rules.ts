@@ -12,10 +12,6 @@ export function isAppLinkUrl(value: string): boolean {
   return APP_LINK_HOSTS.some((listed) => host === listed || host.endsWith(`.${listed}`));
 }
 
-/**
- * QUIRK(ios): iOS asks about iframes too (`isTopFrame: false`), and an embed must keep loading in
- * place; Android reports top frames only and leaves `isTopFrame` unset.
- */
 export function handsOffToOs(request: { url: string; isTopFrame?: boolean }): boolean {
   return request.isTopFrame !== false && isAppLinkUrl(request.url);
 }

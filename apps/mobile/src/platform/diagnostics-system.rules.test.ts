@@ -1,7 +1,3 @@
-/**
- * What a MetricKit payload becomes: exit counts and memory in one event a day,
- * and a hang as an event plus a stack `atos` can read.
- */
 import { describe, expect, it } from 'vitest';
 import fixtures from './__fixtures__/metrickit.json';
 import { MAX_FRAMES, systemReportsFrom } from './diagnostics-system.rules';
@@ -23,10 +19,8 @@ const stackOf = (report: DiagnosticReport) => report.nonFatal?.error.stack?.spli
 
 describe('a daily metric payload', () => {
   it('becomes one exit report with every count, the ones the system left out as 0', () => {
-    // Act
     const reports = read('MXMetricPayload', fixtures.daily);
 
-    // Assert
     expect(reports).toHaveLength(1);
     expect(reports[0].name).toBe('exit_report');
     expect(reports[0].params).toEqual({
@@ -54,24 +48,19 @@ describe('a daily metric payload', () => {
   });
 
   it('still counts as a day when nothing ended the app', () => {
-    // Act
     const params = dailyParams(fixtures.quietDay);
 
-    // Assert
     expect(params).toMatchObject({ bg_normal: 0, bg_memory_pressure: 0, fg_normal: 0 });
   });
 
   it('sends no counts for a payload with no exit section, rather than zeros', () => {
-    // Act
     const params = dailyParams({ memoryMetrics: fixtures.daily.memoryMetrics });
 
-    // Assert
     expect(params).toMatchObject({ window_start: WINDOW.from, peak_memory_mb: 412 });
     expect(params).not.toHaveProperty('bg_normal');
   });
 
   it('adds up the crash causes and the completion timeouts, and keeps an unnamed cause visible', () => {
-    // Act
     const params = dailyParams({
       applicationExitMetrics: {
         backgroundExitData: {
@@ -86,7 +75,6 @@ describe('a daily metric payload', () => {
       },
     });
 
-    // Assert
     expect(params).toMatchObject({ bg_crash: 7, bg_completion_timeout: 24, bg_other: 32 });
   });
 
@@ -97,20 +85,16 @@ describe('a daily metric payload', () => {
     ['96 MB', 96],
     ['96 pages', undefined],
   ])('reads a memory of %s', (peakMemoryUsage, expected) => {
-    // Act
     const params = dailyParams({ memoryMetrics: { peakMemoryUsage } });
 
-    // Assert
     expect(params).toMatchObject({ peak_memory_mb: expected });
   });
 });
 
 describe('a hang', () => {
   it('names the innermost app frame on the heaviest path', () => {
-    // Act
     const [report] = read('MXDiagnosticPayload', fixtures.hang);
 
-    // Assert
     expect(report.name).toBe('hang_report');
     expect(report.params).toMatchObject({ ...RELEASE, ms: 2345, frame: 'app+0x1234' });
     expect(stackOf(report)).toEqual([
@@ -121,49 +105,39 @@ describe('a hang', () => {
   });
 
   it('ends the stack at a frame that spent the hang in itself rather than in a callee', () => {
-    // Arrange
     const leaf = (offset: number, sampleCount: number) => ({ ...frame({ binaryUUID: 'LIB', binaryName: 'UIKitCore', offset }), sampleCount });
     const root = { ...frame({ binaryUUID: APP_UUID, offset: 0x10 }), sampleCount: 100, subFrames: [leaf(1, 10), leaf(2, 5)] };
 
-    // Act
     const [report] = read(
       'MXDiagnosticPayload',
       hangOf([], { callStacks: [{ threadAttributed: true, callStackRootFrames: [root] }] }),
     );
 
-    // Assert
     expect(report.params).toMatchObject({ frame: 'app+0x10' });
     expect(stackOf(report)).toEqual([`    at app+0x10 (${APP_UUID}:16:1)`]);
   });
 
   it('says which release hung in the Crashlytics message', () => {
-    // Act
     const [report] = read('MXDiagnosticPayload', fixtures.hang);
 
-    // Assert
     expect(report.nonFatal?.error.message).toContain('2345 ms');
     expect(report.nonFatal?.error.message).toContain('ota_id bundle-a');
     expect(report.nonFatal?.label).toBe('hang app+0x1234');
   });
 
   it('reads the hang Xcode simulates', () => {
-    // Act
     const [report] = read('MXDiagnosticPayload', fixtures.simulatedHang);
 
-    // Assert
     expect(report.params).toMatchObject({ ms: 20_000, frame: 'testBinaryName+0x7b' });
   });
 
   it('knows an app frame by its UUID when the system leaves the name out', () => {
-    // Act
     const [report] = read('MXDiagnosticPayload', hangOf([frame({ binaryUUID: APP_UUID.toLowerCase(), offset: 0xabc })]));
 
-    // Assert
     expect(report.params).toMatchObject({ frame: 'app+0xabc' });
   });
 
   it('gives one stack one id, and another stack another', () => {
-    // Arrange
     const stackId = (offset: number, leaf: string) => {
       const [report] = read(
         'MXDiagnosticPayload',
@@ -172,16 +146,13 @@ describe('a hang', () => {
       return report.name === 'hang_report' ? report.params.stack_id : null;
     };
 
-    // Act
     const [same, sameFromAnotherWait, other] = [stackId(1, 'A'), stackId(1, 'B'), stackId(2, 'A')];
 
-    // Assert
     expect(sameFromAnotherWait).toBe(same);
     expect(other).not.toBe(same);
   });
 
   it('cuts an oversized stack to its innermost frames and the app frames beyond them', () => {
-    // Arrange
     const depth = 2_000;
     const stack = Array.from({ length: depth }, (_, fromRoot) =>
       fromRoot % 100 === 0
@@ -189,10 +160,8 @@ describe('a hang', () => {
         : frame({ binaryUUID: 'SYSTEM', binaryName: 'UIKitCore', offset: fromRoot }),
     );
 
-    // Act
     const [report] = read('MXDiagnosticPayload', hangOf(stack));
 
-    // Assert
     const lines = stackOf(report);
     expect(lines[0]).toBe(`    at UIKitCore+0x${(depth - 1).toString(16)} (SYSTEM:${depth - 1}:1)`);
     expect(lines.filter((line) => line.includes(APP_UUID))).toHaveLength(20);
@@ -201,13 +170,10 @@ describe('a hang', () => {
   });
 
   it('keeps at most MAX_FRAMES of a stack that is all app frames', () => {
-    // Arrange
     const stack = Array.from({ length: 500 }, (_, offset) => frame({ binaryUUID: APP_UUID, offset }));
 
-    // Act
     const [report] = read('MXDiagnosticPayload', hangOf(stack));
 
-    // Assert
     expect(stackOf(report)).toHaveLength(MAX_FRAMES);
   });
 });
@@ -219,10 +185,8 @@ describe('a payload this build has no use for', () => {
     ['a hang with no stack', 'MXDiagnosticPayload', hangOf([], { callStacks: [] })],
     ['a hang with no duration', 'MXDiagnosticPayload', hangOf([frame({ binaryUUID: 'A', offset: 1 })], undefined, 'soon')],
   ])('sends nothing for %s', (_case, kind, payload) => {
-    // Act
     const reports = read(kind, payload);
 
-    // Assert
     expect(reports).toEqual([]);
   });
 });

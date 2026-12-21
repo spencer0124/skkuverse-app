@@ -13,8 +13,8 @@ import { resolveAppLanguage, toNotificationLocale } from './language.rules';
 
 export function useForegroundSync(): void {
   useEffect(() => {
-    // QUIRK(ios): Control Center and the notification pull-down pass through 'inactive', which is not leaving the app.
-    // QUIRK(android): the locale can change without a restart, and a permission dialog or share sheet backgrounds the app.
+    // Control Center and the notification pull-down pass through 'inactive', which is not leaving the app.
+    // the locale can change without a restart, and a permission dialog or share sheet backgrounds the app.
     let backgroundedAt = 0;
     let handoff: HandoffKind | undefined;
     const appStateSubscription = AppState.addEventListener(
@@ -23,7 +23,6 @@ export function useForegroundSync(): void {
         if (state === 'background') {
           backgroundedAt = Date.now();
           handoff = takeHandoff(backgroundedAt) ?? handoff;
-          // WHY: iOS ends a suspended app by its footprint; a view on screen keeps its own image, so nothing redraws.
           void Image.clearMemoryCache();
         }
         if (state === 'active') {
@@ -41,13 +40,11 @@ export function useForegroundSync(): void {
       },
     );
 
-    // WHY: here rather than in the shared store, so packages/shared stays pure state and the app owns Firestore.
     const unsubLocale = useSettingsStore.subscribe((state, prev) => {
       if (state.preferredCampus !== prev.preferredCampus) setPreferredCampus(state.preferredCampus);
       if (state.appLanguage !== prev.appLanguage) syncUserLocale(toNotificationLocale(state.appLanguage));
     });
 
-    // WHY: every permission request writes its answer here, so this runs right after each one.
     const unsubPermission = useNotificationStore.subscribe((state, prev) => {
       if (state.permissionStatus !== prev.permissionStatus) void checkPermission().then(syncNotificationPermission);
     });

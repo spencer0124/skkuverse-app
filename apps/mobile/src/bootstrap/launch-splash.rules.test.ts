@@ -1,11 +1,3 @@
-/**
- * A native splash that draws the logo hands over to the JS splash once the JS
- * splash has drawn it too, so the native exit fade never shows a gap. One that
- * draws only the background hands over at mount, so the JS logo shows as soon
- * as it decodes. Every launch screen that draws no JS splash takes the native
- * one down at once, or it would stay over that screen with nothing left to
- * hide it.
- */
 import { expect, it } from 'vitest';
 import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
 

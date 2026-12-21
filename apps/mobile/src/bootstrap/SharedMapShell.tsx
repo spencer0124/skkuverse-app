@@ -1,5 +1,3 @@
-// SEE: docs/explanation/shared-map.md ("What the shared shell rebuilds"), each NativeTabs behavior this shell owes.
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -37,15 +35,14 @@ import { useTabLayout } from './useTabLayout';
 
 const SHEET_VIEWS = { ...MapSheetViews, ...TransitSheetViews } satisfies MapSheetViewTable;
 
-// QUIRK(expo-router): `Tabs` only finds a `<TabList>` that is its direct child, and this bar sits inside the map host.
+// `Tabs` only finds a `<TabList>` that is its direct child, and this bar sits inside the map host.
 const TRIGGERS = TAB_ORDER.map((tab) => ({ type: 'internal' as const, name: tab, href: `/${tab}` as const }));
 
-// EVIDENCE: expo-router's vendored ResourceSavingView.js:6.
 const FAR_FAR_AWAY = 30000;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // QUIRK(expo-router): `TabSlot` ignores a `pointerEvents` prop.
+  // `TabSlot` ignores a `pointerEvents` prop.
   slot: { flex: 1, pointerEvents: 'box-none' },
   tabClip: { overflow: 'hidden' },
   tabContent: { flex: 1 },
@@ -57,10 +54,8 @@ export function SharedMapShell() {
   const navigation = useNavigation();
   const router = useRouter();
   const { setLastTab, unreadCount } = useTabLayout();
-  // WHY: TAB_BACK_BEHAVIOR is 'none', or a cold start on a map tab loops back and forth with home.
   const { NavigationContent } = useTabsWithTriggers({ triggers: TRIGGERS, backBehavior: TAB_BACK_BEHAVIOR });
 
-  // WHY: widened, since the inferred type comes from the Metro-generated router.d.ts, absent on a clean checkout.
   const segments: string[] = useSegments();
   const tabRoute: TabRoute | null =
     segments[0] === '(tabs)' ? screenToTabRoute(segments[1] ?? '') : null;
@@ -69,14 +64,12 @@ export function SharedMapShell() {
   const nextMapTab = tabRoute ? MAP_TAB_OF_ROUTE[tabRoute] : null;
   if (nextMapTab && nextMapTab !== mapTab) setMapTab(nextMapTab);
 
-  // WHY: keyed on the focused route, not `mapTab`, which holds still while home or notices or a pushed page is in front.
   const focusedRoute = useRef(tabRoute);
   useEffect(() => {
     followFocusedRoute(focusedRoute.current, tabRoute);
     focusedRoute.current = tabRoute;
   }, [tabRoute]);
 
-  // QUIRK(ios): the long-press back menu reads the root Stack's (tabs) entry title.
   useEffect(() => {
     if (tabRoute) navigation.setOptions({ title: t(`nav.${tabRoute}`) });
   }, [tabRoute, t, navigation]);
@@ -97,9 +90,6 @@ export function SharedMapShell() {
   const noticesAccessoryAllowed = useNoticesAccessory();
   const showNoticesAccessory = tabRoute === 'notices' && segments.length <= 2 && noticesAccessoryAllowed;
 
-  // QUIRK(expo-router): `renderFadingTabScreen`'s views take every touch, so a pan over the map moved nothing.
-  // QUIRK(react-native): Fabric remounts `display: 'none'` natively on every switch, so a hidden tab moves off screen.
-  // SEE: docs/explanation/shared-map.md ("What the shared shell rebuilds")
   const renderTab = useCallback(
     (descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions) => {
       if (!loaded && !isFocused) return null;
@@ -108,7 +98,6 @@ export function SharedMapShell() {
         ? tabContentLayout(route, { bar: barInset, accessory: route === 'notices' ? accessoryInset : 0 })
         : { inset: 0 };
       const touch = isFocused ? 'box-none' : 'none';
-      // WHY: off screen is still in the accessibility tree, so a hidden tab hides itself or a swipe reaches all four tabs.
       return (
         <View
           key={descriptor.route.key}
@@ -155,7 +144,6 @@ export function SharedMapShell() {
     [tabRoute, retap],
   );
 
-  // WHY: a focus effect, so a page pushed over the tabs takes the back key.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {

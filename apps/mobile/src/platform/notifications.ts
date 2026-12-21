@@ -15,20 +15,12 @@ export {
   type NotificationResponse,
 } from 'expo-notifications';
 
-/**
- * WHY: registered here, not in `messaging.ts`, and only at module scope in `index.ts`: that entry also
- * runs as Android's headless task, and `messaging.ts` pulls in `expo-web-browser` through `handoff.ts`.
- */
 export function registerBackgroundMessageHandler(
   handler: Parameters<typeof setBackgroundMessageHandler>[1],
 ): void {
   setBackgroundMessageHandler(getMessaging(), handler);
 }
 
-/**
- * QUIRK(expo-notifications): on Android `setBadgeCountAsync(0)` calls `cancelAll()`, clearing the tray,
- * and the count lives in process memory, so the stored unread count is mirrored onto the iOS icon only.
- */
 export async function incrementOsBadge(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   try {

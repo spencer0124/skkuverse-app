@@ -9,7 +9,6 @@ AppState.addEventListener('change', (state) => {
   inFrontSince = nextInFrontSince(inFrontSince, state, Date.now());
 });
 
-// WHY: observed from module scope, since the launch's own calls finish before any source may start.
 const duringLaunch: DiagnosticReport[] = [];
 let report = (slow: DiagnosticReport): void => {
   duringLaunch.push(slow);
@@ -21,7 +20,6 @@ setRequestObserver((timing) => {
 
 export const slowRequests: DiagnosticSource = {
   name: 'slow-requests',
-  // WHY: past ten, a run is on a bad network rather than in front of a slow endpoint.
   maxPerRun: 10,
   start({ emit }) {
     report = (slow) => emit(() => [slow]);

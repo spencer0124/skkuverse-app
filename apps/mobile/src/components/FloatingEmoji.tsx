@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-/** WHY: stagger `delay` across a cluster, or the emoji rise together and read as one moving block. */
 export type EmojiSpec = {
   ch: string;
   left: `${number}%`;
@@ -51,8 +50,6 @@ export function FloatingEmoji({ spec }: { spec: EmojiSpec }) {
     ],
   }));
 
-  // WHY: the bob moves a view around the emoji, so the emoji stays a plain <Tossface>, which owns its
-  // font and its Android headroom.
   return (
     <Animated.View
       pointerEvents="none"

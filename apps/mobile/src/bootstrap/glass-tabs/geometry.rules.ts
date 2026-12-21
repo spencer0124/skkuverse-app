@@ -1,6 +1,6 @@
 /**
- * QUIRK(ios): the numbers are UIKit's iOS 26 bar as Liquidum 0.2.2 (MIT, github.com/mohamedalsamrai/liquidum)
- * measures it, not the SDS scale. WHY: `indexAtX` derives from expo-glass-tabs 0.1.1 (MIT, LICENSE beside this file).
+ * the numbers are UIKit's iOS 26 bar as Liquidum 0.2.2 (MIT, github.com/mohamedalsamrai/liquidum) measures it.
+ * `indexAtX` derives from expo-glass-tabs 0.1.1 (MIT, LICENSE beside this file).
  */
 
 export interface SafeAreaEdges {
@@ -21,25 +21,20 @@ export interface TabBarGeometry {
   cells: HorizontalFrame[];
   lens: { width: number; height: number; pitch: number; top: number };
   glyphOffsets: number[];
-  // WHY: the expanded capsule's, which the minimized one shrinks into, so a scroll never re-lays a page out.
   inset: number;
   minimizedScale: number;
   minimizedTopDrop: number;
 }
 
-// EVIDENCE: Liquidum lib/src/tab_bar/tab_bar.dart:72.
 export const BAR_HEIGHT = 62;
 
-// EVIDENCE: Liquidum physics.dart:35.
 export const BAR_PAD = 4;
 
 export const LENS_HEIGHT = BAR_HEIGHT - 2 * BAR_PAD;
 
-// EVIDENCE: UIKit floats its bar 21pt from the sides and bottom, 13pt into a 34pt safe area (Liquidum tab_scaffold.dart:431-443).
 const FLOAT_MARGIN = 21;
 const INDICATOR_OVERLAP = 13;
 
-// EVIDENCE: Instagram's compact bar, measured from a recording; union-tab-view draws it as 152/180.
 export const MINIMIZED_SCALE = 0.84;
 
 function floatingMargin(insets: SafeAreaEdges): { left: number; right: number; bottom: number } {
@@ -55,13 +50,11 @@ function tabCells(barWidth: number, count: number): HorizontalFrame[] {
   return Array.from({ length: count }, (_, index) => ({ left: index * width, width }));
 }
 
-// EVIDENCE: Liquidum physics.dart:75-83, without a search tab.
 function lensOverlap(count: number): number {
   if (count <= 3) return 8 * (count - 1);
   return count === 4 ? 40 : 33;
 }
 
-// EVIDENCE: Liquidum physics.dart:63-73; four tabs in 352pt land where the iOS 26.5 bar draws them on an iPhone 17 Pro.
 function lensGeometry(innerWidth: number, count: number): { width: number; pitch: number } {
   const width = Math.min((innerWidth + lensOverlap(count)) / count, innerWidth);
   const pitch = count > 1 ? (innerWidth - width) / (count - 1) : 0;
@@ -74,11 +67,9 @@ export function tabBarGeometry(insets: SafeAreaEdges, windowWidth: number, count
   const innerWidth = Math.max(width - 2 * BAR_PAD, 0);
   const cells = tabCells(width, count);
   const lens = { ...lensGeometry(innerWidth, count), height: LENS_HEIGHT, top: BAR_PAD };
-  // QUIRK(ios): UIKit centres a glyph in its overlapping lens, not its equal cell, so the outer tabs lean inward.
   const glyphOffsets = cells.map(
     (cell, index) => BAR_PAD + index * lens.pitch + lens.width / 2 - (cell.left + cell.width / 2),
   );
-  // WHY: Liquidum takes the deeper of this and the safe area, but the bar's top edge is always the deeper here.
   const inset = margin.bottom + BAR_HEIGHT;
   return {
     frame: { ...margin, width, height: BAR_HEIGHT },
@@ -93,7 +84,6 @@ export function tabBarGeometry(insets: SafeAreaEdges, windowWidth: number, count
   };
 }
 
-// WHY: on the lens pitch, not an equal share of the width, which put the finger up to 5pt off the outer lenses.
 export function indexAtX(x: number, geometry: TabBarGeometry): number {
   'worklet';
   const count = geometry.cells.length;

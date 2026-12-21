@@ -8,7 +8,6 @@ import type { LaunchPhase } from './launch-splash.rules';
 
 const watch = createLaunchStuckWatch(jsStartedAt, AppState.currentState === 'active');
 
-/** SEE: docs/explanation/analytics.md ("What is sent") */
 export function useLaunchStuck(phase: LaunchPhase, splashUp: boolean): void {
   const phaseNow = useRef(phase);
   useEffect(() => {

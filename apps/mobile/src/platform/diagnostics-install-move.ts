@@ -12,17 +12,13 @@ import {
 } from './diagnostics-install-move.rules';
 import type { DiagnosticSource } from './diagnostics.types';
 
-/**
- * WHY: a store of its own beside the device id's, in the same folder, so whatever carries the device id to
- * another phone carries this too.
- */
 const mmkv = createMMKV({ id: 'install-move' });
 const IDENTIFIER_KEY = 'device_identifier';
 
 let arrival: InstallArrival | null = null;
 
 /**
- * QUIRK(ios): `identifierForVendor` is nil after a restart until the first unlock, and Android's id can be
+ * `identifierForVendor` is nil after a restart until the first unlock, and Android's id can be
  * empty; both mean "ask again next launch", not a new device.
  */
 async function readDeviceIdentifier(): Promise<string | null> {
@@ -30,7 +26,6 @@ async function readDeviceIdentifier(): Promise<string | null> {
   return Application.getAndroidId() || null;
 }
 
-/** SEE: docs/explanation/diagnostics.md ("What an install move says") */
 export const installMove: DiagnosticSource = {
   name: 'install-move',
   maxPerRun: 1,
@@ -47,7 +42,6 @@ export const installMove: DiagnosticSource = {
     readDeviceIdentifier()
       .then((current) => {
         const move = decideInstallMove(mmkv.getString(IDENTIFIER_KEY) ?? null, current);
-        // WHY: stored before the report, so a crash in between loses one report instead of sending it on every launch.
         if (move.kind === 'first_run' || move.kind === 'moved') mmkv.set(IDENTIFIER_KEY, move.identifier);
         const report = installMoveReport(move, arrived);
         if (report) emit(() => [report]);

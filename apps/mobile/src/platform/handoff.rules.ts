@@ -1,5 +1,5 @@
 /**
- * QUIRK(android): a screen the app itself puts up pauses the Activity, which React Native reports as
+ * a screen the app itself puts up pauses the Activity, which React Native reports as
  * `background`, so the next `app_foreground` carries the kind as `handoff`, not as a user's return.
  */
 export type HandoffKind =
@@ -13,7 +13,7 @@ export type HandoffKind =
   | 'review';
 
 /**
- * QUIRK(ios): most hand-offs (a permission dialog, the in-app browser, the share sheet) never
+ * most hand-offs (a permission dialog, the in-app browser, the share sheet) never
  * background the app, so a mark has to expire; on Android each backgrounds it within a second.
  */
 export const HANDOFF_WINDOW_MS = 5_000;

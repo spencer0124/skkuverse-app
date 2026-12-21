@@ -1,8 +1,3 @@
-/**
- * The launch asks for `/app/config` at mount and reads the answer once the
- * update check and init are done. Both reads must share one request, and the
- * gate must follow the fresh answer, never a cached pass that came back first.
- */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { resetMMKV } from '../../test-support/react-native-mmkv';
 

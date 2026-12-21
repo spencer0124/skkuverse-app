@@ -1,5 +1,3 @@
-// WHY: RELEASE-GATE(debug-menu); remove this screen and its entry row before an App Store release.
-// The screen shows the FCM token, so it is for the owner's own device only; the devLog buffer never holds it.
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,

@@ -39,9 +39,7 @@ export function InitGate({ children }: { children: ReactNode }) {
   const ota = useOTAUpdate();
 
   const [phase, setPhase] = useState<LaunchPhase>('ota');
-  // WHY: adjusted during render, not in an effect, so the error screen is the very next paint.
   if (phase === 'init' && error) setPhase('error');
-  // WHY: the launch phase ends only in a runtime that goes on, by `OTA_TIMEOUT_MS` at the latest, so its end is the decision.
   useEffect(() => {
     if (phase === 'ota') return;
     otaDecision.decide();
@@ -52,9 +50,7 @@ export function InitGate({ children }: { children: ReactNode }) {
   }, [isReady]);
   const [showSplash, setShowSplash] = useState(true);
   useLaunchStuck(phase, showSplash);
-  // WHY: only Android's native splash draws the logo (its `android` image in app.config.ts); iOS's is the white alone.
   const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
-  // WHY: again when the splash lifts, so a hide the system dropped earlier recovers there.
   useEffect(() => {
     if (!waitsForLogo) hideNativeSplash();
   }, [waitsForLogo, showSplash]);
@@ -150,8 +146,6 @@ export function InitGate({ children }: { children: ReactNode }) {
     })();
   }, [phase, isReady, error]);
 
-  // WHY: waits on `authInitialized`, since `isAnonymous` defaults true until Firebase answers after isReady.
-  // WHY: decided once and frozen, so signing in on the intro's last page cannot unmount it mid-flow.
   if (showIntro === null && phase === 'ready' && authInitialized) {
     setShowIntro(isAnonymous && !seenIntro);
   }
@@ -161,7 +155,7 @@ export function InitGate({ children }: { children: ReactNode }) {
   }
 
   if (phase === 'error') {
-    // QUIRK(hot-updater): it rolls back only on a crash before first content, so a JS restart from here is safe.
+    // it rolls back only on a crash before first content, so a JS restart from here is safe.
     const updateUrl = cachedUpdateUrl();
     return (
       <View style={styles.container}>
@@ -184,8 +178,6 @@ export function InitGate({ children }: { children: ReactNode }) {
     );
   }
 
-  // WHY: the intro replaces children, so no screen_view or query fires for a tab nobody has seen; a stashed
-  // cold-start deep link is drained when the tree mounts after it.
   return (
     <>
       <ScreenViewTracker
@@ -202,7 +194,6 @@ export function InitGate({ children }: { children: ReactNode }) {
       ) : (
         children
       )}
-      {/* WHY: after the intro and `children`, so the splash layers above both and hands off with no white flash. */}
       {showSplash && (
         <SKKUverseSplash
           isReady={phase === 'ready'}
@@ -222,7 +213,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.neutralMuted,
     padding: SdsSpacing.x6,
   },
-  // WHY: its own height rather than RESULT-01's fill, so the debug line sits right under it.
   result: {
     flexGrow: 0,
   },

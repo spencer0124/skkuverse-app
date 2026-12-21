@@ -1,9 +1,3 @@
-/**
- * WHY: a symbol that is text by default (↔, →) stays text without VS16, or arrows in server text draw as
- * coloured tiles. Code point ranges, not `\p{Extended_Pictographic}`, so the engine's Unicode tables never
- * decide; a newer emoji inside these blocks is covered without a change.
- */
-
 export type EmojiRun = { kind: 'text' | 'emoji'; value: string };
 
 const VS15 = 0xfe0e;
@@ -12,7 +6,6 @@ const ZWJ = 0x200d;
 const KEYCAP = 0x20e3;
 const TAG_END = 0xe007f;
 
-/** EVIDENCE: Unicode's `Emoji_Presentation` pictographs in the BMP. */
 const BMP_PRESENTATION: readonly (readonly [number, number])[] = [
   [0x231a, 0x231b], [0x23e9, 0x23ec], [0x23f0, 0x23f0], [0x23f3, 0x23f3],
   [0x25fd, 0x25fe], [0x2614, 0x2615], [0x2648, 0x2653], [0x267f, 0x267f],
@@ -33,7 +26,6 @@ const TEXT_DEFAULT: readonly (readonly [number, number])[] = [
   [0x25c0, 0x25c0], [0x25fb, 0x25fc], [0x2600, 0x27bf], [0x2934, 0x2935],
   [0x2b05, 0x2b07], [0x3030, 0x3030], [0x303d, 0x303d], [0x3297, 0x3297],
   [0x3299, 0x3299],
-  // EVIDENCE: the only enclosed letters Unicode makes emoji: 🅰 🅱 🅾 🅿.
   [0x1f170, 0x1f171], [0x1f17e, 0x1f17f],
 ];
 

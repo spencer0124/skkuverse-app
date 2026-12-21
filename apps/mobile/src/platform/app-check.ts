@@ -25,7 +25,7 @@ import {
 } from './app-check.rules';
 import { logHandledError } from './crashlytics';
 
-/** QUIRK(react-native-firebase): the modular API has no getter for the instance `initializeAppCheck` returns. */
+/** the modular API has no getter for the instance `initializeAppCheck` returns. */
 let instance: AppCheck | null = null;
 
 export function getAppCheckInstance(): AppCheck | null {
@@ -45,8 +45,6 @@ function launchParams() {
 export async function setupAppCheck(): Promise<void> {
   const provider = new ReactNativeFirebaseAppCheckProvider();
 
-  // SEE: docs/explanation/app-check.md ("Getting a debug token into the iOS simulator"): only
-  // `configure({ debugToken })` reliably picks the token; the UserDefaults fallback is ignored there.
   const extra = Constants.expoConfig?.extra ?? {};
   const debugTokenIos = extra.firebaseAppCheckDebugTokenIos as string | undefined;
   const debugTokenAndroid = extra.firebaseAppCheckDebugTokenAndroid as string | undefined;
@@ -62,9 +60,6 @@ export async function setupAppCheck(): Promise<void> {
     },
   });
 
-  // QUIRK(react-native-firebase): this returns before the native provider is configured, so the probe
-  // before sign-in is what waits for it; the first request below is only counted, as every cold start's
-  // denominator.
   const appCheck = initializeAppCheck(getApp(), {
     provider,
     isTokenAutoRefreshEnabled: true,
@@ -86,10 +81,6 @@ function reportFailure(phase: AppCheckPhase, error: unknown, ms: number): void {
   if (shouldReportAppCheckFailure(kind)) logHandledError(`app-check/${phase}`, error);
 }
 
-/**
- * QUIRK(firebase): under Auth enforcement a refused token surfaces as a generic auth error, so an Auth
- * call reads this probe instead. SEE: docs/explanation/app-check.md ("Start-up order")
- */
 const probe = createAppCheckProbe({
   getToken: () => {
     const fault = authFaultFor('probe');
@@ -117,10 +108,6 @@ export function probeAppCheck(mode: ProbeMode): Promise<AppCheckProbe> {
   return probe(mode);
 }
 
-/**
- * WHY: one clock for every Firestore write path, so the attestation quota is counted once; never copy it.
- * SEE: docs/explanation/app-check.md ("Play Integrity throttling (-8) and `primeAppCheck`")
- */
 let refreshClock: RefreshClock = INITIAL_REFRESH_CLOCK;
 
 export async function primeAppCheck(): Promise<void> {

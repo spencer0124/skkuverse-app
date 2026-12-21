@@ -10,7 +10,6 @@ interface OTAUpdateState {
   applyUpdate: () => Promise<void>;
 }
 
-// WHY: errors are swallowed, since an OTA must never block the app; the caller decides when to reload.
 export function useOTAUpdate(): OTAUpdateState {
   const [isChecking, setIsChecking] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -52,9 +51,7 @@ export function useOTAUpdate(): OTAUpdateState {
     if (__DEV__) return;
     try {
       await reload();
-    } catch {
-      // QUIRK(hot-updater): reload throws when nothing is staged.
-    }
+    } catch {}
   }, []);
 
   return {

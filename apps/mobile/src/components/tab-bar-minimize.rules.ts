@@ -1,4 +1,4 @@
-// WHY: derived from expo-glass-tabs 0.1.1's `useMinimizeOnScroll` (MIT, David Mokos,
+// Derived from expo-glass-tabs 0.1.1's `useMinimizeOnScroll` (MIT, David Mokos,
 // src/minimize-context.tsx:62-88); the notice is `apps/mobile/src/bootstrap/glass-tabs/LICENSE`.
 
 export type MinimizeTarget = 0 | 1;
@@ -13,12 +13,10 @@ export interface ScrollSample {
   offsetY: number;
   contentHeight: number;
   viewportHeight: number;
-  // QUIRK(ios): under automatic inset adjustment a page's offset rests at minus its header's height,
-  // which comes in here, or the raw offset starts negative and never leaves the top zone.
+  // Under automatic inset adjustment a page's offset rests at minus its header's height.
   topInset: number;
 }
 
-/** WHY: clamped to the scrollable range, so a rubber band never reads as a reversal. */
 export function clampedScrollY({ offsetY, contentHeight, viewportHeight, topInset }: ScrollSample): number {
   'worklet';
   const maxY = Math.max(contentHeight - viewportHeight + topInset, 0);
@@ -33,7 +31,6 @@ export function decideMinimize(y: number, dy: number): MinimizeTarget | null {
   return null;
 }
 
-/** WHY: expanded when a part-time scroller stops driving, since nothing else brings a minimized bar back. */
 export function decideHandOver(wasDriving: boolean, drives: boolean): MinimizeTarget | null {
   'worklet';
   return wasDriving && !drives ? EXPANDED : null;

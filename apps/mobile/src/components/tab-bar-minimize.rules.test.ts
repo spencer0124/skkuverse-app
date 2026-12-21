@@ -1,12 +1,6 @@
-/**
- * When a scroll shrinks the tab bar and when it brings it back, including a
- * page whose offset rests below zero under iOS's automatic inset.
- */
-
 import { describe, it, expect } from 'vitest';
 import { DIRECTION_DEADBAND, EXPANDED, MINIMIZED, TOP_ZONE, clampedScrollY, decideHandOver, decideMinimize } from './tab-bar-minimize.rules';
 
-/** A tall feed in a 700pt viewport. */
 const feed = (offsetY: number, topInset = 0) => clampedScrollY({ offsetY, contentHeight: 3000, viewportHeight: 700, topInset });
 
 describe('clampedScrollY', () => {
@@ -16,7 +10,6 @@ describe('clampedScrollY', () => {
   });
 
   it('reads the resting offset under an automatic header inset as the top, not as a point below it', () => {
-    // Home on iOS 26: the ScrollView rests at minus its 140pt header.
     expect(feed(-140, 140)).toBe(0);
     expect(feed(-140 + 30, 140)).toBe(30);
   });
@@ -55,7 +48,6 @@ describe('decideMinimize', () => {
   });
 
   it('expands home on a scroll back to its automatic-inset rest, read through clampedScrollY', () => {
-    // Deep in the feed, then a swipe up that returns to rest.
     const before = feed(-140 + 400, 140);
     const after = feed(-140, 140);
     expect(decideMinimize(after, after - before)).toBe(EXPANDED);
@@ -64,11 +56,8 @@ describe('decideMinimize', () => {
 
 describe('decideHandOver: a scroller that drives the bar only part of the time', () => {
   it('expands the bar when the scroller stops driving it, since nothing else would bring it back', () => {
-    // Arrange
     const wasDriving = true;
-    // Act
     const next = decideHandOver(wasDriving, false);
-    // Assert
     expect(next).toBe(EXPANDED);
   });
 

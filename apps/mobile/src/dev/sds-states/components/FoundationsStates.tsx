@@ -19,7 +19,6 @@ const COLOR_GROUPS: readonly { group: ColorGroup; note: string }[] = [
   { group: 'stroke', note: 'stroke — lines (a 2pt outline)' },
 ];
 
-// WHY: the vendored token files keep TDS names as deprecated aliases; the scale is the SEED names only.
 const SPACING_KEYS = (Object.keys(SdsSpacing) as (keyof typeof SdsSpacing)[]).filter((key) =>
   /^x\d/.test(key),
 );

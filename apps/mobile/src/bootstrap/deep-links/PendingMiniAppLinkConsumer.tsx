@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRootNavigationState } from 'expo-router';
 import { openPendingMiniAppLink, pendingMiniAppLink } from '@/features/web/web.service';
 
-// WHY: the pathname is read through a ref when the link resolves, so one resolving after the user left home is dropped.
 export function PendingMiniAppLinkConsumer() {
   const navState = useRootNavigationState();
   const pathname = usePathname();

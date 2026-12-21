@@ -19,7 +19,6 @@ describe('toEmojiRuns', () => {
   });
 
   it('leaves the arrows the commute server sends as text', () => {
-    // Live strings from GET /bus/config/commute and the 강남·양재 notices.
     for (const served of ['역 ↔ 자과캠 시범 운행', 'N센터 인근 → CNS센터 → 학생회관 인근', '등교: 강남역 → 양재역']) {
       expect(toEmojiRuns(served)).toEqual([text(served)]);
     }

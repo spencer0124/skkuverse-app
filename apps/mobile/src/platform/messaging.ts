@@ -31,10 +31,6 @@ function mapAuthStatus(status: Awaited<ReturnType<typeof hasPermission>>): Autho
   }
 }
 
-/**
- * WHY: `firebase.json` turns iOS auto-registration off, so call this after `requestPermission()` grants
- * and before `getDeviceToken()`.
- */
 export async function ensureRegistered(): Promise<void> {
   if (Platform.OS === 'ios' && !isDeviceRegisteredForRemoteMessages(getMessaging())) {
     try {
@@ -45,10 +41,6 @@ export async function ensureRegistered(): Promise<void> {
   }
 }
 
-/**
- * QUIRK(expo-notifications): on Android 13+ `getPermissionsAsync` reports a never-asked permission as
- * denied, which collapses the four states here, so permissions stay on RNFB and PermissionsAndroid.
- */
 export async function checkPermission(): Promise<AuthorizationStatus> {
   try {
     const status = await hasPermission(getMessaging());
@@ -59,7 +51,7 @@ export async function checkPermission(): Promise<AuthorizationStatus> {
   }
 }
 
-/** QUIRK(ios): the dialog shows only the first time and the cached answer returns after, so every launch may call this. */
+/** the dialog shows only the first time and the cached answer returns after, so every launch may call this. */
 export async function requestPermission(): Promise<AuthorizationStatus> {
   try {
     const status = await fcmRequestPermission(getMessaging());
@@ -71,7 +63,7 @@ export async function requestPermission(): Promise<AuthorizationStatus> {
 }
 
 /**
- * QUIRK(react-native): the PermissionsAndroid JS wrapper reads `shouldShowRequestPermissionRationale`
+ * the PermissionsAndroid JS wrapper reads `shouldShowRequestPermissionRationale`
  * only for its own alert and does not expose it, so the native module is read directly.
  */
 const nativePermissions =
@@ -82,9 +74,8 @@ const nativePermissions =
     : null;
 
 /**
- * QUIRK(react-native-firebase): on Android `requestPermission()` resolves AUTHORIZED without asking, so
+ * on Android `requestPermission()` resolves AUTHORIZED without asking, so
  * 13+ asks through PermissionsAndroid, whose `never_ask_again` is the one reliable no-dialog signal.
- * WHY: a "turn on" tap after one denial goes to settings, though Android would ask once more.
  */
 export async function requestPermissionInteractive(): Promise<{
   status: AuthorizationStatus;
@@ -105,14 +96,12 @@ export async function requestPermissionInteractive(): Promise<{
         const granted = status === 'authorized' || status === 'provisional';
         return granted ? { status, settingsOnly: false } : { status: 'denied', settingsOnly: true };
       }
-      // WHY: the one notification dialog that backgrounds the app; iOS's leave it active.
       markHandoff('permission');
       result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     }
     const status = await checkPermission();
     const granted = status === 'authorized' || status === 'provisional';
     if (granted) return { status, settingsOnly: false };
-    // WHY: `granted` here means switched off in system settings, and null means no runtime dialog exists.
     const settingsOnly = result === null || result === 'never_ask_again' || result === 'granted';
     return { status: 'denied', settingsOnly };
   } catch (e) {
@@ -122,7 +111,7 @@ export async function requestPermissionInteractive(): Promise<{
 }
 
 /**
- * QUIRK(ios): `registerDeviceForRemoteMessages()` resolves at once, but the APNs token arrives later,
+ * `registerDeviceForRemoteMessages()` resolves at once, but the APNs token arrives later,
  * up to about 2 s after a first registration.
  */
 async function waitForAPNsToken(timeoutMs: number): Promise<string | null> {
@@ -131,9 +120,7 @@ async function waitForAPNsToken(timeoutMs: number): Promise<string | null> {
     try {
       const token = await getAPNSToken(getMessaging());
       if (token) return token;
-    } catch {
-      // WHY: an error before the token arrives is expected; keep polling.
-    }
+    } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
   if (__DEV__) console.warn('[fcm] APNs token not received within', timeoutMs, 'ms');
@@ -160,7 +147,6 @@ export function readRawDeviceToken(): Promise<string> {
   return getToken(getMessaging());
 }
 
-/** WHY: the safety net for a `getDeviceToken()` that gave up on a late APNs token. */
 export function onTokenRefresh(callback: (token: string) => void): () => void {
   return fcmOnTokenRefresh(getMessaging(), callback);
 }

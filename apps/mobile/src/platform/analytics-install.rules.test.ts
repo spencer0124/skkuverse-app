@@ -1,7 +1,3 @@
-/**
- * Google Play's install referrer, reduced to the campaign fields of the link
- * that led to the install. Nothing that stands for one person gets through.
- */
 import { describe, expect, it } from 'vitest';
 import { installCampaign } from './analytics-install.rules';
 
@@ -18,10 +14,8 @@ describe('installCampaign', () => {
     ['a value that is an address or a URL', 'utm_source=a%40example.com&utm_content=https%3A%2F%2Fexample.com', {}],
     ['an empty referrer', '', {}],
   ])('reads %s', (_case, referrer, expected) => {
-    // Act
     const campaign = installCampaign(referrer);
 
-    // Assert
     expect(campaign).toEqual(expected);
   });
 });

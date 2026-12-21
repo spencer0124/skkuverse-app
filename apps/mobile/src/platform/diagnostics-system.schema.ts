@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { tolerantArray } from '@skkuverse/shared';
 
-/** QUIRK(ios): a count of zero is left out of the JSON, so a missing count inside an exit object is 0. */
 const exitCountsSchema = z.record(z.string(), z.number()).catch({});
 
 export const metricPayloadSchema = z.object({
@@ -18,7 +17,6 @@ export const metricPayloadSchema = z.object({
     .catch(null),
 });
 
-/** WHY: `subFrames` stays unread, so a stack hundreds of frames deep is walked in a loop, never recursed into. */
 export const frameSchema = z.object({
   binaryUUID: z.string(),
   offsetIntoBinaryTextSegment: z.number(),

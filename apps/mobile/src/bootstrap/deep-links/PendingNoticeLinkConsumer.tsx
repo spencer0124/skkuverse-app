@@ -4,7 +4,6 @@ import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
 import { openPendingSharedNoticeLink, pendingSharedNoticeLink } from '@/features/notices/share-link/share-link.service';
 import { devLog } from '@/platform/dev-log';
 
-// WHY: its own component, since useRootNavigationState re-renders on every nav change and would take RootLayout with it.
 export function PendingNoticeLinkConsumer() {
   const navState = useRootNavigationState();
   const pathname = usePathname();
@@ -15,7 +14,6 @@ export function PendingNoticeLinkConsumer() {
   }, [pathname]);
 
   useEffect(() => {
-    // WHY: RELEASE-GATE(debug-menu) diagnostic, ordering the push against navState ready; remove with the debug menu.
     devLog('rootNavState.change', {
       hasKey: !!navState?.key,
       index: navState?.index,
@@ -31,7 +29,6 @@ export function PendingNoticeLinkConsumer() {
         hasPending: !!p,
       });
       if (!p) return;
-      // QUIRK(react-native-screens): a same-tick push can be coalesced with the caller's /(tabs)/notices navigate.
       requestAnimationFrame(() => {
         router.push({
           pathname: '/notices/[sourceId]/[articleNo]',

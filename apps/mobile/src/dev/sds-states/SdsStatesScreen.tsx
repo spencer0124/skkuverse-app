@@ -1,4 +1,3 @@
-// WHY: the only catalog; `componentContract.test.mts` fails when an exported component or variant map is missing here.
 import React, { useCallback, useRef, useState } from 'react';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
@@ -80,7 +79,7 @@ function CatalogPage({ scheme, onSchemeChange }: { scheme: Scheme; onSchemeChang
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       >
-        {/* QUIRK(react-native): ScrollView puts a sticky header's own style on a wrapper, so the layout lives on an inner View. */}
+        {/* ScrollView puts a sticky header's own style on a wrapper, so the layout lives on an inner View. */}
         <View onLayout={onHeaderLayout}>
           <View style={styles.header}>
             <View style={styles.headerRow}>

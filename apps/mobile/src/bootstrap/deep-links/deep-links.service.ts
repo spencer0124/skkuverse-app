@@ -25,7 +25,6 @@ import {
 } from './deep-links.rules';
 
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {
-  // WHY: cold and warm starts filter identically, so an untrusted link cannot push an internal route; only bare `/` differs.
   try {
     const { pathname, params } = parseIncomingLink(path);
     const src = campaignSrc(params.get('src'));
@@ -33,7 +32,6 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       track('link_open', { kind, via: 'deeplink', item_id: itemId, src });
 
     if (pathname === '/') {
-      // QUIRK(ios): a redirect-only app/index.tsx would leave a titleless phantom in the long-press back menu.
       if (initial) {
         const lastTab = useSettingsStore.getState().lastTab;
         return `/(tabs)/${resolveInitialTabRouteName(lastTab)}`;
@@ -41,7 +39,6 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       return '/(tabs)/home';
     }
 
-    // WHY: the tab first and the detail after mount, so back lands on the notices tab, not whichever tab was active.
     const noticeMatch = pathname.match(NOTICE_PATH_RE);
     if (noticeMatch) {
       pendingExternalNoticeLink.set({
@@ -53,7 +50,6 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       return '/(tabs)/notices';
     }
 
-    // WHY: logged by the consumer once the code resolves, so the log names the notice and never the code.
     const sharedNoticeMatch = pathname.match(SHARED_NOTICE_PATH_RE);
     if (sharedNoticeMatch) {
       pendingSharedNoticeLink.set({ shareCode: sharedNoticeMatch[1], src });
@@ -68,7 +64,6 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       return '/(tabs)/home';
     }
 
-    // WHY: shape-checked, never looked up here; outside the React tree a lookup would block the first navigation.
     if (MAP_PATH_RE.test(pathname)) {
       const chip = params.get('chip');
       const chipId = chip !== null && CHIP_ID_RE.test(chip) ? chip : null;

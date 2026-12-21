@@ -5,16 +5,12 @@ import { logHandledError } from './crashlytics';
 import { isAppLinkUrl } from './app-link.rules';
 import { handoffFor, type HandoffKind, type HandoffMark } from './handoff.rules';
 
-// WHY: the root ESLint config allows these APIs only here, so each marks the hand-off first and the
-// next `app_foreground` says why the app was left. An API with no wrapper calls `markHandoff` right before.
-
 let pending: HandoffMark | null = null;
 
 export function markHandoff(kind: HandoffKind, now: number = Date.now()): void {
   pending = { kind, at: now };
 }
 
-/** WHY: clears the mark either way, so one mark tags at most one return. */
 export function takeHandoff(backgroundedAt: number): HandoffKind | undefined {
   const kind = handoffFor(pending, backgroundedAt);
   pending = null;
@@ -56,11 +52,6 @@ export function sendSettingsIntent(
   return Linking.sendIntent(action, extras);
 }
 
-/**
- * QUIRK(android): ACTION_APP_NOTIFICATION_SETTINGS opens the per-app notification page, one tap closer
- * than openSettings, which stays the fallback where no activity handles it. iOS opens only the app's
- * root Settings page.
- */
 export async function openOsSettings(): Promise<void> {
   if (Platform.OS === 'ios') {
     try {

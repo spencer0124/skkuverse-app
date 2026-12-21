@@ -1,12 +1,10 @@
-// WHY: import-free so it loads under `node --test` as is.
-
 export type ParamValue = string | number | boolean | null | undefined;
 export type Params = Readonly<Record<string, ParamValue>>;
 
 export type SentParams = Record<string, string | number>;
 
 /**
- * QUIRK(firebase): past 25 params (the default ones count), 40-character names, 100-character values or
+ * past 25 params (the default ones count), 40-character names, 100-character values or
  * a reserved prefix, GA4 drops the param or the event silently (support.google.com/analytics/answer/9267744).
  */
 export const MAX_PARAMS = 25;
@@ -18,7 +16,6 @@ const RESERVED_PREFIX = /^(firebase_|google_|ga_)/;
 
 export const isParamName = (key: string) => PARAM_NAME.test(key) && !RESERVED_PREFIX.test(key);
 
-/** WHY: a boolean goes as `'true'` or `'false'`, the form every existing GA4 report reads. */
 export function sanitizeParams(params: Params): SentParams {
   const out: SentParams = {};
   let count = 0;
@@ -41,7 +38,6 @@ export function sanitizeParams(params: Params): SentParams {
 export const MAX_FOREIGN_PARAMS = 10;
 const FOREIGN_KEY = /^[a-z][a-z0-9_]{0,29}$/;
 
-/** WHY: a page's own params go under `p_<key>`, so they can never overwrite the app's. */
 export function foreignParams(raw: unknown): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
@@ -60,7 +56,6 @@ const SRC = /^[a-z0-9_-]{1,32}$/;
 export const campaignSrc = (value: unknown): string | undefined =>
   typeof value === 'string' && SRC.test(value) ? value : undefined;
 
-/** WHY: one set for every view, so sources compare across features. SEE: docs/explanation/analytics.md */
 const ENTRY_SOURCES = [
   'tab',
   'home_banner',
@@ -93,7 +88,6 @@ const ENTRY_SOURCES = [
 ] as const;
 export type EntrySource = (typeof ENTRY_SOURCES)[number];
 
-/** WHY: a page pushed back by closing the place it opened is the same visit resumed, so it logs no open. */
 export const isPageReturn = (source: unknown): boolean => source === 'return';
 
 export const asEntrySource = (value: unknown): EntrySource =>
@@ -109,7 +103,6 @@ export function withEntrySource(path: string, source: EntrySource): string {
   return `${base}${joiner}source=${source}${hash}`;
 }
 
-/** WHY: only a switch the app made carries a cause; a `tab_switch` without one is the user's own. */
 export type TabSwitchCause = 'chip' | 'sheet' | 'promo';
 
 export interface TabSwitchMark {
@@ -118,17 +111,12 @@ export interface TabSwitchMark {
   at: number;
 }
 
-/** WHY: a switch the navigation never made must not tag a later tap. */
 export const TAB_SWITCH_MARK_MS = 2_000;
 
 export function tabSwitchCause(mark: TabSwitchMark | null, tab: string, now: number): TabSwitchCause | undefined {
   return mark && mark.tab === tab && now - mark.at <= TAB_SWITCH_MARK_MS ? mark.cause : undefined;
 }
 
-/**
- * QUIRK(firebase): a sheet, modal or hosted page sends no `screen_view`, or GA4 counts the screen under
- * it as left. SEE: docs/explanation/analytics.md
- */
 export type ViewName =
   | 'place_sheet'
   | 'building_sheet'
@@ -146,7 +134,6 @@ export type ViewName =
   | 'station_sheet'
   | 'transit_root';
 
-/** SEE: docs/explanation/analytics.md */
 export type ItemAction =
   | 'instagram'
   | 'link'
@@ -182,7 +169,7 @@ export type ItemAction =
 export type LinkKind = 'notice' | 'miniapp' | 'map_place' | 'transit_line' | 'static' | 'action' | 'blocked';
 
 /**
- * QUIRK(android): the permission check there is `areNotificationsEnabled()` alone, so Android reports
+ * the permission check there is `areNotificationsEnabled()` alone, so Android reports
  * only `granted` or `denied`, and a 13+ device never asked counts as `denied`.
  */
 export type NotifPerm = 'granted' | 'provisional' | 'denied' | 'undetermined';
@@ -202,17 +189,12 @@ export function notifPermValue(
   }
 }
 
-/**
- * EVIDENCE: GA4, new installs 2026-11-16..12-13: an update applied at first launch reloads into a runtime that
- * finds the stamp set, and its first event came p99 19 s (iOS) and 22 s (Android) after `first_open`.
- */
 export const FIRST_LAUNCH_WINDOW_MS = 10 * 60_000;
 
 export function isInFirstLaunchWindow(firstLaunchAt: number, now: number): boolean {
   return firstLaunchAt === 0 || now - firstLaunchAt < FIRST_LAUNCH_WINDOW_MS;
 }
 
-/** SEE: docs/decisions/0022-places-open-on-the-map-intents-start-in-transit.md ("Measuring it") */
 export function firstSinceLaunch(launchedAt: number): (now: number) => number | undefined {
   let answered = false;
   return (now) => {

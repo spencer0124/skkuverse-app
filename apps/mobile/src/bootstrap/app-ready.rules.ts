@@ -12,10 +12,6 @@ export interface SplashLift {
   firstLaunch: boolean;
 }
 
-/**
- * WHY: one report per instance, so the instance lives at module scope: an update applied at launch reloads
- * into a new JS runtime, which reports its own lift, while a splash shown again later reports nothing.
- */
 export function createAppReadyReport(jsStartedAt: number): (lift: SplashLift) => EventMap['app_ready'] | null {
   const sinceJsStart = firstSinceLaunch(jsStartedAt);
   return (lift) => {

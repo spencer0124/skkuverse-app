@@ -9,13 +9,12 @@ import { syncTrackingStatus } from './analytics';
 import type { TrackingStatus } from './analytics.types';
 import { needsMetaTrackingFlag } from './tracking.rules';
 
-// QUIRK(ios): a request made the instant the app turns active can be dropped with no dialog.
+// a request made the instant the app turns active can be dropped with no dialog.
 const FOREGROUND_SETTLE_MS = 500;
 
 let answered: TrackingStatus | null = null;
 let inFlight: Promise<TrackingStatus> | null = null;
 
-/** WHY: a caller that asks after the answer proceeds at once, with no wait for the read. */
 export function isTrackingAnswered(): boolean {
   return Platform.OS !== 'ios' || answered !== null;
 }
@@ -24,9 +23,7 @@ function applyMetaTrackingFlag(status: TrackingStatus) {
   if (!needsMetaTrackingFlag(Platform.OS, Platform.Version, status)) return;
   try {
     setAdvertiserTrackingEnabled(true);
-  } catch {
-    // WHY: a build without the Meta module throws here, and the flag must never hold an ad request.
-  }
+  } catch {}
 }
 
 async function readStatus(): Promise<TrackingStatus> {
@@ -34,9 +31,7 @@ async function readStatus(): Promise<TrackingStatus> {
     const { status } = await getTrackingPermissionsAsync();
     if (status === PermissionStatus.GRANTED) return 'granted';
     if (status === PermissionStatus.DENIED) return 'denied';
-  } catch {
-    // WHY: a failed read is an unanswered question, so the next ad slot asks again.
-  }
+  } catch {}
   return 'undetermined';
 }
 
@@ -65,18 +60,12 @@ async function ask(): Promise<TrackingStatus> {
   await untilForeground();
   try {
     await requestTrackingPermissionsAsync();
-  } catch {
-    // WHY: the read below is the truth; a rejected request leaves the question open.
-  }
+  } catch {}
   status = await readStatus();
   syncTrackingStatus(status);
   return status;
 }
 
-/**
- * WHY: iOS only. Resolves once the OS has an answer, or after one attempt that raised no dialog, which
- * the next call repeats. The system shows its dialog once per install, so a repeat request is harmless.
- */
 export function settleTracking(): Promise<TrackingStatus> {
   if (answered !== null) return Promise.resolve(answered);
   inFlight ??= ask()

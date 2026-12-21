@@ -1,7 +1,3 @@
-/**
- * The lens's two-edge span and what a scrub's release selects.
- */
-
 import { describe, it, expect } from 'vitest';
 import { lensSpan, scrubReleaseSelects } from './lens.rules';
 
@@ -12,9 +8,7 @@ describe('lensSpan', () => {
   });
 
   it('starts at the trailing edge and stretches by the lag while the lead is ahead', () => {
-    // Moving right: the trail is behind (left of) the lead.
     expect(lensSpan(2, 1.8, 0.35)).toStrictEqual({ from: 1.8, cells: expect.closeTo(0.2, 6) as number });
-    // Moving left: the trail is to the right, so the lens starts at the lead.
     expect(lensSpan(1, 1.2, 0.35)).toStrictEqual({ from: 1, cells: expect.closeTo(0.2, 6) as number });
   });
 

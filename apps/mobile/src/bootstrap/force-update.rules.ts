@@ -1,8 +1,7 @@
 import { isVersionLessThan } from '@skkuverse/shared';
 
 /**
- * QUIRK(expo): SDK 57 raised `deploymentTarget` to 16.4, so the 3.6.2 store build cannot install below it.
- * WHY: a constant, since a binary's own deploymentTarget never exceeds the iOS it runs on; later floors come from the server.
+ * SDK 57 raised `deploymentTarget` to 16.4, so the 3.6.2 store build cannot install below it.
  */
 export const IOS_LATEST_STORE_MIN_OS = '16.4';
 
@@ -35,7 +34,6 @@ export function isForceUpdateRequired(input: {
   if (!isVersionLessThan(appVersion, minVersion)) return false;
   const floor = minOsVersion ?? fallbackFloor(platform, minVersion);
   if (floor === null) return true;
-  // WHY: an unreadable OS lets the user in; blocking a device that may be unable to install the build is a screen with no exit.
   if (!DEVICE_OS_RE[platform].test(osVersion)) return false;
   return meetsFloor(platform, osVersion, floor);
 }

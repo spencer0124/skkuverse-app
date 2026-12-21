@@ -32,14 +32,12 @@ export class ErrorBoundary extends Component<Props, State> {
       console.error('[ErrorBoundary]', error, errorInfo.componentStack);
     }
     recordError(error, errorInfo.componentStack);
-    // WHY: the fallback replaces InitGate, which would otherwise hide the native splash.
     hideNativeSplash();
     void this.selfHeal();
   }
 
   /**
-   * QUIRK(hot-updater): the fallback counts as first content, so a bundle that throws in render is promoted
-   * (hot-updater#1366, not planned); with InitGate unmounted, this is the only path a fix bundle has.
+   * the fallback counts as first content, so a bundle that throws in render is promoted (hot-updater#1366, not planned).
    */
   private async selfHeal() {
     if (__DEV__ || this.selfHealStarted) return;
@@ -47,9 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
     try {
       const update = await checkForUpdate();
       if (update && (await stageUpdate(update))) await reload();
-    } catch {
-      // WHY: never throw from the boundary; the fallback must stay usable.
-    }
+    } catch {}
   }
 
   private handleRetry = () => {
@@ -65,7 +61,6 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-// WHY: the boundary sits above SDSProvider, so the fallback mounts its own ColorSchemeProvider to read roles.
 function ErrorFallback({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
   return (
     <ColorSchemeProvider>

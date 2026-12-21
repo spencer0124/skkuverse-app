@@ -21,13 +21,10 @@ import { GlassTabBar, GlassTabButton, type GlassTabItem } from './glass-tabs/Gla
 import { TAB_GLYPHS } from './tab-icons.constants';
 import { TAB_ORDER, isTabBarCovered, tabPosition } from './tab-bar.rules';
 
-// EVIDENCE: Liquidum tab_bar.dart:211.
 const FLOAT_GAP = 8;
 
-// EVIDENCE: the iOS 26 tab accessory's height, Liquidum tab_bar.dart:210.
 const ACCESSORY_HEIGHT = 48;
 
-// WHY: a duplicate press arrives a frame or two after the first; a deliberate second tap comes later than iOS's double-tap interval.
 const SAME_TOUCH_MS = 150;
 
 export function useGlassChrome(): boolean {
@@ -47,7 +44,7 @@ export function useGlassChrome(): boolean {
   return GLASS_AVAILABLE && !reduceTransparency;
 }
 
-// QUIRK(android): no `keyboardWillShow`; the Did events are the earliest Android offers.
+// no `keyboardWillShow`; the Did events are the earliest Android offers.
 export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -65,7 +62,7 @@ export function useKeyboardShown(): boolean {
 
 type TriggerPress = NonNullable<TabTriggerSlotProps['onPress']>;
 
-// QUIRK(expo-router): the trigger reads the event optionally (`event?.isDefaultPrevented()`); only its type demands a touch.
+// the trigger reads the event optionally (`event?.isDefaultPrevented()`); only its type demands a touch.
 const pressWithoutTouch = (press: TriggerPress) => press(undefined as unknown as GestureResponderEvent);
 
 interface SharedMapTabBarProps {
@@ -105,8 +102,6 @@ export function SharedMapTabBar({
     onAccessoryChange(accessory ? ACCESSORY_HEIGHT + FLOAT_GAP : 0);
   }, [accessory, onAccessoryChange]);
 
-  // EVIDENCE: on the iOS 26.5 sim a tap gesture and the pressable both fired, and the second press popped a sheet as
-  // a re-tap after the switch; `once` drops a second press on one tab within a touch, whichever path a11y takes.
   const lastPress = useRef({ index: -1, at: 0 });
   const triggers = useMemo(() => {
     const presses = new Map<number, TriggerPress>();
@@ -154,7 +149,6 @@ export function SharedMapTabBar({
   const focusedIndex = focusedTab ? TAB_ORDER.indexOf(focusedTab) : -1;
   const { frame } = geometry;
 
-  // WHY: a covered bar still reports its inset, so nothing laid out around it moves.
   const { coveredTabs } = useMapLayout();
   const covered = focusedTab !== null && isTabBarCovered(focusedTab, coveredTabs);
 
@@ -179,7 +173,7 @@ export function SharedMapTabBar({
           </GlassSurface>
         </Animated.View>
       ) : null}
-      {/* QUIRK(react-native): `tabbar` throws on Android, which has no such role, so it gets `tablist`. */}
+      {/* `tabbar` throws on Android, which has no such role, so it gets `tablist`. */}
       <TabList asChild accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'}>
         <GlassTabBar geometry={geometry} focusedIndex={focusedIndex} glass={glass} onIndexSelected={selectIndex}>
           {TAB_ORDER.map((tab, index) => {
@@ -191,7 +185,6 @@ export function SharedMapTabBar({
                   item={items[index] as GlassTabItem}
                   register={triggers.register}
                   once={triggers.once}
-                  // QUIRK(ios): VoiceOver reads a tab's place from the tab bar trait itself; Android has none.
                   position={Platform.OS === 'android' ? tpl('nav.tabPosition', position, total) : undefined}
                   badge={tab === 'notices' ? noticesBadge : null}
                 />

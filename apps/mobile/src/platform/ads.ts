@@ -13,7 +13,6 @@ const busBanner = __DEV__
 
 export const AdUnitIds = {
   busBanner,
-  // WHY: borrows the bus unit, so its impressions report there, until the AdMob console has its own.
   subwayBanner: busBanner,
   webviewBanner: __DEV__
     ? Platform.select({
@@ -24,8 +23,6 @@ export const AdUnitIds = {
         android: 'ca-app-pub-5619947536545679/6371380570',
         ios: 'ca-app-pub-5619947536545679/8997543911',
       })!,
-  // QUIRK(react-native-google-mobile-ads): adaptive banners have their own Google test unit, unlike the
-  // fixed 320x50 one above, so `TestIds.ADAPTIVE_BANNER` returns variable heights as production does.
   noticeDetailBanner: __DEV__
     ? TestIds.ADAPTIVE_BANNER
     : Platform.select({

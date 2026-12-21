@@ -1,12 +1,10 @@
 /**
- * QUIRK(firebase): a Firestore listener ends on its first error.
- * EVIDENCE: in 3.6.2 one App Check 403 left every listener in the session dead until the next cold start.
+ * a Firestore listener ends on its first error.
  */
 export const RESUBSCRIBE_DELAYS_MS = [5_000, 30_000, 120_000, 300_000] as const;
 export const STEADY_RESUBSCRIBE_MS = 600_000;
 /**
- * QUIRK(firebase): `onSnapshot` delivers a cached copy before the server's denial, so resetting on first
- * delivery turned the backoff into a 5 s loop that reported every cycle.
+ * `onSnapshot` delivers a cached copy before the server's denial.
  */
 export const HEALTHY_AFTER_MS = 60_000;
 
@@ -24,7 +22,6 @@ export function resubscribeDelay(retryIndex: number): number {
 export interface RetryingListenerDeps<T> {
   subscribe: (onNext: (value: T) => void, onError: (err: unknown) => void) => () => void;
   onNext: (value: T) => void;
-  // WHY: only an episode's first error, so a device behind the SDK's hours-long App Check backoff logs once.
   onError: (err: unknown) => void;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
@@ -70,7 +67,7 @@ export function createRetryingListener<T>(deps: RetryingListenerDeps<T>): () => 
           retryTimer = null;
           if (stopped) return;
           retryIndex++;
-          // QUIRK(react-native-firebase): the JS emitter subscription outlives the errored native listener until unsubscribe.
+          // the JS emitter subscription outlives the errored native listener until unsubscribe.
           unsubscribe?.();
           unsubscribe = null;
           start();

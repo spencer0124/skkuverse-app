@@ -1,8 +1,3 @@
-/**
- * The `notif_perm` user property follows the permission status its caller
- * read from the OS, and is sent only when it changed. Only the Firebase SDKs
- * and the release context are doubles.
- */
 import { describe, expect, it, vi } from 'vitest';
 import { syncNotificationPermission, syncTrackingStatus } from './analytics';
 
@@ -25,29 +20,24 @@ const notifPermCalls = () =>
 
 describe('syncNotificationPermission', () => {
   it('sends the status it is given, once per change', async () => {
-    // Act
     syncNotificationPermission('authorized');
     syncNotificationPermission('authorized');
     syncNotificationPermission('denied');
     await Promise.resolve();
 
-    // Assert
     expect(notifPermCalls()).toEqual(['granted', 'denied']);
   });
 });
 
 describe('syncTrackingStatus', () => {
   it('sends the `att_status` it is given, once per change', async () => {
-    // Arrange
     firebase.setUserProperty.mockClear();
 
-    // Act
     syncTrackingStatus('undetermined');
     syncTrackingStatus('undetermined');
     syncTrackingStatus('granted');
     await Promise.resolve();
 
-    // Assert
     const sent = firebase.setUserProperty.mock.calls
       .filter((call: unknown[]) => call[1] === 'att_status')
       .map((call: unknown[]) => call[2]);

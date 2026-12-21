@@ -3,7 +3,6 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { SdsPalette, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 
-// WHY: read from the palette, not a role, because a role would lighten in the dark scheme.
 // eslint-disable-next-line sds/no-static-theme -- the backdrop must stay dark in both schemes, which no role does
 const DARK_BACKDROP = SdsPalette.pine[1000].light;
 

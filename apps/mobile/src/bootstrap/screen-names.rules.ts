@@ -1,6 +1,5 @@
 type Params = Record<string, string | string[] | undefined>;
 
-// WHY: the `_screen` names stay for dashboard continuity; newer routes use `<feature>_*` without the suffix.
 export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   '/home': 'home',
   '/campus': 'campus_screen',
@@ -51,7 +50,6 @@ function param(params: Params, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-// QUIRK(firebase): GA4 dashboards and filters expect a screen name of `[a-z0-9_]` only.
 function slug(value: string, max = 60): string {
   return value
     .toLowerCase()
@@ -60,7 +58,6 @@ function slug(value: string, max = 60): string {
     .slice(0, max);
 }
 
-// QUIRK(react-native): the `URL` polyfill does not implement `host` on every version, so a regex.
 export function urlHost(url: string): string {
   const match = /^https?:\/\/(?:[^/?#@]*@)?([^/?#:]+)/i.exec(url.trim());
   return match ? match[1]!.toLowerCase().replace(/^www\./, '') : '';
@@ -68,7 +65,6 @@ export function urlHost(url: string): string {
 
 export function resolveScreenName(pathname: string, params: Params): string | null {
   if (pathname === '/webview') {
-    // WHY: the host, not the title, since a translated title reports one page under a name per language.
     const host = slug(urlHost(param(params, 'url')));
     return host ? `webview_${host}` : 'webview';
   }
@@ -111,7 +107,6 @@ export interface ScreenViewDecision {
   log: string | null;
 }
 
-// WHY: a route with no name still becomes the current key, so coming back from it logs the screen returned to.
 export function decideScreenView(lastKey: string | null, input: ScreenViewInput): ScreenViewDecision {
   if (!input.ready) return { key: lastKey, log: null };
   const key = input.overlay ? `#${input.overlay}` : screenKey(input.pathname, input.params);

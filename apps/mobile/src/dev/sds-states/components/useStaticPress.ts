@@ -16,7 +16,6 @@ export interface StaticPress {
   scaleStyle: ViewStyle | undefined;
 }
 
-// WHY: draws the end of a press with the same policy and scale `usePressFeedback` animates to, so a pressed sample cannot drift from the component.
 export function useStaticPress({
   bg,
   feedback = 'both',

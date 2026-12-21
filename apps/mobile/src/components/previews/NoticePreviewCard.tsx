@@ -3,10 +3,6 @@ import { SparkleIcon } from 'phosphor-react-native';
 import { createThemedStyles, useSemanticColors, Txt } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 
-/**
- * WHY: the demo copy is hardcoded Korean, since one rich real example sells the summary better than a
- * placeholder; translate it before a launch outside Korea.
- */
 export function NoticePreviewCard() {
   const styles = useStyles();
   const color = useSemanticColors();
@@ -72,7 +68,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   cardBadge: {
     backgroundColor: color.bg.criticalWeak,
-    // WHY: the SDS small badge's metrics, kept in step with it by hand.
     paddingVertical: SdsSpacing.x0_5,
     paddingHorizontal: SdsSpacing.x1_5,
     borderRadius: SdsRadius.r1_5,

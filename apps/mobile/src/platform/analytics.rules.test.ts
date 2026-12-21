@@ -146,28 +146,22 @@ describe('isInFirstLaunchWindow: a runtime that starts soon after the install st
     ['stamped exactly the window ago', NOW - FIRST_LAUNCH_WINDOW_MS, false],
     ['stamped a day ago', NOW - 24 * 60 * 60_000, false],
   ])('%s', (_case, firstLaunchAt, expected) => {
-    // Act / Assert
     expect(isInFirstLaunchWindow(firstLaunchAt, NOW)).toBe(expected);
   });
 });
 
 describe('firstSinceLaunch: the time to a first action, once per process', () => {
   test('answers the time since launch the first time only', () => {
-    // Arrange
     const first = firstSinceLaunch(1_000);
 
-    // Act
     const answers = [first(4_250), first(9_000), first(12_000)];
 
-    // Assert
     expect(answers).toEqual([3_250, undefined, undefined]);
   });
 
   test('never answers a negative time for a clock that stepped back', () => {
-    // Arrange
     const first = firstSinceLaunch(5_000);
 
-    // Act / Assert
     expect(first(4_000)).toBe(0);
   });
 });
