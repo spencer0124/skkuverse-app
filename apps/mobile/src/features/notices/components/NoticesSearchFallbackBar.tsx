@@ -1,22 +1,27 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MagnifyingGlassIcon } from 'phosphor-react-native';
 import { useNoticesSearchPlaceholder } from '../useNoticesSearchPlaceholder';
-import { SdsShadows } from '@skkuverse/shared';
+import { bottomClearance } from '../tab-bar-clearance.rules';
+import { useTabBarInset } from '@/components/useTabBarInset';
+import { SdsShadows, SdsSpacing } from '@skkuverse/shared';
 import { Pressable, useSemanticColors, createThemedStyles, Txt } from '@skkuverse/sds';
 
 const ICON_SIZE = 20;
 const CAPSULE_HEIGHT = 52;
 const HORIZONTAL_INSET = 16;
-const BOTTOM_GAP = 8;
 
 export function NoticesSearchFallbackBar() {
   const styles = useStyles();
   const color = useSemanticColors();
   const router = useRouter();
   const placeholder = useNoticesSearchPlaceholder();
+  const tabBarInset = useTabBarInset();
+  const safeBottom = useSafeAreaInsets().bottom;
+  const bottom = bottomClearance({ tabBarInset, safeBottom }) + SdsSpacing.x2;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: BOTTOM_GAP }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <Pressable
         onPress={() => router.push('/notices/search')}
         bg="layerFloating"
