@@ -68,7 +68,6 @@ const detailListSchema = z
 
 export const placeDetailsSchema = z
   .object({ details: detailListSchema })
-  .catch(() => ({ details: [] }))
   .transform(
     ({ details }): Record<string, PlaceDetail> => Object.fromEntries(details.map((detail) => [detail.placeId, detail])),
   );

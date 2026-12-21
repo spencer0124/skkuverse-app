@@ -34,9 +34,12 @@ describe('parsePlaceDetails', () => {
     expect(Object.keys(out).sort()).toEqual(['a', 'b']);
   });
 
-  it('answers an empty record for a closed festival or a missing envelope', () => {
+  it('answers an empty record for a closed festival', () => {
     expect(parsePlaceDetails(envelope({}))).toEqual({});
-    expect(parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toEqual({});
+  });
+
+  it('fails an envelope whose data is missing, so the query keeps its last good details', () => {
+    expect(() => parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toThrow('eventmap.details');
   });
 
   it('drops a whole detail whose kind this build does not know', () => {
@@ -96,6 +99,11 @@ describe('placeDetailsSchema', () => {
     ['null', null],
     ['a string', 'details'],
     ['a list', []],
+  ])('fails a body that is %s, so the query keeps its last good details', (_name, data) => {
+    expect(() => parseData(data)).toThrow('eventmap.details');
+  });
+
+  it.each([
     ['an object without details', {}],
     ['an object whose details are null', { details: null }],
     ['an object whose details are a string', { details: 'x' }],
