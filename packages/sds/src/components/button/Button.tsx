@@ -91,7 +91,6 @@ export const Button = forwardRef<View, ButtonProps & PointerEvents>(function But
   const isInteractive = !(disabled || loading);
   const styles = useButtonRecipe({ tone, variant, size, display, disabled, loading });
 
-  // WHY: a full-width button spans the screen, so its surface stays put and only the content shrinks (SEED's content scale).
   const contentScale = display === 'full';
   const press = usePressFeedback({
     bg: buttonSurfaceToken(tone, variant),

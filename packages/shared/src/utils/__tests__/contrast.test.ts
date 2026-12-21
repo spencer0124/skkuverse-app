@@ -1,12 +1,3 @@
-/**
- * `legibleOn` lifts a server's data color (a subway marker, a bus badge) until
- * it reads on the surface it sits on, keeping its hue.
- *
- * The colors are the ones served today: every subway marker color
- * (skkuverse-server `src/subway/subway-registry.json`, `marker.color`) and the
- * transit tab's three bus icon colors (`launch-ko.json` fixture). The ground is
- * the row's actual surface, `bg.layerDefault`, in each mode.
- */
 import { describe, expect, it } from 'vitest';
 import { SdsSemanticColors } from '../../tokens/semanticColors';
 import { contrast, legibleOn, oklabHue, over } from '../contrast';
@@ -14,7 +5,6 @@ import { contrast, legibleOn, oklabHue, over } from '../contrast';
 const DARK = SdsSemanticColors.dark.bg.layerDefault;
 const LIGHT = SdsSemanticColors.light.bg.layerDefault;
 
-/** Every subway marker color the server serves, by line. */
 const MARKERS = {
   '1': '#0052A4',
   '4': '#007FAB',
@@ -25,18 +15,14 @@ const MARKERS = {
   D1: '#D4003B',
 } as const;
 
-/** The bus badge colors: 성대, 마을 and the commute group's 환승. */
 const BUS = { shuttle: '#003626', village: '#4CAF50', group: '#8B95A1' } as const;
 
-/** The bus badge's fill behind its text: the badge color at 0x1F (about 12%). */
 const BADGE_FILL = 0x1f / 255;
 
-/** `color`'s badge tint over the dark row. */
 const tintOnDark = (color: string) => over(`${color}1F`, DARK);
 
 const AA = 4.5;
 
-/** Hue drift allowed: what rounding to 8-bit channels costs, never a turn toward another hue. */
 const sameHue = (a: string, b: string) => expect(Math.abs(oklabHue(a) - oklabHue(b))).toBeLessThan(1);
 
 describe('contrast', () => {
@@ -56,7 +42,6 @@ describe('contrast', () => {
 
 describe('oklabHue', () => {
   it("matches Ottosson's reference for sRGB red", () => {
-    // OKLab of #FF0000 is (0.628, 0.2249, 0.1258).
     expect(oklabHue('#FF0000')).toBeCloseTo((Math.atan2(0.1258, 0.2249) * 180) / Math.PI, 0);
   });
 });

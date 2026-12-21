@@ -28,10 +28,7 @@ export function toFontWeightStyle(fontWeightKey: FontWeightKeys): Pick<TextStyle
   return { fontWeight: fontWeightMap[fontWeightKey] };
 }
 
-/**
- * QUIRK(android): a font loads only by file name, so the face is picked from the final style, after the caller's `fontWeight`;
- * an earlier pick falls back to the system font (packages/shared/src/tokens/fontFace.ts).
- */
+// Android loads a font only by file name, so the face is picked from the final style, after the caller's `fontWeight`; an earlier pick falls back to the system font.
 function withAndroidFace(style: StyleProp<TextStyle>): StyleProp<TextStyle> {
   if (Platform.OS !== 'android') return style;
   const face = resolveWantedSansFace(Platform.OS, StyleSheet.flatten(style));

@@ -1,11 +1,3 @@
-/**
- * Color scheme policy resolution.
- *
- * NOTE: packages/sds runs `node --test`, a different runner from
- * packages/shared's vitest. `colorScheme.ts` imports types only, so it loads
- * under plain Node.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_COLOR_MODE, resolveColorScheme } from './colorScheme.ts';
@@ -33,7 +25,6 @@ describe('resolveColorScheme', () => {
   });
 });
 
-// Dark mode is not on: until it ships, the app renders light on every device.
 describe('DEFAULT_COLOR_MODE', () => {
   it('renders light even when the OS reports dark', () => {
     assert.equal(resolveColorScheme(DEFAULT_COLOR_MODE, 'dark'), 'light');

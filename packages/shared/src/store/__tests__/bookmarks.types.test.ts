@@ -50,8 +50,6 @@ describe('parseBookmarkKey', () => {
   });
 
   it('splits at last colon when sourceId itself contains colon', () => {
-    // Defensive: if a malformed sourceId ever gets stored, lastIndexOf split
-    // means parser still extracts the trailing articleNo correctly.
     expect(parseBookmarkKey('a:b:1')).toEqual({ sourceId: 'a:b', articleNo: 1 });
   });
 

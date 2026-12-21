@@ -1,7 +1,3 @@
-/**
- * WHY: `Txt` refuses the size, line height, spacing, family and weight in `style`, and a recipe types every slot as any style, so this leaves them out.
- * Memoised per slot object, so a cached recipe resolution keeps a stable style identity; imports types only, like a recipe.
- */
 import type { RecipeStyle } from '../../core/recipe';
 import type { TxtOwnedStyleKey, TxtStyle } from './Txt';
 

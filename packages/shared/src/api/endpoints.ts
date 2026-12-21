@@ -1,7 +1,5 @@
-// QUIRK(axios): a path goes out as written, since axios percent-encodes only `params`; encode any
-// segment the server's slug grammar does not already bound.
+// axios percent-encodes `params` only, so a path segment goes out as written.
 export const ApiEndpoints = {
-  /** WHY: `/ui/home/transitlist` stays frozen for installed builds, so new fields go to this path. */
   homeTransit: () => '/ui/home/transit',
   homeScroll: () => '/ui/home/scroll',
   homeCampus: () => '/ui/home/campus',
@@ -24,9 +22,6 @@ export const ApiEndpoints = {
   journeyRoutes: () => '/journey/routes',
 
   mapConfig: () => '/map/config',
-
-  // WHY: no `/eventmap/*` route exists to call: booths arrive as ordinary markers on whatever
-  // `/map/config` lists as a festival layer's `endpoint`.
 
   appConfig: () => '/app/config',
 

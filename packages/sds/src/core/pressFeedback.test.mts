@@ -1,8 +1,3 @@
-/**
- * Press feedback decisions (ADR 0014): the distance-based scale, the
- * pressed pair of a surface, and when a press gives which feedback.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -30,7 +25,6 @@ describe('calculateScaleFeedback', () => {
     assert.equal(SCALE_FEEDBACK_MIN_BASIS, 24);
   });
 
-  // The cases SEED Lynx's own test pins (useScaleFeedback.test.ts).
   it('measures from the height when the element is no wider than four times it', () => {
     close(calculateScaleFeedback(32, 32), 30 / 32);
     close(calculateScaleFeedback(120, 48), 46 / 48);

@@ -12,8 +12,6 @@ describe('wantedSansFaceFor', () => {
     expect(wantedSansFaceFor('android', '700')).toEqual({ fontFamily: 'WantedSans-Bold', fontWeight: '400' });
   });
 
-  // iOS draws semibold with Medium (nearest face in UIFontWeight space), so
-  // Android must too or every semiBold label is heavier there.
   it('draws semibold with Medium, as iOS does', () => {
     expect(wantedSansFaceFor('android', '600').fontFamily).toBe('WantedSans-Medium');
   });
@@ -51,8 +49,6 @@ describe('resolveWantedSansFace', () => {
     expect(resolveWantedSansFace('ios', { fontFamily: 'WantedSans', fontWeight: '700' })).toBeNull();
   });
 
-  // A file name has already lost the weight it was chosen for, and another
-  // family (Tossface, Courier) is none of this resolver's business.
   it('leaves other families alone, including an already-resolved file', () => {
     expect(resolveWantedSansFace('android', { fontFamily: 'WantedSans-Bold', fontWeight: '400' })).toBeNull();
     expect(resolveWantedSansFace('android', { fontFamily: 'Courier' })).toBeNull();

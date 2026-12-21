@@ -1,4 +1,3 @@
-// SEE: docs/decisions/0011-adopt-seed-color-token-structure.md
 import { SdsPalette, type AdaptiveColor, type ColorMode } from './colors';
 
 const p = SdsPalette;
@@ -30,13 +29,10 @@ export const semanticColorSteps = {
     neutralFaint: p.grey[400],
     neutralInvertedMuted: byMode(p.grey[600], p.grey[500]),
 
-    // EVIDENCE: the first pine step past 4.5:1 on every layer.
     brand: byMode(p.pine[800], p.pine[700]),
     brandContrast: p.pine[900],
     onBrandSolid: fixed(s.white),
 
-    // WHY: a role of its own though it starts on a brand step: it means something else (COLOR-02),
-    // so it can move without moving the brand.
     ai: p.pine[800],
 
     critical: p.red[700],
@@ -53,7 +49,6 @@ export const semanticColorSteps = {
 
     warning: p.yellow[700],
     warningContrast: p.yellow[900],
-    // WHY: `bg.warningSolid` is a light yellow in both modes, so its ink is dark.
     onWarningSolid: fixed(s.blackAlpha900),
 
     onToast: fixed(s.white),
@@ -70,8 +65,6 @@ export const semanticColorSteps = {
     layerFloating: byMode(p.grey['00'], p.grey[200]),
     layerFloatingPressed: byMode(p.grey[100], p.grey[300]),
 
-    // WHY: one step nearer the background than SEED's (800, not 900), the neutral button's fill;
-    // its pressed step moves toward the background, as SEED's does.
     neutralSolid: byMode(p.grey[800], p.grey[1000]),
     neutralSolidPressed: byMode(p.grey[700], p.grey[800]),
     neutralWeak: byMode(p.grey[200], p.grey[300]),
@@ -79,15 +72,11 @@ export const semanticColorSteps = {
     neutralMuted: byMode(p.grey[100], p.grey[200]),
     neutralMutedPressed: byMode(p.grey[200], p.grey[300]),
     neutralSubtle: byMode(p.grey['00'], p.grey[100]),
-    // WHY: the far end of the scale (1000, not SEED's 900), the dark fill SDS draws there; in dark it
-    // turns near-white.
     neutralInverted: p.grey[1000],
     neutralInvertedPressed: p.grey[900],
 
     brandSolid: byMode(p.pine[900], p.pine[500]),
     brandSolidPressed: byMode(p.pine[1000], p.pine[600]),
-    // EVIDENCE: dark 200, not SEED's 100: pine and green share a hue, and at dark 100 their chroma is
-    // too low to tell brand from `positiveWeak` at all.
     brandWeak: byMode(p.pine[100], p.pine[200]),
     brandWeakPressed: byMode(p.pine[200], p.pine[300]),
 
@@ -125,16 +114,10 @@ export const semanticColorSteps = {
 
     toast: fixed(s.toast),
     glassTint: { light: s.glassTintLight, dark: s.glassTintDark },
-    // EVIDENCE: `neutralWeak` (grey 200) vanishes into Liquid Glass; 10% black in light and 18% white
-    // in dark is the range iOS's own secondary fills sit in, and reads on a white sheet too.
     glassControl: { light: s.blackAlpha400, dark: s.whiteAlpha300 },
     glassControlPressed: { light: s.blackAlpha500, dark: s.whiteAlpha400 },
 
-    // WHY: the default for a data color the data leaves empty, a role of its own (COLOR-02) though the
-    // brand's green: it marks a line or a place, never an action. The maps read it light-only.
     dataBrand: byMode(p.pine[700], p.pine[700]),
-    // EVIDENCE: the reference stop pin samples #E46F5A, nearest red 600. Not `dataBrand`, a route's
-    // default colour, on which a stop would vanish.
     dataStop: byMode(p.red[600], p.red[600]),
   },
 
@@ -164,10 +147,8 @@ type Steps = typeof semanticColorSteps;
 
 declare const sdsColorBrand: unique symbol;
 
-/** WHY: branded so a slot typed `SdsColor` takes a role's value and refuses a hex; types only. */
 export type SdsColor = string & { readonly [sdsColorBrand]: true };
 
-/** WHY: for a color no role names, such as one arriving as data; each call is a greppable exception. */
 export function asSdsColor(value: string): SdsColor {
   return value as SdsColor;
 }
@@ -199,10 +180,6 @@ export function resolveSemanticColors(mode: ColorMode): SemanticColors {
   };
 }
 
-/**
- * WHY: read through `useSemanticColors()` or `createThemedStyles()` from @skkuverse/sds, which
- * follow the resolved scheme; indexing this at module scope stays light.
- */
 export const SdsSemanticColors: Readonly<Record<ColorMode, SemanticColors>> = {
   light: resolveSemanticColors('light'),
   dark: resolveSemanticColors('dark'),

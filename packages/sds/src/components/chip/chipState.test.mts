@@ -1,10 +1,3 @@
-/**
- * The Chip's behaviour: what each part announces, which press feedback it
- * gives, and how a toggle and a radio group move, controlled or not. The
- * state moves through `requestControllableChange`, which `Chip.Toggle` and
- * `Chip.RadioRoot` call through `useControllableState`.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { requestControllableChange, resolveControllable } from '../../utils/controllableState.ts';

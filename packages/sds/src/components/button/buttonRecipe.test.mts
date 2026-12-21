@@ -1,15 +1,3 @@
-/**
- * The Button's tones and resting look.
- *
- * NOTE: packages/sds runs `node --test`, which cannot load @skkuverse/shared,
- * so the colors here are a stand-in that answers every token with its own
- * path ('bg.brandSolid'). The values themselves are pinned in
- * packages/shared/src/tokens/__tests__/semanticColors.test.ts. Spacing and
- * radius are the real scales: those two files import nothing, so they load
- * here as they are, and the sizes below are the numbers the Button drew
- * before it moved onto its recipe.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SemanticColors } from '@skkuverse/shared';
@@ -53,8 +41,6 @@ describe('buttonColors', () => {
     assert.equal(dark.textWeakColor, 'fg.neutralMuted');
   });
 
-  // A press changes the surface only, so every pressed color is a bg token
-  // and every label keeps its color.
   it('presses every tone onto a -pressed surface', () => {
     for (const tone of ['brand', 'critical', 'neutral'] as const) {
       const theme = buttonColors(tone, color);
@@ -112,7 +98,6 @@ describe('buttonRecipe', () => {
     });
   });
 
-  // SEED's words by height, in order: TDS's tiny, medium, large and big.
   it('keeps every size as it was drawn', () => {
     const sizes = {
       xsmall: { paddingHorizontal: 10, paddingVertical: 2, minHeight: 32, minWidth: 52, borderRadius: 8 },
@@ -153,8 +138,6 @@ describe('buttonRecipe', () => {
     assert.equal(resolve().content.opacity, undefined);
   });
 
-  // Loading hides the content and keeps its width, so the dots never sit
-  // over a label that shows through a translucent surface.
   it('hides the content while loading, disabled or not', () => {
     assert.equal(resolve({ loading: true }).content.opacity, 0);
     assert.equal(resolve({ variant: 'weak', disabled: true, loading: true }).content.opacity, 0);

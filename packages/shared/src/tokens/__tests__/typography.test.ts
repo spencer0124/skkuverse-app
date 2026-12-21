@@ -1,15 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { SdsTypeScale, SdsTypo, typoWeights } from '../typography';
 
-// The neutral table the umbrella copies to the web repos. The app reads it
-// resolved per platform (textStyles.test.ts).
-
 const steps = Object.entries(SdsTypeScale);
 
 describe('SdsTypeScale', () => {
-  // The values are SDS's own and every one is in use. Changing one is a visual
-  // change across the app, so this pin moves only with a decision behind it
-  // (docs/decisions/0012).
   it('pins every step', () => {
     expect(SdsTypeScale).toEqual({
       t1: { fontSize: 11, lineHeight: 16.5 },
@@ -32,8 +26,6 @@ describe('SdsTypeScale', () => {
     expect(steps.map(([name]) => name)).toEqual(steps.map((_, i) => `t${i + 1}`));
   });
 
-  // SEED's direction. TDS ran the other way (t1 = 30px), and a name that
-  // flips meaning compiles fine everywhere it is used.
   it('starts at the smallest size and grows with the number', () => {
     for (let i = 1; i < steps.length; i++) {
       const [prevName, prev] = steps[i - 1];
@@ -58,8 +50,6 @@ describe('SdsTypo', () => {
     }
   });
 
-  // What a web adapter reads from its copy: the logical family and a
-  // numeric weight, the same on every platform.
   it('pins every style, platform-neutral', () => {
     expect(SdsTypo).toEqual({
       t1SemiBold: { fontFamily: 'WantedSans', fontWeight: '600', fontSize: 11, lineHeight: 16.5 },

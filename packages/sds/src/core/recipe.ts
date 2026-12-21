@@ -1,10 +1,8 @@
-/** WHY: recipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 import type { ColorMode, SdsRadius, SdsSpacing, SemanticColors } from '@skkuverse/shared';
 
 export type RecipeStyle = ViewStyle & TextStyle & ImageStyle;
 
-/** WHY: every token arrives here rather than through an import, so a definition loads under `node --test` with stand-in values. */
 export interface RecipeTheme {
   readonly scheme: ColorMode;
   readonly color: SemanticColors;
@@ -52,7 +50,6 @@ type CompoundSlots<D> = D extends { readonly compoundVariants?: readonly (infer 
     : never
   : never;
 
-/** QUIRK(typescript): a definition in its own module is no object literal at the call, so the excess-property check never sees a misspelt slot; this fails it. */
 export type RecipeSlotCheck<S extends string, F> = F extends (theme: RecipeTheme) => infer D
   ? D extends { readonly variants: infer V }
     ? [Exclude<VariantSlots<V> | CompoundSlots<D>, S>] extends [never]

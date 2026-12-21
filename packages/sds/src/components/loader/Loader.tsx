@@ -153,7 +153,6 @@ const styles = StyleSheet.create({
   label: {
     marginTop: SdsSpacing.x3,
   },
-  // WHY: over media no role applies, so the label is white in both schemes.
   labelStaticWhite: {
     color: SdsPalette.static.white,
   },

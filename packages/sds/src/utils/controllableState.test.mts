@@ -1,8 +1,3 @@
-/**
- * Controlled and uncontrolled state: which value shows, what the component
- * keeps, and when the caller hears about a change.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -39,7 +34,6 @@ describe('requestControllableChange', () => {
 
   it('keeps nothing but reports the request when controlled', () => {
     assert.deepEqual(requestControllableChange(false, false, true), { internal: false, notify: true });
-    // The component's own value is stale while controlled, and stays so.
     assert.deepEqual(requestControllableChange(true, false, false), { internal: false, notify: true });
   });
 
@@ -49,7 +43,6 @@ describe('requestControllableChange', () => {
   });
 
   it('compares against what shows, not what the component kept', () => {
-    // Controlled to 'a' with a stale 'b' kept: asking for 'b' is a change.
     assert.deepEqual(requestControllableChange('a', 'b', 'b'), { internal: 'b', notify: true });
   });
 });

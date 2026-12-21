@@ -8,7 +8,6 @@ const STEPS = ['100', '200', '300', '400', '500', '600', '700', '800', '900', '1
 
 const { static: staticColors, ...hues } = SdsPalette;
 
-/** Each hue's steps, nearest the background first. */
 function stepsOf(hue: string): string[] {
   return hue === 'grey' ? ['00', ...STEPS] : STEPS;
 }
@@ -41,8 +40,6 @@ describe('SdsPalette', () => {
     }
   });
 
-  // A step is the distance from the background, so it grows in both modes:
-  // darker in light, lighter in dark.
   it('moves every step further from the background than the one before', () => {
     for (const hue of Object.keys(hues)) {
       const steps = stepsOf(hue);
@@ -54,9 +51,6 @@ describe('SdsPalette', () => {
     }
   });
 
-  // The deep brand greens (900, 1000) are near-invisible on a dark
-  // background as-is; their dark values must not be. Grey climbs on its own
-  // ladder, so this holds the chromatic hues only.
   it('keeps the strong chromatic steps readable on the dark background', () => {
     const background = SdsPalette.grey[100].dark;
     for (const hue of Object.keys(hues).filter((name) => name !== 'grey')) {
@@ -67,8 +61,6 @@ describe('SdsPalette', () => {
   });
 });
 
-// The step every TDS name points at. Changing one changes a color across the
-// app, so it should be a deliberate edit here too.
 const EXPECTED: Record<SdsColorName, AdaptiveColor> = {
   grey50: SdsPalette.grey[100],
   grey100: SdsPalette.grey[200],

@@ -1,4 +1,3 @@
-/** WHY: skeletonShape.test.mts loads this file under plain Node, so it imports types only. */
 import type { SdsRadius } from '@skkuverse/shared';
 
 export type SkeletonShape = 'text' | 'card' | 'avatar';

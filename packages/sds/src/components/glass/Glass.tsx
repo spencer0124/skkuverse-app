@@ -9,7 +9,6 @@ import { Pressable } from '../pressable';
 
 export const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
-/** WHY: both halves are needed: `boxShadow` is the New Architecture path, the other props cover older renderers and Android elevation. */
 export const glassFloatShadow = {
   boxShadow: SdsShadows.glassFloat.boxShadow,
   ...SdsShadows.glassFloat.legacy,
@@ -36,7 +35,7 @@ export function GlassSurface({
 }
 
 /**
- * QUIRK(expo-glass-effect): a GlassView whose content resizes stays drawn at its first size or not at all, so the glass is a layer behind the content.
+ * A GlassView whose content resizes stays drawn at its first size or not at all, so the glass is a layer behind the content.
  * The shadow sits on an outer view so the rounded clip does not swallow it.
  */
 export function GlassCard({
@@ -101,7 +100,6 @@ export function GlassIconButton({
 
 export const GLASS_BUTTON_GROUP_SIZE = 44;
 
-/** WHY: 9pt padding either side of t4's 21pt line; `Txt` ignores Dynamic Type, so the height is fixed and callers lay out from it. */
 export const GLASS_CHIP_HEIGHT = 39;
 
 export interface GlassButtonGroupItem {
@@ -111,13 +109,12 @@ export interface GlassButtonGroupItem {
   onPress: () => void;
 }
 
-/** WHY: the shadow is on the outer view and the rounded clip on the inner one, so the clip does not swallow the shadow. */
 export function GlassButtonGroup({
   items,
   glass = true,
 }: {
   items: readonly GlassButtonGroupItem[];
-  /** WHY: false under Reduce Transparency, which ADR 0023 §2 draws as the white pill; the caller reads the setting and passes it. */
+  /** False draws the white pill (Reduce Transparency); the caller reads the setting and passes it. */
   glass?: boolean;
 }) {
   const styles = useStyles();
@@ -148,7 +145,6 @@ export function GlassButtonGroup({
   );
 }
 
-/** WHY: a selected chip bypasses the glass: a brand fill behind translucent glass reads as a muddy tint rather than a pressed state. */
 export function GlassChip({
   icon,
   trailing,
@@ -215,7 +211,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // WHY: SEED's disabled opacity fades the whole button, since the icon is the caller's node.
   disabled: {
     opacity: 0.5,
   },

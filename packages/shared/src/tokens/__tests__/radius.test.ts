@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SdsRadius } from '../radius';
 
-// The TDS names kept for the vendored web copies (docs/decisions/0013).
-// TDS's `full` (20) is not among them: the name is SEED's pill now.
 const ALIASES = {
   xs: 'r1',
   sm: 'r2',
@@ -14,8 +12,6 @@ const ALIASES = {
 const steps = Object.entries(SdsRadius).filter(([name]) => !(name in ALIASES));
 
 describe('SdsRadius', () => {
-  // SEED's radius scale (daangn/seed-design packages/rootage/radius.yaml).
-  // A changed value is a visual change wherever the step is read.
   it('pins every step', () => {
     expect(Object.fromEntries(steps)).toEqual({
       r0_5: 2,
@@ -32,7 +28,6 @@ describe('SdsRadius', () => {
     });
   });
 
-  // TDS's `full` was 20. A read of it that meant a 20px corner moved to `r5`.
   it('makes full a pill, not a size', () => {
     expect(SdsRadius.full).toBe(9999);
   });

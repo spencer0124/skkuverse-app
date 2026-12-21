@@ -61,14 +61,9 @@ function isValidEnvelope(raw: unknown): raw is ApiEnvelope<unknown> {
   );
 }
 
-/**
- * WHY: GETs default to the `read` timeout here, not in an interceptor, so a GET that skips these
- * wrappers keeps the instance's longer one.
- */
 function withReadTimeout<C extends AxiosRequestConfig>(config: C): C {
   return { ...config, timeout: config.timeout ?? API_TIMEOUT_MS.read };
 }
-
 
 export async function safeGet<T>(
   path: string,

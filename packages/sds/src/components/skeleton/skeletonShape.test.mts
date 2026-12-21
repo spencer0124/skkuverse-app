@@ -1,5 +1,3 @@
-// A skeleton's shape sets its radius (LOAD-01): r2 for text, r4 for a card,
-// full for an avatar, which is also square by default.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 

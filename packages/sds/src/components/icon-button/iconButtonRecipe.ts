@@ -1,4 +1,3 @@
-/** WHY: iconButtonRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { PressableBgToken } from '../../core/pressFeedback';
 import type { RecipeTheme } from '../../core/recipe';
 

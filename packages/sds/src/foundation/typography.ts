@@ -1,6 +1,5 @@
 import { SdsTypeScale, type SdsTypeScaleKey } from '@skkuverse/shared';
 
-/** WHY: only the weights WantedSans ships a face for (Regular, Medium, Bold; SemiBold draws Medium), so a weight with no face is a type error, not a silent substitute. */
 export const fontWeightMap = {
   regular: '400',
   medium: '500',

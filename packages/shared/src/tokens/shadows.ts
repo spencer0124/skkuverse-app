@@ -1,9 +1,3 @@
-// SEE: docs/decisions/0018-separate-cards-by-surface-not-shadow.md
-
-/**
- * QUIRK(react-native): `boxShadow` needs the New Architecture (RN 0.76+); the other field carries the iOS
- * shadow props and the Android elevation.
- */
 interface SdsShadowToken {
   boxShadow: string;
   legacy: {
@@ -48,10 +42,6 @@ const level3: SdsShadowToken = {
   },
 };
 
-/**
- * WHY: `level2` softened beside real Liquid Glass: at full strength it clashes with the glass's
- * specular highlight (Apple HIG). The solid fallback below iOS 26 takes `level2`.
- */
 const glassFloat: SdsShadowToken = {
   boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.06)',
   legacy: {
@@ -63,7 +53,6 @@ const glassFloat: SdsShadowToken = {
   },
 };
 
-/** WHY: not a level: it lifts a part inside a control, not an element above the screen. */
 const segmentedIndicator: SdsShadowToken = {
   boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.09)',
   legacy: {

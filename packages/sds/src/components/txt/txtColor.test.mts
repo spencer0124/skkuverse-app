@@ -1,12 +1,9 @@
-// Txt resolves a foreground role name in the scheme it renders in, and
-// passes any other color through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { SemanticColors } from '@skkuverse/shared';
 import { resolveTxtColor } from './txtColor.ts';
 
-// Two schemes' foregrounds, as far as the test reads them.
 const light = { neutral: '#light-neutral', neutralSubtle: '#light-subtle' } as unknown as SemanticColors['fg'];
 const dark = { neutral: '#dark-neutral', neutralSubtle: '#dark-subtle' } as unknown as SemanticColors['fg'];
 

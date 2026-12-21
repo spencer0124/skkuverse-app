@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nextSnapshot, type ConditionalSnapshot } from '../conditional';
 
-/** The shape the snapshot carries here; the real schedule type lives in the app's transit feature. */
 type SmartSchedule = { status: string; selectedDate: string; days: unknown[] };
 
 const schedule = (selectedDate: string): SmartSchedule =>

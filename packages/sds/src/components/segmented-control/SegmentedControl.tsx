@@ -116,7 +116,6 @@ function SegmentedControlRoot({
     setContainerWidth(e.nativeEvent.layout.width);
   }, []);
 
-  // WHY: the indicator takes the track's radius inset by its padding, so a capsule track gets a capsule indicator rather than a rounded rectangle.
   const trackRadius = StyleSheet.flatten(style)?.borderRadius;
   const indicatorRadius =
     typeof trackRadius === 'number' ? Math.max(0, trackRadius - padding) : SdsRadius.r2;
@@ -135,7 +134,6 @@ function SegmentedControlRoot({
               styles.indicator,
               SdsShadows.segmentedIndicator.legacy,
               {
-                // WHY: `bottom`, not `height: '100%'`, which resolves against the padding box and ran the indicator past the bottom edge.
                 top: padding,
                 bottom: padding,
                 borderRadius: indicatorRadius,

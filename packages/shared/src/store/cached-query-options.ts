@@ -1,25 +1,16 @@
-// SEE: docs/decisions/0020-app-architecture.md (D7)
 import { queryOptions, type QueryKey } from '@tanstack/react-query';
 import { clearCache, readCache, writeCache } from './mmkv-cache';
 
 export interface CachedQueryOptionsInputs<T> {
   queryKey: QueryKey;
-  /** WHY: a change to the stored format changes this key. */
   cacheKey: string;
-  /** WHY: throws on failure; a returned fallback would be cached as a success for the whole staleTime. */
+  /** Must throw on failure: a returned fallback would be cached as a success for the whole staleTime. */
   fetch: () => Promise<unknown>;
-  /** WHY: a thrown reason, as `parseOrThrow` gives, is kept in the query's error. */
   parse: (raw: unknown) => T | null;
-  /**
-   * WHY: at most the server's `max-age`: the HTTP and edge caches answer repeats for free, and a longer
-   * one holds data the server has already corrected.
-   */
+  /** At most the server's `max-age`. */
   staleTime: number;
   retiredCacheKeys?: readonly string[];
-  /**
-   * WHY: for data that must not outlive the response that served it; kept in the server's shape so
-   * `parse` reads it back.
-   */
+  /** Must keep the server's shape so `parse` reads it back. */
   toCopy?: (raw: unknown, value: T) => unknown;
 }
 
@@ -47,8 +38,7 @@ export function cachedQueryOptions<T>(inputs: CachedQueryOptionsInputs<T>) {
       return value;
     },
     initialData: () => readCache(cacheKey, parse) ?? undefined,
-    // WHY: the copy renders at once but counts as stale, so the query fetches
-    // on mount instead of trusting it for the whole stale time.
+    // 0 renders the copy at once but counts it stale, so the query fetches on mount.
     initialDataUpdatedAt: 0,
     staleTime,
   });

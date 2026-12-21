@@ -1,8 +1,3 @@
-/**
- * SEE: docs/explanation/bottom-sheet-system.md ("The rule that decides the surface"): a card is glass while it floats
- * and opaque once it attaches, and `large` is the detent that attaches.
- */
-
 import React, {
   forwardRef,
   useCallback,
@@ -61,53 +56,47 @@ export type SheetAnimationConfig = WithSpringConfig | WithTimingConfig;
 
 export interface SheetRef {
   snapToIndex: (index: number, animationConfigs?: SheetAnimationConfig) => void;
-  /** QUIRK(gorhom-bottom-sheet): the sheet reports index -1 while it rests off the detents, and a later `snapToIndex` starts from that height. */
+  /** The sheet reports index -1 while it rests off the detents, and a later `snapToIndex` starts from that height. */
   snapToPosition: (position: number | string, animationConfigs?: SheetAnimationConfig) => void;
   expand: () => void;
   collapse: () => void;
   close: (animationConfigs?: SheetAnimationConfig) => void;
   forceClose: () => void;
-  /** WHY: modal sheets only, and optional rather than asserted, so a call on an inline sheet is a type error at the call site instead of a crash. */
+  /** Modal sheets only. */
   present?: () => void;
   dismiss?: () => void;
 }
 
 export interface SheetProps {
   /**
-   * QUIRK(gorhom-bottom-sheet): a modal is portalled to a host mounted after the provider's children, the
-   * navigator among them, so it paints over a screen pushed under it; a modal that navigates dismisses first.
+   * Gorhom portals a modal to a host mounted after the provider's children, the navigator among them,
+   * so it paints over a screen pushed under it; a modal that navigates dismisses first.
    */
   presentation?: 'modal' | 'inline';
   position: SheetPosition;
   surface?: 'solid' | 'glass';
   dismissible?: boolean;
-  /** WHY: a glass card gets a much lighter scrim, because glass samples what is behind it and a full scrim turns it into a flat grey panel. */
   backdrop?: boolean;
-  /** WHY: percentage detents resolve against an inline sheet's container, the host screen's own box, which only the host can measure. */
+  /** Percentage detents of an inline sheet resolve against the host screen's own box, which only the host can measure. */
   containerHeight?: number;
-  /**
-   * SEE: docs/explanation/bottom-sheet-system.md ("The bottom gap is not the side gap"): a modal lining up with an inline card restates
-   * that card's bottom edge here. It moves the card, so it cannot clear a tab bar floating over the content.
-   */
   bottomGap?: number;
   footer?: ReactNode;
   androidKeyboardInputMode?: 'adjustPan' | 'adjustResize';
-  /** WHY: gorhom's default, restated: `switch` minimises the sheet underneath and resurfaces it on close, wrong for a sheet that replaces what it opened over. */
   stackBehavior?: 'push' | 'replace' | 'switch';
-  /** WHY: drive a sheet from `open` or from the ref, never both: two sources of truth disagree the first time the user swipes it away. */
+  /** Drive a sheet from `open` or from the ref, never both: two sources of truth disagree the first time the user swipes it away. */
   open?: boolean;
-  /** WHY: a copy that can trail the body by a frame, so use it only outside the sheet; inside, use `useSheetMotion`. */
+  /** A copy that can trail the body by a frame, so use it only outside the sheet; inside, use `useSheetMotion`. */
   animatedIndex?: SharedValue<number>;
-  /** WHY: as `animatedIndex`, a trailing copy for outside the sheet only. */
+  /** As `animatedIndex`, a trailing copy for outside the sheet only. */
   animatedPosition?: SharedValue<number>;
   onChange?: (index: number) => void;
   onClose?: () => void;
   onDismiss?: () => void;
-  /** QUIRK(gorhom-bottom-sheet): `present()` takes no animation override, so a modal that must arrive fast says so here. */
+  /** Gorhom's `present()` takes no animation override, so a modal that must arrive fast says so here. */
   animationConfigs?: SheetAnimationConfig;
   style?: StyleProp<ViewStyle>;
   /**
-   * QUIRK(gorhom-bottom-sheet): the body is otherwise one accessibility element, which hides every control in it from VoiceOver;
+   * The body is otherwise one accessibility element, which hides every control in it from VoiceOver;
    * named, the handle becomes the sheet's adjustable control.
    */
   accessibility?: { label: string; detentLabels?: Partial<Record<SheetDetent, string>> };
@@ -143,10 +132,8 @@ function SheetRoot(
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
-  /**
-   * SEE: docs/explanation/bottom-sheet-system.md ("gorhom must be handed a ref OBJECT, never a callback ref"): with a callback ref
-   * every `dismiss()` silently does nothing, so `ownRef` goes to gorhom and the caller gets a handle that delegates to it.
-   */
+  // Gorhom needs a ref object, not a callback ref: with a callback ref every `dismiss()` silently does nothing,
+  // so `ownRef` goes to gorhom and the caller gets a handle that delegates to it.
   const ownRef = useRef<SheetRef | null>(null);
 
   useImperativeHandle(
@@ -173,10 +160,6 @@ function SheetRoot(
 
   const isModal = presentation === 'modal';
 
-  /**
-   * WHY: raised as soon as an animation heads for a detent, so a back press during the rise closes the sheet. Lowered only on index -1
-   * or a dismiss, never by an animation's target: a content resize can animate toward a non-detent position and report -1 for a sheet that stays up.
-   */
   const [up, setUp] = useState(false);
   const handleAnimate = useCallback((_from: number, to: number) => {
     if (to >= 0) setUp(true);
@@ -193,9 +176,8 @@ function SheetRoot(
     onDismiss?.();
   }, [onDismiss]);
 
-  // QUIRK(android): back handlers run newest first, so a stacked sheet closes before the one under it and a screen's own handler waits until no sheet is up.
-  // gorhom ignores the back button, so without this a press popped the screen behind the sheet.
-  // WHY: every modal claims it, `dismissible` or not, since that prop governs the swipe alone; an inline sheet never does.
+  // Android: gorhom ignores the back button, and back handlers run newest first, so a stacked sheet closes before the one under it
+  // and a screen's own handler waits until no sheet is up.
   useEffect(() => {
     if (Platform.OS !== 'android' || !isModal || !up) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -205,13 +187,11 @@ function SheetRoot(
     return () => sub.remove();
   }, [isModal, up]);
 
-  // WHY: owning a pair when the caller supplies none gives the card's inset a source either way; the copies' frame of lag hides in the inset's few points.
   const ownIndex = useSharedValue(-1);
   const ownPosition = useSharedValue(0);
   const index = animatedIndex ?? ownIndex;
   const sheetTop = animatedPosition ?? ownPosition;
 
-  /** WHY: at its top a page sheet reaches the container's top edge, not the top safe area, so the status-bar band is the page's and no map shows above it. */
   const pageAtTop = endsInPage(position);
   const box = containerHeight ?? windowHeight;
   const largeHeight = largeHeightOf(box, insets.top, pageAtTop);
@@ -222,12 +202,10 @@ function SheetRoot(
   );
 
   const canDismiss = dismissible ?? isModal;
-  // QUIRK(gorhom-bottom-sheet): one pair of panning props both moves the sheet between detents and swipes it away, so a stuck sheet
-  // that may be dismissed still pans; asking only "does it move" would silently drop swipe-to-dismiss from nearly every modal.
+  // Gorhom's one pair of panning props both moves the sheet between detents and swipes it away, so a stuck sheet that may be dismissed still pans.
   const panning = resolved.movesBetweenDetents || canDismiss;
 
   const floatsStatically = glass && !resolved.attachesAtTop;
-  /** WHY: a sheet stuck at `large` never leaves the attached state, so it takes the plain background rather than a GlassView covered at every frame. */
   const travels = glass && resolved.attachesAtTop && resolved.movesBetweenDetents;
   const cardKind: SheetCardKind = travels ? 'travelling' : floatsStatically ? 'floating' : 'attached';
 
@@ -280,7 +258,6 @@ function SheetRoot(
     },
     [index, resolved.lastIndex],
   );
-  // WHY: read field by field, so a caller's fresh object each render keeps the handle mounted.
   const accessibilityLabel = accessibility?.label;
   const smallLabel = accessibility?.detentLabels?.small;
   const mediumLabel = accessibility?.detentLabels?.medium;
@@ -294,7 +271,6 @@ function SheetRoot(
     return { label: accessibilityLabel, detentLabels: names.map((name) => byName[name]), onStep: stepDetent };
   }, [accessibilityLabel, smallLabel, mediumLabel, largeLabel, position, stopLabels, stepDetent]);
 
-  // WHY: the grabber keeps its height while it fades, so gorhom's handle measurement is stable and the content does not jump.
   const fadingHandle = useAnimatedStyle(
     () => ({ opacity: sheetChromeAt(index.get(), resolved.lastIndex, pageAtTop).handleOpacity }),
     [resolved.lastIndex, pageAtTop],
@@ -314,7 +290,6 @@ function SheetRoot(
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         pressBehavior="close"
-        // WHY: the token carries the alpha, so gorhom's `opacity` of 1 means ramp all the way to the token's own value.
         opacity={1}
         style={[props.style, glass ? styles.scrimGlass : styles.scrim]}
       />
@@ -322,10 +297,7 @@ function SheetRoot(
     [glass, styles],
   );
 
-  /**
-   * WHY: provided inside the content rather than around the sheet, because a modal's content is portalled and takes context from the portal host;
-   * a solid sheet states `opaque` so one inside a glass sheet's content does not inherit glass.
-   */
+  // Provided inside the content, not around the sheet: a modal's content is portalled and takes context from the portal host.
   const contentSurface = surface === 'glass' ? 'glass' : 'opaque';
 
   const renderFooter = useCallback(
@@ -337,8 +309,7 @@ function SheetRoot(
     [footer, contentSurface],
   );
 
-  // SEE: docs/explanation/bottom-sheet-system.md ("Where each animated property lives") for why the side inset rides on the body as a margin.
-  // QUIRK(react-native-reanimated): a prop an animated style once wrote stays on the native view after the style leaves the array,
+  // A prop an animated style once wrote stays on the native view after the style leaves the array,
   // so this is one animated style for every sheet, never swapped for a static one.
   const bodyInset = useAnimatedStyle(
     () => ({
@@ -352,8 +323,6 @@ function SheetRoot(
   );
   const bodyStyle = [bodyInset, style];
 
-  // WHY: a page sheet's `large` runs to the top edge, so its content clears the status bar through this spacer, less the grabber's row;
-  // one UI-thread style, so a drag never round-trips through JS layout.
   const spacerHeight = pageSpacerHeight(insets.top, SHEET_HANDLE_HEIGHT);
   const pageSpacer = useAnimatedStyle(
     () => ({ height: spacerHeight * sheetPageRamp(index.get(), resolved.lastIndex) }),
@@ -365,31 +334,23 @@ function SheetRoot(
     enableDynamicSizing: resolved.enableDynamicSizing,
     animatedIndex: index,
     animatedPosition: sheetTop,
-    // WHY: a page sheet's handle always renders through `renderHandle`, which is what fades it.
     handleComponent: panning ? (accessibilityLabel === undefined && !pageAtTop ? SheetHandle : renderHandle) : null,
-    // WHY: named sheets only, so every other sheet keeps gorhom's default.
     accessible: accessibility ? false : undefined,
     backgroundComponent: renderBackground,
     backdropComponent: backdrop ? renderBackdrop : undefined,
     footerComponent: footer != null ? renderFooter : undefined,
     enableHandlePanningGesture: panning,
     enableContentPanningGesture: panning,
-    // WHY: spelled out, since gorhom's inline sheet defaults this to false and its modal to true.
     enablePanDownToClose: canDismiss,
-    // WHY: gorhom rubber-bands past the top snap point by default; a card whose top detent is a fixed height must not ride past it,
-    // since the map above is what that height is for.
     enableOverDrag: resolved.attachesAtTop,
-    // WHY: `detached` and the floating background move together: that background assumes the box it is handed is the card.
     detached: floatsStatically,
     bottomInset: floatsStatically ? bottomGap : 0,
     android_keyboardInputMode: androidKeyboardInputMode,
-    // WHY: an inline sheet is never up in the back-button sense, so it is spared the re-render each snap would cost.
     onChange: isModal ? handleChange : onChange,
     onAnimate: isModal ? handleAnimate : undefined,
     onClose,
     animationConfigs,
     style: bodyStyle,
-    // WHY: gorhom's content container is an ordinary column (`BottomSheetBody`'s column-reverse puts the handle above it), so the spacer as first child sits at the top.
     children: (
       <SurfaceContext.Provider value={contentSurface}>
         <SheetCardClip kind={cardKind} lastIndex={resolved.lastIndex} pageAtTop={pageAtTop} floatBottomGap={bottomGap}>
@@ -424,7 +385,7 @@ function SheetRoot(
 const SheetForwarded = forwardRef<SheetRef, SheetProps>(SheetRoot);
 SheetForwarded.displayName = 'Sheet';
 
-/** QUIRK(gorhom-bottom-sheet): sheet content registers with the draggable context only through gorhom's own scrollables, and one cannot nest inside another. */
+/** Sheet content registers with the draggable context only through gorhom's own scrollables, and one cannot nest inside another. */
 export const Sheet = Object.assign(SheetForwarded, {
   View: BottomSheetView,
   ScrollView: SheetScrollView,

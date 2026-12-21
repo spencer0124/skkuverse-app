@@ -1,4 +1,3 @@
-/** WHY: `disabled` and `loading` keep the touch, so it never falls through to what is behind, but give no feedback and no `onPress`. */
 import React, { forwardRef, type ReactNode } from 'react';
 import {
   Pressable as RNPressable,
@@ -18,20 +17,15 @@ import type {
 
 const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
 
-/** WHY: the surface is `bg`; a `backgroundColor` here would sit under the animated surface and never change on press. */
 export type PressableStyle = Omit<ViewStyle, 'backgroundColor'> & { backgroundColor?: never };
 
 export interface PressableState {
   pressed: boolean;
 }
 
-/** WHY: no default `hitSlop`, since a slop guessed here could overlap a neighbour; a small target passes its own to reach 44pt. */
 export interface PressableProps
   extends Omit<RNPressableProps, 'style' | 'children' | 'disabled'> {
-  /**
-   * WHY: inside a glass sheet a layer role paints nothing and presses as `transparent`, so the same row keeps its fill on a page
-   * and lets the glass through on the sheet (`surfaceBg`).
-   */
+  /** Inside a glass sheet a layer role paints nothing and presses as `transparent`, so the same row keeps its fill on a page and lets the glass through on the sheet. */
   bg?: PressableBgToken;
   disabledBg?: BgColorName;
   feedback?: PressFeedbackKind;

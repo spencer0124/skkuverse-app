@@ -1,21 +1,3 @@
-/**
- * The invariants every SDS component keeps, read off the source tree.
- *
- * - A component's styles come from a recipe (SDS.md "Recipes", ADR 0014).
- *   The components still styled by a StyleSheet are listed below, and the
- *   list only shrinks: a listed component that stops styling with a sheet
- *   fails until its entry is removed.
- * - Every recipe module has its `node --test` sibling, which is what makes
- *   `sds/recipe-type-imports` load-bearing: a value import breaks that test.
- * - The SDS state catalog (apps/mobile/src/dev/sds-states) is the one
- *   catalog: it renders every exported component, and every recipe's variant
- *   map, so a new component, variant or tone has a place to be looked at.
- * - Every exported component has an importer in the app outside the
- *   catalog. One nothing uses is deleted, not exported (git keeps it).
- *
- * NOTE: packages/sds runs `node --test`; this file reads source text only.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -26,11 +8,6 @@ const COMPONENTS = dirname(fileURLToPath(import.meta.url));
 const APP = join(COMPONENTS, '../../../../apps/mobile');
 const CATALOG = join(APP, 'src/dev/sds-states');
 
-/**
- * Components still styled by a StyleSheet (`StyleSheet.create` or
- * `createThemedStyles`). Entries may only be removed: a component that moves
- * onto `createRecipe` leaves the list, and a new component starts on a recipe.
- */
 const NOT_YET_ON_RECIPE: ReadonlySet<string> = new Set([
   'badge-nav-row',
   'dialog',
@@ -51,7 +28,6 @@ const componentDirs = readdirSync(COMPONENTS, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-/** A directory's component files: the capitalised `.tsx` modules. */
 function componentSources(dir: string): string {
   return readdirSync(join(COMPONENTS, dir))
     .filter((file) => /^[A-Z].*\.tsx$/.test(file) && !file.includes('typetest'))
@@ -111,7 +87,6 @@ describe('every recipe module has its test', () => {
   }
 });
 
-/** The catalog's source, every file of it, its components/ folder included. */
 function catalogSource(): string {
   return readdirSync(CATALOG, { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.tsx?$/.test(file))
@@ -119,12 +94,6 @@ function catalogSource(): string {
     .join('\n');
 }
 
-/**
- * Whether the catalog renders a component: as an element (`<Badge`), through
- * its namespace (`Skeleton.Animate`, `Checkbox.Line`), or, for a part a
- * namespace also exports on its own (`ChipButton`), as that namespace's
- * member (`Chip.Button`).
- */
 export function catalogRenders(name: string, siblings: readonly string[], catalog: string): boolean {
   if (new RegExp(`<${name}\\b|\\b${name}\\.[A-Z]\\w*`).test(catalog)) return true;
   return siblings.some((namespace) => {
@@ -183,7 +152,6 @@ describe('the state catalog renders every exported component', () => {
   }
 });
 
-/** The app's source files, the catalog aside: what counts as a production importer. */
 function productionSources(): string[] {
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -201,7 +169,6 @@ function productionSources(): string[] {
   return files;
 }
 
-/** The names a source imports from `@skkuverse/sds`, by their exported name. */
 export function sdsImports(source: string): Set<string> {
   const names = new Set<string>();
   for (const match of source.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'@skkuverse\/sds'/g)) {
@@ -213,7 +180,6 @@ export function sdsImports(source: string): Set<string> {
   return names;
 }
 
-/** The components a directory exports: the capitalised values its index names. */
 export function exportedComponents(index: string): string[] {
   const names: string[] = [];
   for (const match of index.matchAll(/export\s+\{([^}]*)\}\s*from/g)) {

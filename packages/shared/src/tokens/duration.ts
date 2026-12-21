@@ -10,9 +10,5 @@ export const SdsDuration = {
 
 export const SdsCurves = {
   standard: [0.33, 1, 0.68, 1] as const,
-  /**
-   * WHY: SEED's `$timing-function.pressed-scale`: the surface color and the scale move on it together,
-   * over `SdsDuration.fast`.
-   */
   pressed: [0, 0, 0.15, 1] as const,
 } as const;

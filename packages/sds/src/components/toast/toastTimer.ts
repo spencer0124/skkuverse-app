@@ -1,4 +1,3 @@
-/** WHY: the clock is passed in, so `node --test` drives the timer on a fake one. */
 export interface ToastClock {
   now(): number;
   setTimeout(callback: () => void, ms: number): unknown;

@@ -1,5 +1,3 @@
-// WHY: the TDS color names (`SdsColors`, `resolveSdsColors`) stay unexported: only importers of
-// colors.ts itself read them, and the app reads roles (sds-7).
 export {
   SdsPalette,
   type AdaptiveColor,
@@ -25,8 +23,6 @@ export {
   type SdsTypeScaleKey,
   type SdsTypeStep,
 } from './tokens/typography';
-// WHY: typography.ts stays import-free for the web copies, so SdsTypo is resolved for this platform
-// in textStyles.ts.
 export { SdsTypo, wantedSans } from './tokens/textStyles';
 export { resolveWantedSansFace, type WantedSansFace } from './tokens/fontFace';
 export { SdsSpacing } from './tokens/spacing';

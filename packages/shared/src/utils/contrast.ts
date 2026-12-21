@@ -1,7 +1,3 @@
-/**
- * WHY: the server picks data colors for the light row, and the app owns dark mode, so it lifts them
- * there rather than asking for a second palette. WCAG 2.x, not APCA: it is what platform checkers report.
- */
 const HEX6 = /^#?([0-9A-Fa-f]{6})$/;
 
 function normalize(color: string): string | null {
@@ -81,19 +77,14 @@ export function oklabHue(hex: string): number {
 }
 
 export interface LegibleOnOptions {
-  /** WHY: 4.5 is WCAG AA for body text. */
   minContrast?: number;
-  /** WHY: an alpha from 0 to 1 (a badge fills at 0x1F); the text is measured on that tint over `background`. */
+  /** An alpha from 0 to 1; the text is measured on that tint over `background`. */
   fill?: number;
 }
 
-/** EVIDENCE: 2^-20 of the way to white is far below one 8-bit step. */
 const STEPS = 20;
 
-/**
- * WHY: mixes in OKLab, where moving toward white or black keeps the hue (line 1 stays blue, not sRGB's
- * lavender). Input that is not six hex digits comes back unchanged, so a caller's fallback applies.
- */
+/** Input that is not six hex digits comes back unchanged. */
 export function legibleOn(color: string, background: string, options: LegibleOnOptions = {}): string {
   const { minContrast = 4.5, fill = 0 } = options;
   const fg = normalize(color);

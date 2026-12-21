@@ -205,20 +205,14 @@ const ko = {
   'map.locate': '내 위치',
   'map.locate.face': '내 위치 및 방향',
   'map.compass': '정북으로 회전',
-  // WHY: the clear label names what it does to the map, not to the strip: the strip disappearing is
-  // the effect, restoring the layer group is the action.
   'map.chip.clear': '전체 보기로 돌아가기',
   'map.chip.toNsc': '자과캠 가기',
   'map.chip.toHssc': '인사캠 가기',
-  // WHY: {0} is the server's campus label, and the particles assume it ends in a final consonant, as
-  // both labels do; a label without one needs new particles. The message states a fact, the button
-  // carries the verb.
   'map.campus.suggest.switch': '지금 {0}을 보고 있어요',
   'map.campus.suggest.show': '가까운 캠퍼스는 {0}이에요',
   'map.campus.suggest.actionSwitch': '전환',
   'map.campus.suggest.actionShow': '이동',
   'map.campus.suggest.dismiss': '닫기',
-  // WHY: the permission card names what turning it on gives, never a feature that is missing.
   'map.campus.permission.message': '위치 권한을 켜면 현위치가 보여요',
   'map.campus.permission.action': '켜기',
   'map.permission.deniedTitle': '위치 권한이 필요해요',
@@ -244,7 +238,6 @@ const ko = {
   'schedule.boarding.openMap': '지도 앱에서 보기',
   'schedule.boarding.photo': '{0} 사진',
   'schedule.boarding.closePhoto': '사진 닫기',
-  // WHY: {0} is the server's station title with its suffix, so the copy adds none.
   'schedule.liveTrains': '{0} 실시간 열차 정보 확인하기',
   'schedule.transfer.title': '지하철 환승',
   'schedule.transfer.liveTrains': '실시간 열차 정보',

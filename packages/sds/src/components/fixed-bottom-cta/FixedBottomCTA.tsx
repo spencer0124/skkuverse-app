@@ -1,4 +1,3 @@
-/** WHY: it renders siblings (the CTA, then `below`), so place it directly in the full-screen column it sits at the bottom of. */
 import React, { useEffect, useState, type ReactNode } from 'react';
 import {
   Keyboard,
@@ -22,7 +21,7 @@ export interface FixedBottomCTAContext {
 
 export interface FixedBottomCTAProps {
   children: ReactNode | ((ctx: FixedBottomCTAContext) => ReactNode);
-  /** WHY: never lifted above the keyboard, so it holds nothing a typing user needs: iOS leaves it for the keyboard to cover, Android hides it. */
+  /** Never lifted above the keyboard: iOS leaves it for the keyboard to cover, Android hides it. */
   below?: ReactNode;
   enableKeyboardAvoiding?: boolean;
   flushOnKeyboard?: boolean;
@@ -50,9 +49,7 @@ function useKeyboardVisible(): boolean {
   return keyboardVisible;
 }
 
-// QUIRK(react-native): Fabric runs KeyboardAvoidingView's LayoutAnimation linearly, so the keyboard overtook the CTA; keyboard-controller's own view got no close frames on the iOS 26.5 simulator either.
-// The padding follows the provider's `height`, set once per move, so it rides the keyboard's curve both ways. `below` sits outside the avoiding view,
-// which pads by its own bottom's overlap with the keyboard, so the CTA and `below` return as siblings and nothing mounts mid-animation.
+// Fabric runs KeyboardAvoidingView's LayoutAnimation linearly, so the keyboard overtook the CTA; keyboard-controller's own view got no close frames on the iOS 26.5 simulator either.
 function FixedBottomCTAIOS({
   children,
   below,
@@ -64,9 +61,8 @@ function FixedBottomCTAIOS({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardVisible = useKeyboardVisible();
-  // QUIRK(react-native-keyboard-controller): `height` is 0 when closed and minus the keyboard's height when open.
+  // `height` is 0 when closed and minus the keyboard's height when open.
   const { height, progress } = useReanimatedKeyboardAnimation();
-  // WHY: padding grows the view upward, so its bottom edge stays put while the keyboard moves.
   const bottom = useSharedValue(0);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -153,7 +149,7 @@ function FixedBottomCTADefault({
 
   if (!enableKeyboardAvoiding) return content;
 
-  // QUIRK(android): edge to edge, the window is not resized for the keyboard, so without 'padding' the keyboard covers the CTA.
+  // Edge to edge, the window is not resized for the keyboard, so without 'padding' the keyboard covers the CTA.
   // Enabled only while the keyboard is up: the hide event reports the keyboard's top without the system bars,
   // so an always-on view keeps that gap as padding and the CTA stays raised.
   return (
@@ -163,6 +159,7 @@ function FixedBottomCTADefault({
   );
 }
 
+/** Renders siblings (the CTA, then `below`): place it directly in the full-screen column it sits at the bottom of. */
 const FixedBottomCTA = Platform.OS === 'ios' ? FixedBottomCTAIOS : FixedBottomCTADefault;
 
 const useStyles = createThemedStyles(({ color }) => ({

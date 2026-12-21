@@ -1,4 +1,3 @@
-/** WHY: the path is dropped: the game host loads the registry's `entryUrl`, never a page a link names. */
 export function gameIdForUrl(url: string, origins: Readonly<Record<string, string>>): string | null {
   let parsed: URL;
   try {
@@ -10,7 +9,6 @@ export function gameIdForUrl(url: string, origins: Readonly<Record<string, strin
   return Object.hasOwn(origins, parsed.origin) ? (origins[parsed.origin] ?? null) : null;
 }
 
-/** WHY: the parsed `href` is what loads, so the host checked is the host the WebView gets. */
 export function toBrowserUrl(raw: string | undefined): string | null {
   if (!raw) return null;
   let parsed: URL;

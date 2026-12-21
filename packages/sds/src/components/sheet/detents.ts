@@ -1,27 +1,17 @@
-/**
- * WHY: `large` is attached to the top safe area, not a percentage,
- * so one definition covers a modal portalled to the window and an inline sheet. Import-free, so it runs under plain `node --test`.
- */
-
 export type SheetDetent = 'small' | 'medium' | 'large';
 
 export type SheetPosition =
-  /** QUIRK(gorhom-bottom-sheet): snap points must ascend and gorhom does not sort them, so order the detents low to high. */
+  /** Gorhom does not sort snap points, which must ascend, so order the detents low to high. */
   | {
       kind: 'expandable';
       detents: readonly [SheetDetent, SheetDetent, ...SheetDetent[]];
       initial?: SheetDetent;
-      /** WHY: only the fractional heights can be overridden: `large` means attached, not a number, which the surface rule rests on. */
       heights?: Partial<Record<'small' | 'medium', string | number>>;
     }
   | { kind: 'stuck'; detent: SheetDetent }
-  /** WHY: a custom height is never treated as `large`, whatever its value: it floats, and on a glass sheet it stays a card. */
   | { kind: 'stuck'; height: string | number }
   | { kind: 'fit' }
-  /**
-   * QUIRK(gorhom-bottom-sheet): gorhom snaps on every change of `initialIndex`, so a host that swaps stops under one sheet holds it constant.
-   * A `page` may only be last, and a detached card's covered heights have its float gap taken off (`floatGap`).
-   */
+  /** Gorhom snaps on every change of `initialIndex`, so a host that swaps stops under one sheet holds it constant. */
   | { kind: 'stops'; stops: readonly [SheetStop, SheetStop, ...SheetStop[]]; initialIndex: number };
 
 export type SheetStop =
@@ -32,16 +22,13 @@ export function endsInPage(position: SheetPosition): boolean {
   return position.kind === 'stops' && position.stops[position.stops.length - 1]?.kind === 'page';
 }
 
-/** EVIDENCE: the centroids of the clusters the sheets had converged on by hand (38/45/45/50 and 50/62/72), so migrating a sheet moved it least. */
 export const SHEET_DETENT_PERCENT: Readonly<Record<'small' | 'medium', number>> = {
   small: 45,
   medium: 65,
 };
 
-/** WHY: a percentage because there is no measured container yet to subtract a safe area from; close enough that its one frame is not a jump. */
 export const SHEET_LARGE_PERCENT_FALLBACK = 92;
 
-/** WHY: a page sheet takes the whole container, since its status-bar band is the page's and it pads its own content under it. */
 export function largeHeightOf(containerHeight: number, topInset: number, pageAtTop: boolean): number | null {
   if (containerHeight <= 0) return null;
   return pageAtTop ? containerHeight : containerHeight - topInset;
@@ -67,13 +54,11 @@ export interface ResolvedSheetPosition {
   lastIndex: number;
   stopLabels: readonly (string | undefined)[];
   fillByIndex: readonly number[] | null;
-  /** WHY: only a sheet that attaches needs interpolation; every other sheet keeps one shape and goes to gorhom's `detached` mode. */
   attachesAtTop: boolean;
-  /** WHY: not whether the user can swipe it away, a separate question gorhom answers with the same panning props. */
   movesBetweenDetents: boolean;
 }
 
-/** QUIRK(gorhom-bottom-sheet): a detached card's snap points are measured from a bottom edge raised by `bottomInset`, so covered heights take `floatGap` off. */
+/** Gorhom measures a detached card's snap points from a bottom edge raised by `bottomInset`, so covered heights take `floatGap` off. */
 export function resolveSheetPosition(
   position: SheetPosition,
   largeHeight: number | null,
@@ -90,7 +75,7 @@ export function resolveSheetPosition(
         }
         return typeof stop.height === 'number' ? stop.height - gap : stop.height;
       }),
-      // WHY: a dynamic detent gorhom inserted would shift every index the host reads by name.
+      // Gorhom inserts a dynamic detent when this is true, which would shift every index the host reads by name.
       enableDynamicSizing: false,
       initialIndex: position.initialIndex,
       lastIndex: stops.length - 1,
@@ -132,7 +117,6 @@ export function resolveSheetPosition(
   }
 
   const { detents, initial, heights } = position;
-  // WHY: an `initial` outside `detents` is a programming error the types cannot catch; the lowest detent is the harmless answer.
   const requested = initial != null ? detents.indexOf(initial) : 0;
   return {
     snapPoints: detents.map((d) => detentSnapPoint(d, largeHeight, heights)),
@@ -146,7 +130,6 @@ export function resolveSheetPosition(
   };
 }
 
-/** WHY: a closed sheet (`-1`) rises to its lowest detent; the handle never closes one. */
 export function steppedDetentIndex(
   index: number,
   lastIndex: number,
@@ -157,7 +140,6 @@ export function steppedDetentIndex(
   return next < 0 || next > lastIndex ? null : next;
 }
 
-/** WHY: the grabber already stands above the content and fades out at the page, so the spacer is the top inset less its row. */
 export function pageSpacerHeight(topInset: number, handleHeight: number): number {
   return Math.max(0, topInset - handleHeight);
 }

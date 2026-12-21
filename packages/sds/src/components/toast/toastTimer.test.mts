@@ -1,12 +1,9 @@
-// A toast shows 3 s, or 5 s with an action, and stops counting while touched
-// (TOAST-05), driven on a fake clock.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { SdsDuration } from '../../../../shared/src/tokens/duration.ts';
 import { startToastTimer, toastDisplayMs, type ToastClock } from './toastTimer.ts';
 
-/** A clock that moves only when told to, firing what falls due. */
 function fakeClock() {
   let time = 0;
   let next = 1;

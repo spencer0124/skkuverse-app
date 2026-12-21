@@ -1,4 +1,3 @@
-/** WHY: chipRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { BgColorName, FgColorName, StrokeColorName } from '@skkuverse/shared';
 import type { PressableBgToken } from '../../core/pressFeedback';
 import type { RecipeTheme } from '../../core/recipe';
@@ -26,7 +25,6 @@ export const CHIP_STROKE = {
   brand: 'brandSolid',
 } as const satisfies Record<ChipColorState, StrokeColorName>;
 
-/** WHY: Pressable draws this surface while disabled (`disabledBg`), so no press reaches the `-pressed` pair `bg.disabled` lacks. */
 export const CHIP_DISABLED = { surface: 'disabled', label: 'disabled' } as const satisfies {
   readonly surface: BgColorName;
   readonly label: FgColorName;
@@ -38,7 +36,6 @@ function colorState(tone: ChipTone, selected: boolean): ChipColorState {
   return selected ? tone : 'rest';
 }
 
-/** WHY: on a glass sheet `neutralWeak` vanishes into the veil, so a solid chip at rest takes the translucent `glassControl`; a selected tone already reads there. */
 export function chipSurface(
   variant: ChipVariant,
   tone: ChipTone,
@@ -49,7 +46,6 @@ export function chipSurface(
   return CHIP_SURFACE[variant][colorState(tone, selected)];
 }
 
-/** WHY: on glass a disabled chip keeps the translucent fill, so a placeholder chip stays legible. */
 export function chipDisabledSurface(surface: Surface = 'opaque'): BgColorName {
   return surface === 'glass' ? 'glassControl' : CHIP_DISABLED.surface;
 }
@@ -66,7 +62,6 @@ export function chipRecipe({ color, spacing, radius }: RecipeTheme) {
         flexShrink: 0,
         borderRadius: radius.full,
       },
-      // WHY: the label shrinks, so a long one ellipsises before the icons give way.
       label: { paddingHorizontal: spacing.x1_5, flexShrink: 1 },
       prefixIcon: { alignItems: 'center', justifyContent: 'center', marginLeft: spacing.x1_5 },
       suffixIcon: { alignItems: 'center', justifyContent: 'center', marginRight: spacing.x1_5 },
@@ -105,7 +100,6 @@ export function chipRecipe({ color, spacing, radius }: RecipeTheme) {
         },
       },
       selected: { true: {}, false: {} },
-      // WHY: the disabled compound comes last, so it wins over a selected tone.
       disabled: { true: {}, false: {} },
     },
     compoundVariants: [

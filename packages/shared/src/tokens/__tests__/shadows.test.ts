@@ -3,7 +3,6 @@ import { SdsShadows } from '../shadows';
 
 const LEVELS = ['level1', 'level2', 'level3'] as const;
 
-/** How strongly a shadow lifts: its offset, blur and darkness together. */
 function depth(level: (typeof LEVELS)[number]): number[] {
   const { shadowOffset, shadowRadius, shadowOpacity, elevation } = SdsShadows[level].legacy;
   return [shadowOffset.height, shadowRadius, elevation, shadowOpacity];

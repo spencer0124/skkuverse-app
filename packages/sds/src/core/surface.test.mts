@@ -1,7 +1,3 @@
-/**
- * A layer fill inside a glass sheet, and the same fill on a page.
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { surfaceBg } from './surface.ts';

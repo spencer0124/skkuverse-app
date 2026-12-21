@@ -1,4 +1,4 @@
-/** QUIRK(gorhom-bottom-sheet): gorhom calls `scrollEventsHandlersHook` as a hook, so the one from `SheetScrollEventsContext` must keep one identity. */
+/** Gorhom calls `scrollEventsHandlersHook` as a hook, so the one from `SheetScrollEventsContext` must keep one identity. */
 
 import { forwardRef, use, type ComponentProps } from 'react';
 import { BottomSheetScrollView, type BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';

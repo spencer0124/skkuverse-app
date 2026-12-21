@@ -1,4 +1,3 @@
-/** WHY: a color read at module scope (`SdsSemanticColors.light.*`) never follows the scheme, so it stays light when dark mode turns on. */
 import { StyleSheet } from 'react-native';
 import { SdsSemanticColors, type ColorMode, type SemanticColors } from '@skkuverse/shared';
 import { useResolvedScheme } from './ColorSchemeProvider';

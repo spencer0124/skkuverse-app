@@ -1,7 +1,3 @@
-/**
- * WHY: the inset card's own motion, apart from `usePressFeedback`: it shrinks by a ratio with its content, and its fill and scale run on
- * separate timings, where every other pressable shrinks by a distance on one shared progress (ADR 0014).
- */
 import { useCallback, useContext, useEffect } from 'react';
 import type { GestureResponderEvent, PressableProps, ViewStyle } from 'react-native';
 import {

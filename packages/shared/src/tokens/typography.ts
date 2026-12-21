@@ -1,5 +1,3 @@
-/** WHY: vendored byte for byte into skkuverse-web and skkuverse-mini, so no imports. */
-
 export const WANTED_SANS = 'WantedSans';
 
 export type FontWeightValue = '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
@@ -9,7 +7,6 @@ export interface SdsTypeStep {
   lineHeight: number;
 }
 
-// SEE: docs/decisions/0012-name-type-scale-in-seed-direction.md
 export const SdsTypeScale = {
   t1: { fontSize: 11, lineHeight: 16.5 },
   t2: { fontSize: 12, lineHeight: 18 },
@@ -48,10 +45,6 @@ function style(step: SdsTypeScaleKey, weight: keyof typeof typoWeights): SdsText
   return { fontFamily: WANTED_SANS, fontWeight: typoWeights[weight], ...SdsTypeScale[step] };
 }
 
-/**
- * QUIRK(android): the app reads the per-platform `SdsTypo` in `textStyles.ts`, not this one.
- * Android's family is the font file and its weight is fixed below 700.
- */
 export const SdsTypo = {
   t1SemiBold: style('t1', 'SemiBold'),
   t2Regular: style('t2', 'Regular'),

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SdsTypo as neutralTypo, typoWeights, type FontWeightValue } from '../typography';
 
-// textStyles.ts binds the neutral table to Platform.OS at load, so each
-// platform gets a fresh module with its own react-native stub.
 async function loadFor(os: 'ios' | 'android') {
   vi.resetModules();
   vi.doMock('react-native', () => ({ Platform: { OS: os } }));
@@ -15,9 +13,6 @@ afterEach(() => {
 
 const weights = Object.values(typoWeights);
 
-// On Android the family is the font file, and a weight below 700 makes
-// ReactFontManager load it as named (fontFace.ts). Semibold draws with
-// Medium, as iOS does.
 const ANDROID_FACE: Record<(typeof weights)[number], { fontFamily: string; fontWeight: FontWeightValue }> = {
   '400': { fontFamily: 'WantedSans-Regular', fontWeight: '400' },
   '500': { fontFamily: 'WantedSans-Medium', fontWeight: '400' },

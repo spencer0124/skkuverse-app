@@ -1,4 +1,3 @@
-/** WHY: chipState.test.mts loads this file under plain Node, so it imports types only. */
 import type { AccessibilityRole, AccessibilityState } from 'react-native';
 import type { PressFeedbackKind } from '../../core/pressFeedback';
 
@@ -9,7 +8,7 @@ export interface ChipAccessibility {
   state: AccessibilityState;
 }
 
-/** QUIRK(android): a toggle or radio reports its selection as `checked`; with `selected`, Android announces those checkable roles as not checked. */
+/** A toggle or radio reports its selection as `checked`; with `selected`, Android announces those checkable roles as not checked. */
 export function chipAccessibility(
   kind: ChipKind,
   { selected, disabled }: { selected: boolean; disabled: boolean },
@@ -24,7 +23,6 @@ export function chipAccessibility(
   }
 }
 
-/** WHY: a selected chip only shrinks; its fill already shows the state, and a color change under the finger would read as the state changing early (ADR 0014). */
 export function chipFeedback(selected: boolean): PressFeedbackKind {
   return selected ? 'scale' : 'both';
 }

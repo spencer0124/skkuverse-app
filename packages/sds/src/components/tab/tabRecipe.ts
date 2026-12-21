@@ -1,4 +1,3 @@
-/** WHY: tabRecipe.test.mts loads this file under plain Node, so it imports types only. */
 import type { RecipeTheme } from '../../core/recipe';
 
 export type TabSize = 'large' | 'small';
@@ -52,7 +51,6 @@ export function tabRecipe({ color, spacing, radius }: RecipeTheme) {
         true: { label: { color: color.fg.neutral } },
         false: {},
       },
-      // WHY: a tab with nothing behind it is struck through in the resting color; a lighter grey read as one more resting tab.
       disabled: {
         true: { label: { textDecorationLine: 'line-through' } },
         false: {},

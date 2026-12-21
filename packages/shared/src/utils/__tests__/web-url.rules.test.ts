@@ -6,7 +6,6 @@ describe('toBrowserUrl — what the in-app browser may load', () => {
     ['a notice original', 'https://www.skku.edu/skku/campus/skk_comm/notice01.do?mode=view&articleNo=1'],
     ['a first-party page', 'https://webview.skkuverse.com/skku/lostandfound'],
   ])('loads %s as it was given', (_case, url) => {
-    // Act & Assert
     expect(toBrowserUrl(url)).toBe(url);
   });
 
@@ -22,19 +21,15 @@ describe('toBrowserUrl — what the in-app browser may load', () => {
     ['an empty string', ''],
     ['no value', undefined],
   ])('refuses %s', (_case, url) => {
-    // Act & Assert
     expect(toBrowserUrl(url)).toBeNull();
   });
 
   it('decides by the parsed URL and loads that, so the check and the load agree on the host', () => {
-    // Arrange
     // WHATWG reads the backslash as a slash, so this host is evil.com, and so is what loads.
     const url = 'https://\\evil.com/a';
 
-    // Act
     const loaded = toBrowserUrl(url);
 
-    // Assert
     expect(loaded).toBe('https://evil.com/a');
   });
 });

@@ -88,7 +88,7 @@ function AlertDialog({
     opacity: dimmer.value,
   }));
 
-  // QUIRK(ios): a GlassView that starts under opacity 0 renders nothing even after the fade ends, so a glass card only scales in and the fade lives on the dimmer.
+  // A GlassView that starts under opacity 0 renders nothing even after the fade ends, so a glass card only scales in and the fade lives on the dimmer.
   const cardStyle = useAnimatedStyle(() => ({
     opacity: glassCard ? 1 : cardOpacity.value,
     transform: [{ scale: cardScale.value }],
@@ -149,7 +149,7 @@ export interface ConfirmDialogProps {
   onClose: () => void;
   onExited?: () => void;
   onEntered?: () => void;
-  /** WHY: a confirm asks for a choice, so it closes only through its buttons (DIALOG-03); pass `true` only for a choice a tap outside may decline. */
+  /** A confirm closes only through its buttons; pass `true` only for a choice a tap outside may decline. */
   closeOnDimmerClick?: boolean;
   glass?: boolean;
 }
@@ -203,7 +203,7 @@ function ConfirmDialog({
     opacity: dimmer.value,
   }));
 
-  // QUIRK(ios): a GlassView that starts under opacity 0 renders nothing even after the fade ends, so a glass card only scales in and the fade lives on the dimmer.
+  // A GlassView that starts under opacity 0 renders nothing even after the fade ends, so a glass card only scales in and the fade lives on the dimmer.
   const cardStyle = useAnimatedStyle(() => ({
     opacity: glassCard ? 1 : cardOpacity.value,
     transform: [{ scale: cardScale.value }],

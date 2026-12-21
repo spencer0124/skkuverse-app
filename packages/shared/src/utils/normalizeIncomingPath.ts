@@ -1,11 +1,7 @@
-/**
- * QUIRK(expo): native-intent's `path` may be a full URL or a bare pathname, so both are handled.
- * SEE: docs/reference/deep-link.md ("The authority fold: `skkuverse:` is a non-special scheme")
- */
+/** Expo Router's native-intent `path` may be a full URL or a bare pathname. */
 
 const APP_SCHEME = 'skkuverse:';
 
-/** WHY: its authority is an artifact of needing a base at all; never fold it. */
 const RELATIVE_BASE = 'skkuverse://app';
 
 export interface IncomingLink {
@@ -22,14 +18,12 @@ export function parseIncomingLink(rawPath: string): IncomingLink {
         : url.pathname;
     return finish(path, url.searchParams);
   } catch {
-    // WHY: a bare pathname throws here and takes the relative form below.
   }
 
   try {
     const url = new URL(rawPath, RELATIVE_BASE);
     return finish(url.pathname, url.searchParams);
   } catch {
-    // WHY: with `URL` broken, string surgery beats dropping the link.
     return finish(stripQueryAndFragment(rawPath), new URLSearchParams());
   }
 }

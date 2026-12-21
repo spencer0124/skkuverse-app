@@ -1,7 +1,4 @@
-/**
- * QUIRK(react-native-reanimated): `useReducedMotion()` is read once when its runtime starts, so a Settings change reaches it only after a relaunch;
- * this starts from it and then follows `AccessibilityInfo`, which reports the change on both platforms.
- */
+/** Reanimated's `useReducedMotion()` is read once when its runtime starts, so a Settings change reaches it only after a relaunch. */
 import { useSyncExternalStore } from 'react';
 import { AccessibilityInfo, type EmitterSubscription } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';

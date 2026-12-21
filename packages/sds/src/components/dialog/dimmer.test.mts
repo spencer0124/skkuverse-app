@@ -1,7 +1,3 @@
-// A confirm dialog closes only by its buttons unless the caller opts in; an
-// alert keeps closing on a tap outside (DIALOG-03). The second half reads the
-// component's source, so a Dialog part that stops asking this decision, or
-// brings back a default of its own, fails here.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

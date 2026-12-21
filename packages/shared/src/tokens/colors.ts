@@ -1,5 +1,3 @@
-/** WHY: vendored byte for byte into skkuverse-web and skkuverse-mini, so no imports. */
-
 export type ColorMode = 'light' | 'dark';
 
 export type AdaptiveColor = Readonly<Record<ColorMode, string>>;
@@ -126,7 +124,6 @@ export const SdsPalette = {
     1000: { light: '#29175D', dark: '#F0EDFC' },
   },
 
-  // WHY: 900 and 1000 vanish on a dark background, so their dark values are light greens.
   pine: {
     100: { light: '#E8F5EE', dark: '#202A25' },
     200: { light: '#D6F4E4', dark: '#22382D' },
@@ -152,7 +149,6 @@ export const SdsPalette = {
     blackAlpha100: '#00000007',
     blackAlpha200: '#0000000C',
     blackAlpha300: '#00000010',
-    // EVIDENCE: 10% and 15% sit between iOS's own secondary fills; lighter steps vanish on glass.
     blackAlpha400: '#0000001A',
     blackAlpha500: '#00000026',
     blackAlpha900: '#000000D0',
@@ -162,7 +158,6 @@ export const SdsPalette = {
     whiteAlpha300: '#FFFFFF2E',
     whiteAlpha400: '#FFFFFF3D',
     scrim: '#00000080',
-    // WHY: far lighter than scrim; glass samples what is behind it, so the standard dim flattens it to grey.
     scrimGlass: '#00000033',
     toast: '#212121EB',
     toastWarning: '#FFA726',
@@ -234,7 +229,6 @@ const sdsColorSteps = {
 
   brand: p.pine[700],
   brandLight: p.pine[100],
-  // WHY: lightens in dark like every step; a surface dark in both modes reads the palette value, not this name.
   brandDark: p.pine[1000],
 } satisfies Record<string, AdaptiveColor>;
 
@@ -248,5 +242,4 @@ export function resolveSdsColors(mode: ColorMode): Readonly<Record<SdsColorName,
   return resolved;
 }
 
-/** WHY: a value read from here stays light in dark mode; new code reads a role from the semantic layer. */
 export const SdsColors = resolveSdsColors('light');

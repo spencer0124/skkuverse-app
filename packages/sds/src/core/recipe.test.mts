@@ -1,9 +1,3 @@
-/**
- * The recipe engine: defaults, variant selection, compound variants and
- * boolean states, compared whole (a partial match would hide a style that
- * leaked in).
- */
-
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileRecipe, resolveRecipe, variantMapOf } from './recipe.ts';
@@ -85,7 +79,6 @@ describe('resolveRecipe', () => {
   });
 
   it('matches a compound against the defaults too', () => {
-    // size is left at its default, `small`, so the large-only compound stays out.
     assert.equal(resolveRecipe(recipe(), { tone: 'critical' }).label.fontSize, 13);
   });
 

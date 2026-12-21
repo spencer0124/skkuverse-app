@@ -1,11 +1,3 @@
-/**
- * The event map's date and time strings.
- *
- * Each case is a way the old `toLocaleTimeString` path went wrong without a
- * test to notice: the phone's zone instead of Seoul's, `24:00` at midnight, and
- * the UTC calendar day instead of the KST one.
- */
-
 import { describe, expect, it } from 'vitest';
 import {
   formatKstDate,
@@ -49,7 +41,6 @@ describe('formatKstDate', () => {
   });
 
   it('takes the KST calendar day, not the UTC one', () => {
-    // 00:30 KST on the 1st is still 15:30 on the 30th in UTC.
     expect(formatKstDateTime(at('2026-09-30T15:30:00.000Z'), t)).toBe('10/1(목) 00:30');
   });
 

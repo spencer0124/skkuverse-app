@@ -28,7 +28,6 @@ export interface ListRowProps extends AccessibilityProps {
   rightAlignment?: 'top' | 'center';
   horizontalPadding?: 0;
   verticalPadding?: 'xsmall' | 8 | 'small' | 16 | 'medium' | 24 | 'large' | 32;
-  /** WHY: a row with a thumbnail sits in a card set in from the screen's edges, which the press draws; the text keeps the 24pt line. */
   card?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
@@ -163,8 +162,6 @@ function ListRowTexts(props: ListRowTextsProps) {
   const styles = useListRowRecipe();
   const config = LIST_ROW_TEXTS[props.layout] ?? LIST_ROW_TEXTS['1RowTypeA'];
 
-  // QUIRK(yoga): a `flexBasis: 0` child stretches to its parent's at-most height, so `flex: 1` here pinned a one-line title
-  // to the top whenever `left` or `right` was taller; the width already comes from the slot's `alignItems: 'stretch'`.
   return (
     <View>
       <TextSlot content={props.top} config={config.top} overrideProps={props.topProps} />

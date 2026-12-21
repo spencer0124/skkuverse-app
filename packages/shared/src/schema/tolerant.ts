@@ -1,6 +1,3 @@
-// WHY: old OTA bundles stay installed for months, so a new field, a new enum
-// member or one malformed item must never fail a whole response.
-// SEE: docs/decisions/0020-app-architecture.md (D6)
 import { z } from 'zod';
 
 type DropReporter = (where: string, index: number, error: unknown) => void;
@@ -26,10 +23,7 @@ export function tolerantArray<T extends z.ZodType>(item: T, where: string) {
   );
 }
 
-/**
- * WHY: a member whose discriminant this build does not know is skipped silently; a malformed known
- * member is dropped and reported.
- */
+/** A member whose discriminant this build does not know is skipped silently; a malformed known member is dropped and reported. */
 export function openUnionArray<K extends string, O extends Record<string, z.ZodType>>(
   key: K,
   options: O,
@@ -48,9 +42,9 @@ export function openUnionArray<K extends string, O extends Record<string, z.ZodT
   );
 }
 
-/** WHY: a `null` result fails the parse, so in a list it drops that item alone. */
+/** A `null` result fails the parse, so in a list it drops that item alone. */
 export function parsedBy<T>(parse: (raw: unknown) => T | null) {
-  // QUIRK(zod): a bare transform makes its object key required; .optional() lets an absent one through.
+  // A bare transform makes its object key required; .optional() lets an absent one through.
   return z
     .unknown()
     .optional()
@@ -79,7 +73,6 @@ export function opt<T extends z.ZodType>(schema: T) {
 
 const NUMERIC = /^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 
-/** WHY: never `null`, `''` or a boolean read as 0. */
 export const finiteNumber = z.union([
   z.number(),
   z
@@ -90,7 +83,6 @@ export const finiteNumber = z.union([
     .pipe(z.number()),
 ]);
 
-/** WHY: throws, so the query fails and its fallback applies. */
 export function parseOrThrow<T extends z.ZodType>(schema: T, raw: unknown, where: string): z.output<T> {
   const result = schema.safeParse(raw);
   if (!result.success) throw new Error(`${where}: ${z.prettifyError(result.error)}`);

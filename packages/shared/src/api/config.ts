@@ -1,16 +1,9 @@
 import Constants from 'expo-constants';
 
-/**
- * WHY: app.config.ts `resolveBaseUrl()` writes `extra.baseUrl` and ignores the environment on a
- * shipping profile.
- */
 const extra = Constants.expoConfig?.extra as { baseUrl?: string } | undefined;
 
-// WHY: a whitespace-only value is an env var that never got substituted, so it counts as missing.
 const baseUrl = extra?.baseUrl?.trim();
 
-// EVIDENCE: a silent default host let OTA builds talk to the wrong API host unnoticed for months, so
-// there is no fallback; throwing at module init stops the bundle before any screen renders.
 if (!baseUrl) {
   throw new Error(
     '`extra.baseUrl` is missing from the Expo config. app.config.ts always ' +
