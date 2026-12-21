@@ -1,3 +1,5 @@
+import { isMainFrame } from '@/platform/app-link.rules';
+
 export type NavDecision =
   | { kind: 'load' }
   | { kind: 'open'; url: string; fallback?: string }
@@ -30,7 +32,7 @@ export function decideNavigation(request: NavRequest, apps: AppAllowlist): NavDe
   const scheme = schemeOf(url);
   if (!scheme) return BLOCK;
   if (WEB_SCHEMES.has(scheme)) return LOAD;
-  if (request.isTopFrame === false) return BLOCK;
+  if (!isMainFrame(request)) return BLOCK;
   if (scheme === 'intent') return fromIntentUri(url, apps);
   return isOpenableUrl(url, apps.schemes) ? { kind: 'open', url } : BLOCK;
 }
