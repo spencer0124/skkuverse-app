@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
   missingSteps,
   parseProfile,
-  prefillFromDevice,
+  campusChosenInOnboarding,
+  nicknameTypingError,
   validateNickname,
 } from './profile.rules';
 
@@ -26,6 +27,23 @@ describe('validateNickname', () => {
     for (const n of ['wave rider', 'wave!', '파도🌊', 'ㄱㄴㄷ', 'ｗａｖｅ', '파도.']) {
       expect(validateNickname(n), n).toBe('invalidChars');
     }
+  });
+});
+
+describe('nicknameTypingError', () => {
+  test('too short, and a lone jamo (a syllable still being typed), are not errors yet', () => {
+    for (const n of ['', '파', 'ㅍ', 'ㄱㄴㄷ', '가ㄴ', 'ㅍㅏㄷㅗ']) {
+      expect(nicknameTypingError(n), n).toBe(null);
+    }
+  });
+  test('a stray character is an error whatever comes next', () => {
+    for (const n of ['wave rider', 'wave!', '파도🌊', 'ㄱㄴ!', 'ｗａｖｅ']) {
+      expect(nicknameTypingError(n), n).toBe('invalidChars');
+    }
+  });
+  test('too long is an error, and a valid nickname is not', () => {
+    expect(nicknameTypingError('wave_rider_12')).toBe('tooLong');
+    expect(nicknameTypingError('파도왕')).toBe(null);
   });
 });
 
@@ -63,11 +81,11 @@ describe('missingSteps', () => {
   });
 });
 
-describe('prefillFromDevice', () => {
+describe('campusChosenInOnboarding', () => {
   test('a finished notices onboarding suggests its campus', () => {
-    expect(prefillFromDevice({ onboardingCompleted: true, preferredCampus: 'nsc' })).toStrictEqual({ campus: 'nsc' });
+    expect(campusChosenInOnboarding({ onboardingCompleted: true, preferredCampus: 'nsc' })).toStrictEqual({ campus: 'nsc' });
   });
   test('otherwise preferredCampus is only a default, so nothing is suggested', () => {
-    expect(prefillFromDevice({ onboardingCompleted: false, preferredCampus: 'hssc' })).toBe(null);
+    expect(campusChosenInOnboarding({ onboardingCompleted: false, preferredCampus: 'hssc' })).toBe(null);
   });
 });

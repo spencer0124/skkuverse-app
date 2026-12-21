@@ -11,10 +11,10 @@ import {
   logReviewPromptShown,
 } from '@/platform/analytics';
 import { DEV_ALWAYS_SHOW } from './feedback.constants';
-import { shouldShowReviewPrompt } from './review-prompt.rules';
+import { shouldShowReviewPrompt, type ReviewPromptReason } from './review-prompt.rules';
 
 export interface UseReviewPromptOptions {
-  reason: string;
+  reason: ReviewPromptReason;
   minInstallAgeMs: number;
   title: string;
   icon: ReactNode;
@@ -38,7 +38,7 @@ export function useReviewPrompt({
   const feedbackSheetRef = useRef<SheetRef>(null);
 
   // `onDismiss` fires for a swipe-close and for the dismiss after a choice alike, so this ref stops a made choice from also recording 'dismissed'.
-  const explicitOutcomeRef = useRef<'positive' | 'negative' | null>(null);
+  const choiceMadeRef = useRef(false);
 
   const [isFeedbackSubmitting, setIsFeedbackSubmitting] = useState(false);
   const [showThanks, setShowThanks] = useState(false);
@@ -55,26 +55,34 @@ export function useReviewPrompt({
       }
       markPromptShown(reason);
       logReviewPromptShown({ reason, count });
-      explicitOutcomeRef.current = null;
+      choiceMadeRef.current = false;
       helpfulSheetRef.current?.present?.();
     },
     [reason, minInstallAgeMs, markPromptShown],
   );
 
   const handlePositive = useCallback(() => {
-    explicitOutcomeRef.current = 'positive';
+    choiceMadeRef.current = true;
     setOutcome(reason, 'positive');
     logReviewPromptPositive({ reason });
     void requestNativeReview(reason);
   }, [reason, setOutcome]);
 
+  const recordNegative = useCallback(
+    (hasText: boolean) => {
+      setOutcome(reason, 'negative');
+      logReviewPromptNegative({ reason, hasText });
+    },
+    [reason, setOutcome],
+  );
+
   const handleNegative = useCallback(() => {
-    explicitOutcomeRef.current = 'negative';
+    choiceMadeRef.current = true;
     feedbackSheetRef.current?.present?.();
   }, []);
 
   const handleDismiss = useCallback(() => {
-    if (explicitOutcomeRef.current !== null) return;
+    if (choiceMadeRef.current) return;
     setOutcome(reason, 'dismissed');
     logReviewPromptDismissed({ reason });
   }, [reason, setOutcome]);
@@ -88,28 +96,24 @@ export function useReviewPrompt({
         text,
         noticeRef: context,
       })
-        .then((success) => {
-          if (!success) {
+        .then((result) => {
+          if (result !== 'sent') {
             setToastText(t('feedback.reviewPrompt.retry'));
             return;
           }
-          setOutcome(reason, 'negative');
-          logReviewPromptNegative({ reason, hasText: text.length > 0 });
+          recordNegative(text.length > 0);
           feedbackSheetRef.current?.dismiss?.();
           setShowThanks(true);
         })
         .finally(() => setIsFeedbackSubmitting(false));
     },
-    [reason, resolveContext, setOutcome, t],
+    [reason, resolveContext, recordNegative, t],
   );
 
   const handleFeedbackDismiss = useCallback(() => {
     const history = useEngagementStore.getState().reviewPromptHistory[reason];
-    if (history?.lastOutcome == null) {
-      setOutcome(reason, 'negative');
-      logReviewPromptNegative({ reason, hasText: false });
-    }
-  }, [reason, setOutcome]);
+    if (history?.lastOutcome == null) recordNegative(false);
+  }, [reason, recordNegative]);
 
   const closeThanks = () => setShowThanks(false);
   const clearToast = () => setToastText(null);
