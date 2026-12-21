@@ -13,6 +13,7 @@ import {
   sanitizeParams,
   TAB_SWITCH_MARK_MS,
   tabSwitchCause,
+  tabSwitchParams,
   withEntrySource,
 } from './analytics.rules';
 
@@ -133,6 +134,22 @@ describe('tabSwitchCause: what the app said would switch the tab', () => {
     expect(tabSwitchCause(null, 'transit', 1_000)).toBeUndefined();
     expect(tabSwitchCause(MARK, 'home', 1_100)).toBeUndefined();
     expect(tabSwitchCause(MARK, 'transit', 1_001 + TAB_SWITCH_MARK_MS)).toBeUndefined();
+  });
+});
+
+describe('tabSwitchParams: the row a tab switch sends', () => {
+  const MARK = { tab: 'transit', cause: 'chip', at: 1_000 } as const;
+
+  test('carries the app-made cause when the caller reads causes', () => {
+    expect(tabSwitchParams('transit', MARK, 1_100, { withCause: true })).toStrictEqual({ tab_name: 'transit', cause: 'chip' });
+  });
+
+  test('stays the bare row for the user\'s own switch', () => {
+    expect(tabSwitchParams('home', MARK, 1_100, { withCause: true })).toStrictEqual({ tab_name: 'home' });
+  });
+
+  test('stays the bare row for a caller that opts out, even for a fresh mark on the same tab', () => {
+    expect(tabSwitchParams('transit', MARK, 1_100, { withCause: false })).toStrictEqual({ tab_name: 'transit' });
   });
 });
 

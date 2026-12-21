@@ -15,7 +15,7 @@ import {
   foreignParams,
   notifPermValue,
   sanitizeParams,
-  tabSwitchCause,
+  tabSwitchParams,
   type EntrySource,
   type NotifPerm,
   type Params,
@@ -142,9 +142,9 @@ export function logTabSwitch(tabName: string, { withCause = true }: { withCause?
   if (tabName === lastTab) return;
   lastTab = tabName;
   tabVisit += 1;
-  const cause = withCause ? tabSwitchCause(tabSwitchMark, tabName, Date.now()) : undefined;
+  const params = tabSwitchParams(tabName, tabSwitchMark, Date.now(), { withCause });
   tabSwitchMark = null;
-  logEvent('tab_switch', { tab_name: tabName, ...(cause && { cause }) });
+  logEvent('tab_switch', params);
 }
 
 export function logCampusSwitch(campus: string) {

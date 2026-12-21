@@ -12,6 +12,8 @@ export function isAppLinkUrl(value: string): boolean {
   return APP_LINK_HOSTS.some((listed) => host === listed || host.endsWith(`.${listed}`));
 }
 
+const isMainFrame = (request: { isTopFrame?: boolean }): boolean => request.isTopFrame !== false;
+
 export function handsOffToOs(request: { url: string; isTopFrame?: boolean }): boolean {
-  return request.isTopFrame !== false && isAppLinkUrl(request.url);
+  return isMainFrame(request) && isAppLinkUrl(request.url);
 }

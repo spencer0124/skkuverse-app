@@ -4,7 +4,8 @@ const mmkv = createMMKV({ id: 'skkubus-debug' });
 const KEY = 'dev-log:notif';
 const MAX = 500;
 
-type LogEntry = { ts: string; tag: string; data: unknown };
+type LogData = Readonly<Record<string, unknown>>;
+type LogEntry = { ts: string; tag: string; data: LogData | undefined };
 
 function loadFromDisk(): LogEntry[] {
   try {
@@ -19,7 +20,7 @@ function loadFromDisk(): LogEntry[] {
 
 let buf: LogEntry[] = loadFromDisk();
 
-export function devLog(tag: string, data?: unknown): void {
+export function devLog(tag: string, data?: LogData): void {
   const entry: LogEntry = { ts: new Date().toISOString(), tag, data };
   buf.push(entry);
   if (buf.length > MAX) buf = buf.slice(-MAX);

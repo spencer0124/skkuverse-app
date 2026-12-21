@@ -139,14 +139,16 @@ function heaviestPath(rootFrames: readonly CallStackFrame[]): CallStackFrame[] {
     const heaviest = heaviestOf(callees);
     path.push(heaviest);
     callees = framesSchema.parse(heaviest.subFrames);
-    const own = heaviest.sampleCount - callees.reduce((sum, callee) => sum + callee.sampleCount, 0);
-    if (callees.length > 0 && own > heaviestOf(callees).sampleCount) break;
+    if (callees.length > 0 && ownSamples(heaviest, callees) > heaviestOf(callees).sampleCount) break;
   }
   return path.reverse();
 }
 
 const heaviestOf = (frames: readonly CallStackFrame[]) =>
   frames.reduce((best, frame) => (frame.sampleCount > best.sampleCount ? frame : best));
+
+const ownSamples = (frame: CallStackFrame, callees: readonly CallStackFrame[]) =>
+  frame.sampleCount - callees.reduce((total, callee) => total + callee.sampleCount, 0);
 
 function toStackFrame(frame: CallStackFrame, images: readonly AppImage[]): StackFrame {
   const uuid = frame.binaryUUID.toUpperCase();

@@ -66,6 +66,10 @@ export async function setupAppCheck(): Promise<void> {
   });
   instance = appCheck;
 
+  countColdStartTokenRequest(appCheck);
+}
+
+function countColdStartTokenRequest(appCheck: AppCheck): void {
   const startedAt = Date.now();
   getToken(appCheck, false).then(
     () => track('app_check', { phase: 'init', result: 'ok', ms: Date.now() - startedAt, ...launchParams() }),

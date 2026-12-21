@@ -117,6 +117,16 @@ export function tabSwitchCause(mark: TabSwitchMark | null, tab: string, now: num
   return mark && mark.tab === tab && now - mark.at <= TAB_SWITCH_MARK_MS ? mark.cause : undefined;
 }
 
+export function tabSwitchParams(
+  tab: string,
+  mark: TabSwitchMark | null,
+  now: number,
+  { withCause }: { withCause: boolean },
+): { tab_name: string; cause?: TabSwitchCause } {
+  const cause = withCause ? tabSwitchCause(mark, tab, now) : undefined;
+  return { tab_name: tab, ...(cause && { cause }) };
+}
+
 export type ViewName =
   | 'place_sheet'
   | 'building_sheet'
