@@ -113,6 +113,7 @@ export function OnboardingScreen() {
         ctaDisabled={ctaDisabled}
         onCtaPress={onCtaPress}
         minimal={state.step === ONBOARDING_STEP.completion}
+        fullBleed={state.step === ONBOARDING_STEP.noticeCategories}
         ctaContent={
           state.step === ONBOARDING_STEP.login
             ? (

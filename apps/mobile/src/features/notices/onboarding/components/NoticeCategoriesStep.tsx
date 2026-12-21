@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ResultSection, Txt } from '@skkuverse/sds';
 import { SdsSpacing, useT } from '@skkuverse/shared';
+import { ONBOARDING_CONTENT_INSET } from '@/components/OnboardingLayout';
 import { TabToggleRow } from '@/features/notifications/TabToggleRow';
 import { useNoticeCategoriesStep } from './useNoticeCategoriesStep';
 
@@ -58,13 +59,14 @@ const styles = StyleSheet.create({
   },
   title: {
     marginBottom: SdsSpacing.x2,
+    paddingHorizontal: ONBOARDING_CONTENT_INSET,
   },
   subtitle: {
     marginBottom: SdsSpacing.x4,
+    paddingHorizontal: ONBOARDING_CONTENT_INSET,
   },
   listFlex: {
     flex: 1,
-    marginHorizontal: -SdsSpacing.x6,
   },
   listInner: {
     paddingBottom: SdsSpacing.x6,
