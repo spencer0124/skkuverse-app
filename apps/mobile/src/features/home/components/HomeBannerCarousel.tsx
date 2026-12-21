@@ -26,11 +26,9 @@ export function HomeBannerCarousel({ carousel }: Props) {
   const renderPage = useCallback(
     (i: number, current: boolean) => {
       const page = pages[i] as BannerItem;
-      return page.type === 'image' ? (
-        <ImagePage item={page} />
-      ) : (
-        <HeroBanner fill active={looping ? current : undefined} />
-      );
+      if (page.type === 'image') return <ImagePage item={page} />;
+      const playback = !looping ? 'loop' : current ? 'once' : 'idle';
+      return <HeroBanner asCarouselPage playback={playback} />;
     },
     [pages, looping],
   );

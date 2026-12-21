@@ -7,7 +7,7 @@ import { IMAGE_LAYOUT, SVG_HEIGHT, SVG_WIDTH } from './image-layout.constants';
 import { HSSC_SVG_XML } from './map-svg.constants';
 import { cropRegionAround, intersects } from './map-crop.rules';
 
-const CROP_UNITS = 1500;
+const CROP_WIDTH_MAP_UNITS = 1500;
 
 let parsedMap: JsxAST | null | undefined;
 function getParsedMap(): JsxAST | null {
@@ -35,7 +35,7 @@ export function HsscMapCrop({ building, width, height }: HsscMapCropProps) {
   const ready = useWhenIdle();
   const center = BUILDING_CENTERS[building];
   const region = useMemo(
-    () => (center ? cropRegionAround(center, { width: SVG_WIDTH, height: SVG_HEIGHT }, width / height, CROP_UNITS) : null),
+    () => (center ? cropRegionAround(center, { width: SVG_WIDTH, height: SVG_HEIGHT }, width / height, CROP_WIDTH_MAP_UNITS) : null),
     [center, width, height],
   );
   const ast = ready && region ? getParsedMap() : null;

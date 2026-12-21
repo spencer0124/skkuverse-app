@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 import type { MealsCode } from '../meals.types';
 
-const JUMP_SETTLE_MS = 600;
+const SELF_SCROLL_IGNORE_MS = 600;
 
 export function useMealSectionScroll(
   scrollRef: RefObject<ScrollView | null>,
@@ -11,7 +11,7 @@ export function useMealSectionScroll(
   landingCode: MealsCode | undefined,
 ) {
   const sectionY = useRef(new Map<MealsCode, number>());
-  const jumpingUntil = useRef(0);
+  const ignoreScrollUntil = useRef(0);
   const landing = useRef<MealsCode | null>(null);
   const [picked, setPicked] = useState<{ key: string; code: MealsCode }>();
   const active = picked?.key === landingKey ? picked.code : landingCode;
@@ -21,16 +21,20 @@ export function useMealSectionScroll(
   };
 
   const scrollToSection = (code: MealsCode, animated: boolean) => {
-    jumpingUntil.current = Date.now() + JUMP_SETTLE_MS;
+    ignoreScrollUntil.current = Date.now() + SELF_SCROLL_IGNORE_MS;
     show(code);
     scrollRef.current?.scrollTo({ y: sectionY.current.get(code) ?? 0, animated });
   };
 
-  useEffect(() => {
+  const resetToLanding = useEffectEvent(() => {
     sectionY.current.clear();
     landing.current = landingCode ?? null;
     if (!landingCode) scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [landingKey]); // eslint-disable-line react-hooks/exhaustive-deps -- per cafeteria and day, never per minute tick
+  });
+
+  useEffect(() => {
+    resetToLanding();
+  }, [landingKey]);
 
   return {
     activeCode: active && codes.includes(active) ? active : codes[0],
@@ -43,7 +47,7 @@ export function useMealSectionScroll(
       }
     },
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (Date.now() < jumpingUntil.current) return;
+      if (Date.now() < ignoreScrollUntil.current) return;
       const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
       const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - 2;
       const reached = codes.filter((code) => (sectionY.current.get(code) ?? Infinity) <= contentOffset.y + 1);
@@ -51,7 +55,7 @@ export function useMealSectionScroll(
     },
     onScrollBeginDrag: () => {
       landing.current = null;
-      jumpingUntil.current = 0;
+      ignoreScrollUntil.current = 0;
     },
   };
 }

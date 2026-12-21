@@ -5,17 +5,19 @@ import type { HomeLayout, HomeLayoutSection, HomeLayoutTile, HomeScreenSection, 
 
 export interface ToHomeSectionsInputs {
   miniApps: readonly MiniAppIndexEntry[];
-  gameIds: readonly GameId[];
+  openableGameIds: readonly GameId[];
   t: (key: TranslationKey) => string;
 }
 
 export const UNPLACED_GAMES_KEY = 'unplaced-games';
 export const HALL_OF_FAME_KEY = 'hall-of-fame';
 
+const FALLBACK_TILE_EMOJI = '\u{1F9E9}';
+
 function tileIcon(icon: Logo | null): Pick<HomeScreenTile, 'emoji' | 'imageSource'> {
   return icon?.kind === 'remote'
     ? { imageSource: { uri: icon.uri } }
-    : { emoji: icon?.kind === 'emoji' ? icon.emoji : '\u{1F9E9}' };
+    : { emoji: icon?.kind === 'emoji' ? icon.emoji : FALLBACK_TILE_EMOJI };
 }
 
 function gameTile(id: GameId, t: ToHomeSectionsInputs['t']): HomeScreenTile {
@@ -26,10 +28,10 @@ function gameTile(id: GameId, t: ToHomeSectionsInputs['t']): HomeScreenTile {
 export function toScreenTile(
   tile: HomeLayoutTile,
   apps: ReadonlyMap<string, MiniAppIndexEntry>,
-  { gameIds, t }: Pick<ToHomeSectionsInputs, 'gameIds' | 't'>,
+  { openableGameIds, t }: Pick<ToHomeSectionsInputs, 'openableGameIds' | 't'>,
 ): HomeScreenTile | null {
   if (tile.kind === 'game') {
-    const id = gameIds.find((game) => game === tile.id);
+    const id = openableGameIds.find((game) => game === tile.id);
     return id ? gameTile(id, t) : null;
   }
   if (tile.kind === 'miniapp') {
@@ -80,7 +82,7 @@ export function toHomeSections(layout: HomeLayout, inputs: ToHomeSectionsInputs)
   const apps = new Map(inputs.miniApps.map((app) => [app.id, app]));
   const laidOut = layout.sections.flatMap((section) => toScreenSection(section, apps, inputs) ?? []);
   const placed = laidOut.flatMap(toGameIds);
-  const unplaced = inputs.gameIds.filter((id) => !placed.includes(id));
+  const unplaced = inputs.openableGameIds.filter((id) => !placed.includes(id));
   const sections = unplaced.length > 0 ? [...laidOut, unplacedGamesGrid(unplaced, inputs.t)] : laidOut;
   const gameIds = [...new Set([...placed, ...unplaced])];
   return withHallOfFame(sections, { kind: 'hall', key: HALL_OF_FAME_KEY, gameIds });

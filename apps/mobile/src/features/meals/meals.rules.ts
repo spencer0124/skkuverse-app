@@ -9,7 +9,7 @@ import type {
   MealsScreenTab,
 } from './meals.types';
 
-import { MEALS_OVER_AT_HOUR } from './meals.constants';
+import { MEALS_ESTIMATED_OVER_AT_KST_HOUR } from './meals.constants';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -93,7 +93,7 @@ export function toMealsScreenCafeterias(daily: MealsDaily, lang: 'ko' | 'en'): M
 }
 
 function isMealOver(code: MealsCode, now: number): boolean {
-  const overAt = code === 'B' || code === 'L' || code === 'D' ? MEALS_OVER_AT_HOUR[code] : undefined;
+  const overAt = code === 'B' || code === 'L' || code === 'D' ? MEALS_ESTIMATED_OVER_AT_KST_HOUR[code] : undefined;
   return overAt !== undefined && new Date(now + KST_OFFSET_MS).getUTCHours() >= overAt;
 }
 

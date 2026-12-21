@@ -61,21 +61,23 @@ const EMOJIS: readonly EmojiSpec[] = [
   { ch: '\u{1F3C6}', left: '89%', top: '46%', size: 21, rot: 10, delay: 2000 },
 ];
 
+type HeroBannerPlayback = 'loop' | 'once' | 'idle';
+
 interface HeroBannerProps {
-  fill?: boolean;
-  active?: boolean;
+  asCarouselPage?: boolean;
+  playback?: HeroBannerPlayback;
 }
 
 // eslint-disable-next-line sds/no-handbuilt-part -- a page of the home banner carousel, not a callout
-export function HeroBanner({ fill = false, active }: HeroBannerProps = {}) {
+export function HeroBanner({ asCarouselPage = false, playback = 'loop' }: HeroBannerProps = {}) {
   const styles = useStyles();
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    if (active !== undefined) {
+    if (playback !== 'loop') {
       cancelAnimation(progress);
       progress.value = 0;
-      if (active) {
+      if (playback === 'once') {
         progress.value = withDelay(
           REPLAY_DELAY,
           withTiming(1, { duration: ACTIVE_DURATION, easing: Easing.linear }),
@@ -94,7 +96,7 @@ export function HeroBanner({ fill = false, active }: HeroBannerProps = {}) {
       -1,
       false,
     );
-  }, [active, progress]);
+  }, [playback, progress]);
 
   const leftSlotStyle = useAnimatedStyle(() => {
     const eased = easedPhase(
@@ -171,7 +173,7 @@ export function HeroBanner({ fill = false, active }: HeroBannerProps = {}) {
   return (
     <Pressable
       bg="brandWeak"
-      style={[styles.card, fill ? styles.cardFill : styles.cardStandalone]}
+      style={[styles.card, asCarouselPage ? styles.cardCarouselPage : styles.cardStandalone]}
       onPress={() => {
         logHomeContentSelect({ content_type: 'hero', item_id: 'instagram' });
         handleSduiAction({
@@ -227,7 +229,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     marginBottom: SdsSpacing.x3,
     borderRadius: SdsRadius.r4,
   },
-  cardFill: {
+  cardCarouselPage: {
     flex: 1,
   },
   subhead: {

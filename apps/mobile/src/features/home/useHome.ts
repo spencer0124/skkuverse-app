@@ -41,8 +41,8 @@ function withTilePress({ target, ...tile }: HomeScreenTile, promoted: PromotedTi
 export function useHome(): { sections: HomeScreenPressableSection[] } {
   const { t } = useT();
   const { data: miniApps } = useMiniAppIndex();
-  const gameIds = useOpenableGameIds();
-  const { tileOf } = usePromotedTiles(gameIds);
+  const openableGameIds = useOpenableGameIds();
+  const { tileOf } = usePromotedTiles(openableGameIds);
   const promotedOf = useCallback(
     ({ target }: HomeScreenTile) => (target.kind === 'game' ? tileOf(target.id) : null),
     [tileOf],
@@ -50,11 +50,11 @@ export function useHome(): { sections: HomeScreenPressableSection[] } {
 
   const sections = useMemo(() => {
     const layout = mockHomeLayout(t);
-    return toHomeSections(layout, { miniApps: miniApps ?? [], gameIds, t }).map(
+    return toHomeSections(layout, { miniApps: miniApps ?? [], openableGameIds, t }).map(
       (section): HomeScreenPressableSection =>
         section.kind === 'grid' ? { ...section, tiles: section.tiles.map((tile) => withTilePress(tile, promotedOf(tile))) } : section,
     );
-  }, [miniApps, gameIds, t, promotedOf]);
+  }, [miniApps, openableGameIds, t, promotedOf]);
 
   return { sections };
 }

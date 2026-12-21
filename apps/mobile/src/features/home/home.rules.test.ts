@@ -12,7 +12,7 @@ const GAMES: GameId[] = ['wave-run', 'subway-typing'];
 const t = (key: TranslationKey) => `t:${key}`;
 const app = (id: string, extra: Partial<MiniAppIndexEntry> = {}) =>
   ({ id, name: `${id} name`, homeLogo: null, ...extra }) as MiniAppIndexEntry;
-const inputs = (miniApps: MiniAppIndexEntry[] = []) => ({ miniApps, gameIds: GAMES, t });
+const inputs = (miniApps: MiniAppIndexEntry[] = []) => ({ miniApps, openableGameIds: GAMES, t });
 const grid = (id: string, tiles: HomeLayoutTile[], title?: string): HomeLayoutSection => ({ type: 'tile_grid', id, title, tiles });
 const game = (id: string): HomeLayoutTile => ({ kind: 'game', id });
 
@@ -60,7 +60,7 @@ describe('toScreenTile', () => {
       },
     },
   ])('$name', ({ tile, expected }) => {
-    const view = toScreenTile(tile, apps, { gameIds: GAMES, t });
+    const view = toScreenTile(tile, apps, { openableGameIds: GAMES, t });
 
     expect(view).toEqual(expected);
   });
@@ -68,7 +68,7 @@ describe('toScreenTile', () => {
   it('names a mini app by its name when it has no short name, and draws its emoji logo', () => {
     const apps = new Map([['m', app('m', { homeLogo: { kind: 'emoji', emoji: '\u{1F4DA}' } })]]);
 
-    const view = toScreenTile({ kind: 'miniapp', id: 'm' }, apps, { gameIds: GAMES, t });
+    const view = toScreenTile({ kind: 'miniapp', id: 'm' }, apps, { openableGameIds: GAMES, t });
 
     expect(view).toMatchObject({ title: 'm name', emoji: '\u{1F4DA}' });
   });
@@ -177,7 +177,7 @@ describe('toHomeSections', () => {
   it('drops every trace of a game the registry hides: its placed tile, its own grid and its hall line', () => {
     const layout: HomeLayout = { version: 1, sections: [grid('g', [game('wave-run'), game('subway-typing')])] };
 
-    const sections = toHomeSections(layout, { miniApps: [], gameIds: ['subway-typing'], t });
+    const sections = toHomeSections(layout, { miniApps: [], openableGameIds: ['subway-typing'], t });
 
     expect(summary(sections)).toEqual([
       { kind: 'grid', key: 'g', tiles: ['subway-typing'] },

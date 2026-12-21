@@ -19,8 +19,8 @@ import { HomeBannerCarousel } from './components/HomeBannerCarousel';
 import { homeBottomRoom } from './home.rules';
 import { useHome, type HomeScreenPressableSection } from './useHome';
 
-const AUTOMATIC_INSETS = Platform.OS === 'ios' && isLiquidGlassAvailable();
-const NEEDS_MANUAL_HEADER_INSET = Platform.OS === 'ios' && !AUTOMATIC_INSETS;
+const SCROLLVIEW_ADDS_HEADER_INSET = Platform.OS === 'ios' && isLiquidGlassAvailable();
+const NEEDS_MANUAL_HEADER_INSET = Platform.OS === 'ios' && !SCROLLVIEW_ADDS_HEADER_INSET;
 
 export function HomeScreen() {
   const styles = useStyles();
@@ -29,21 +29,22 @@ export function HomeScreen() {
   const scrollTopInset = (NEEDS_MANUAL_HEADER_INSET ? headerHeight : 0) + 16;
   const tabBarInset = useTabBarInset();
   const safeBottom = useSafeAreaInsets().bottom;
-  const bottom = homeBottomRoom({ automaticInsets: AUTOMATIC_INSETS, tabBarInset, safeBottom });
+  const bottom = homeBottomRoom({ automaticInsets: SCROLLVIEW_ADDS_HEADER_INSET, tabBarInset, safeBottom });
 
+  const restOffset = SCROLLVIEW_ADDS_HEADER_INSET ? -headerHeight : 0;
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollToTop = useCallback(() => {
-    scrollRef.current?.scrollTo({ y: AUTOMATIC_INSETS ? -headerHeight : 0, animated: true });
-  }, [headerHeight]);
+    scrollRef.current?.scrollTo({ y: restOffset, animated: true });
+  }, [restOffset]);
   useScrollToTopOnRetap('home', scrollToTop);
 
-  const minimizeTabBar = useMinimizeOnScroll({ topInset: AUTOMATIC_INSETS ? headerHeight : 0 });
+  const minimizeTabBar = useMinimizeOnScroll({ topInset: -restOffset });
 
   return (
     <Animated.ScrollView
       ref={scrollRef}
       style={styles.container}
-      contentInsetAdjustmentBehavior={AUTOMATIC_INSETS ? 'automatic' : undefined}
+      contentInsetAdjustmentBehavior={SCROLLVIEW_ADDS_HEADER_INSET ? 'automatic' : undefined}
       contentContainerStyle={[
         { paddingTop: scrollTopInset, paddingBottom: bottom.paddingBottom },
       ]}
