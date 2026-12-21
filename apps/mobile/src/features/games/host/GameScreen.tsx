@@ -16,7 +16,7 @@ import { useUserProfile } from '@/features/profile/useUserProfile';
 import type { GameId } from '../games.constants';
 import type { GamePage } from '../games.types';
 import { GameOverlay } from '../GameOverlay';
-import { FIRST_PARTY_GAMES, scoreText } from '../registry.rules';
+import { FIRST_PARTY_GAMES, isRanked, scoreText } from '../registry.rules';
 import { isBetter } from '../leaderboard.rules';
 import { openLeaderboard } from '../games.service';
 import { LeaderboardTopSection } from '../components/LeaderboardTopSection';
@@ -60,7 +60,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     nth_all: bumpUsage('game_open'),
   }));
   const game = FIRST_PARTY_GAMES[gameId];
-  const ranked = game.leaderboard !== null;
+  const ranked = isRanked(game);
   const router = useRouter();
   const { t, tpl } = useT();
   const insets = useSafeAreaInsets();

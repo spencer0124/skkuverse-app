@@ -153,6 +153,10 @@ export type GameId = keyof typeof CONFIG;
 
 export const FIRST_PARTY_GAMES: Readonly<Record<GameId, FirstPartyGame>> = CONFIG;
 
+export function isRanked(game: FirstPartyGame): boolean {
+  return game.leaderboard !== null;
+}
+
 export function scoreText(game: FirstPartyGame, score: number, t: (key: TranslationKey) => string): string {
   const { format, unitKey } = game.score;
   return unitKey ? `${format(score)}${t(unitKey)}` : format(score);

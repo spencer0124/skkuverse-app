@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TranslationKey } from '@skkuverse/shared';
-import { FIRST_PARTY_GAMES, scoreText } from './registry.rules';
+import { FIRST_PARTY_GAMES, isRanked, scoreText } from './registry.rules';
 
 const tpl = (key: TranslationKey, ...args: (string | number)[]) => (args.length ? `${key}(${args.join(',')})` : key);
 const t = (key: TranslationKey) => `t:${key}`;
@@ -28,6 +28,19 @@ describe('flags and colours', () => {
       background: game.background,
       scrim: game.scrim,
     }).toStrictEqual(expected);
+  });
+});
+
+describe('ranked games', () => {
+  it.each([
+    ['wave-run', true],
+    ['subway-typing', true],
+    ['apple-game', false],
+    ['suika-game', false],
+    ['building-stack', false],
+    ['bigger-building', false],
+  ] as const)('%s is ranked: %s', (id, expected) => {
+    expect(isRanked(FIRST_PARTY_GAMES[id])).toBe(expected);
   });
 });
 

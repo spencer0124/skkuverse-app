@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@skkuverse/shared';
 import type { ProfileState } from '@/features/profile/useUserProfile';
 import type { GameId } from '../../games.constants';
-import { FIRST_PARTY_GAMES } from '../../registry.rules';
+import { FIRST_PARTY_GAMES, isRanked } from '../../registry.rules';
 import { useRankOf } from '../../useRankOf';
 import type { SessionState } from '../host.rules';
 import { toPredictedScore, toResultLine, toResultNote, type PlacedEntry } from './result-line.rules';
@@ -27,8 +27,9 @@ function useFollowWhile<T>(value: T, following: boolean): T | null {
 
 export function useResultLine({ gameId, session, panelVisible, myBest, uid, email, profile }: UseResultLineInputs) {
   const { t, tpl } = useT();
-  const { score: { order }, leaderboard } = FIRST_PARTY_GAMES[gameId];
-  const ranked = leaderboard !== null;
+  const game = FIRST_PARTY_GAMES[gameId];
+  const { order } = game.score;
+  const ranked = isRanked(game);
   const { over, submission } = session;
   const crashUnsettled = session.phase === 'crashed' && submission.status === 'idle';
   const before = useFollowWhile(myBest, crashUnsettled);

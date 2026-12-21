@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { DEFAULT_AUTO_ROTATE_SEC, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { LoopingPager } from '@/components/LoopingPager';
 import type { GameId } from '../games.constants';
-import { FIRST_PARTY_GAMES } from '../registry.rules';
+import { FIRST_PARTY_GAMES, isRanked } from '../registry.rules';
 import { logHomeContentSelect } from '@/platform/analytics';
 import { BoardHeader } from '../components/BoardHeader';
 import { openLeaderboard } from '../games.service';
@@ -19,7 +19,7 @@ const SECTION_MARGIN = 16;
 const CARD_PADDING = 8;
 
 export function HomeHallOfFame({ gameIds: placed }: { gameIds: readonly GameId[] }) {
-  const gameIds = useMemo(() => placed.filter((id) => FIRST_PARTY_GAMES[id].leaderboard), [placed]);
+  const gameIds = useMemo(() => placed.filter((id) => isRanked(FIRST_PARTY_GAMES[id])), [placed]);
   const styles = useStyles();
   const router = useRouter();
   const [page, setPage] = useState(0);
