@@ -230,6 +230,23 @@ describe('schedule config v2 parsing', () => {
     expect(map?.paths.map((p) => [p.from, p.to])).toEqual([['exit4', 'stop']]);
   });
 
+  it('drops a walk that does not join the stop to a marker, one at a time', () => {
+    const screen = screenOf(
+      commuteWith((s) => {
+        const stop = (s.stops as Record<string, unknown>[]).find((st) => st.id === 'jeongja-exit3')!;
+        const map = stop.map as { paths: Record<string, unknown>[] };
+        const walk = map.paths[0];
+        map.paths.push(
+          { ...walk, from: 'exit3', to: 'exit3' },
+          { ...walk, from: 'stop', to: 'stop' },
+          { ...walk, from: 'exit3', to: 'exit9' },
+        );
+      }),
+    );
+    const map = screen.stops.find((s) => s.id === 'jeongja-exit3')?.map;
+    expect(map?.paths.map((p) => [p.from, p.to])).toEqual([['exit3', 'stop']]);
+  });
+
   it('drops the map of a stop without coords, and reads no map as none', () => {
     const screen = screenOf(
       commuteWith((s) => {

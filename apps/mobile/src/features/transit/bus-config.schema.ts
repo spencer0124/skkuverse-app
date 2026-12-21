@@ -24,8 +24,10 @@ import type {
   StopMap,
   StopMapMarker,
   StopMapPath,
+  StopMapWalkEnds,
   TransferLine,
 } from './transit.types';
+import { STOP_END } from './schedule/boarding-map.rules';
 
 const visibilitySchema = z
   .object({ type: z.literal('dateRange'), from: z.string(), until: z.string() })
@@ -110,9 +112,13 @@ const stopMapMarkerSchemas = {
     .transform((marker) => ({ kind: 'subwayExit', ...marker }) satisfies StopMapMarker),
 };
 
+const joinsStopToMarker = (ends: { from: string; to: string }): ends is StopMapWalkEnds =>
+  (ends.from === STOP_END) !== (ends.to === STOP_END);
+
 const stopMapPathSchemas = {
   walk: z
     .object({ from: text, to: text, points: wholeList(latLngSchema, 'bus.stopMap.points', 2) })
+    .refine(joinsStopToMarker)
     .transform(
       ({ points: [start, next, ...rest], ...ends }) =>
         ({ kind: 'walk', ...ends, points: [start, next, ...rest] }) satisfies StopMapPath,

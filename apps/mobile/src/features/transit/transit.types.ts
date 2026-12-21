@@ -85,14 +85,14 @@ export interface StopMapMarker {
   coords: LatLng;
 }
 
-export type StopMapEndId = typeof STOP_END | StopMapMarker['id'];
+export type StopMapWalkEnds =
+  | { from: typeof STOP_END; to: StopMapMarker['id'] }
+  | { from: StopMapMarker['id']; to: typeof STOP_END };
 
-export interface StopMapPath {
+export type StopMapPath = StopMapWalkEnds & {
   kind: 'walk';
-  from: StopMapEndId;
-  to: StopMapEndId;
   points: [LatLng, LatLng, ...LatLng[]];
-}
+};
 
 export interface StopMap {
   markers: StopMapMarker[];
