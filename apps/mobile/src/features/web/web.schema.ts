@@ -28,11 +28,10 @@ const indexEntrySchema = z
       order: z.unknown(),
       homeLogo: optionalLogo,
       shellLogo: optionalLogo,
-      hidden: z.literal(true).optional().catch(undefined),
     }),
   })
   .transform(
-    ({ position, entry: { id, name, shortName, order, homeLogo, shellLogo, hidden } }) =>
+    ({ position, entry: { id, name, shortName, order, homeLogo, shellLogo } }) =>
       ({
         id,
         name,
@@ -40,7 +39,6 @@ const indexEntrySchema = z
         order: typeof order === 'number' ? order : position,
         homeLogo,
         shellLogo,
-        ...(hidden ? { hidden } : {}),
       }) satisfies MiniAppIndexEntry,
   );
 
@@ -60,11 +58,6 @@ const linkSchema = z.object({ url: httpUrl, label: optionalText }) satisfies z.Z
 
 const noticeBannerSchema = z.object({ title: text, subtitle: text }) satisfies z.ZodType<MiniAppNoticeBanner>;
 
-function toShell(raw: unknown): MiniAppShell {
-  const renamed = typeof raw === 'object' && raw !== null && 'bar' in raw && raw.bar === 'hide' ? { ...raw, bar: 'none' } : raw;
-  return mergeShell(DEFAULT_SHELL, parseShellFields(renamed));
-}
-
 export const miniAppDetailSchema = z.object({
   version: z.number().catch(DEFAULT_REGISTRY_VERSION),
   id: slug,
@@ -73,7 +66,7 @@ export const miniAppDetailSchema = z.object({
   description: optionalText,
   relatedLinks: listOrEmpty.pipe(tolerantArray(linkSchema, 'miniapps.detail.relatedLinks')),
   noticeBanner: noticeBannerSchema.optional().catch(undefined),
-  shell: parsedBy(toShell),
+  shell: parsedBy((raw): MiniAppShell => mergeShell(DEFAULT_SHELL, parseShellFields(raw))),
 }) satisfies z.ZodType<MiniAppDetail>;
 
 const feedEntrySchema = z.object({

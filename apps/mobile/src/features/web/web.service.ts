@@ -57,7 +57,7 @@ export const unopenableGameTap = {
 
 type WhenUnopenable = 'home' | 'stay';
 
-const OPEN_SETTLE_MS = 800;
+const DOUBLE_TAP_GUARD_MS = 800;
 
 const opening = new Set<GameId>();
 
@@ -89,7 +89,7 @@ async function openGame(
     router.push({ pathname: '/games/[id]', params: { id, source } } as never);
     pushed = true;
   } finally {
-    if (pushed) setTimeout(() => opening.delete(id), OPEN_SETTLE_MS);
+    if (pushed) setTimeout(() => opening.delete(id), DOUBLE_TAP_GUARD_MS);
     else opening.delete(id);
   }
 }
@@ -111,10 +111,23 @@ export function openMiniAppTarget(target: MiniAppTarget, source?: EntrySource): 
   openMiniAppById(target.id, target.path, source);
 }
 
-const HOME_PATH = '/home';
+const LINK_LANDING_PATH = '/home';
 
 function linkStillWanted(atConsume: string, now: string): boolean {
-  return now === HOME_PATH || now === atConsume;
+  const reachedLinkLanding = now === LINK_LANDING_PATH;
+  const userStayed = now === atConsume;
+  return reachedLinkLanding || userStayed;
+}
+
+function afterLandingFrame(open: () => void): void {
+  requestAnimationFrame(open);
+}
+
+function refreshDetailBeforeShellPinsStartUrl(id: string): Promise<unknown> {
+  const options = miniAppDetailQueryOptions(id);
+  return queryClient.query({ ...options, staleTime: 0 }).catch((error: unknown) => {
+    if (queryClient.getQueryData(options.queryKey) === undefined) throw error;
+  });
 }
 
 export function openPendingMiniAppLink(currentPath: () => string): void {
@@ -129,19 +142,14 @@ export function openPendingMiniAppLink(currentPath: () => string): void {
   };
   if (isGameId(link.id)) {
     const { id } = link;
-    requestAnimationFrame(() => {
+    afterLandingFrame(() => {
       openGame(id, link.via ?? 'deeplink', 'home', stillWanted).catch(logOpenFailure);
     });
     return;
   }
-  const options = miniAppDetailQueryOptions(link.id);
-  void queryClient
-    .query({ ...options, staleTime: 0 })
-    .catch((error: unknown) => {
-      if (queryClient.getQueryData(options.queryKey) === undefined) throw error;
-    })
+  void refreshDetailBeforeShellPinsStartUrl(link.id)
     .then(() => {
-      requestAnimationFrame(() => {
+      afterLandingFrame(() => {
         if (stillWanted()) openMiniAppById(link.id, link.path, link.via ?? 'deeplink');
       });
     })
@@ -212,10 +220,6 @@ function handOff(request: NavRequest, decision: NavDecision): boolean {
   return false;
 }
 
-/**
- * Only `canOpenURL` is gated by declared schemes (iOS, Android 11+), so the app scheme
- * is opened outright and a rejection falls back to `url`.
- */
 export interface ExternalTarget {
   url: string;
   appUrl?: string;
@@ -226,6 +230,10 @@ function allowedApp(appUrl: string, appSchemes: readonly string[]): boolean {
   return !!scheme && appSchemes.includes(scheme);
 }
 
+/**
+ * Only `canOpenURL` is gated by declared schemes (iOS, Android 11+), so the app scheme
+ * is opened outright and a rejection falls back to `url`.
+ */
 export async function openAppFirst(
   { url, appUrl }: ExternalTarget,
   open: (url: string) => Promise<unknown>,

@@ -83,7 +83,6 @@ describe('the mini-app index query', () => {
         order: 4,
         homeLogo: { kind: 'emoji', emoji: '📖' },
         shellLogo: { kind: 'remote', uri: 'https://media.skkuverse.com/miniapps/eskara-2026/logo-03a86934.jpg' },
-        hidden: true,
       },
       {
         id: 'mukja',
@@ -91,7 +90,6 @@ describe('the mini-app index query', () => {
         order: 8,
         homeLogo: { kind: 'emoji', emoji: '😋' },
         shellLogo: { kind: 'emoji', emoji: '😋' },
-        hidden: true,
       },
       {
         id: 'hssc',
@@ -100,7 +98,6 @@ describe('the mini-app index query', () => {
         order: 10,
         homeLogo: { kind: 'remote', uri: 'https://skkuverse.com/miniapps/hssc.png' },
         shellLogo: { kind: 'remote', uri: 'https://skkuverse.com/miniapps/hssc.png' },
-        hidden: true,
       },
     ]);
     expect(relaunched).toEqual(fetched);

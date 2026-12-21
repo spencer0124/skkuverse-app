@@ -29,7 +29,7 @@ export async function fetchMiniAppFeed(miniAppId: string): Promise<unknown> {
   return result.data;
 }
 
-function parseIndexEntries(raw: unknown): MiniAppIndexEntry[] | null {
+function parseNonEmptyIndex(raw: unknown): MiniAppIndexEntry[] | null {
   const { miniApps } = parseOrThrow(miniAppIndexSchema, raw, 'GET /miniapps');
   return miniApps.length > 0 ? miniApps : null;
 }
@@ -40,7 +40,7 @@ export function miniAppIndexQueryOptions() {
     cacheKey: 'miniapp:index:v3',
     retiredCacheKeys: ['miniapp:index:v2', 'miniapp:index:v1'],
     fetch: fetchMiniAppIndex,
-    parse: parseIndexEntries,
+    parse: parseNonEmptyIndex,
     staleTime: REGISTRY_STALE_TIME,
   });
 }

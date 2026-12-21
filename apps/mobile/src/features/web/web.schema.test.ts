@@ -159,29 +159,13 @@ describe('miniAppIndexSchema', () => {
     expect(miniAppIndexSchema.parse({ miniApps: [] }).version).toBe(1);
   });
 
-  it('keeps `hidden: true`, keeping the entry in the registry', () => {
+  it.each([true, 'yes', 1, false])('keeps an entry the server sends with hidden: %s', (hidden) => {
     const parsed = miniAppIndexSchema.parse({
       version: 1,
-      miniApps: [{ ...validEntry, hidden: true }],
+      miniApps: [{ ...validEntry, hidden }],
     });
     expect(parsed.miniApps).toHaveLength(1);
-    expect(parsed.miniApps[0].hidden).toBe(true);
-  });
-
-  it('omits `hidden` when absent', () => {
-    const parsed = miniAppIndexSchema.parse({ version: 1, miniApps: [validEntry] });
     expect(parsed.miniApps[0]).not.toHaveProperty('hidden');
-  });
-
-  it('drops a non-true `hidden` value rather than coercing it, keeping the entry', () => {
-    for (const hidden of ['yes', 1, false]) {
-      const parsed = miniAppIndexSchema.parse({
-        version: 1,
-        miniApps: [{ ...validEntry, hidden }],
-      });
-      expect(parsed.miniApps).toHaveLength(1);
-      expect(parsed.miniApps[0]).not.toHaveProperty('hidden');
-    }
   });
 });
 
@@ -307,19 +291,12 @@ describe('miniAppDetailSchema', () => {
       expect(shellOf({ header: 'overlay' })).toEqual({ ...DEFAULT_SHELL, header: 'overlay' });
     });
 
-    it("reads the registry's old `hide` as the protocol's `none`", () => {
-      expect(shellOf({ bar: 'hide' })?.bar).toBe('none');
+    it("keeps the protocol's `none`", () => {
       expect(shellOf({ bar: 'none' })?.bar).toBe('none');
     });
 
-    it('keeps the other fields of a shell that says `hide`', () => {
-      const shell = shellOf({ bar: 'hide', header: 'overlay', statusBar: 'light', background: '#101820' });
-
-      expect(shell).toEqual({ bar: 'none', header: 'overlay', statusBar: 'light', background: '#101820' });
-    });
-
-    it('renames only the exact `hide`', () => {
-      for (const bar of ['HIDE', 'hide ', ['hide'], { hide: true }]) {
+    it('drops a `hide` bar like any other value outside the protocol', () => {
+      for (const bar of ['hide', 'HIDE', 'hide ', ['hide'], { hide: true }]) {
         const shell = shellOf({ bar, header: 'overlay' });
 
         expect(shell).toEqual({ ...DEFAULT_SHELL, header: 'overlay' });

@@ -59,7 +59,6 @@ exports[`the published fixtures > miniapp-index.production-ko reads whole 1`] = 
 {
   "miniApps": [
     {
-      "hidden": true,
       "homeLogo": {
         "emoji": "📖",
         "kind": "emoji",
@@ -74,7 +73,6 @@ exports[`the published fixtures > miniapp-index.production-ko reads whole 1`] = 
       "shortName": undefined,
     },
     {
-      "hidden": true,
       "homeLogo": {
         "emoji": "😋",
         "kind": "emoji",
@@ -89,7 +87,6 @@ exports[`the published fixtures > miniapp-index.production-ko reads whole 1`] = 
       "shortName": undefined,
     },
     {
-      "hidden": true,
       "homeLogo": {
         "kind": "remote",
         "uri": "https://skkuverse.com/miniapps/hssc.png",

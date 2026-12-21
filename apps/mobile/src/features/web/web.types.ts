@@ -8,7 +8,6 @@ export interface MiniAppIndexEntry {
   order: number;
   homeLogo: Logo | null;
   shellLogo: Logo | null;
-  hidden?: boolean;
 }
 
 export interface MiniAppIndex {
