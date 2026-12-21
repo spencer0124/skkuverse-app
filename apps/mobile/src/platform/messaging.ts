@@ -1,4 +1,10 @@
-import { PermissionsAndroid, Platform, TurboModuleRegistry, type TurboModule } from 'react-native';
+import {
+  PermissionsAndroid,
+  Platform,
+  TurboModuleRegistry,
+  type PermissionStatus,
+  type TurboModule,
+} from 'react-native';
 import {
   AuthorizationStatus as FcmAuthorizationStatus,
   getAPNSToken,
@@ -73,6 +79,13 @@ const nativePermissions =
       >('PermissionsAndroid')
     : null;
 
+function leadsToSystemSettings(dialogAnswer: PermissionStatus | null): boolean {
+  const noRuntimeDialogExists = dialogAnswer === null;
+  const neverAskAgain = dialogAnswer === 'never_ask_again';
+  const switchedOffInSystemSettings = dialogAnswer === 'granted';
+  return noRuntimeDialogExists || neverAskAgain || switchedOffInSystemSettings;
+}
+
 /**
  * on Android `requestPermission()` resolves AUTHORIZED without asking, so
  * 13+ asks through PermissionsAndroid, whose `never_ask_again` is the one reliable no-dialog signal.
@@ -85,7 +98,7 @@ export async function requestPermissionInteractive(): Promise<{
     return { status: await requestPermission(), settingsOnly: false };
   }
   try {
-    let result: string | null = null;
+    let dialogAnswer: PermissionStatus | null = null;
     if (Number(Platform.Version) >= 33) {
       const deniedOnce =
         (await nativePermissions?.shouldShowRequestPermissionRationale(
@@ -97,13 +110,12 @@ export async function requestPermissionInteractive(): Promise<{
         return granted ? { status, settingsOnly: false } : { status: 'denied', settingsOnly: true };
       }
       markHandoff('permission');
-      result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+      dialogAnswer = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     }
     const status = await checkPermission();
     const granted = status === 'authorized' || status === 'provisional';
     if (granted) return { status, settingsOnly: false };
-    const settingsOnly = result === null || result === 'never_ask_again' || result === 'granted';
-    return { status: 'denied', settingsOnly };
+    return { status: 'denied', settingsOnly: leadsToSystemSettings(dialogAnswer) };
   } catch (e) {
     if (__DEV__) console.warn('[fcm] requestPermissionInteractive failed:', e);
     return { status: 'denied', settingsOnly: false };
@@ -129,6 +141,7 @@ async function waitForAPNsToken(timeoutMs: number): Promise<string | null> {
 
 export async function getDeviceToken(): Promise<string | null> {
   try {
+    await ensureRegistered();
     if (Platform.OS === 'ios') {
       const apnsToken = await waitForAPNsToken(5000);
       if (!apnsToken) {

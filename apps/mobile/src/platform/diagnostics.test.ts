@@ -91,6 +91,17 @@ describe('iOS system reports', () => {
     expect(phone.requireOptionalNativeModule).not.toHaveBeenCalled();
   });
 
+  it('waits for the effect that lifts the splash to finish before it starts', async () => {
+    await launch('09T08:00Z', { splashLifts: false });
+    const { useLaunchStore } = await import('@skkuverse/shared');
+
+    useLaunchStore.getState().setSplashUp(false);
+    expect(phone.requireOptionalNativeModule).not.toHaveBeenCalled();
+    vi.runAllTimers();
+
+    expect(phone.requireOptionalNativeModule).toHaveBeenCalledWith('SkkuverseDiagnostics');
+  });
+
   it('sends a window once, however often the system hands it over and across restarts', async () => {
     await launch('09T08:00Z');
     deliver(daily('10'), daily('10'), hang('10'));

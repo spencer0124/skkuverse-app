@@ -26,7 +26,7 @@ export function startDiagnostics(release: ReleaseContext): void {
     releases = recordReleaseStart(release);
   });
   for (const source of SOURCES) guarded(source.name, () => source.atLaunch?.());
-  afterLaunch(() => {
+  afterSplashLiftEffects(() => {
     for (const source of SOURCES) guarded(source.name, () => run(source, releases));
   });
 }
@@ -82,15 +82,16 @@ function stored<T>(key: string, schema: z.ZodType<T[]>): readonly T[] {
   }
 }
 
-function afterLaunch(start: () => void): void {
+function afterSplashLiftEffects(start: () => void): void {
+  const inLaterTask = () => setTimeout(start, 0);
   if (!useLaunchStore.getState().splashUp) {
-    setTimeout(start, 0);
+    inLaterTask();
     return;
   }
   const unsubscribe = useLaunchStore.subscribe(({ splashUp }) => {
     if (splashUp) return;
     unsubscribe();
-    setTimeout(start, 0);
+    inLaterTask();
   });
 }
 
