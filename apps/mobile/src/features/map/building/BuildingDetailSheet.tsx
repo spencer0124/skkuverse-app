@@ -29,7 +29,7 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
     [select, skkuId],
   );
 
-  const dismiss = useCallback(() => sheetRef.current?.dismiss?.(), [sheetRef]);
+  const dismiss = useCallback(() => sheetRef.current?.dismiss(), [sheetRef]);
 
   return (
     <Sheet

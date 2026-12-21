@@ -30,7 +30,7 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
   useEffect(() => {
     if (!gone) return;
     onGone();
-    sheetRef.current?.dismiss?.();
+    sheetRef.current?.dismiss();
   }, [gone, sheetRef, onGone]);
 
   const bottomPadding = SHEET_CONTENT_BOTTOM + useSheetBottomClearance(bottomGap);

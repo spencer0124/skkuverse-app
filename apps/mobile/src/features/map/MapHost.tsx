@@ -120,7 +120,7 @@ export function MapHost({
 
   const handleLayersPress = () => {
     logCampusContentSelect({ content_type: 'filter_button', item_id: 'open' });
-    filterSheetRef.current?.present?.();
+    filterSheetRef.current?.present();
   };
   const layersItem = {
     key: 'layers',

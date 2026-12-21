@@ -62,9 +62,11 @@ export interface SheetRef {
   close: (animationConfigs?: SheetAnimationConfig) => void;
   forceClose: () => void;
   /** Modal sheets only. */
-  present?: () => void;
-  dismiss?: () => void;
+  present: () => void;
+  dismiss: () => void;
 }
+
+type GorhomHandle = GorhomBottomSheet & Partial<Pick<BottomSheetModal, 'present' | 'dismiss'>>;
 
 export interface SheetProps {
   /**
@@ -133,7 +135,7 @@ function SheetRoot(
 
   // Gorhom needs a ref object, not a callback ref: with a callback ref every `dismiss()` silently does nothing,
   // so `ownRef` goes to gorhom and the caller gets a handle that delegates to it.
-  const ownRef = useRef<SheetRef | null>(null);
+  const ownRef = useRef<GorhomHandle | null>(null);
 
   useImperativeHandle(
     ref,

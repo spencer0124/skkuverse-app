@@ -23,7 +23,7 @@ export function useEnableNotificationsSheet(sheetRef: RefObject<SheetRef | null>
     onResolved: ({ granted }) => {
       void (async () => {
         if (granted && uid) await enableMasterSwitch(uid);
-        sheetRef.current?.dismiss?.();
+        sheetRef.current?.dismiss();
       })();
     },
   });

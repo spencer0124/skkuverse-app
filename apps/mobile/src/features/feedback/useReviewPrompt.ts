@@ -55,7 +55,7 @@ export function useReviewPrompt({
       markPromptShown(reason);
       logReviewPromptShown({ reason, count });
       choiceMadeRef.current = false;
-      helpfulSheetRef.current?.present?.();
+      helpfulSheetRef.current?.present();
     },
     [reason, minInstallAgeMs, markPromptShown],
   );
@@ -77,7 +77,7 @@ export function useReviewPrompt({
 
   const handleNegative = useCallback(() => {
     choiceMadeRef.current = true;
-    feedbackSheetRef.current?.present?.();
+    feedbackSheetRef.current?.present();
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -101,7 +101,7 @@ export function useReviewPrompt({
             return;
           }
           recordNegative(text.length > 0);
-          feedbackSheetRef.current?.dismiss?.();
+          feedbackSheetRef.current?.dismiss();
           setShowThanks(true);
         })
         .finally(() => setIsFeedbackSubmitting(false));

@@ -44,7 +44,7 @@ export function useEventList(tab: MapTabId, entry: MapSheetEntryOf<'chip'>) {
   const openFacet = list?.facets.find((f) => f.id === openFacetId) ?? null;
   const onOpenFacet = useCallback((facetId: string) => {
     setOpenFacetId(facetId);
-    facetSheetRef.current?.present?.();
+    facetSheetRef.current?.present();
   }, []);
 
   const onSelectFacet = useCallback(
@@ -55,7 +55,7 @@ export function useEventList(tab: MapTabId, entry: MapSheetEntryOf<'chip'>) {
         item_id: `${facetId}:${held.length > 0 ? held.join('+') : 'all'}`,
       });
       if (list?.facets.find((f) => f.id === facetId)?.select === 'required') {
-        facetSheetRef.current?.dismiss?.();
+        facetSheetRef.current?.dismiss();
       }
     },
     [facetSelection, list],

@@ -27,12 +27,12 @@ export const ReviewPromptSheet = forwardRef<SheetRef, Props>(
     );
 
     const handlePositive = () => {
-      sheetRef.current?.dismiss?.();
+      sheetRef.current?.dismiss();
       onPositive();
     };
 
     const handleNegative = () => {
-      sheetRef.current?.dismiss?.();
+      sheetRef.current?.dismiss();
       onNegative();
     };
 

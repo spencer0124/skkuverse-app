@@ -38,7 +38,7 @@ export function useAccountSettings() {
   const onDeleteDialogExited = useCallback(() => {
     if (deleteDialog !== 'leavingForFeedback') return;
     setDeleteDialog('closed');
-    feedbackSheetRef.current?.present?.();
+    feedbackSheetRef.current?.present();
   }, [deleteDialog]);
 
   const handleSubmitDeletion = useCallback(
@@ -46,7 +46,7 @@ export function useAccountSettings() {
       setIsDeleting(true);
       try {
         await deleteAccount(feedback);
-        feedbackSheetRef.current?.dismiss?.();
+        feedbackSheetRef.current?.dismiss();
         router.replace(ONBOARDING_GATE_TAB);
       } catch {
         Alert.alert(

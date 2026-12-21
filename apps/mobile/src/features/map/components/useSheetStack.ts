@@ -87,7 +87,7 @@ export function useSheetStack(
         waitingModal.current = modal;
         sheetRef.current?.close(SHEET_HANDOFF_CLOSE);
       }
-      if (present) modal.current?.present?.();
+      if (present) modal.current?.present();
     },
     [sheetIndex],
   );
@@ -98,7 +98,7 @@ export function useSheetStack(
     if (present) {
       const modal = waitingModal.current;
       waitingModal.current = null;
-      modal?.current?.present?.();
+      modal?.current?.present();
     }
   }, []);
 

@@ -39,7 +39,7 @@ export function useNoticesSettings() {
     const notGranted =
       permissionStatus === 'denied' || permissionStatus === 'notDetermined';
     if (notGranted && !enableSheetDismissed) {
-      enableSheetRef.current?.present?.();
+      enableSheetRef.current?.present();
     }
   }, [permissionStatus, enableSheetDismissed]);
 
