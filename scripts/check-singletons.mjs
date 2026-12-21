@@ -86,6 +86,8 @@ function collectDeclarations(workspaces) {
   return declarations;
 }
 
+const isPhysicalDirectory = (entry) => entry.isDirectory() && !entry.isSymbolicLink();
+
 function collectCopies(workspaces) {
   const copies = new Map();
   const visit = (dir, name) => {
@@ -97,14 +99,14 @@ function collectCopies(workspaces) {
   };
   const walk = (nodeModules) => {
     for (const entry of readDir(nodeModules)) {
-      if (entry.name.startsWith('.') || !entry.isDirectory()) continue;
+      if (entry.name.startsWith('.') || !isPhysicalDirectory(entry)) continue;
       const dir = path.join(nodeModules, entry.name);
       if (!entry.name.startsWith('@')) {
         visit(dir, entry.name);
         continue;
       }
       for (const scoped of readDir(dir)) {
-        if (scoped.isDirectory()) visit(path.join(dir, scoped.name), `${entry.name}/${scoped.name}`);
+        if (isPhysicalDirectory(scoped)) visit(path.join(dir, scoped.name), `${entry.name}/${scoped.name}`);
       }
     }
   };
@@ -112,7 +114,7 @@ function collectCopies(workspaces) {
   return copies;
 }
 
-function resolveFrom(dir, name) {
+function nearestInstalledCopy(dir, name) {
   for (let d = dir; ; d = path.dirname(d)) {
     const candidate = path.join(d, 'node_modules', name);
     if (fs.existsSync(path.join(candidate, 'package.json'))) return fs.realpathSync(candidate);
@@ -130,6 +132,13 @@ function devOnlyOwner(dir, name, workspaces) {
   );
 }
 
+function installedRuntimeDeclarations(declared, name) {
+  return declared
+    .filter((d) => RUNTIME_FIELDS.includes(d.field))
+    .map((d) => ({ ...d, real: nearestInstalledCopy(d.ws.dir, name) }))
+    .filter((d) => d.real);
+}
+
 function checkPackage(name, copyDirs, declared, workspaces) {
   const copies = copyDirs.map((dir) => ({
     dir,
@@ -137,10 +146,7 @@ function checkPackage(name, copyDirs, declared, workspaces) {
     owner: devOnlyOwner(dir, name, workspaces),
   }));
   const counted = copies.filter((copy) => !copy.owner);
-  const resolutions = declared
-    .filter((d) => RUNTIME_FIELDS.includes(d.field))
-    .map((d) => ({ ...d, real: resolveFrom(d.ws.dir, name) }))
-    .filter((d) => d.real);
+  const resolutions = installedRuntimeDeclarations(declared, name);
   const resolved = new Set(resolutions.map((d) => d.real));
   const problems = [];
   if (counted.length > 1) problems.push(`${counted.length} copies installed`);
