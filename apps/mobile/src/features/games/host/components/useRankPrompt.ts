@@ -18,7 +18,6 @@ interface UseRankPromptInputs {
 export function useRankPrompt({ sessionRef, dispatch, needsFor, signIn, pickNickname, logGame, toTitle }: UseRankPromptInputs) {
   const { t } = useT();
   const [prompt, setPrompt] = useState<{ variant: 'signIn' | 'setup'; busy: boolean; error: string | null } | null>(null);
-  // `onDismiss` also fires after a close in code, with a handler from a render that still showed the sheet.
   const promptRef = useLatest(prompt);
   const signInInFlight = useRef(false);
   const offeredBoard = useRef(false);

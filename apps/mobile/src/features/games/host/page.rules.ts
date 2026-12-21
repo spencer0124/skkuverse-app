@@ -122,10 +122,6 @@ export function hostedViewport(insets: Insets): Viewport {
   };
 }
 
-/**
- * the script runs before load and again from `onLoadEnd` in whatever document
- * the view holds, and Android can hand it to a subframe, so it installs only in the top window on `origin`.
- */
 export function hostedBootstrapScript(viewport: Viewport, origin: string): string {
   return hostBootstrapScript({ capabilities: GAME_GRANTS, viewport, origin });
 }

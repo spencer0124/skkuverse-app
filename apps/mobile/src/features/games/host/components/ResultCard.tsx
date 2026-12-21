@@ -13,10 +13,6 @@ import { SdsSpacing } from '@skkuverse/shared';
 
 const RISE_FROM = 28;
 
-/**
- * a view with `entering` mounts at opacity 0, and glass laid out under it is
- * never drawn, so the rise is an animated style.
- */
 export function ResultCard({ order, children }: { order: number; children: ReactNode }) {
   const y = useSharedValue(RISE_FROM);
   useEffect(() => {

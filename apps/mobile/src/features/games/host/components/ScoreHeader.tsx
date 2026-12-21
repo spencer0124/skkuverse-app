@@ -91,7 +91,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     ...SdsTypo.t13Bold,
     includeFontPadding: false,
     color: color.fg.neutral,
-    // eslint-disable-next-line sds/no-type-size-literal -- the result's display figure is larger than t13, the scale's top step, so no step holds it (TYPE-09)
+    // eslint-disable-next-line sds/no-type-size-literal -- the result's display figure is larger than t13, the scale's top step, so no step holds it
     fontSize: 44,
     // eslint-disable-next-line sds/no-type-size-literal -- the figure's own line box, which the unit's offset below is measured against
     lineHeight: 52,
