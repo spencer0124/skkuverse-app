@@ -5,10 +5,7 @@ export interface ScrollRestoreInput {
   settled: boolean;
 }
 
-interface ScrollRestoreDecision {
-  scrollTo: number | null;
-  done: boolean;
-}
+type ScrollRestoreDecision = { scrollTo: null; done: boolean } | { scrollTo: number; done: true };
 
 const KEEP_WAITING: ScrollRestoreDecision = { scrollTo: null, done: false };
 const NOTHING_TO_RESTORE: ScrollRestoreDecision = { scrollTo: null, done: true };
