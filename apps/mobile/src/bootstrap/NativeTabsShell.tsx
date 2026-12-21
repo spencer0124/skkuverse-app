@@ -1,22 +1,19 @@
-import { Tabs, useSegments, useNavigation } from "expo-router";
+import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import type { NavigationState } from "expo-router/react-navigation";
-import { useEffect } from "react";
-import { Platform } from "react-native";
-import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { useT } from "@skkuverse/shared";
 import type { TabRoute } from "@skkuverse/shared";
+import { IS_NATIVE_TABS_ACTIVE } from "@/bootstrap/shell.service";
+import { NOTICES_BADGE_VISIBLE, noticesBadge } from "@/bootstrap/tab-bar.rules";
 import { TAB_GLYPHS } from "@/bootstrap/tab-icons.constants";
 import { VALID_TABS, screenToTabRoute, tabRouteToScreen } from "@/bootstrap/tabs.rules";
+import { useBackMenuTitle } from "@/bootstrap/useBackMenuTitle";
 import { useTabLayout } from "@/bootstrap/useTabLayout";
+import { useTabSegments } from "@/bootstrap/useTabSegments";
 import { useNoticesAccessory } from "@/features/notices/useNoticesAccessory";
 import { logTabSwitch } from "@/platform/analytics";
 import { NoticesAccessoryBar } from "@/features/notices/NoticesAccessoryBar";
 import { Txt, useSemanticColors } from '@skkuverse/sds';
-
-const GLASS_AVAILABLE = isLiquidGlassAvailable();
-
-const NOTICES_BADGE_VISIBLE = false;
 
 const JS_TAB_ICON_SIZE = 22;
 
@@ -26,7 +23,7 @@ function renderTabGlyph(tab: TabRoute, focused: boolean, active: string, inactiv
 }
 
 function NoticesBottomAccessoryGate() {
-  const segments = useSegments();
+  const { segments } = useTabSegments();
   if (segments.length > 2) return null;
   return <NoticesAccessoryBar />;
 }
@@ -37,31 +34,18 @@ export function NativeTabsShell() {
   const iconInactive = semantic.fg.placeholder;
   const { t } = useT();
   const { lastTab, setLastTab, unreadCount } = useTabLayout();
-  const segments: string[] = useSegments();
-  const isNoticesTab =
-    segments[0] === '(tabs)' && segments[1] === 'notices';
+  const { tabRoute } = useTabSegments();
   const noticesAccessoryAllowed = useNoticesAccessory();
-  const showNoticesAccessory = isNoticesTab && noticesAccessoryAllowed;
+  const showNoticesAccessory = tabRoute === 'notices' && noticesAccessoryAllowed;
 
   const initialTab: TabRoute = VALID_TABS.includes(lastTab) ? lastTab : 'home';
   const initialRouteName = tabRouteToScreen(initialTab);
 
-  const navigation = useNavigation();
-  const activeTabKey: TabRoute =
-    segments[0] === '(tabs)' && VALID_TABS.includes(segments[1] as TabRoute)
-      ? (segments[1] as TabRoute)
-      : initialTab;
+  useBackMenuTitle(tabRoute ?? initialTab);
 
-  useEffect(() => {
-    navigation.setOptions({ title: t(`nav.${activeTabKey}`) });
-  }, [activeTabKey, t, navigation]);
+  const badge = noticesBadge(unreadCount, NOTICES_BADGE_VISIBLE);
 
-  const noticesBadge: number | string | undefined =
-    NOTICES_BADGE_VISIBLE && unreadCount > 0
-      ? (unreadCount > 99 ? '99+' : unreadCount)
-      : undefined;
-
-  if (Platform.OS === 'ios' && GLASS_AVAILABLE) {
+  if (IS_NATIVE_TABS_ACTIVE) {
     return (
       <NativeTabs
         iconColor={{ default: iconInactive, selected: iconActive }}
@@ -96,9 +80,7 @@ export function NativeTabsShell() {
             }}
           />
           <NativeTabs.Trigger.Label>{t("nav.notices")}</NativeTabs.Trigger.Label>
-          {NOTICES_BADGE_VISIBLE && unreadCount > 0 && (
-            <NativeTabs.Trigger.Badge>{unreadCount > 99 ? '99+' : String(unreadCount)}</NativeTabs.Trigger.Badge>
-          )}
+          {badge !== null && <NativeTabs.Trigger.Badge>{badge}</NativeTabs.Trigger.Badge>}
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="campus">
@@ -165,7 +147,7 @@ export function NativeTabsShell() {
         name="notices"
         options={{
           title: t("nav.notices"),
-          tabBarBadge: noticesBadge,
+          tabBarBadge: badge ?? undefined,
           tabBarIcon: ({ focused }) => renderTabGlyph("notices", focused, iconActive, iconInactive),
           tabBarLabel: ({ focused }) => (
             <Txt typography="t1" fontWeight={focused ? "medium" : "regular"} color={focused ? "neutral" : "placeholder"}>

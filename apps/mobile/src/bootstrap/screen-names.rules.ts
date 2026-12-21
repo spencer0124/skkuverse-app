@@ -1,20 +1,26 @@
 type Params = Record<string, string | string[] | undefined>;
 
-export const SCREEN_NAMES: Readonly<Record<string, string>> = {
-  '/home': 'home',
+const LEGACY_SCREEN_NAMES: Readonly<Record<string, `${string}_screen`>> = {
   '/campus': 'campus_screen',
   '/transit': 'transit_screen',
+  '/search': 'search_screen',
+  '/bus/realtime': 'bus_realtime_screen',
+  '/bus/schedule': 'bus_schedule_screen',
+  '/map/hssc': 'map_hssc_screen',
+  '/map/hssc-credit': 'map_hssc_credit_screen',
+  '/login': 'login_screen',
+  '/mini-app': 'mini_app_screen',
+};
+
+export const SCREEN_NAMES: Readonly<Record<string, string>> = {
+  ...LEGACY_SCREEN_NAMES,
+  '/home': 'home',
   '/notices': 'notices_tab',
   '/notices/picker': 'notices_picker',
   '/notices/search': 'notices_search',
   '/notices/saved': 'notices_bookmarks',
-  '/search': 'search_screen',
-  '/bus/realtime': 'bus_realtime_screen',
-  '/bus/schedule': 'bus_schedule_screen',
   '/subway': 'subway_arrivals',
   '/meals': 'meals',
-  '/map/hssc': 'map_hssc_screen',
-  '/map/hssc-credit': 'map_hssc_credit_screen',
   '/settings': 'settings_root',
   '/settings/account': 'settings_account',
   '/settings/licenses': 'settings_licenses',
@@ -26,10 +32,8 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   '/notifications/essential': 'notifications_essential',
   '/notifications/services': 'notifications_services',
   '/notifications/notices': 'notifications_notices',
-  '/login': 'login_screen',
   '/onboarding': 'onboarding_root',
   '/profile-setup': 'profile_setup',
-  '/mini-app': 'mini_app_screen',
   '/video-gallery': 'video_gallery',
   '/video-player': 'video_player',
   '/sds-states': 'dev_sds_states',

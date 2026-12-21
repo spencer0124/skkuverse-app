@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TabActions, TabRouter } from 'expo-router/build/react-navigation/routers/TabRouter';
-import type { TabRoute } from '@skkuverse/shared';
+import { useNotificationStore, type TabRoute } from '@skkuverse/shared';
 import {
+  NOTICES_BADGE_VISIBLE,
   TAB_BACK_BEHAVIOR,
   TAB_ORDER,
   decideRetap,
@@ -47,6 +48,15 @@ describe('noticesBadge', () => {
     expect(noticesBadge(1, true)).toBe('1');
     expect(noticesBadge(99, true)).toBe('99');
     expect(noticesBadge(100, true)).toBe('99+');
+  });
+});
+
+describe('NOTICES_BADGE_VISIBLE', () => {
+  const PERSIST_VERSION_WITH_INFLATED_COUNTS = 2;
+
+  it('stays off until the notifications store migrates away the counts older builds persisted', () => {
+    const persistVersion = useNotificationStore.persist.getOptions().version ?? 0;
+    expect(NOTICES_BADGE_VISIBLE && persistVersion <= PERSIST_VERSION_WITH_INFLATED_COUNTS).toBe(false);
   });
 });
 

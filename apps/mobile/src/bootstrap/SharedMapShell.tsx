@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { useNavigation, useRouter, useSegments } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { TabSlot, useTabsWithTriggers, type TabsDescriptor, type TabsSlotRenderOptions } from 'expo-router/ui';
-import { useT, type TabRoute } from '@skkuverse/shared';
+import type { TabRoute } from '@skkuverse/shared';
 import { TabBarInsetContext } from '@/components/useTabBarInset';
 import { TabRetapContext, type TabRetapRegistry } from '@/components/useScrollToTopOnRetap';
 import { TabBarMinimizeProvider } from '@/components/useTabBarMinimize';
@@ -31,14 +31,16 @@ import {
   tabContentLayout,
 } from './tab-bar.rules';
 import { screenToTabRoute } from './tabs.rules';
+import { useBackMenuTitle } from './useBackMenuTitle';
 import { useTabLayout } from './useTabLayout';
+import { useTabSegments } from './useTabSegments';
 
 const SHEET_VIEWS = { ...MapSheetViews, ...TransitSheetViews } satisfies MapSheetViewTable;
 
 // `Tabs` only finds a `<TabList>` that is its direct child, and this bar sits inside the map host.
 const TRIGGERS = TAB_ORDER.map((tab) => ({ type: 'internal' as const, name: tab, href: `/${tab}` as const }));
 
-const FAR_FAR_AWAY = 30000;
+const OFF_SCREEN_TOP = 30000;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -46,19 +48,42 @@ const styles = StyleSheet.create({
   slot: { flex: 1, pointerEvents: 'box-none' },
   tabClip: { overflow: 'hidden' },
   tabContent: { flex: 1 },
-  detached: { top: FAR_FAR_AWAY },
+  detached: { top: OFF_SCREEN_TOP },
 });
 
+interface ShellTabScreenProps {
+  isFocused: boolean;
+  inset: number;
+  children: ReactNode;
+}
+
+function ShellTabScreen({ isFocused, inset, children }: ShellTabScreenProps) {
+  const touch = isFocused ? 'box-none' : 'none';
+  return (
+    <View
+      pointerEvents={touch}
+      accessibilityElementsHidden={!isFocused}
+      importantForAccessibility={isFocused ? 'auto' : 'no-hide-descendants'}
+      style={[StyleSheet.absoluteFill, styles.tabClip]}
+    >
+      <View
+        collapsable={false}
+        removeClippedSubviews={Platform.OS === 'ios' ? !isFocused : true}
+        pointerEvents={touch}
+        style={[styles.tabContent, isFocused ? null : styles.detached]}
+      >
+        <TabBarInsetContext.Provider value={inset}>{children}</TabBarInsetContext.Provider>
+      </View>
+    </View>
+  );
+}
+
 export function SharedMapShell() {
-  const { t } = useT();
-  const navigation = useNavigation();
   const router = useRouter();
   const { setLastTab, unreadCount } = useTabLayout();
   const { NavigationContent } = useTabsWithTriggers({ triggers: TRIGGERS, backBehavior: TAB_BACK_BEHAVIOR });
 
-  const segments: string[] = useSegments();
-  const tabRoute: TabRoute | null =
-    segments[0] === '(tabs)' ? screenToTabRoute(segments[1] ?? '') : null;
+  const { segments, tabRoute } = useTabSegments();
 
   const [mapTab, setMapTab] = useState<MapTabId>('map');
   const nextMapTab = tabRoute ? MAP_TAB_OF_ROUTE[tabRoute] : null;
@@ -70,9 +95,7 @@ export function SharedMapShell() {
     focusedRoute.current = tabRoute;
   }, [tabRoute]);
 
-  useEffect(() => {
-    if (tabRoute) navigation.setOptions({ title: t(`nav.${tabRoute}`) });
-  }, [tabRoute, t, navigation]);
+  useBackMenuTitle(tabRoute);
 
   useEffect(() => {
     if (!tabRoute) return;
@@ -97,24 +120,10 @@ export function SharedMapShell() {
       const layout = route
         ? tabContentLayout(route, { bar: barInset, accessory: route === 'notices' ? accessoryInset : 0 })
         : { inset: 0 };
-      const touch = isFocused ? 'box-none' : 'none';
       return (
-        <View
-          key={descriptor.route.key}
-          pointerEvents={touch}
-          accessibilityElementsHidden={!isFocused}
-          importantForAccessibility={isFocused ? 'auto' : 'no-hide-descendants'}
-          style={[StyleSheet.absoluteFill, styles.tabClip]}
-        >
-          <View
-            collapsable={false}
-            removeClippedSubviews={Platform.OS === 'ios' ? !isFocused : true}
-            pointerEvents={touch}
-            style={[styles.tabContent, isFocused ? null : styles.detached]}
-          >
-            <TabBarInsetContext.Provider value={layout.inset}>{descriptor.render()}</TabBarInsetContext.Provider>
-          </View>
-        </View>
+        <ShellTabScreen key={descriptor.route.key} isFocused={isFocused} inset={layout.inset}>
+          {descriptor.render()}
+        </ShellTabScreen>
       );
     },
     [barInset, accessoryInset],
