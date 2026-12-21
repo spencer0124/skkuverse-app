@@ -6,7 +6,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useT } from '@skkuverse/shared';
+import { useSettingsStore, useT } from '@skkuverse/shared';
 import {
   classifyAndRestoreOnboarding,
   signInWithDeviceMigration,
@@ -20,7 +20,7 @@ import { INTRO_PAGE_KEYS } from './intro.constants';
 
 const LOGIN_INDEX = INTRO_PAGE_KEYS.length - 1;
 
-export function useIntro(onDone: () => void) {
+export function useIntro(onExit: () => void) {
   const { t } = useT();
   const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
@@ -69,10 +69,15 @@ export function useIntro(onDone: () => void) {
     goTo(index + 1);
   }, [goTo, index, pageKey]);
 
+  const exit = useCallback(() => {
+    useSettingsStore.getState().markSeen('intro');
+    onExit();
+  }, [onExit]);
+
   const handleSkip = useCallback(() => {
     logIntroStep({ step: 'login', action: 'skip' });
-    onDone();
-  }, [onDone]);
+    exit();
+  }, [exit]);
 
   const handleSignIn = useCallback(async () => {
     if (signInInFlight.current) return;
@@ -85,7 +90,7 @@ export function useIntro(onDone: () => void) {
       logIntroStep({ step: 'login', action: 'signin_success' });
       await classifyAndRestoreOnboarding(user.uid, 'intro');
       requestProfileSetupIfMissing(user.uid);
-      onDone();
+      exit();
     } catch (err) {
       const code = signInErrorCode(err);
       logIntroStep({ step: 'login', action: 'signin_error', detail: signInFunnelDetail(code) });
@@ -95,7 +100,7 @@ export function useIntro(onDone: () => void) {
       signInInFlight.current = false;
       setSigningIn(false);
     }
-  }, [onDone, t]);
+  }, [exit, t]);
 
   const onLoginPage = index === LOGIN_INDEX;
 

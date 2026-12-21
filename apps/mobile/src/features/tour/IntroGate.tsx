@@ -47,10 +47,10 @@ const INTRO_PAGES: Record<IntroStepKey, IntroPageContent> = {
 };
 
 interface Props {
-  onDone: () => void;
+  onExit: () => void;
 }
 
-export function IntroScreen({ onDone }: Props) {
+export function IntroGate({ onExit }: Props) {
   const styles = useStyles();
   const { t } = useT();
   const {
@@ -65,7 +65,7 @@ export function IntroScreen({ onDone }: Props) {
     handleAdvance,
     handleSkip,
     handleSignIn,
-  } = useIntro(onDone);
+  } = useIntro(onExit);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

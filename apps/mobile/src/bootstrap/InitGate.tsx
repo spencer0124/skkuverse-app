@@ -22,7 +22,7 @@ import { reportAppReady } from './app-ready.service';
 import { launchGates } from './launch-gates.service';
 import { createOtaDecision } from './ota-decision.rules';
 import { LAUNCH_START, splashLifts, stepLaunch, waitsForSplashLogo } from './launch-splash.rules';
-import { IntroScreen } from '@/features/tour/IntroGate';
+import { IntroGate } from '@/features/tour/IntroGate';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { useLaunchStuck } from './useLaunchStuck';
 import { ScreenViewTracker } from './ScreenViewTracker';
@@ -184,12 +184,7 @@ export function InitGate({ children }: { children: ReactNode }) {
         overlay={intro === 'showing' ? 'intro' : null}
       />
       {intro === 'showing' ? (
-        <IntroScreen
-          onDone={() => {
-            useSettingsStore.getState().markSeen('intro');
-            setIntro('done');
-          }}
-        />
+        <IntroGate onExit={() => setIntro('done')} />
       ) : (
         children
       )}
