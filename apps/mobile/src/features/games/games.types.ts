@@ -15,7 +15,7 @@ export interface StageProps {
 export interface ScoreSpec {
   order: ScoreOrder;
   format(score: number): string;
-  unitKey?: TranslationKey;
+  unitKey: TranslationKey | null;
 }
 
 export interface LeaderboardSpec {

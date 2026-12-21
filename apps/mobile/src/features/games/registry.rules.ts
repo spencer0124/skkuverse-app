@@ -46,7 +46,7 @@ const CONFIG = {
     titleKey: 'game.subwayTyping.title',
     homeEmoji: '\u{1F687}',
     headline: () => 'game.subwayTyping.arrived',
-    score: { order: 'asc', format: formatTime },
+    score: { order: 'asc', format: formatTime, unitKey: null },
     leaderboard: { maxEntry: 3_600_000 },
     details: (stats, tpl) => {
       const rows: ResultDetail[] = [];
