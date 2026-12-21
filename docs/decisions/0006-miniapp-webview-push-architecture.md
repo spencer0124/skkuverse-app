@@ -1,188 +1,126 @@
----
-title: Mini App Webview & Push Architecture
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0006. 미니앱은 전용 shell, origin별 권한, 추가만 하는 계약, 서버 발송 push
 
-# 0006. Mini app webview and push architecture
+- 문제: 미니앱은 앱과 함께 갱신되지 않는 외부 web 콘텐츠, 옛 build에서도 동작해야 함
+- 결정: 미니앱 shell과 범용 web view 분리, message마다 origin으로 권한 결정, 계약은 추가만
 
-> What contract a webview mini app runs on, what the app has to provide, and how backward compatibility survives for external web content that can never update in lockstep with the app.
+| ID | 결정 |
+| --- | --- |
+| D1 | 미니앱 host와 범용 web view는 별도 화면 |
+| D2 | 미니앱 registry는 서버가 제공 |
+| D3 | first-party 미니앱은 SDK를 npm으로 bundle |
+| D4 | 미니앱 bridge는 미니앱 전용 통로 |
+| D5 | 버전은 handshake로 협상 |
+| D6 | push 구독은 `miniapp:<id>` topic, 앱은 의도만 기록 |
+| D7 | 미니앱 push는 서버에서만 시작 |
+| D8 | push 탭은 기존 미니앱 link 경로로 처리 |
+| D9 | 범용 `/webview`는 origin gate 뒤에서만 권한 부여 |
+| D10 | 미니앱 계약은 추가만 |
 
-## Status
+## 결정
 
-Accepted on 2026-07-22, and implemented. Decision 3 is amended, and decision 9, an origin gate on
-`/webview`, was added while building the rest. It is decision 4's trust problem with another subject.
+### D1. 미니앱 host와 범용 web view는 별도 화면
 
-## Context
+- 결정: 등록된 미니앱은 `/mini-app`, 그 밖 URL은 `/webview`
+  - `/mini-app` route에는 미니앱 id와 경로만, URL 없음
+  - 미니앱 origin의 URL은 `openWebView`가 그 미니앱 shell로 보냄
+  - 두 화면을 함께 여는 helper 없음
+- 근거: 옛 in-app browser는 공지 본문도 북마크·홈 추가가 있는 미니앱 chrome으로 엶
 
-skkuverse is adding webview mini apps that can send push. The motivation and the use cases are
-recorded outside this repository. Solo development means webview only, opened to third parties in
-stages: curated in phase 1, self-serve in phase 2.
+### D2. 미니앱 registry는 서버가 제공
 
-The hard part is backward compatibility, not the feature. A mini app is external web content that
-cannot update in lockstep with the app. When a club builds one against today's contract, it has to
-keep working for users on an old build. That is a platform SDK versioning problem, and the
-architecture choice is the answer to it.
+- 결정: `GET /miniapps`, `GET /miniapps/:id`가 registry 제공
+  - 미니앱 등록에 앱 출시 불필요
+  - client는 payload `version`을 읽음, 없으면 1
 
-The in-app browser, the `skkuverse://m/<slug>` deep link with its pending consumer, the first-party
-`@skkuverse/bridge` and push tap routing already existed. This ADR connects them rather than rebuilds.
+### D3. first-party 미니앱은 SDK를 npm으로 bundle
 
-## Decision
+- 결정: first-party 미니앱은 `@skkuverse/miniapp`을 npm에서 bundle
+  - protocol 원본은 미니앱 저장소의 `@skkuverse/miniapp/protocol`
+  - shell과 미니앱 상세 schema가 그 subpath를 import, 사본 없음
+  - 옛 host 대응은 protocol이 담당
+  - 모든 요청에 응답, 모르는 method는 `unsupported`
+  - page는 `window.skkuverse.capabilities`에 있는 기능만 제공
+- 근거: first-party 미니앱은 옛 bundle을 언제든 다시 build
 
-### 1. Reuse the renderer, and split it in two
+### D4. 미니앱 bridge는 미니앱 전용 통로
 
-Promote the existing in-app browser to the mini-app host rather than build a new screen. That screen
-was also the viewer for arbitrary links, so notice bodies and SDUI `external` targets opened in a
-mini-app shell with a bookmark button and "add to home screen". So promotion meant separation:
+- 결정: shell은 `@skkuverse/miniapp/protocol`만 사용, `@skkuverse/bridge` 미사용
+  - 권한은 message마다 보낸 문서의 origin으로 결정
+  - origin이 `webview.bridgeOrigins`에 있고 `miniapps.origins`가 shell의 미니앱 id로 매핑할 때만 권한
+  - 다른 미니앱 page, 미니앱이 다른 origin에서 불러온 page는 권한 없음
+  - 권한은 미니앱 method(`NOTIFY_METHODS`)만, `game.*` 없음
+  - 권한 밖 알림은 버림, 권한 없는 origin의 요청은 `denied`
+- 결정: page를 자기 미니앱에 묶음
+  - iOS에서 다른 origin으로의 top frame 이동은 시스템 browser
+  - Android는 frame 정보가 없어 고정 없음, header가 현재 origin을 따름
+  - header는 자기 origin에서만 registry 이름·logo, 그 밖은 host 이름
+  - bootstrap script는 시작 URL origin의 top window에서만 `window.skkuverse` 정의
+  - 응답 전달 전 page origin 재확인
+- 근거: first-party code는 신뢰, 제3자 미니앱은 불신, 경계는 origin과 capability
+- 기각: first-party `@skkuverse/bridge` 재사용
+  - 신뢰 경계가 달라 특권 message가 불신 code에 노출
 
-- `app/mini-app.tsx` hosts registered mini apps alone. Only the slug travels in the route.
-- `app/webview.tsx` opens every other URL with minimal chrome.
-- `openInAppBrowser()` is deleted, and no helper is left that could blur the two doors again.
+### D5. 버전은 handshake로 협상
 
-### 2. Make the registry server-driven
+- 결정: 미니앱은 `window.skkuverse`의 host protocol 버전과 capability 목록을 읽고 기능 감지
+  - 앱 밖과 옛 host에서 보내기는 no-op
+  - 계약상 message 처리 가정 금지
+  - 새 SDK용 미니앱도 옛 host에서 축소 실행
 
-The registry is served by `GET /miniapps` and `GET /miniapps/:id`, so a mini app is onboarded
-without an app release. The contract discipline that comes with it:
+### D6. push 구독은 `miniapp:<id>` topic, 앱은 의도만 기록
 
-- The schema is additive only. Do not remove a field or change what one means.
-- The client ignores unknown fields, so an old build that meets a new field does not fail.
-- A breaking change would need a new `version`. The client reads the payload's `version`
-  (`web.schema.ts`, defaulting to 1 when absent), and nothing gates on it yet.
+- 결정: 미니앱 구독은 topic `miniapp:<id>`
+  - 사용자 toggle은 `preferences/main`의 `miniAppSelections`에 의도만 기록
+  - 기기가 받을 topic 유도는 공지처럼 이 저장소 밖
 
-### 3. Host the mini-app SDK ourselves
+### D7. 미니앱 push는 서버에서만 시작
 
-Clubs do not bundle the SDK. They load `<script src="https://skkuverse.com/miniapp-sdk/vN.js">`, the
-LIFF model, which lets skkuverse shim old app versions at the SDK level. Keeping the contract out of
-the club's compiled code is the point of this choice.
+- 결정: 미니앱 push는 skkuverse 서버가 시작
+  - 앱은 받고 탭만 처리, 발송 없음
+- 기각: web view JS의 push 직접 발송
+  - web view는 불신 환경, 발송 권한은 임의 spam 허용
 
-> [!NOTE]
-> **Amendment 2026-09-25.** First-party mini apps bundle the SDK from npm, `@skkuverse/miniapp`,
-> rather than load a hosted script. The protocol's source of truth is the mini-app repository. Its
-> `@skkuverse/miniapp/protocol` subpath (the message set, the shell manifest, the viewport and the
-> `window.skkuverse` bootstrap) is what the shell and `miniAppDetailSchema` import, so nobody keeps a
-> copy. The shimming moves into the protocol instead. A request always gets an answer
-> (`unsupported` for an unknown method), and a page offers a feature only when
-> `window.skkuverse.capabilities` lists it. A hosted script stays the option for third-party mini
-> apps in phase 2, whose old bundles can no longer be rebuilt on demand.
+### D8. push 탭은 기존 미니앱 link 경로로 처리
 
-### 4. Treat the native bridge as a mini-app-only channel
+- 결정: `navigateFromNotification`의 `miniapp` case가 홈으로 이동 후 `pendingMiniAppLink` 설정
+  - 기존 `PendingMiniAppLinkConsumer`가 미니앱을 엶
+- 감수: 앱이 읽는 push `data` map은 저장소를 넘는 계약 하나 추가
 
-The shell speaks `@skkuverse/miniapp/protocol`, never `@skkuverse/bridge`, under these rules
-(`capabilities.rules.ts`, `navigation.rules.ts` and `shell/`, in `apps/mobile/src/features/web/`):
+### D9. 범용 `/webview`는 origin gate 뒤에서만 권한 부여
 
-- **Grant from the posting document's origin, per message.** A message is granted only when its
-  origin is in `webview.bridgeOrigins` and `miniapps.origins` maps it to the shell's mini-app id. A
-  sibling mini app's page, or a page the mini app loaded from another origin, gets nothing.
-- **Scope by capability.** A grant holds the mini-app methods (`NOTIFY_METHODS`) and never a
-  `game.*` method. A notification outside the grant is dropped, and a request from an origin with
-  no grant is answered `denied`.
-- **Keep the page on its app.** On iOS, which reports the top frame, a bridged mini app's navigation
-  to another origin opens in the system browser. The header shows the registry's name and logo only
-  on the app's own origin and the host name elsewhere, so a page cannot borrow the app's name.
-- **Install the host only on the app's origin.** The bootstrap script defines `window.skkuverse`
-  only in the top window of a document on the start URL's origin, and a reply re-checks the page's
-  origin before delivery.
-- **Keep it separate from the first-party `@skkuverse/bridge`.** The trust boundaries differ, since
-  first-party code is trusted and a third-party mini app is not. Origin and capability draw the
-  boundary, not the module the code lives in.
+- 결정: `/webview`의 권한은 message마다 보낸 문서의 origin으로 결정 (`resolveWebviewCapabilities`)
+  - 화면을 연 쪽이 준 권한 없음, web view는 열린 뒤 이동
+  - allowlist는 서버 소유, `GET /app/config`의 `webview.bridgeOrigins`
+  - `webview.bridgeOrigins`는 first-party origin만
+  - 미니앱 origin은 `/webview`에서 권한 없음
+  - config 없음, fetch 실패, parse 실패, origin 불일치는 모두 권한 없음
+- 결정: 권한별 허용 범위
+  - `web:open-url`: OS에 넘길 수 있는 URL만 (http(s), `tel`, `mailto`, `sms`, `maps`, 선언된 앱 scheme)
+  - `web:navigate`: 권한 목록에서 제외, 경로 allowlist 없이 부활 금지
+  - `web:action`: 닫힌 부분집합 (`resolveWebAction`)
+- 결정: page의 `web:action`은 대상을 지명하지 않는 id만
+  - `map`: `[<kind>:]<placeId>`, `?place=` 문법
+  - `miniapp`: `<id>[/path]`, shell이 그 미니앱 origin에 고정
+  - `route`, `webview`, `external`은 거부, 임의 화면이나 URL을 지명
+  - origin gate, payload 모양, type allowlist, type별 값 문법이 각각 독립 거부
+  - `/webview`는 `window.skkuverse.bridge.actions` 주입, 광고만 하고 권한 없음
+  - shell의 `map.openPlace`·`miniapp.open`도 같은 판정
+- 근거: D1 분리로 임의 외부 page가 처음 `/webview`에 도달
+  - 기존 handler는 `Linking.openURL`과 `router.push`에 직결
+- 기각: 여는 쪽이 prop으로 allowlist 전달
+  - 서버 값보다 낡을 수 있는 둘째 출처
+- 기각: 권한 판정 실패 시 허용
+  - 검증 안 된 page에 `Linking.openURL`을 넘김
 
-### 5. Negotiate versions with a handshake
+### D10. 미니앱 계약은 추가만
 
-A mini app reads the host's protocol version and capability list from `window.skkuverse`, then
-feature-detects and degrades. Sending is a no-op outside the app and on older hosts, so the contract
-forbids assuming a message was handled. A mini app written for a newer SDK still runs, reduced.
-
-### 6. Push subscription through a `miniapp:<id>` topic
-
-A subscription is the topic `miniapp:<id>`. The user's toggle writes intent, `miniAppSelections` on
-`preferences/main`, and the app writes nothing else for it. What a device receives is derived from
-that intent outside this repository, as for notices.
-
-### 7. Originate push on the server, never in a client
-
-Push for a mini app starts on skkuverse's servers. The app receives it and routes the tap
-(decision 8), and never sends, for the reason under "Alternatives rejected".
-
-### 8. Extend tap routing
-
-`navigateFromNotification` in `apps/mobile/src/bootstrap/notifications/notifications.service.ts`
-has a `miniapp` case. It routes to home and sets `pendingMiniAppLink`, so the existing
-`PendingMiniAppLinkConsumer` opens the mini app unchanged. The payload it reads is
-[miniapp-notification-payload](../reference/miniapp-notification-payload.md).
-
-### 9. An origin gate on the general-purpose `/webview`
-
-The split in decision 1 meant that an arbitrary external page could reach `/webview` for the first
-time. Until then that screen only received first-party pages, and on that assumption it handled any
-message. `web:open-url` called `Linking.openURL(msg.url)`, and `web:navigate` called
-`router.push(msg.path)`. Sending a notice body there broke the assumption, so the gate is a
-precondition of the split rather than a follow-up to it.
-
-- **The origin of the posting document decides the capability**, not the caller that opened the
-  screen. A web view navigates, so a permission granted at open time would live on at an origin
-  nobody checked. `resolveWebviewCapabilities` runs on every message.
-- **The allowlist is server-owned.** `GET /app/config` serves `webview.bridgeOrigins`, since a prop
-  from the caller would be a second, staler source of truth. It lists first-party origins alone. Every
-  installed build trusts it, so a third-party mini app needs a field that older builds ignore.
-- **A mini-app origin gets nothing in `/webview`.** `openWebView` sends its URLs to its own shell.
-- **Fail closed.** No config, a failed fetch, unparseable data or an origin mismatch all grant
-  nothing. `useMapConfig` falls back to defaults because a map with no campuses is broken, while a
-  stale one is merely old. Failing open here would hand `Linking.openURL` to an unvetted page.
-- **`web:open-url` opens what a page may hand the OS.** `openAppFirst` accepts http(s), `tel`,
-  `mailto`, `sms`, `maps` and the openable app schemes (`isOpenableUrl`), and refuses the rest.
-- **`web:navigate` is excluded from the grant.** No first-party page sends it. Do not revive it
-  without a path allowlist.
-
-**`web:action` asks for an action from a closed subset.** A page sends
-`{ type: 'web:action', actionType, actionValue }`, the shape of a server button, so a "view on map"
-button is a `map` action. It is not `web:navigate` revived, because a page gets a strict subset of
-the action union, decided by `resolveWebAction` in `apps/mobile/src/features/web/web-action.rules.ts`:
-
-| From a page | Value | Why |
-| --- | --- | --- |
-| `map` | `[<kind>:]<placeId>`, the `?place=` grammar | An id, and the app picks the destination |
-| `miniapp` | `<id>[/path]`, held to that mini app's origin by the shell | An id, and the app picks the destination |
-| `route`, `webview`, `external` | refused | Each names a destination, which can be any screen (debug screens and `/webview?url=` included) or any URL |
-
-The origin gate, the payload shape in `parseWebMessage`, the type allowlist and each type's
-anchored value grammar can each refuse a message on their own. `/webview` injects
-`window.skkuverse.bridge.actions`, which advertises and never grants, so a page shows an action button
-only on a host that performs it. The shell's `map.openPlace` and `miniapp.open` use `resolveWebAction`.
-
-## Backward-compatibility principles
-
-These rules keep a mini-app contract alive across app versions.
-
-- **The product is the contract, not the code.** The contract surfaces are each versioned and
-  additive only:
-  1. The registry schema (`apps/mobile/src/features/web/web.schema.ts`, the payload's `version`)
-  2. The mini-app SDK message set (decisions 4 and 5)
-  3. The push payload and topic naming (decisions 6 and 7)
-- **A host-hosted SDK** (decision 3) shims old app versions, so a change to the contract waits on no app
-  release.
-- **Capability negotiation** (decision 5) lets a mini app built for a newer SDK degrade on an older app.
-- **The danger zone is anything bound to the app version.** Bridge handlers and tap routing are JS
-  and mostly reachable by OTA, but users who never receive the OTA are the risk. Put the channel and
-  the handshake into the binary early, and release the `miniapp` tap case before any club can send. On
-  an app without it the OS still shows the banner, the tap does nothing, and nothing crashes.
-
-## Consequences
-
-- (+) Maximum reuse. The renderer, deep links, the pending consumer, the push pipeline and the
-  registry are connected rather than rebuilt.
-- (+) A remote registry means onboarding without an app release.
-- (−) The push `data` map the app routes on is one more cross-repo contract, set out in
-  [miniapp-notification-payload](../reference/miniapp-notification-payload.md).
-- (−) The origin gate and the capability set need review and upkeep once phase 2 is self-serve.
-
-### Alternatives rejected
-
-- **Clubs bundle the SDK.** The contract freezes at build time, so old app versions cannot be
-  shimmed. Rejected as the opposite of decision 3.
-- **Reuse the first-party `@skkuverse/bridge`.** The trust boundary differs, and it risks exposing
-  privileged messages to code we do not trust. Separated in decision 4.
-- **Let the client, the web view's JS, send push directly.** A web view is an untrusted environment,
-  and send rights there allow arbitrary spam. Rejected in favour of decision 7.
+- 결정: 계약 표면 3개는 추가만, field 삭제·의미 변경 금지
+  - registry schema와 payload `version`
+  - SDK message 집합 (D4, D5)
+  - push payload와 topic 이름 (D6, D7)
+  - client는 모르는 field 무시
+  - 호환 깨는 변경은 새 `version`
+- 결정: 앱 버전에 묶인 부분은 sender보다 먼저 출시
+  - bridge handler, handshake, push 탭 case
+  - 탭 case 없는 앱: OS banner 표시, 탭 무동작, crash 없음
+- 근거: 미니앱을 만든 쪽은 옛 build 사용자의 앱을 갱신할 수 없음
