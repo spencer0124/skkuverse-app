@@ -13,6 +13,10 @@ export const sharedNoticeLinkFailure = {
 
 const NOTICES_TAB_PATH = '/notices';
 
+function runAfterTabNavigate(run: () => void): void {
+  requestAnimationFrame(run);
+}
+
 export function openPendingSharedNoticeLink(currentPath: () => string): void {
   const link = sharedNoticeLinkQueue.consume();
   if (!link) return;
@@ -28,7 +32,7 @@ export function openPendingSharedNoticeLink(currentPath: () => string): void {
     (notice) => {
       logOpen(`${notice.sourceId}/${notice.articleNo}`);
       queryClient.setQueryData(noticeDetailQueryOptions(notice.sourceId, notice.articleNo).queryKey, notice);
-      requestAnimationFrame(() => {
+      runAfterTabNavigate(() => {
         if (!isStillWanted()) return;
         router.push({
           pathname: '/notices/[sourceId]/[articleNo]',

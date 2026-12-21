@@ -1,14 +1,16 @@
 export type SharedNoticeFailure = 'not_found' | 'unavailable';
 
-const NOT_THERE_STATUSES: readonly unknown[] = [400, 404];
+const MALFORMED_CODE_STATUS = 400;
+const UNKNOWN_CODE_STATUS = 404;
+const DEAD_LINK_STATUSES: readonly unknown[] = [MALFORMED_CODE_STATUS, UNKNOWN_CODE_STATUS];
 
 export function decideSharedNoticeFailure(error: unknown): SharedNoticeFailure {
-  const isNotThere =
+  const isDeadLink =
     typeof error === 'object' &&
     error !== null &&
     'type' in error &&
     error.type === 'server' &&
     'statusCode' in error &&
-    NOT_THERE_STATUSES.includes(error.statusCode);
-  return isNotThere ? 'not_found' : 'unavailable';
+    DEAD_LINK_STATUSES.includes(error.statusCode);
+  return isDeadLink ? 'not_found' : 'unavailable';
 }

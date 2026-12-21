@@ -12,12 +12,12 @@ const MESSAGE_KEYS = {
 export function SharedNoticeLinkToast() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  const [failure, setFailure] = useState<SharedNoticeFailure>('unavailable');
+  const [lastFailure, setLastFailure] = useState<SharedNoticeFailure>('unavailable');
 
   useEffect(
     () =>
       sharedNoticeLinkFailure.subscribe((next) => {
-        setFailure(next);
+        setLastFailure(next);
         setOpen(true);
       }),
     [],
@@ -27,7 +27,7 @@ export function SharedNoticeLinkToast() {
     <Toast
       open={open}
       position="top"
-      text={t(MESSAGE_KEYS[failure])}
+      text={t(MESSAGE_KEYS[lastFailure])}
       icon={<Toast.Icon type="error" />}
       onClose={() => setOpen(false)}
     />
