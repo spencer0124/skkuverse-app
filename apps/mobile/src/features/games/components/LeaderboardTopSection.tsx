@@ -8,6 +8,7 @@ import type { GameId } from '../games.constants';
 import { FIRST_PARTY_GAMES } from '../registry.rules';
 import { boardLines, type MyLine } from '../leaderboard.rules';
 import { BoardHeader } from './BoardHeader';
+import { boardSectionPlan, OPEN_LAYOUT, type BoardSectionLayout } from './board-section.rules';
 import { openLeaderboard } from '../games.service';
 import { LeaderboardList } from './LeaderboardList';
 import { ROW_MIN_HEIGHT } from './LeaderboardRow';
@@ -21,8 +22,7 @@ interface Props {
   me?: MyLine | null;
   footer?: ReactNode;
   showHeader?: boolean;
-  compact?: boolean;
-  reserveMine?: boolean;
+  layout?: BoardSectionLayout;
 }
 
 export function LeaderboardTopSection({
@@ -31,13 +31,13 @@ export function LeaderboardTopSection({
   me,
   footer,
   showHeader = true,
-  compact = false,
-  reserveMine = false,
+  layout = OPEN_LAYOUT,
 }: Props) {
   const router = useRouter();
   const { t } = useT();
   const { uid, isAnonymous } = useBoardViewer();
-  const reads = compact ? { refetchOnMount: false } : {};
+  const plan = boardSectionPlan(layout, limit);
+  const reads = { refetchOnMount: plan.refetchOnMount };
   const top = useBoardTop(gameId, limit, reads);
   const myBest = useMyBest(gameId, me === undefined && uid && !isAnonymous ? uid : null, reads);
   const { order, format } = FIRST_PARTY_GAMES[gameId].score;
@@ -54,9 +54,8 @@ export function LeaderboardTopSection({
       : uid === null
         ? boardLines({ top: [], order, limit, me: null, fill: true })
         : [];
-    return compact ? all.filter((line) => line.kind !== 'gap') : all;
-  }, [top.data, order, limit, mine, uid, compact]);
-  const compactRows = limit + (reserveMine ? 1 : 0);
+    return plan.dropsGapLine ? all.filter((line) => line.kind !== 'gap') : all;
+  }, [top.data, order, limit, mine, uid, plan.dropsGapLine]);
 
   return (
     <View style={styles.section}>
@@ -66,12 +65,12 @@ export function LeaderboardTopSection({
           size="medium"
           description={t('game.leaderboardError')}
           primaryActionProps={{ children: t('common.retry'), onPress: () => void top.refetch() }}
-          style={compact ? { minHeight: ROW_MIN_HEIGHT * compactRows } : undefined}
+          style={plan.fixedRows === null ? undefined : { minHeight: ROW_MIN_HEIGHT * plan.fixedRows }}
         />
       ) : lines.length === 0 ? (
         <Skeleton.Animate>
           <View style={styles.skeleton}>
-            {Array.from({ length: compact ? compactRows : Math.min(limit, 3) }, (_, i) => (
+            {Array.from({ length: plan.fixedRows ?? Math.min(limit, 3) }, (_, i) => (
               <Skeleton key={i} height={ROW_MIN_HEIGHT - SKELETON_GAP} borderRadius={SdsRadius.r3} />
             ))}
           </View>
@@ -79,7 +78,7 @@ export function LeaderboardTopSection({
       ) : (
         <>
           <LeaderboardList lines={lines} format={format} />
-          {compact && lines.length < compactRows && <View style={{ height: ROW_MIN_HEIGHT * (compactRows - lines.length) }} />}
+          {plan.fixedRows !== null && lines.length < plan.fixedRows && <View style={{ height: ROW_MIN_HEIGHT * (plan.fixedRows - lines.length) }} />}
         </>
       )}
       {footer}

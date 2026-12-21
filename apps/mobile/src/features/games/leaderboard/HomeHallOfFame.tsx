@@ -36,7 +36,7 @@ export function HomeHallOfFame({ gameIds: placed }: { gameIds: readonly GameId[]
           <View style={styles.chip}>
             <GameChip gameId={id} />
           </View>
-          <LeaderboardTopSection gameId={id} limit={HOME_LIMIT} showHeader={false} compact reserveMine={reserveMine} />
+          <LeaderboardTopSection gameId={id} limit={HOME_LIMIT} showHeader={false} layout={{ kind: 'carouselPage', reserveMine }} />
         </View>
       );
     },
