@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  attachesAtTop,
+  detentAttachesAtTop,
   endsInPage,
   resolveSheetPosition,
   detentSnapPoint,
@@ -284,5 +286,45 @@ describe('resolveSheetPosition: a fill schedule on stops', () => {
     assert.equal(resolveSheetPosition({ kind: 'expandable', detents: ['small', 'large'] }, LARGE).fillByIndex, null);
     assert.equal(resolveSheetPosition({ kind: 'stuck', detent: 'medium' }, LARGE).fillByIndex, null);
     assert.equal(resolveSheetPosition({ kind: 'fit' }, LARGE).fillByIndex, null);
+  });
+});
+
+describe('attachesAtTop', () => {
+  it('names large as the one detent that attaches', () => {
+    assert.equal(detentAttachesAtTop('large'), true);
+    assert.equal(detentAttachesAtTop('medium'), false);
+    assert.equal(detentAttachesAtTop('small'), false);
+  });
+
+  it('is whether the highest detent of a position attaches', () => {
+    assert.equal(attachesAtTop({ kind: 'expandable', detents: ['small', 'medium', 'large'] }), true);
+    assert.equal(attachesAtTop({ kind: 'expandable', detents: ['small', 'medium'] }), false);
+    assert.equal(attachesAtTop({ kind: 'stuck', detent: 'large' }), true);
+    assert.equal(attachesAtTop({ kind: 'stuck', detent: 'medium' }), false);
+    assert.equal(attachesAtTop({ kind: 'stuck', height: '99%' }), false);
+    assert.equal(attachesAtTop({ kind: 'fit' }), false);
+  });
+
+  it('is a page last for stops, and never a covered height', () => {
+    const covered = { kind: 'covered', height: 300 } as const;
+    assert.equal(attachesAtTop({ kind: 'stops', stops: [covered, { kind: 'page' }], initialIndex: 0 }), true);
+    assert.equal(attachesAtTop({ kind: 'stops', stops: [covered, { ...covered, height: 500 }], initialIndex: 0 }), false);
+  });
+
+  it('agrees with what a resolved position reports', () => {
+    const positions = [
+      { kind: 'expandable', detents: ['small', 'medium', 'large'] },
+      { kind: 'expandable', detents: ['small', 'large'] },
+      { kind: 'expandable', detents: ['small', 'medium'] },
+      { kind: 'stuck', detent: 'large' },
+      { kind: 'stuck', detent: 'small' },
+      { kind: 'stuck', height: 200 },
+      { kind: 'fit' },
+      { kind: 'stops', stops: [{ kind: 'covered', height: 300 }, { kind: 'page' }], initialIndex: 0 },
+      { kind: 'stops', stops: [{ kind: 'covered', height: 300 }, { kind: 'covered', height: 500 }], initialIndex: 0 },
+    ] as const;
+    for (const position of positions) {
+      assert.equal(resolveSheetPosition(position, LARGE).attachesAtTop, attachesAtTop(position), JSON.stringify(position));
+    }
   });
 });

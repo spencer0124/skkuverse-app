@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@\/(.*)$/, replacement: here('./src/$1') },
+      { find: /^@skkuverse\/sds$/, replacement: here('./test-support/sds.ts') },
       { find: /^@skkuverse\/([^/]+)$/, replacement: here('../../packages/$1/src') },
       { find: /^react-native-mmkv$/, replacement: here('./test-support/react-native-mmkv.ts') },
       { find: /^react-native$/, replacement: here('./test-support/react-native.ts') },

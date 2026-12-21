@@ -22,6 +22,23 @@ export function endsInPage(position: SheetPosition): boolean {
   return position.kind === 'stops' && position.stops[position.stops.length - 1]?.kind === 'page';
 }
 
+export function detentAttachesAtTop(detent: SheetDetent): detent is 'large' {
+  return detent === 'large';
+}
+
+export function attachesAtTop(position: SheetPosition): boolean {
+  switch (position.kind) {
+    case 'stops':
+      return endsInPage(position);
+    case 'fit':
+      return false;
+    case 'stuck':
+      return 'detent' in position && detentAttachesAtTop(position.detent);
+    case 'expandable':
+      return detentAttachesAtTop(position.detents[position.detents.length - 1]);
+  }
+}
+
 export const SHEET_DETENT_PERCENT: Readonly<Record<'small' | 'medium', number>> = {
   small: 45,
   medium: 65,
@@ -39,7 +56,7 @@ export function detentSnapPoint(
   largeHeight: number | null,
   overrides?: Partial<Record<'small' | 'medium', string | number>>,
 ): string | number {
-  if (detent === 'large') {
+  if (detentAttachesAtTop(detent)) {
     return largeHeight != null && largeHeight > 0
       ? largeHeight
       : `${SHEET_LARGE_PERCENT_FALLBACK}%`;
@@ -66,8 +83,7 @@ export function resolveSheetPosition(
 ): ResolvedSheetPosition {
   if (position.kind === 'stops') {
     const { stops } = position;
-    const attaches = endsInPage(position);
-    const gap = attaches ? 0 : floatGap;
+    const gap = attachesAtTop(position) ? 0 : floatGap;
     return {
       snapPoints: stops.map((stop) => {
         if (stop.kind === 'page') {
@@ -81,7 +97,7 @@ export function resolveSheetPosition(
       lastIndex: stops.length - 1,
       stopLabels: stops.map((stop) => stop.label),
       fillByIndex: stops.some((stop) => stop.fill !== undefined) ? stops.map((stop) => stop.fill ?? 0) : null,
-      attachesAtTop: attaches,
+      attachesAtTop: attachesAtTop(position),
       movesBetweenDetents: stops.length > 1,
     };
   }
@@ -111,7 +127,7 @@ export function resolveSheetPosition(
       lastIndex: 0,
       stopLabels: [],
       fillByIndex: null,
-      attachesAtTop: 'detent' in position && position.detent === 'large',
+      attachesAtTop: attachesAtTop(position),
       movesBetweenDetents: false,
     };
   }
@@ -125,7 +141,7 @@ export function resolveSheetPosition(
     lastIndex: detents.length - 1,
     stopLabels: [],
     fillByIndex: null,
-    attachesAtTop: detents[detents.length - 1] === 'large',
+    attachesAtTop: attachesAtTop(position),
     movesBetweenDetents: true,
   };
 }

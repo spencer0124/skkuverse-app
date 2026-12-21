@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@skkuverse/shared';
-import type { SheetDetent, SheetPosition } from '@skkuverse/sds';
+import { attachesAtTop, detentAttachesAtTop, type SheetDetent, type SheetPosition } from '@skkuverse/sds';
 import type { MapSheetEntry, MapSheetKind, MapSheetRequest, MapTaskState } from './sheet-stack.types';
 import type { MapSheetViewDef, MapSheetViewTable, SheetPresentation } from './sheet-views.types';
 import type { MapDetent } from './sheet-detents.constants';
@@ -93,16 +93,8 @@ export function coversTabBarOf(rootBodyShown: boolean): boolean {
 }
 
 export function floatingInset(position: SheetPosition, floatInset: number): number {
-  switch (position.kind) {
-    case 'expandable':
-      return position.detents[position.detents.length - 1] === 'large' ? 0 : floatInset;
-    case 'stuck':
-      return 'detent' in position && position.detent === 'large' ? 0 : floatInset;
-    case 'fit':
-      return floatInset;
-    case 'stops':
-      return 0;
-  }
+  if (position.kind === 'stops') return 0;
+  return attachesAtTop(position) ? 0 : floatInset;
 }
 
 export function locateAnchorTopOf(
@@ -114,7 +106,7 @@ export function locateAnchorTopOf(
 ): number {
   if (position.kind !== 'expandable') return 0;
   const detent = position.detents.includes(park) ? park : position.detents[0];
-  if (detent === 'large') return 0;
+  if (detentAttachesAtTop(detent)) return 0;
   const height = position.heights?.[detent] ?? `${defaults[detent]}%`;
   return Math.max(0, containerHeight - coveredHeight(height, containerHeight, floatingInset(position, floatInset)));
 }
@@ -138,12 +130,12 @@ export function restingInsetOf(
   const inset = floatingInset(position, floatInset);
   switch (position.kind) {
     case 'expandable':
-      return opening === 'large'
+      return detentAttachesAtTop(opening)
         ? 0
         : coveredHeight(position.heights?.[opening] ?? `${defaults[opening]}%`, containerHeight, inset);
     case 'stuck':
       if ('height' in position) return coveredHeight(position.height, containerHeight, inset);
-      return position.detent === 'large' ? 0 : coveredHeight(`${defaults[position.detent]}%`, containerHeight, inset);
+      return detentAttachesAtTop(position.detent) ? 0 : coveredHeight(`${defaults[position.detent]}%`, containerHeight, inset);
     case 'fit':
     case 'stops':
       return 0;

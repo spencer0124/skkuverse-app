@@ -11,6 +11,8 @@ export {
   type SheetStop,
   SHEET_DETENT_PERCENT,
   SHEET_LARGE_PERCENT_FALLBACK,
+  attachesAtTop,
+  detentAttachesAtTop,
   largeHeightOf,
   pageSpacerHeight,
 } from './detents';
