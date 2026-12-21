@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { handleSduiAction } from './web.service';
 
 const crashlytics = vi.hoisted(() => ({ logHandledError: vi.fn() }));
 
@@ -10,9 +11,7 @@ vi.mock('@/platform/handoff', () => ({ openExternalUrl: vi.fn() }));
 vi.mock('@/platform/ota', () => ({ isPrereleaseBuild: () => false }));
 
 describe('handleSduiAction map arm with no opener registered', () => {
-  it('reports the missing opener as a handled error', async () => {
-    const { handleSduiAction } = await import('./web.service');
-
+  it('reports the missing opener as a handled error', () => {
     handleSduiAction({ actionType: 'map', actionValue: '21402', source: 'sdui' });
 
     expect(crashlytics.logHandledError).toHaveBeenCalledTimes(1);

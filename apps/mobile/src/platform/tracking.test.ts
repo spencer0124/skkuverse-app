@@ -42,6 +42,9 @@ const answers = (...statuses: string[]) => {
   for (const status of statuses) tracking.getTrackingPermissionsAsync.mockResolvedValueOnce({ status });
 };
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./tracking');
+
 async function load() {
   vi.resetModules();
   return import('./tracking');

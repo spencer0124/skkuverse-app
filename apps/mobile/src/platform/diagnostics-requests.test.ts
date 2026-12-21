@@ -31,6 +31,9 @@ vi.mock('@react-native-firebase/crashlytics', () => ({
   recordError: phone.recordError,
 }));
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./diagnostics');
+
 const slowCalls = () => phone.logEvent.mock.calls.filter(([, name]) => name === 'slow_request').map(([, , params]) => params);
 
 function serverTaking(ms: number) {

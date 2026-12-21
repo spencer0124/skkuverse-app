@@ -45,6 +45,9 @@ vi.mock('@react-native-firebase/messaging', () => ({
 
 vi.mock('./handoff', () => ({ markHandoff: vi.fn() }));
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./messaging');
+
 async function load(os: 'ios' | 'android', version: number | string) {
   phone.os = os;
   phone.version = version;

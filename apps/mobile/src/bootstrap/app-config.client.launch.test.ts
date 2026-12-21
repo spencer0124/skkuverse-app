@@ -17,6 +17,9 @@ vi.mock('@skkuverse/shared', async (importOriginal) => {
 });
 vi.mock('expo-application', () => ({ nativeApplicationVersion: '3.6.1' }));
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./app-config.client');
+
 const STORE = 'https://apps.apple.com/app/id1';
 const blocking = { ios: { minVersion: '3.6.2', updateUrl: STORE, minOsVersion: '16.4' } };
 const passing = { ios: { minVersion: '3.6.0', updateUrl: STORE, minOsVersion: '16.4' } };

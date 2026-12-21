@@ -37,6 +37,9 @@ vi.mock('@react-native-firebase/crashlytics', () => ({
   recordError: phone.recordError,
 }));
 
+// The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
+await import('./diagnostics');
+
 const day = (date: string) => ({ from: Date.parse(`2026-12-${date}T00:00Z`), to: Date.parse(`2026-12-${date}T23:59Z`) });
 const daily = (date: string) => ({ kind: 'MXMetricPayload', ...day(date), json: JSON.stringify(fixtures.daily) });
 const hang = (date: string) => ({ kind: 'MXDiagnosticPayload', ...day(date), json: JSON.stringify(fixtures.hang) });
