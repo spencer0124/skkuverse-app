@@ -46,7 +46,8 @@ jobs:
         run: node scripts/store-baseline.mjs
       - run: yarn typecheck
       - run: yarn lint
-      - name: Suppressions record only shrinks
+      - name: Find the base commit
+        id: base
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
@@ -60,20 +61,26 @@ jobs:
             base=$(git merge-base origin/main HEAD)
             echo "::warning::No usable push base ($BEFORE); comparing with the merge base with main, $base."
           fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+      - name: Suppressions record only shrinks
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
           registry=scripts/eslint/sds-exceptions.cjs
-          if ! git diff --quiet "$base" -- "$registry"; then
+          if ! git diff --quiet "$BASE" -- "$registry"; then
             {
               echo "### \`$registry\` changed"
               echo
               echo '```diff'
-              git diff "$base" -- "$registry"
+              git diff "$BASE" -- "$registry"
               echo '```'
               echo
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-          node scripts/check-suppressions-ratchet.mjs "$base"
-          echo "ARCH_BASE=$base" >> "$GITHUB_ENV"
+          node scripts/check-suppressions-ratchet.mjs "$BASE"
       - run: yarn test
+        env:
+          ARCH_BASE: ${{ steps.base.outputs.sha }}
       - name: No .env file reaches a bundle
         run: node scripts/check-bundle-secrets.mjs
 

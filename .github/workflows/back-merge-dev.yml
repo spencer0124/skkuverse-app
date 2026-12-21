@@ -16,14 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: # zizmor: ignore[artipacked]
+        with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Fast-forward dev to main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git fetch origin main dev
           if git merge-base --is-ancestor origin/dev origin/main; then
-            git push origin origin/main:refs/heads/dev
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" origin/main:refs/heads/dev
             echo "dev fast-forwarded to main"
           else
             echo "::error::dev has diverged from main — manual back-merge needed"
