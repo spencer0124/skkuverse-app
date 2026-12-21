@@ -97,9 +97,17 @@ export function ladderFor(failure: AnonFailure): RetryLadder {
   }
 }
 
+function swallowLoggingFailure(log: () => void): void {
+  try {
+    log();
+  } catch {
+    return;
+  }
+}
+
 export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSession {
   let inFlight: Promise<boolean> | null = null;
-  let signing: Promise<unknown> | null = null;
+  let issuedSignIn: Promise<unknown> | null = null;
   let timer: unknown = null;
   let retryIndex = 0;
   let ladder: RetryLadder = 'transient';
@@ -172,10 +180,9 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     const startedAt = deps.now();
     const attemptNo = ++attempts;
     const report = (outcome: Omit<AnonAttemptReport, 'trigger' | 'attempt' | 'ms'>) => {
-      try {
-        deps.onAttempt({ trigger, attempt: attemptNo, ms: deps.now() - startedAt, ...outcome });
-      } catch {
-      }
+      swallowLoggingFailure(() =>
+        deps.onAttempt({ trigger, attempt: attemptNo, ms: deps.now() - startedAt, ...outcome }),
+      );
     };
     const failed = (error: unknown, probe: AppCheckProbe | null): false => {
       let failure: AnonFailure;
@@ -196,7 +203,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
 
     const end = (ok: boolean): boolean => {
       inFlight = null;
-      signing = null;
+      issuedSignIn = null;
       if (!ok) schedule();
       return ok;
     };
@@ -206,8 +213,8 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
         (probe): Promise<boolean> | boolean => {
           if (pauseDepth > 0 || deps.hasUser()) return deps.hasUser();
           if (!probe.ok && probeStopsSignIn(probe.kind)) return failed(undefined, probe);
-          signing = callSignIn();
-          return signing.then(
+          issuedSignIn = callSignIn();
+          return issuedSignIn.then(
             () => {
               recordSuccess();
               report({ result: 'ok', ...probeFailureOf(probe) });
@@ -268,7 +275,7 @@ export function createAnonymousSession(deps: AnonymousSessionDeps): AnonymousSes
     async pause() {
       pauseDepth++;
       cancelTimer();
-      if (signing) await inFlight;
+      if (issuedSignIn) await inFlight;
     },
 
     resume() {

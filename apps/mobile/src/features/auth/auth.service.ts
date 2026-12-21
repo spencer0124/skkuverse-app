@@ -48,7 +48,7 @@ import {
   type AnonFailureClass,
   type GoogleSignInErrorCode,
 } from './sign-in-errors.rules';
-import { NO_PRE_UNREGISTER, startPreUnregister } from './pre-unregister.rules';
+import { NO_PRE_UNREGISTER, startPreUnregister, type PreUnregister } from './pre-unregister.rules';
 import type {
   AuthFlowScope,
   DeleteAccountFeedback,
@@ -59,7 +59,7 @@ import type {
 import { GOOGLE_WEB_CLIENT_ID } from '../../../config/constants';
 import { markHandoff } from '@/platform/handoff';
 
-const reportedAnonClasses = new Set<AnonFailureClass>();
+const anonClassesAlreadyLogged = new Set<AnonFailureClass>();
 
 export const anonymousSession = createAnonymousSession({
   hasUser: () => getAuth().currentUser !== null,
@@ -80,8 +80,8 @@ export const anonymousSession = createAnonymousSession({
       ms: report.ms,
       first_launch: isFirstLaunch(),
     });
-    if (report.result === 'ok' || reportedAnonClasses.has(report.result)) return;
-    reportedAnonClasses.add(report.result);
+    if (report.result === 'ok' || anonClassesAlreadyLogged.has(report.result)) return;
+    anonClassesAlreadyLogged.add(report.result);
     const error = report.error ?? new Error(`App Check probe ${report.acKind ?? 'failed'}${report.code ? ` ${report.code}` : ''}`);
     logHandledError(`auth/anon-signin/${report.result}`, error);
   },
@@ -253,7 +253,23 @@ export async function signOutFromGoogle() {
   }
 }
 
-const PRE_UNREGISTER_SETTLE_MS = 4_000;
+const PRE_UNREGISTER_WAIT_AFTER_SHEET_MS = 4_000;
+
+function startAnonDevicePreUnregister(scope: AuthFlowScope, deviceId: string | null): PreUnregister {
+  const { fcmToken, isTokenRegistered, permissionStatus } = useNotificationStore.getState();
+  const mayHaveDoc = fcmToken !== null || isTokenRegistered || permissionStatus !== 'notDetermined';
+  const signedIn = getAuth().currentUser !== null;
+  if (!deviceId || !mayHaveDoc || !signedIn) return NO_PRE_UNREGISTER;
+  return startPreUnregister({
+    run: (signal, onIssued) =>
+      unregisterDevice(deviceId, signal, onIssued).catch((err) => {
+        logHandledError(`${scope}/pre-unregister-anon-device`, err);
+      }),
+    timeoutMs: PRE_UNREGISTER_WAIT_AFTER_SHEET_MS,
+    onLandTimeout: () =>
+      logHandledError(`${scope}/pre-unregister-timeout`, new Error('phase A did not land')),
+  });
+}
 
 export async function signInWithDeviceMigration(
   scope: AuthFlowScope,
@@ -263,23 +279,7 @@ export async function signInWithDeviceMigration(
   let result: UserCredential;
   let preUnregister = NO_PRE_UNREGISTER;
   try {
-    const { fcmToken, isTokenRegistered, permissionStatus } =
-      useNotificationStore.getState();
-    const mayHaveDoc =
-      fcmToken !== null || isTokenRegistered || permissionStatus !== 'notDetermined';
-    const signedIn = getAuth().currentUser !== null;
-    preUnregister =
-      deviceId && mayHaveDoc && signedIn
-        ? startPreUnregister({
-            run: (signal, onIssued) =>
-              unregisterDevice(deviceId, signal, onIssued).catch((err) => {
-                logHandledError(`${scope}/pre-unregister-anon-device`, err);
-              }),
-            timeoutMs: PRE_UNREGISTER_SETTLE_MS,
-            onLandTimeout: () =>
-              logHandledError(`${scope}/pre-unregister-timeout`, new Error('phase A did not land')),
-          })
-        : NO_PRE_UNREGISTER;
+    preUnregister = startAnonDevicePreUnregister(scope, deviceId);
 
     result = await signInWithGoogle({ beforeAccountSwitch: preUnregister.landed });
     await preUnregister.issued();
@@ -348,6 +348,10 @@ export async function classifyAndRestoreOnboarding(
 
 const REGION = 'asia-northeast3';
 
+function clearMiniAppOptInsBeforeUidChange() {
+  useSettingsStore.getState().clearMiniAppOptIns();
+}
+
 export async function deleteAccount(
   feedback?: DeleteAccountFeedback,
 ): Promise<void> {
@@ -360,7 +364,7 @@ export async function deleteAccount(
     >(fns, 'deleteAccount');
     await callable({ feedback });
 
-    useSettingsStore.getState().clearMiniAppOptIns();
+    clearMiniAppOptInsBeforeUidChange();
 
     // Revoking needs an active Google session, so it runs before signOut.
     try {

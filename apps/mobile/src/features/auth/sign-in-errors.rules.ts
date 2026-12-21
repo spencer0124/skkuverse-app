@@ -49,7 +49,9 @@ export type NativeStatusCodes = {
   PLAY_SERVICES_NOT_AVAILABLE: string;
 };
 
-const GOOGLE_NETWORK_CODES = new Set(['7', '-1001', '-1003', '-1004', '-1005', '-1009', '-1020']);
+const ANDROID_NETWORK_ERROR_STATUS = '7';
+const IOS_NSURLERROR_NETWORK_CODES = ['-1001', '-1003', '-1004', '-1005', '-1009', '-1020'];
+const GOOGLE_NETWORK_CODES = new Set([ANDROID_NETWORK_ERROR_STATUS, ...IOS_NSURLERROR_NETWORK_CODES]);
 
 const FIREBASE_NETWORK_CODE = 'auth/network-request-failed';
 const FIREBASE_QUOTA_CODES = new Set(['auth/too-many-requests', 'auth/quota-exceeded']);
@@ -174,14 +176,14 @@ export function signInErrorClass(code: GoogleSignInErrorCode): AuthFailureClass 
   }
 }
 
-const SIGN_IN_INSTEAD_OF_LINK = new Set([
-  'auth/credential-already-in-use',
-  'auth/email-already-in-use',
+const RETURNING_STUDENT_CODES = ['auth/credential-already-in-use', 'auth/email-already-in-use'];
+const DEAD_ANONYMOUS_USER_CODES = [
   'auth/user-not-found',
   'auth/user-disabled',
   'auth/user-token-expired',
   'auth/invalid-user-token',
-]);
+];
+const SIGN_IN_INSTEAD_OF_LINK = new Set([...RETURNING_STUDENT_CODES, ...DEAD_ANONYMOUS_USER_CODES]);
 
 export function shouldSignInInsteadOfLink(err: unknown): boolean {
   const code = codeOf(err);
