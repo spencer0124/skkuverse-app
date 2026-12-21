@@ -16,7 +16,8 @@ export function useCollapsingTitle() {
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentInset } = event.nativeEvent;
-      const shouldShow = contentOffset.y + contentInset.top > titleBottom.current;
+      const visibleTop = contentOffset.y + contentInset.top;
+      const shouldShow = visibleTop > titleBottom.current;
       if (shouldShow === isShown.current) return;
       isShown.current = shouldShow;
       Animated.timing(opacity, { toValue: shouldShow ? 1 : 0, duration: FADE_MS, useNativeDriver: true }).start();

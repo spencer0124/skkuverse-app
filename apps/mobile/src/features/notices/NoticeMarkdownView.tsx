@@ -20,6 +20,7 @@ import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rul
 import { toLinkContact, toTextSegments } from './notice-contacts.rules';
 import type { NoticeContact } from './notice-refs.types';
 import { toImageSizeHint } from './markdown-image.rules';
+import { NOTICE_BODY_HORIZONTAL_INSET } from './notice-body.constants';
 import { RefererImage } from './components/RefererImage';
 
 interface Props {
@@ -251,7 +252,7 @@ const NO_CONTACTS: NoticeContact[] = [];
 
 export function NoticeMarkdownView({ markdown, sourceUrl, onCopyText, contacts, onContactPress, onLinkOpen }: Props) {
   const { width } = useWindowDimensions();
-  const contentWidth = width - 40;
+  const contentWidth = width - NOTICE_BODY_HORIZONTAL_INSET * 2;
   const noop = useMemo(() => () => {}, []);
   const color = useSemanticColors();
   const markdownStyles = useMemo(() => markdownStylesFor(color), [color]);

@@ -23,7 +23,7 @@ export function canPreview(name: string): boolean {
 const FILES_ORIGIN = 'https://files.skkuverse.com';
 const PROXY_ATTACHMENT_PATH = '/notices/proxy/attachment';
 
-const THUMBNAIL_OPTIONS = 'width=216,height=216,fit=cover,gravity=auto,format=auto,anim=false';
+const EDGE_ALLOWLISTED_THUMBNAIL_TRANSFORM = 'width=216,height=216,fit=cover,gravity=auto,format=auto,anim=false';
 
 export function buildAttachmentUrl(
   url: string,
@@ -38,5 +38,5 @@ export function buildAttachmentUrl(
 
 export function buildThumbnailUrl({ url, referer }: NoticeImage): string {
   const params = new URLSearchParams({ url, referer, mode: 'inline' });
-  return `${FILES_ORIGIN}/cdn-cgi/image/${THUMBNAIL_OPTIONS}${PROXY_ATTACHMENT_PATH}?${params.toString()}`;
+  return `${FILES_ORIGIN}/cdn-cgi/image/${EDGE_ALLOWLISTED_THUMBNAIL_TRANSFORM}${PROXY_ATTACHMENT_PATH}?${params.toString()}`;
 }

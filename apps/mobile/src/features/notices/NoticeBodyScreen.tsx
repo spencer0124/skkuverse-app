@@ -5,6 +5,7 @@ import { Toast, createThemedStyles } from '@skkuverse/sds';
 import { NoticeEmptyState } from './NoticeEmptyState';
 import { NoticeListSkeleton } from './NoticeListSkeleton';
 import { NoticeMarkdownView } from './NoticeMarkdownView';
+import { NOTICE_BODY_HORIZONTAL_INSET } from './notice-body.constants';
 import { NoticeContactSheet } from './components/NoticeContactSheet';
 import { useNoticeBodyScreen } from './useNoticeBodyScreen';
 
@@ -67,7 +68,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     paddingBottom: SdsSpacing.x8,
   },
   body: {
-    paddingHorizontal: SdsSpacing.gutter,
+    paddingHorizontal: NOTICE_BODY_HORIZONTAL_INSET,
     paddingTop: SdsSpacing.x4,
   },
 }));
