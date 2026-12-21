@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { useSettingsStore, type TabRoute } from '@skkuverse/shared';
-import { logTabSwitch } from '@/platform/analytics';
+import { logNativeTabSwitch } from '@/platform/analytics';
 import { IS_NATIVE_TABS_ACTIVE } from './shell.service';
 
 export function useTabFocusTracking(tab: TabRoute) {
@@ -10,7 +10,7 @@ export function useTabFocusTracking(tab: TabRoute) {
   useFocusEffect(
     useCallback(() => {
       if (!IS_NATIVE_TABS_ACTIVE) return;
-      logTabSwitch(tab, { withCause: false });
+      logNativeTabSwitch(tab);
       setLastTab(tab);
     }, [tab, setLastTab]),
   );

@@ -126,7 +126,7 @@ export function setAuthState(state: 'anon' | 'google' | 'signed_out') {
   setUserProperty(getAnalytics(), 'auth_state', state).catch(() => {});
 }
 
-let lastTab: string | undefined;
+let lastTab: TabRoute | undefined;
 let tabVisit = 0;
 let tabSwitchMark: TabSwitchMark | null = null;
 
@@ -138,13 +138,21 @@ export function markTabSwitch(tab: TabRoute, cause: TabSwitchCause) {
   tabSwitchMark = { tab, cause, at: Date.now() };
 }
 
-export function logTabSwitch(tabName: string, { withCause = true }: { withCause?: boolean } = {}) {
-  if (tabName === lastTab) return;
-  lastTab = tabName;
+function logTabSwitch(tab: TabRoute, withCause: boolean) {
+  if (tab === lastTab) return;
+  lastTab = tab;
   tabVisit += 1;
-  const params = tabSwitchParams(tabName, tabSwitchMark, Date.now(), { withCause });
+  const params = tabSwitchParams(tab, tabSwitchMark, Date.now(), { withCause });
   tabSwitchMark = null;
   logEvent('tab_switch', params);
+}
+
+export function logSharedMapTabSwitch(tab: TabRoute) {
+  logTabSwitch(tab, true);
+}
+
+export function logNativeTabSwitch(tab: TabRoute) {
+  logTabSwitch(tab, false);
 }
 
 export function logCampusSwitch(campus: string) {

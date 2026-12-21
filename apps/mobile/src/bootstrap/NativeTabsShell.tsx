@@ -11,7 +11,7 @@ import { useBackMenuTitle } from "@/bootstrap/useBackMenuTitle";
 import { useTabLayout } from "@/bootstrap/useTabLayout";
 import { useTabSegments } from "@/bootstrap/useTabSegments";
 import { useNoticesAccessory } from "@/features/notices/useNoticesAccessory";
-import { logTabSwitch } from "@/platform/analytics";
+import { logNativeTabSwitch } from "@/platform/analytics";
 import { NoticesAccessoryBar } from "@/features/notices/NoticesAccessoryBar";
 import { Txt, useSemanticColors } from '@skkuverse/sds';
 
@@ -115,7 +115,7 @@ export function NativeTabsShell() {
           const route = state.routes[state.index];
           const mapped = route?.name ? screenToTabRoute(route.name) : null;
           if (mapped) {
-            logTabSwitch(mapped, { withCause: false });
+            logNativeTabSwitch(mapped);
             setLastTab(mapped);
           }
         },

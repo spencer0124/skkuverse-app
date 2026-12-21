@@ -18,7 +18,7 @@ import type { MapSheetViewTable } from '@/features/map/sheet-views.types';
 import { useNoticesAccessory } from '@/features/notices/useNoticesAccessory';
 import { TransitPlaceFeed } from '@/features/transit/TransitPlaceFeed';
 import { TransitSheetViews } from '@/features/transit/TransitSheetViews';
-import { logTabSwitch } from '@/platform/analytics';
+import { logSharedMapTabSwitch } from '@/platform/analytics';
 import { useScreenReader } from '@/platform/useScreenReader';
 import { SharedMapTabBar, useGlassChrome, useKeyboardShown } from './SharedMapTabBar';
 import {
@@ -99,7 +99,7 @@ export function SharedMapShell() {
 
   useEffect(() => {
     if (!tabRoute) return;
-    logTabSwitch(tabRoute);
+    logSharedMapTabSwitch(tabRoute);
     setLastTab(tabRoute);
   }, [tabRoute, setLastTab]);
 
