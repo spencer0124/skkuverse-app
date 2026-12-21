@@ -92,14 +92,20 @@ export function useCampusReconciliation({
     [mapConfig, moveTo, cameraDefaults],
   );
 
-  const suppressNextCampusFocus = useRef(false);
+  const cameraOnCampus = useRef<Campus | null>(null);
+  const selectCampus = useCallback(
+    (campus: Campus, camera: 'alreadyThere' | 'focus') => {
+      cameraOnCampus.current = camera === 'alreadyThere' ? campus : null;
+      setSelectedCampus(campus);
+      logCampusSwitch(campus);
+    },
+    [setSelectedCampus],
+  );
 
   useEffect(() => {
-    if (suppressNextCampusFocus.current) {
-      suppressNextCampusFocus.current = false;
-      return;
-    }
-    focusCampus(selectedCampus);
+    const cameraThere = cameraOnCampus.current === selectedCampus;
+    cameraOnCampus.current = null;
+    if (!cameraThere) focusCampus(selectedCampus);
   }, [selectedCampus, focusCampus]);
 
   const suggestion = activeTab === 'map' ? mapTask.suggestion : null;
@@ -124,9 +130,7 @@ export function useCampusReconciliation({
           dispatchTask('map', { type: 'resetSuggestion' });
           return;
         case 'switch':
-          suppressNextCampusFocus.current = true;
-          setSelectedCampus(decision.campus);
-          logCampusSwitch(decision.campus);
+          selectCampus(decision.campus, 'alreadyThere');
           dispatchTask('map', { type: 'suggest', suggestion: null });
           return;
         case 'show':
@@ -145,13 +149,11 @@ export function useCampusReconciliation({
     dispatchTask('map', { type: 'resetSuggestion' });
 
     if (campus !== selectedCampus) {
-      suppressNextCampusFocus.current = variant === 'switch';
-      setSelectedCampus(campus);
-      logCampusSwitch(campus);
+      selectCampus(campus, variant === 'switch' ? 'alreadyThere' : 'focus');
       return;
     }
     focusCampus(campus);
-  }, [suggestion, selectedCampus, setSelectedCampus, focusCampus, dispatchTask]);
+  }, [suggestion, selectedCampus, selectCampus, focusCampus, dispatchTask]);
 
   const handleLocatePress = useCallback(async () => {
     logCampusContentSelect({ content_type: 'locate_button', item_id: `from:${trackingMode}` });
@@ -184,15 +186,14 @@ export function useCampusReconciliation({
         focusCampus(campusId);
         return;
       }
-      setSelectedCampus(campusId);
-      logCampusSwitch(campusId);
+      selectCampus(campusId, 'focus');
     },
-    [selectedCampus, setSelectedCampus, silenceSuggestions, focusCampus, dispatchTask, applyCameraRequest],
+    [selectedCampus, selectCampus, silenceSuggestions, focusCampus, dispatchTask, applyCameraRequest],
   );
 
   return {
     focusCampus,
-    suppressNextCampusFocus,
+    selectCampus,
     suggestion,
     handleCameraIdle,
     handleSuggestionAccept,

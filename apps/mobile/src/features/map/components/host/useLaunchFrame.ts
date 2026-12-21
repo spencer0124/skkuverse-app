@@ -1,6 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Campus } from '@skkuverse/shared';
-import { logCampusSwitch } from '@/platform/analytics';
 import type { CameraRequestEvent, CameraRequestKind } from '../../camera-request.rules';
 import type { MapPadding } from '../../camera-move.rules';
 import { campusToFollowAtLaunch, launchCameraOf } from '../../launch-camera.rules';
@@ -19,9 +18,8 @@ interface UseLaunchFrameInputs {
   activeTab: MapTabId;
   activeTask: MapTaskState;
   selectedCampus: Campus;
-  setSelectedCampus: (campus: Campus) => void;
+  selectCampus: (campus: Campus, camera: 'alreadyThere' | 'focus') => void;
   cameraTaken: RefObject<boolean>;
-  suppressNextCampusFocusRef: RefObject<boolean>;
   moveTo: (target: MapChipCamera, options: { request: CameraRequestKind | null }) => void;
   focusCampus: (campusId: Campus, durationMs?: number) => void;
   showUserLocation: () => void;
@@ -37,9 +35,8 @@ export function useLaunchFrame({
   activeTab,
   activeTask,
   selectedCampus,
-  setSelectedCampus,
+  selectCampus,
   cameraTaken,
-  suppressNextCampusFocusRef,
   moveTo,
   focusCampus,
   showUserLocation,
@@ -59,11 +56,7 @@ export function useLaunchFrame({
     if (topEntry(activeTask) || cameraTaken.current) return;
     if (launch.kind === 'user') {
       const follow = campusToFollowAtLaunch(launch, selectedCampus);
-      if (follow) {
-        suppressNextCampusFocusRef.current = true;
-        setSelectedCampus(follow);
-        logCampusSwitch(follow);
-      }
+      if (follow) selectCampus(follow, 'alreadyThere');
       moveTo(launchCameraOf(launch, mapConfig.campuses, selectedCampus), { request: 'launch' });
       showUserLocation();
       return;
@@ -78,9 +71,8 @@ export function useLaunchFrame({
     showUserLocation,
     focusCampus,
     selectedCampus,
-    setSelectedCampus,
+    selectCampus,
     cameraTaken,
-    suppressNextCampusFocusRef,
   ]);
 
   const appliedPadding = useRef<MapPadding | undefined>(undefined);

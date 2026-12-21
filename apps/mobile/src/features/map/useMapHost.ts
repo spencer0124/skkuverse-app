@@ -131,7 +131,7 @@ export function useMapHost({
 
   const {
     focusCampus,
-    suppressNextCampusFocus,
+    selectCampus,
     suggestion,
     handleCameraIdle,
     handleSuggestionAccept,
@@ -166,9 +166,8 @@ export function useMapHost({
     activeTab,
     activeTask,
     selectedCampus,
-    setSelectedCampus,
+    selectCampus,
     cameraTaken,
-    suppressNextCampusFocusRef: suppressNextCampusFocus,
     moveTo,
     focusCampus,
     showUserLocation,
