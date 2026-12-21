@@ -163,6 +163,7 @@ export const SdsPalette = {
     toastWarning: '#FFA726',
     glassTintLight: '#FFFFFFB8',
     glassTintDark: '#16171BB8',
+    darkBackdrop: '#003626',
   },
 } as const satisfies PaletteShape;
 

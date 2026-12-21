@@ -3,9 +3,6 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { SdsPalette, SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 
-// eslint-disable-next-line sds/no-static-theme -- the backdrop must stay dark in both schemes, which no role does
-const DARK_BACKDROP = SdsPalette.pine[1000].light;
-
 export function Section({
   title,
   note,
@@ -73,7 +70,7 @@ export const useStyles = createThemedStyles(({ color }) => ({
     gap: SdsSpacing.x1,
   },
   darkBackdrop: {
-    backgroundColor: DARK_BACKDROP,
+    backgroundColor: SdsPalette.static.darkBackdrop,
     padding: SdsSpacing.x3,
     borderRadius: SdsRadius.r3,
   },

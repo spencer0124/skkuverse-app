@@ -40,6 +40,10 @@ describe('SdsPalette', () => {
     }
   });
 
+  it('holds the dark backdrop at the light value of pine 1000', () => {
+    expect(staticColors.darkBackdrop).toBe(SdsPalette.pine[1000].light);
+  });
+
   it('moves every step further from the background than the one before', () => {
     for (const hue of Object.keys(hues)) {
       const steps = stepsOf(hue);
