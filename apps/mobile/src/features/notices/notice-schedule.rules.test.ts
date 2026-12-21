@@ -26,11 +26,11 @@ const kst = (iso: string) => new Date(`${iso}+09:00`);
 const THURSDAY_NOW = kst('2026-11-26T14:00:00');
 
 function entry(overrides: Partial<NoticeScheduleEntry> = {}): NoticeScheduleEntry {
-  return { id: 'x', title: 'x', status: 'scheduled', occurrences: [], omittedCount: 0, ...overrides };
+  return { id: 'x', title: 'x', status: 'scheduled', occurrences: [], omittedCount: 0, ...overrides } as NoticeScheduleEntry;
 }
 
 function plain(start?: NoticeSchedulePoint, end?: NoticeSchedulePoint): NoticeScheduleEntry {
-  return entry({ start, end, occurrences: [{ start, end }] });
+  return entry({ start, end, occurrences: [{ start, end } as NoticeScheduleSpan] });
 }
 
 const at = (date: string, time?: string): NoticeSchedulePoint => (time === undefined ? { date } : { date, time });
@@ -72,6 +72,7 @@ describe('decideSchedulePhase', () => {
     ['a deadline of 13:59 today, over', plain(undefined, at('2026-11-26', '13:59')), 'past'],
     ['a deadline of 14:01 today, open', plain(undefined, at('2026-11-26', '14:01')), 'ongoing'],
     ['a deadline with no time today', plain(undefined, at('2026-11-26')), 'ongoing'],
+    ['a deadline whose time is not HH:MM, read as no time', plain(undefined, at('2026-11-26', '7:00')), 'ongoing'],
   ])('reads %s', (_name, input, expected) => {
     const phase = decideSchedulePhase(input, THURSDAY_NOW);
 

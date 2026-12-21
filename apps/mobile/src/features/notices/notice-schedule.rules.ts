@@ -1,4 +1,4 @@
-import { KST_OFFSET_MS, kstDate } from '@skkuverse/shared';
+import { KST_OFFSET_MS, kstDate, toMinutesOfDay } from '@skkuverse/shared';
 import {
   MIN_SCHEDULE_FOLDED_ROWS,
   SCHEDULE_KEPT_AHEAD_ROWS,
@@ -27,8 +27,8 @@ import type {
 const MS_PER_DAY = 86_400_000;
 const MS_PER_MINUTE = 60_000;
 const DAYS_PER_WEEK = 7;
-const MINUTES_PER_HOUR = 60;
-const TIME_RE = /^(\d{1,2}):(\d{2})$/;
+const END_OF_DAY_TIME = '24:00';
+const END_OF_DAY_MINUTES = MS_PER_DAY / MS_PER_MINUTE;
 const META_SEPARATOR = ' · ';
 
 function dayMs(date: string): number {
@@ -46,8 +46,7 @@ function lastDayOfMonth(year: number, month: number): number {
 
 function minutesOf(time: string | undefined): number | null {
   if (time === undefined) return null;
-  const match = TIME_RE.exec(time);
-  return match === null ? null : Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
+  return time === END_OF_DAY_TIME ? END_OF_DAY_MINUTES : toMinutesOfDay(time);
 }
 
 function lastDayOf(point: NoticeSchedulePoint): string {

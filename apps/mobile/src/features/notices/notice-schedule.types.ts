@@ -11,16 +11,33 @@ export type NoticeScheduleFrequency = (typeof SCHEDULE_FREQUENCIES)[number];
 export type NoticeScheduleWeekday = (typeof SCHEDULE_WEEKDAYS)[number];
 export type SundayZeroWeekday = (typeof SUNDAY_ZERO_WEEKDAYS)[number];
 
-export interface NoticeSchedulePoint {
+export type SeoulClockTime = string;
+
+export interface NoticeScheduleExactPoint {
   date: string;
-  time?: string;
-  latest?: string;
+  time?: SeoulClockTime;
+  latest?: undefined;
 }
 
-export interface NoticeScheduleSpan {
-  start?: NoticeSchedulePoint;
+export interface NoticeSchedulePeriodPoint {
+  date: string;
+  latest: string;
+  time?: undefined;
+}
+
+export type NoticeSchedulePoint = NoticeScheduleExactPoint | NoticeSchedulePeriodPoint;
+
+export interface NoticeScheduleStartedSpan {
+  start: NoticeSchedulePoint;
   end?: NoticeSchedulePoint;
 }
+
+export interface NoticeScheduleDeadlineSpan {
+  start?: undefined;
+  end: NoticeSchedulePoint;
+}
+
+export type NoticeScheduleSpan = NoticeScheduleStartedSpan | NoticeScheduleDeadlineSpan;
 
 export interface NoticeSchedulePlace {
   text: string;
@@ -34,21 +51,22 @@ export interface NoticeScheduleRrule {
   until?: string;
 }
 
-export interface NoticeScheduleEntry extends NoticeScheduleSpan {
+export type EndlessSeries = null;
+
+interface NoticeScheduleEntryFields {
   id: string;
   title: string;
   status: NoticeScheduleStatus;
   rrule?: NoticeScheduleRrule;
   exdate?: string[];
   place?: NoticeSchedulePlace;
-  places?: NoticeSchedulePlace[];
   occurrences: NoticeScheduleSpan[];
-  omittedCount: number | null;
+  omittedCount: number | EndlessSeries;
 }
 
-export interface NoticeScheduleItem extends NoticeScheduleEntry {
-  parts?: NoticeScheduleEntry[];
-}
+export type NoticeScheduleEntry = NoticeScheduleEntryFields & NoticeScheduleSpan;
+
+export type NoticeScheduleItem = NoticeScheduleEntry & { parts?: NoticeScheduleEntry[] };
 
 export type NoticeSchedulePhase = 'past' | 'ongoing' | 'upcoming';
 

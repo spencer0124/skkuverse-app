@@ -41,11 +41,21 @@ const v1Item = {
   place: { text: '국제관 9B217', name: '국제관', mapTarget: { skkuId: 9, spaceCd: '9B217' } },
 };
 
+const UNREAD_KEYS = ['rdate', 'gaps', 'places'];
+
+function withoutUnread(entry: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(entry)
+      .filter(([key]) => !UNREAD_KEYS.includes(key))
+      .map(([key, value]) => [key, key === 'parts' && Array.isArray(value) ? value.map(withoutUnread) : value]),
+  );
+}
+
 describe('noticeDetailSchema schedule', () => {
   it('keeps what it draws of the schedule the server serves: a series, a deadline, a gap, parts and a latest day', () => {
     const detail = noticeDetailSchema.parse(scheduleDetail.data);
 
-    expect(detail.schedule).toEqual(scheduleDetail.data.schedule.map(({ rdate: _rdate, gaps: _gaps, ...read }) => read));
+    expect(detail.schedule).toEqual(scheduleDetail.data.schedule.map(withoutUnread));
   });
 
   it('keeps a plain item as the server sent it', () => {
@@ -98,6 +108,23 @@ describe('noticeDetailSchema schedule', () => {
     ['a negative omitted count', { ...goodItem, omittedCount: -1 }],
   ])('drops an item with %s and keeps the rest', (_name, bad) => {
     const detail = noticeDetailSchema.parse({ ...base, schedule: [bad, goodItem] });
+
+    expect(detail.schedule).toEqual([goodItem]);
+  });
+
+  it('reads a point with a latest day as a period, dropping the time beside it', () => {
+    const period = { date: '2026-12-01', latest: '2026-12-10' };
+    const raw = { ...goodItem, start: { ...period, time: '09:00' }, end: undefined, occurrences: [{ start: { ...period, time: '09:00' } }] };
+
+    const detail = noticeDetailSchema.parse({ ...base, schedule: [raw] });
+
+    expect(detail.schedule).toEqual([{ ...goodItem, start: period, end: undefined, occurrences: [{ start: period }] }]);
+  });
+
+  it('drops an occurrence with neither a start nor an end and keeps its item', () => {
+    const raw = { ...goodItem, occurrences: [{}, goodItem.occurrences[0]] };
+
+    const detail = noticeDetailSchema.parse({ ...base, schedule: [raw] });
 
     expect(detail.schedule).toEqual([goodItem]);
   });

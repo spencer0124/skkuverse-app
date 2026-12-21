@@ -8,8 +8,16 @@ export function oneOf<const V extends readonly string[]>(values: V) {
 }
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-export const schedulePointSchema = z.object({ date: isoDate, time: z.string().optional(), latest: isoDate.optional() });
-const span = { start: schedulePointSchema.optional(), end: schedulePointSchema.optional() };
+const absent = z.undefined().optional();
+
+export const schedulePointSchema = z.union([
+  z.object({ date: isoDate, latest: isoDate }),
+  z.object({ date: isoDate, time: z.string().optional(), latest: absent }),
+]);
+
+const startedSpan = { start: schedulePointSchema, end: schedulePointSchema.optional() };
+const deadlineSpan = { start: absent, end: schedulePointSchema };
+const spanSchema = z.union([z.object(startedSpan), z.object(deadlineSpan)]);
 
 export const schedulePlaceSchema = z.object({
   text: z.string(),
@@ -17,11 +25,10 @@ export const schedulePlaceSchema = z.object({
   mapTarget: z.object({ skkuId: z.number(), spaceCd: z.string().nullable() }).nullable(),
 });
 
-const entryShape = {
+const wireEntrySubset = {
   id: z.string(),
   title: z.string(),
   status: oneOf(SCHEDULE_STATUSES),
-  ...span,
   rrule: z
     .object({
       freq: oneOf(SCHEDULE_FREQUENCIES),
@@ -31,19 +38,15 @@ const entryShape = {
     .optional(),
   exdate: tolerantArray(isoDate, 'notices.detail.schedule.exdate').optional(),
   place: schedulePlaceSchema.optional(),
-  places: tolerantArray(schedulePlaceSchema, 'notices.detail.schedule.places').optional(),
-  occurrences: tolerantArray(z.object(span), 'notices.detail.schedule.occurrences'),
+  occurrences: tolerantArray(spanSchema, 'notices.detail.schedule.occurrences'),
   omittedCount: z.number().int().min(0).nullable(),
 };
 
-function hasDay(entry: { start?: unknown; end?: unknown; rrule?: unknown }): boolean {
-  return entry.start !== undefined || (entry.end !== undefined && entry.rrule === undefined);
-}
-
-const entrySchema = z.object(entryShape).refine(hasDay);
-const itemSchema = z
-  .object({ ...entryShape, parts: tolerantArray(entrySchema, 'notices.detail.schedule.parts').optional() })
-  .refine(hasDay);
+const startedEntry = z.object({ ...wireEntrySubset, ...startedSpan });
+const deadlineEntry = z.object({ ...wireEntrySubset, ...deadlineSpan, rrule: absent });
+const entrySchema = z.union([startedEntry, deadlineEntry]);
+const parts = { parts: tolerantArray(entrySchema, 'notices.detail.schedule.parts').optional() };
+const itemSchema = z.union([startedEntry.extend(parts), deadlineEntry.extend(parts)]);
 
 export const noticeScheduleSchema = tolerantArray(itemSchema, 'notices.detail.schedule')
   .nullable()
