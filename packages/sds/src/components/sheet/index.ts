@@ -8,6 +8,8 @@ export { useSheetBottomInset } from './useSheetBottomInset';
 export {
   type SheetDetent,
   type SheetPosition,
+  type CoveredStop,
+  type PageStop,
   type SheetStop,
   SHEET_DETENT_PERCENT,
   SHEET_LARGE_PERCENT_FALLBACK,

@@ -1,4 +1,4 @@
-import type { SheetPosition, SheetStop } from '@skkuverse/sds';
+import type { CoveredStop, PageStop, SheetPosition } from '@skkuverse/sds';
 import {
   MAP_DETENT_RANK,
   MID_PERCENT,
@@ -83,6 +83,23 @@ export function coveredHeightAt(level: MapDetent, chrome: 'world' | 'taskField',
   }
 }
 
+interface LevelStop<Stop> {
+  level: MapDetent;
+  stop: Stop;
+}
+
+function withoutCrowdedStops(stops: readonly LevelStop<CoveredStop>[]): LevelStop<CoveredStop>[] {
+  const kept: LevelStop<CoveredStop>[] = [];
+  let below = -Infinity;
+  for (const entry of stops) {
+    const height = typeof entry.stop.height === 'number' ? entry.stop.height : null;
+    if (height !== null && kept.length > 0 && height < below + 1) continue;
+    if (height !== null) below = height;
+    kept.push(entry);
+  }
+  return kept;
+}
+
 export function toMapSheetStops(
   body: MapSheetProfile | null,
   root: MapSheetProfile,
@@ -90,29 +107,23 @@ export function toMapSheetStops(
   labels: Readonly<Record<MapDetent, string>>,
 ): MapSheetStops {
   const profile = body ?? root;
-  const stopOf = (level: MapDetent): SheetStop =>
-    level === 'page'
-      ? { kind: 'page', label: labels.page, fill: fillOf(profile, level) }
-      : { kind: 'covered', height: coveredHeightAt(level, profile.chrome, m), label: labels[level], fill: fillOf(profile, level) };
-  const all = profile.levels.map((level) => ({ level, stop: stopOf(level) }));
-  let kept: typeof all = [];
-  let below = -Infinity;
-  for (const entry of all) {
-    const height = entry.stop.kind === 'covered' && typeof entry.stop.height === 'number' ? entry.stop.height : null;
-    if (height !== null && kept.length > 0 && height < below + 1) continue;
-    if (height !== null) below = height;
-    kept.push(entry);
+  const covered: LevelStop<CoveredStop>[] = [];
+  let page: LevelStop<PageStop> | null = null;
+  for (const level of profile.levels) {
+    const fill = fillOf(profile, level);
+    if (level === 'page') page = { level, stop: { kind: 'page', label: labels.page, fill } };
+    else covered.push({ level, stop: { kind: 'covered', height: coveredHeightAt(level, profile.chrome, m), label: labels[level], fill } });
   }
-  if (kept.length < 2) kept = [all[0]!, all[all.length - 1]!];
-  const levels = kept.map((entry) => entry.level);
-  const [first, second, ...rest] = kept.map((entry) => entry.stop);
+  const [lowest, ...above] = withoutCrowdedStops(covered);
+  const top = page ?? above.pop() ?? covered[covered.length - 1];
+  const levels = [lowest.level, ...above.map((entry) => entry.level), top.level];
   const pageIndex = levels.indexOf('page');
   const rootOpeningIndex = root.levels.indexOf(root.opening);
   return {
     levels,
     position: {
       kind: 'stops',
-      stops: [first!, second!, ...rest],
+      stops: [lowest.stop, ...above.map((entry) => entry.stop), top.stop],
       initialIndex: Math.min(Math.max(rootOpeningIndex, 0), levels.length - 1),
     },
     bodyReveal: levels.map((level) => (profile.at[level].body === 'full' ? 1 : 0)),

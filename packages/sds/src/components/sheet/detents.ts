@@ -12,11 +12,22 @@ export type SheetPosition =
   | { kind: 'stuck'; height: string | number }
   | { kind: 'fit' }
   /** Gorhom snaps on every change of `initialIndex`, so a host that swaps stops under one sheet holds it constant. */
-  | { kind: 'stops'; stops: readonly [SheetStop, SheetStop, ...SheetStop[]]; initialIndex: number };
+  | { kind: 'stops'; stops: readonly [CoveredStop, ...CoveredStop[], SheetStop]; initialIndex: number };
 
-export type SheetStop =
-  | { kind: 'covered'; height: number | `${number}%`; label?: string; fill?: number }
-  | { kind: 'page'; label?: string; fill?: number };
+export interface CoveredStop {
+  kind: 'covered';
+  height: number | `${number}%`;
+  label?: string;
+  fill?: number;
+}
+
+export interface PageStop {
+  kind: 'page';
+  label?: string;
+  fill?: number;
+}
+
+export type SheetStop = CoveredStop | PageStop;
 
 export function endsInPage(position: SheetPosition): boolean {
   return position.kind === 'stops' && position.stops[position.stops.length - 1]?.kind === 'page';
