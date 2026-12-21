@@ -1,4 +1,3 @@
-// WHY: no glow, since the notices are pinned at the scroller's top edge, which would clip the halo.
 import { StarFourIcon } from 'phosphor-react-native';
 import { ActionableCallout, Callout } from '@skkuverse/sds';
 import { TossfaceRuns } from '@/components/TossfaceRuns';

@@ -33,7 +33,6 @@ export function useScheduleLanding({
   isToday,
   nextBus,
 }: ScheduleLandingInputs) {
-  // WHY: the scroll a tap starts is not read back for a moment, so the tab does not flick through the section between.
   const scrollRef = useRef<ScrollView>(null);
   const boardingYRef = useRef(0);
   const jumpingUntil = useRef(0);
@@ -56,8 +55,6 @@ export function useScheduleLanding({
     scrollRef.current?.scrollTo({ y: section === 'boarding' ? boardingYRef.current : 0, animated: true });
   };
 
-  // QUIRK(react-native): Fabric sends no layout event for an unchanged frame (a weekday's timetable can match the
-  // day before), hence the fallback timer. Only the route and the day move the scroll, never the minute ticker.
   const sectioned = !!currentService?.stopSequences;
   const innerViewRef = useRef<View>(null);
   const nextRowRef = useRef<View>(null);

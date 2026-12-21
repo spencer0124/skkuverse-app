@@ -5,8 +5,6 @@ export interface ScrollRestoreInput {
   settled: boolean;
 }
 
-// WHY: wait until the content is tall enough, so a size reported part-way through layout does not spend the offset;
-// once settled and still short (the answer changed while away), settle at the furthest the content allows.
 export function decideScrollRestore({ pending, contentHeight, viewportHeight, settled }: ScrollRestoreInput): {
   scrollTo: number | null;
   done: boolean;

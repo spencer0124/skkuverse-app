@@ -10,10 +10,6 @@ const PARENT_INSET = SdsSpacing.gutter;
 interface ServiceChipsProps {
   services: BusService[];
   selectedId: string | undefined;
-  /**
-   * WHY: called inside a transition so the screen renders after the chip moved; a store read with
-   * useSyncExternalStore must not be written from here, as that update is never a transition.
-   */
   onSelect: (serviceId: string) => void;
 }
 
@@ -48,7 +44,6 @@ export function ServiceChips({ services, selectedId, onSelect }: ServiceChipsPro
 
 const styles = StyleSheet.create({
   scroll: {
-    // WHY: runs edge to edge across the card's inset, then pads inside, so the last chip clips at the screen edge.
     marginHorizontal: -PARENT_INSET,
     flexGrow: 0,
   },

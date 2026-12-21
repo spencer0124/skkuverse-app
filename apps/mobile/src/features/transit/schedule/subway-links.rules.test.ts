@@ -4,7 +4,6 @@ import type { BoardingStop, SequenceStop } from '../transit.types';
 
 const station = (id: string, title: string) => ({ id, title });
 
-/** The commute catalog's stops, as GET /bus/config/commute serves them. */
 const CATALOG = new Map<string, BoardingStop>(
   [
     { id: 'jeongja-exit3', name: '정자역 3번 출구', subwayStation: station('jeongja', '정자역') },
@@ -28,7 +27,6 @@ const alight = (stopId?: string): SequenceStop => ({
 
 describe('toSubwayLinks', () => {
   it('links the station a route gets off at, never one it boards at', () => {
-    // 정자: 등교 boards at 정자역, 하교 gets off there.
     const routes = [
       [board('jeongja-exit3'), alight('nsc-n-center')],
       [board('nsc-opposite'), alight('jeongja-exit2')],
@@ -38,7 +36,6 @@ describe('toSubwayLinks', () => {
   });
 
   it('keeps route order and lists a station once', () => {
-    // 강남·양재: 하교 gets off at 양재, then 강남; a second route at 양재 adds nothing.
     const routes = [
       [board('gangnam-exit5'), board('yangjae-exit2'), alight('nsc-n-center')],
       [board('nsc-opposite'), alight('yangjae-exit3'), alight('gangnam-median')],

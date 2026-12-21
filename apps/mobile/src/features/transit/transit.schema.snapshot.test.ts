@@ -1,8 +1,3 @@
-/**
- * Characterization: the transit schemas over every committed server fixture.
- * The snapshots were written by the hand parsers, and the zod schemas
- * reproduce every one.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { transitLayoutSchema } from './layout.schema';
@@ -46,7 +41,6 @@ const parseSmartSchedule = (e: ApiEnvelope<unknown>) => parseOrThrow(smartSchedu
 const parseSubwayArrivals = (e: ApiEnvelope<unknown>) => parseOrThrow(subwayArrivalsSchema, e.data, 'subway arrivals');
 const parseTransitLayout = (data: unknown) => parseOrThrow(transitLayoutSchema, data, 'transit layout');
 
-/** The live and stop-page fixtures carry `data` only, so the meta the live response has is added. */
 const META = { lang: 'ko', serverNow: '2026-10-20T10:00:00+09:00' };
 
 describe('bus config', () => {

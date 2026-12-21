@@ -24,7 +24,6 @@ export function useStationSheet(
   const subway = useSubway(stationId, line, source);
   const { data } = subway;
 
-  // WHY: frame the station once per entry, and only once the visible map's padding exists.
   const { visibleMapReady } = layout;
   const framedEntry = useRef<number | null>(null);
   useEffect(() => {

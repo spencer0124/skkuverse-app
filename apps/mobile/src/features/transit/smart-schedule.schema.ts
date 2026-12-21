@@ -1,5 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/bus/ writes the smart schedule; its produced
-// fixtures are the smart-schedule fixtures this feature's suites read.
 import { z } from 'zod';
 import { finiteNumber, openEnum, text } from '@skkuverse/shared';
 import { linkActionSchema, optionalStringSchema, servedList, wholeList, type ServedList } from './transit.schema';
@@ -24,7 +22,6 @@ const stopTimeSchema = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
   .nullable();
 
-/** WHY: one malformed time drops the whole list, so the row shows no stop times rather than a partly wrong set. */
 const stopTimesSchema = wholeList(stopTimeSchema, 'bus.schedule.stopTimes');
 
 const entrySchema = z
@@ -36,7 +33,6 @@ const entrySchema = z
     notes: optionalStringSchema,
     stopTimes: stopTimesSchema.optional().catch(undefined),
     eta: etaSchema.optional().catch(undefined),
-    // QUIRK(skkuverse-server): crowding is not served yet; it arrives with rider voting.
     crowding: openEnum(['unknown', 'spacious', 'crowded', 'full'], 'unknown'),
   })
   .transform(

@@ -20,7 +20,6 @@ export interface SubwayScreenChoice {
   source: SubwayChoiceSource;
 }
 
-// WHY: a code the station does not serve, and a saved direction the line lacks (a terminus), are skipped.
 export function toSubwayScreenChoice(
   lines: readonly SubwayLineArrivals[],
   { lineParam, saved }: ToSubwayScreenChoiceInputs,

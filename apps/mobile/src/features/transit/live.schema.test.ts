@@ -1,12 +1,3 @@
-/**
- * `GET /bus/live/:groupId` → `LiveGroup`, and the realtime config fields that
- * go with it.
- *
- * The `live-*.json` and `bus-config-realtime-*.json` fixtures are
- * skkuverse-server's produced contract fixtures
- * (`contracts/produced/fixtures/bus-live.liveGroup/` and
- * `bus-config.busGroup/realtime-*-stop-ids.json`, server `e6fd6c27`).
- */
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { liveGroupSchema } from './live.schema';
@@ -24,22 +15,18 @@ const at = (time: string) => Date.parse(`2026-10-20T${time}+09:00`);
 const parse = (data: unknown, meta: unknown = META) =>
   parseOrThrow(liveGroupSchema, { meta, data }, 'GET bus live');
 
-/** jongro07 with its stations replaced by one holding `arrival`. */
 const withArrival = (arrival: Record<string, unknown>) =>
   parse({ ...jongro07.data, stations: [{ stationIndex: 3, operation: 'running', arrivals: [arrival] }] }).stations[0]!
     .arrivals[0];
 
-/** jongro07 with its vehicles replaced by `vehicle`. */
 const withVehicle = (vehicle: Record<string, unknown>) => parse({ ...jongro07.data, vehicles: [vehicle] }).vehicles;
 
 const VEHICLE = jongro07.data.vehicles[0]!;
 
 describe('a live Jongno line', () => {
   it('reads every field of the server fixture', () => {
-    // Act
     const live = parse(jongro07.data);
 
-    // Assert
     expect(live.groupId).toBe('jongro07');
     expect(live.updatedAtMs).toBe(Date.parse(jongro07.data.updatedAt));
     expect(live.operation).toBe('running');
@@ -90,20 +77,16 @@ describe('a live Jongno line', () => {
 
 describe('a live HSSC line', () => {
   it('reads a bus with no plate, occupancy or text, aged by its check and not its stop event', () => {
-    // Act
     const [moving, standing] = parse(hsscRunning.data).vehicles;
 
-    // Assert
     expect(moving).toMatchObject({ id: '32149', plateNumber: null, crowding: null });
     expect(moving!.position).toMatchObject({ positionAtMs: at('09:59:50'), checkedAtMs: at('09:59:55') });
     expect(standing!.position?.status).toBe('atStop');
   });
 
   it('reads the layover: a bus waiting at 농구장 with no path, and the stops it serves next', () => {
-    // Act
     const live = parse(hsscLayover.data);
 
-    // Assert
     expect(live.vehicles[0]).toMatchObject({ id: '32150', trajectory: null });
     expect(live.vehicles[0]!.position?.status).toBe('waitingToDepart');
     expect(live.stations[0]!.arrivals.map((a) => a.status)).toStrictEqual(['waitingToDepart', 'enRoute']);
@@ -114,10 +97,8 @@ describe('a live HSSC line', () => {
   });
 
   it('reads no bus overnight as no vehicles and no stations', () => {
-    // Act
     const live = parse(hsscNoData.data);
 
-    // Assert
     expect(live).toMatchObject({ operation: 'noData', vehicles: [], stations: [] });
   });
 });
@@ -161,13 +142,10 @@ describe('open enums read as the server reference names', () => {
 
 describe('one station or vehicle that cannot be read is skipped alone', () => {
   it('skips a station without an index, keeping the others', () => {
-    // Arrange
     const stations = [{ ...jongro07.data.stations[0], stationIndex: 'x' }, jongro07.data.stations[1]];
 
-    // Act
     const live = parse({ ...jongro07.data, stations });
 
-    // Assert
     expect(live.stations.map((s) => s.stationIndex)).toStrictEqual([1]);
   });
 
@@ -180,17 +158,14 @@ describe('one station or vehicle that cannot be read is skipped alone', () => {
   });
 
   it('drops a whole path when a knot is unreadable or out of order, keeping the bus', () => {
-    // Arrange
     const outOfOrder = [
       { at: '2026-10-20T10:00:08+09:00', s: 6 },
       { at: '2026-10-20T09:59:30+09:00', s: 5.5 },
     ];
 
-    // Act
     const [unreadable] = withVehicle({ ...VEHICLE, trajectory: [{ at: 'soon', s: 6 }] });
     const [backward] = withVehicle({ ...VEHICLE, trajectory: outOfOrder });
 
-    // Assert
     expect(unreadable!.trajectory).toBeNull();
     expect(backward!.trajectory).toBeNull();
     expect(backward!.position).not.toBeNull();
@@ -218,14 +193,11 @@ describe('one station or vehicle that cannot be read is skipped alone', () => {
 
 describe('the realtime config fields of the live route', () => {
   it('reads a station the line passes without stopping, and reads one a server does not mark as a stop', () => {
-    // Arrange: HSSC's two 혜화동로터리 passes, as the server marks them
     const data = structuredClone(configHssc.data) as { screen: { stations: Record<string, unknown>[] } };
     data.screen.stations[1] = { ...data.screen.stations[1], isPassThrough: true };
 
-    // Act
     const group = parseOrThrow(busGroupSchema, data, 'GET /bus/config/hssc');
 
-    // Assert
     expect(group.screenType === 'realtime' && group.screen.stations.map((s) => s.isPassThrough)).toStrictEqual(
       data.screen.stations.map((_, i) => i === 1),
     );
@@ -233,10 +205,8 @@ describe('the realtime config fields of the live route', () => {
 
 
   it('reads the HSSC line as a loop whose source names no plate', () => {
-    // Act
     const group = parseOrThrow(busGroupSchema, configHssc.data, 'GET /bus/config/hssc');
 
-    // Assert
     expect(group.screenType === 'realtime' && group.screen).toMatchObject({
       liveEndpoint: '/bus/live/hssc',
       isLoop: true,
@@ -245,24 +215,19 @@ describe('the realtime config fields of the live route', () => {
   });
 
   it('reads whether a line can name a low-floor bus only from a served true', () => {
-    // Arrange
     const served = structuredClone(configJongro07.data) as { screen: { capabilities: Record<string, unknown> } };
     served.screen.capabilities.lowFloor = true;
 
-    // Act
     const known = parseOrThrow(busGroupSchema, served, 'GET /bus/config/jongro07');
     const before = parseOrThrow(busGroupSchema, configJongro07.data, 'GET /bus/config/jongro07');
 
-    // Assert
     expect(known.screenType === 'realtime' && known.screen.hasLowFloor).toBe(true);
     expect(before.screenType === 'realtime' && before.screen.hasLowFloor).toBe(false);
   });
 
   it('reads a Jongno route as a line with plates', () => {
-    // Act
     const group = parseOrThrow(busGroupSchema, configJongro07.data, 'GET /bus/config/jongro07');
 
-    // Assert
     expect(group.screenType === 'realtime' && group.screen).toMatchObject({
       liveEndpoint: '/bus/live/jongro07',
       isLoop: false,

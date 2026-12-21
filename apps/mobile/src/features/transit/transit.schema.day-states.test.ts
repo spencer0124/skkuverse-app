@@ -1,8 +1,3 @@
-/**
- * What the smart schedule parser keeps of the notices that carry each day state.
- * `smart-day-states-ko.json` holds one day of every state the server sends,
- * read through the real parser.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { smartScheduleSchema } from './smart-schedule.schema';

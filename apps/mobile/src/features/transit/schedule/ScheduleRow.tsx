@@ -154,7 +154,6 @@ export function ScheduleRow({
         const attached = lineAttachments[k + 1].length > 0;
         const past = isPast || (time !== null && isPastTime(time, isToday, now));
         const hollow = stop.action === 'alight';
-        // WHY: an `estimated` stop may hold the timetable's own time; only a traffic estimate carries `eta`.
         const estimated = !!entry.eta && stop.timing === 'estimated' && time !== null;
         const timeColor = past ? 'disabled' : 'neutral';
         return (
@@ -170,7 +169,6 @@ export function ScheduleRow({
                 padBelow={STOP_PAD}
               />
               {estimated ? (
-                // WHY: a stop line leaves the route and count cells empty, so the star may overflow into them.
                 <View
                   style={[sectioned ? styles.gridTimeCell : styles.time, styles.estimatedTime]}
                   accessible
@@ -196,7 +194,6 @@ export function ScheduleRow({
               {sectioned ? (
                 <View style={styles.gridCount} />
               ) : (
-                // WHY: the invisible bus count holds a stop line's column at its run's own width.
                 <Txt
                   typography="t3"
                   fontWeight="semiBold"
@@ -229,7 +226,6 @@ function Notes({
   extraMargin: boolean;
   sectioned: boolean;
 }) {
-  // QUIRK(skkuverse-server): a note carries a literal backslash-n for a line break.
   const notes = text?.replace(/\\n/g, '\n');
   if (sectioned) {
     return (
@@ -282,7 +278,6 @@ function CrowdingCell({ crowding, past }: { crowding: ScheduleEntry['crowding'];
   );
 }
 
-/** WHY: the rail is drawn per line so it runs unbroken through lines of any height. */
 function DotCell({
   color,
   hollow,

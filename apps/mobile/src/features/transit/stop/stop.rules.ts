@@ -25,8 +25,6 @@ export function toStopSheetRows(page: StopArrivals, nowMs: number): StopSheetRow
   return page.routes.map((route): StopSheetRow => {
     const isAlightOnly = route.action === 'alight';
     if (route.kind === 'live') {
-      // WHY: the line is the one station here, so a station-level `ended` or
-      // `noData` reads as the row's text rather than emptying the whole page.
       const lines = arrivalLines(
         {
           operation: 'running',
@@ -55,7 +53,6 @@ export function toStopSheetRows(page: StopArrivals, nowMs: number): StopSheetRow
   });
 }
 
-// WHY: positions without a page (no `stopId`, such as the HSSC rotary passes) are skipped.
 export function toLineNeighbours(
   stations: readonly RealtimeStation[],
   stationIndex: number,

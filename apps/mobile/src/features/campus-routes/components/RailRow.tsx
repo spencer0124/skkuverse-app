@@ -125,7 +125,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     left: (RAIL - SOLID) / 2,
     width: SOLID,
   },
-  // QUIRK(react-native): a dashed border draws only on all four sides, so the dash is a 2-wide box.
   dashed: {
     position: 'absolute',
     left: (RAIL - DASHED) / 2,

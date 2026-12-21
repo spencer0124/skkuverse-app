@@ -4,7 +4,6 @@ import { useSubwayChoice } from './useSubwayChoice';
 import { useSubwayTracking } from './useSubwayTracking';
 import { useSubwayArrivals } from './useSubwayArrivals';
 
-// WHY: `arrivalAt` is a server instant, so the clock is the server's as the device sees it, or a skewed phone counts down off.
 export function useSubway(station: string, lineParam: string | undefined, source: string | undefined) {
   const { data, isLoading, isError, refetch } = useSubwayArrivals(station);
   const clockOffsetMs = useServerClockOffset(data?.serverNowMs, data?.receivedAtMs ?? 0);

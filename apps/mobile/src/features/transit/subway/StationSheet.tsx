@@ -94,7 +94,6 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
             <DirectionCard lineColor={line.line.color} direction={direction} side={directionSide(direction.direction)} now={now} />
           </>
         ) : data && lines.length === 0 ? (
-          // WHY: a station served with no line, as Sungkyunkwan University is briefly while the server deploys.
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.noTrains')}
@@ -115,7 +114,6 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
   );
 }
 
-// WHY: the view itself sends `subway_open` and `subway_view`, so this logs only the sheet's open and close.
 export function StationSheetTracking({ entry }: MapSheetTrackingProps<'subway_station'>) {
   useViewTracking('station_sheet', entry.request.stationId, entry.request.source);
   return null;

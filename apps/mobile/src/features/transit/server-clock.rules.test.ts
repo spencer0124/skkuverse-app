@@ -27,29 +27,23 @@ describe('receiptOf: when an answer arrived (review F1)', () => {
   const T0 = S + 300;
 
   it('stamps a first answer with the time it arrived', () => {
-    // Act & Assert
     expect(receiptOf(undefined, S, T0)).toBe(T0);
   });
 
   it('stamps an answer the HTTP cache replays with its original\u2019s arrival, so the offset never reads low by its age', () => {
-    // Arrange: the same serverNow, 4 s later, inside the response's max-age=5.
     const held = { serverNowMs: S, receivedAtMs: T0 };
 
-    // Act
     const replayed = receiptOf(held, S, T0 + 4_000);
 
-    // Assert
     expect(replayed).toBe(T0);
     expect(clockOffsetOf([S - replayed])).toBe(-300);
   });
 
   it('stamps a fresh answer, a new serverNow, with its own arrival', () => {
-    // Act & Assert
     expect(receiptOf({ serverNowMs: S, receivedAtMs: T0 }, S + 10_000, T0 + 10_000)).toBe(T0 + 10_000);
   });
 
   it('stamps an answer with no server clock with its own arrival', () => {
-    // Act & Assert
     expect(receiptOf({ receivedAtMs: T0 }, undefined, T0 + 4_000)).toBe(T0 + 4_000);
   });
 });

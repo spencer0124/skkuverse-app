@@ -20,8 +20,6 @@ export type RouteDetailState =
   | { status: 'notFound' }
   | { status: 'ready'; title: string; options: OptionView[] };
 
-// SEE: docs/explanation/shared-map.md
-// WHY: a failed refetch keeps the last answer on screen; only a failed first load shows the error.
 export function useRouteDetail(
   routeId: string | undefined,
   source: string | undefined,
@@ -41,7 +39,6 @@ export function useRouteDetail(
     refetchIntervalInBackground: false,
   });
   const { data, refetch, dataUpdatedAt } = query;
-  // WHY: the interval does not fetch on a return, so a screen refocused after its answer went stale asks at once.
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -54,13 +51,11 @@ export function useRouteDetail(
   const route = data?.routes.find((r) => r.id === routeId);
   const options = useMemo(() => route?.options.map((option) => toOptionView(option, now, lang)), [route, now, lang]);
 
-  // WHY: read once; a return starts where the page was left, a fresh open at the top with every ride closed.
   const [saved] = useState(() => (routeId && isPageReturn(source) ? routeViewSnapshots.read(routeId) : null));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(saved?.expanded));
   const scrollY = useRef(saved?.scrollY ?? 0);
   const ridesOf = useCallback(
     (option: number): RideExpansion => {
-      // WHY: keyed by option id, so a refetch that reorders options keeps the open rides.
       const optionId = route?.options[option]?.id ?? String(option);
       return {
         isExpanded: (index) => expanded.has(rideKey(optionId, index)),

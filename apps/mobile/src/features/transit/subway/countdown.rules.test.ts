@@ -25,64 +25,51 @@ describe('countdown', () => {
 });
 
 describe('countdown from an hour away: the clock time instead of minutes', () => {
-  // 12:40 KST on 2026-10-17.
   const now = Date.parse('2026-10-17T03:40:00.000Z');
 
   it('still reads minutes at 59 minutes', () => {
-    // Act & Assert
     expect(countdown(now + 59 * 60_000 + 59_000, now)).toEqual({ kind: 'in', minutes: 59 });
   });
 
   it('reads the KST clock time at exactly 60 minutes', () => {
-    // Act & Assert
     expect(countdown(now + 60 * 60_000, now)).toEqual({ kind: 'at', time: '13:40' });
   });
 
   it('reads the KST time from the epoch, zero-padded, whatever the device zone', () => {
-    // Arrange: 05:32 KST is 20:32 UTC the day before.
     const early = Date.parse('2026-10-16T20:32:00.000Z');
 
-    // Act & Assert
     expect(countdown(early, early - 3 * 3_600_000)).toEqual({ kind: 'at', time: '05:32' });
   });
 
   it('crosses midnight: 23:30 now and a train at 00:40 reads 00:40', () => {
-    // Arrange
     const late = Date.parse('2026-10-17T14:30:00.000Z');
 
-    // Act & Assert
     expect(countdown(late + 70 * 60_000, late)).toEqual({ kind: 'at', time: '00:40' });
   });
 });
 
-describe('trainTime: the day\u2019s first train (ADR 0022 d4)', () => {
-  // 04:20 KST on 2026-10-24, before the first trains through 혜화 (05:20 to 06:00).
+describe('trainTime: the day\u2019s first train', () => {
   const now = Date.parse('2026-10-23T19:20:00.000Z');
   const first = (arrivalAt: number) => ({ arrivalAt, isFirstRun: true });
   const regular = (arrivalAt: number) => ({ arrivalAt, isFirstRun: false });
 
   it('reads a first train an hour or more away as its clock time, labelled the first train', () => {
-    // Arrange: 05:32 KST, 72 minutes away.
     const at = Date.parse('2026-10-23T20:32:00.000Z');
 
-    // Act & Assert
     expect(trainTime(first(at), now)).toEqual({ countdown: { kind: 'at', time: '05:32' }, firstTrain: 'label' });
     expect(trainTime(first(now + 60 * 60_000), now)).toEqual({ countdown: { kind: 'at', time: '05:20' }, firstTrain: 'label' });
   });
 
   it('keeps the minutes of a first train under an hour away, with the first-train badge beside them', () => {
-    // Act & Assert
     expect(trainTime(first(now + 59 * 60_000), now)).toEqual({ countdown: { kind: 'in', minutes: 59 }, firstTrain: 'badge' });
     expect(trainTime(first(now + 12 * 60_000 + 30_000), now)).toEqual({ countdown: { kind: 'in', minutes: 12 }, firstTrain: 'badge' });
   });
 
   it('keeps the badge on a first train that is arriving', () => {
-    // Act & Assert
     expect(trainTime(first(now + 30_000), now)).toEqual({ countdown: { kind: 'arriving' }, firstTrain: 'badge' });
   });
 
   it('marks nothing on a train that is not the first, however far away', () => {
-    // Act & Assert
     expect(trainTime(regular(now + 5 * 60_000), now)).toEqual({ countdown: { kind: 'in', minutes: 5 }, firstTrain: null });
     expect(trainTime(regular(now + 90 * 60_000), now)).toEqual({ countdown: { kind: 'at', time: '05:50' }, firstTrain: null });
   });

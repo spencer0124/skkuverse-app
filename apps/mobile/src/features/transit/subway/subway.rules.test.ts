@@ -12,7 +12,6 @@ const line = (code: string, directions: SubwayDirectionKey[] = ['up', 'down']): 
   directions: directions.map((direction) => ({ direction, name: direction, nextStationName: null, trains: [] })),
 });
 
-// 정자: two lines, each with both directions.
 const TWO_LINES = [line('D1'), line('K2')];
 
 interface ChoiceCase {
@@ -124,10 +123,8 @@ describe('toSubwayScreenChoice', () => {
       expected: { line: 'D1', direction: 'up', source: 'default' },
     },
   ])('$name', ({ lines, lineParam, saved, expected }) => {
-    // Act
     const choice = toSubwayScreenChoice(lines, { lineParam, saved });
 
-    // Assert
     expect(choice && {
       line: choice.line.line.code,
       direction: choice.direction.direction,
@@ -136,7 +133,6 @@ describe('toSubwayScreenChoice', () => {
   });
 
   test('a station with no lines has nothing to show', () => {
-    // Act & Assert
     expect(toSubwayScreenChoice([], { lineParam: 'D1', saved: { line: 'D1' } })).toBeUndefined();
   });
 });
@@ -149,7 +145,6 @@ describe('decideSubwayViewSource', () => {
     { tap: null, picked: 'remembered', expected: 'remembered' },
     { tap: null, picked: 'default', expected: 'default' },
   ] as const)('tap $tap, picked by $picked → $expected', ({ tap, picked, expected }) => {
-    // Act & Assert
     expect(decideSubwayViewSource(tap, picked)).toBe(expected);
   });
 });

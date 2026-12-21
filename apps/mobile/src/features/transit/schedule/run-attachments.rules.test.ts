@@ -16,12 +16,10 @@ import type { BoardingStop, BusService, ScheduleEntry } from '../transit.types';
 
 const DAY = '2026-10-19';
 const SERVICE = 'commute-gangnam-yangjae';
-/** An instant on the test day, in KST. */
 const at = (hhmm: string, date = DAY) => Date.parse(`${date}T${hhmm}:00+09:00`);
 
 const station = (id: string, title: string) => ({ id, title });
 
-/** The commute catalog's stops these runs pass, as the server serves them. */
 const CATALOG: BoardingStop[] = [
   { id: 'gangnam-exit5', name: '강남역 5번 출구', subwayStation: station('gangnam', '강남역') },
   { id: 'yangjae-exit2', name: '양재역 2번 출구', subwayStation: station('yangjae', '양재역') },
@@ -31,7 +29,6 @@ const CATALOG: BoardingStop[] = [
   { id: 'gangnam-median', name: '강남역 사거리 전 중앙버스차로 정류장', subwayStation: station('gangnam', '강남역') },
 ];
 
-/** The 강남·양재 route: two boarding stops up, two drop-offs down (양재, then 강남). */
 const SEQUENCES: BusService['stopSequences'] = {
   up: [
     { label: '강남역 5번 출구', action: 'board', timing: 'scheduled', stopId: 'gangnam-exit5' },
@@ -54,11 +51,9 @@ const run = (routeType: string, stopTimes: (string | null)[] | undefined, time =
   crowding: 'unknown',
 });
 
-/** 17:00 from N센터, 양재 at 17:45, 강남 at 17:51 (the timetable's estimates). */
 const EVENING = run('down', ['17:00', '17:45', '17:51']);
 const MORNING = run('up', ['07:40', '07:45', '08:29']);
 
-/** The stop ids that carry a link at `hhmm`, anchor by anchor. */
 function linkedAt(hhmm: string, entry = EVENING, date = DAY, sequences = SEQUENCES): string[] {
   const placed = attachmentsFor(entry, runStops(entry, sequences), at(hhmm), { catalog: CATALOG, serviceId: SERVICE, date });
   return placed.map(({ anchor, items }) =>
@@ -112,7 +107,6 @@ describe('attachmentsFor: the subway transfer link', () => {
   });
 
   it('links no drop-off without a subway station, and no boarding stop', () => {
-    // 08:29 is the morning run's N센터 drop-off; 07:45 its 양재 boarding stop.
     expect(linkedAt('08:29', MORNING)).toEqual([]);
     expect(linkedAt('07:45', MORNING)).toEqual([]);
     const unnamed = { ...SEQUENCES, down: SEQUENCES!.down.map(({ stopId: _, ...stop }) => stop) };
@@ -131,12 +125,10 @@ describe('attachmentsFor: the subway transfer link', () => {
         ({ items }) => items[0].id,
       );
     expect(placedAt(at('00:10', '2026-10-20'))).toEqual(['transfer:yangjae', 'transfer:gangnam']);
-    // The same clock time on the day the run is listed under is a day early.
     expect(placedAt(at('00:10', DAY))).toEqual([]);
   });
 
   it('uses the served stop time, an estimate included, and never moves the departure', () => {
-    // 양재 estimated at 18:05 instead of 17:45: the window follows the estimate.
     const delayed = run('down', ['17:00', '18:05', '18:11']);
     expect(linkedAt('17:30', delayed)).toEqual([]);
     expect(linkedAt('17:45', delayed)).toEqual([YANGJAE]);

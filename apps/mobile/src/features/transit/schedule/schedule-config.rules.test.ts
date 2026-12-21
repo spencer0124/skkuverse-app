@@ -1,8 +1,3 @@
-/**
- * A schedule config's services: which one a screen shows, the stops a run
- * passes, and the routes a day runs. The configs are skkuverse-server's
- * `GET /bus/config/:groupId` fixtures, read through the schema.
- */
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { busGroupSchema } from '../bus-config.schema';
@@ -144,8 +139,6 @@ describe('routeTypesForDay', () => {
 describe('routesForDay', () => {
   const campusScreen = screenOf(campus);
   const badges = campusScreen.routeBadges;
-  // The fixture predates server 08d12af, which gave 학부대학 the regular stops;
-  // `oneRoute` is the 인자셔틀 as the server sends it since.
   const twoRoutes = campusScreen.services[0].stopSequences!;
   const oneRoute = { regular: twoRoutes.regular, hakbu: structuredClone(twoRoutes.regular) };
   const run = (routeType: string, time: string): ScheduleEntry => ({ index: 1, time, routeType, busCount: 1, crowding: 'unknown' });
@@ -246,26 +239,20 @@ describe('toRouteRows: one row per stop a run passes', () => {
   const roleOf = (action: SequenceStop['action']) => `role:${action}`;
 
   it('a stop names its catalog entry and keeps its detail', () => {
-    // Arrange
     const sequence: SequenceStop[] = [{ label: 'Main gate', action: 'board', timing: 'scheduled', stopId: 'gate', detail: 'Bay 2' }];
 
-    // Act
     const rows = toRouteRows(sequence, catalog, roleOf);
 
-    // Assert
     expect(rows).toEqual([
       { key: '0-Main gate', name: 'Main gate', role: 'role:board', action: 'board', detail: 'Bay 2', stop: gate },
     ]);
   });
 
   it('an alight detail listing two or more stops becomes a row each, the stop on the first only', () => {
-    // Arrange
     const sequence: SequenceStop[] = [{ label: 'Drop-off', action: 'alight', timing: 'scheduled', stopId: 'gate', detail: 'A → B' }];
 
-    // Act
     const rows = toRouteRows(sequence, catalog, roleOf);
 
-    // Assert
     expect(rows).toEqual([
       { key: '0-0', name: 'A', role: 'role:alight', action: 'alight', stop: gate },
       { key: '0-1', name: 'B', role: 'role:alight', action: 'alight', stop: undefined },

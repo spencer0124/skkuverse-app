@@ -18,7 +18,6 @@ export const INFO_BANNER_TONES: Record<ScheduleTone, CalloutTone> = {
   neutral: 'neutral',
 };
 
-/** EVIDENCE: dropping the default x3_5 padding and 50 pt floor makes a one-line notice 36 pt instead of 50. */
 export const COMPACT_CALLOUT = StyleSheet.create({
   root: { paddingVertical: SdsSpacing.x2, minHeight: 0 },
 }).root;

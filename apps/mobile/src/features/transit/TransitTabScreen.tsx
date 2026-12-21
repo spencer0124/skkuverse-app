@@ -10,10 +10,6 @@ import { TransitSections } from './components/TransitSections';
 import { TransitSkeleton } from './components/TransitSkeleton';
 import { useTransitTab } from './useTransitTab';
 
-/**
- * QUIRK(ios): NativeTabs insets only the first ScrollView, resolved at mount, so the skeleton lives inside it.
- * SEE: docs/explanation/ios-26-native-tabs-minimize.md
- */
 const NEEDS_MANUAL_TOP_INSET =
   !(Platform.OS === 'ios' && isLiquidGlassAvailable());
 
@@ -52,7 +48,6 @@ export function TransitTabScreen() {
         </>
       )}
     </ScrollView>
-      {/* WHY: a later Fragment child, so the ScrollView stays the chain root. */}
       <View pointerEvents="none" style={[styles.statusBarBand, { height: insets.top }]} />
       <ReviewPromptHost {...reviewHost} />
     </>

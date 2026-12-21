@@ -44,7 +44,6 @@ interface BusMarkerProps {
 
 const DIMMED_OPACITY = 0.4;
 
-// WHY: the body-size `…Contrast` steps, since the label is small text, as the timetable draws it.
 const CROWDING_COLOR: Record<RealtimeCrowding, FgColorName> = {
   relaxed: 'positiveContrast',
   normal: 'warningContrast',
@@ -65,9 +64,6 @@ export function BusMarker({
   nowMs: now,
 }: BusMarkerProps) {
   const { t } = useT();
-  // CONTRACT(skkuverse-server): skkuverse-server/docs/decisions/0014-jongro-realtime-from-topis.md serves
-  // `passengerCount` as taps in minus taps out, which overcounts riders who skip the tap-out, so only
-  // the crowding level is drawn.
   const crowding = vehicle.crowding;
 
   const { s: at, dimmed, following, standing } = markerTarget(
@@ -89,8 +85,6 @@ export function BusMarker({
       return;
     }
     opacity.value = dimmed ? DIMMED_OPACITY : 1;
-    // WHY: buses moved while the screen was away; forgetting the plan makes the planner place the
-    // marker where the bus is, instead of gliding it from where it was drawn.
     if (shouldSnap(lastPlan.current, { nowMs: now, pollAtMs, resumedAtMs })) plan.current = undefined;
     lastPlan.current = { atMs: now, pollAtMs };
     const next = following
@@ -143,7 +137,6 @@ export function BusMarker({
       <View style={styles.pulseContainer}>
         <PulseAnimation color={color} size={PULSE_SIZE} />
         <View style={[styles.innerDot, { backgroundColor: color }]}>
-          {/* WHY: the route color is data, so the glyph on it is static white. */}
           <BusIcon size={14} color={SdsPalette.static.white} />
         </View>
       </View>
@@ -164,8 +157,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingRight: SdsSpacing.x1_5,
   },
-  // WHY: absolute, so the lines leave the marker's height, and with it its top on the dot, unchanged; a little
-  // wider than the plate, so Spacious or Low-floor fits on one line.
   underPlate: {
     position: 'absolute',
     top: '100%',

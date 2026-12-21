@@ -81,7 +81,6 @@ export function BusRealtimeScreen({ groupId, source }: { groupId: string; source
 
           {screenConfig?.isLoop && <View style={styles.loopReturn} />}
 
-          {/* WHY: keyed by vehicle id so a marker stays mounted and glides from stop to stop. */}
           {screenConfig &&
             vehicles.map((vehicle) => (
               <BusMarker

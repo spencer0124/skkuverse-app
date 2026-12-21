@@ -1,8 +1,3 @@
-/**
- * How transit shows on the shared map (ADR 0022): a line's route layer as the
- * entry's layer lens, the camera a stop opens on, the stop pins a sheet
- * publishes, and the stops as the map tab's places.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow, type LatLng } from '@skkuverse/shared';
 import { FOCUSED_PLACE_LAYER } from '@/features/map/map.constants';
@@ -34,7 +29,6 @@ const LAYERS = [{ id: 'building_numbers' }, { id: 'jongro07_route' }, { id: 'hss
 
 describe('toRouteLayers', () => {
   it('names each line’s served route layer, on, and no layer for a line the config does not draw', () => {
-    // Act & Assert
     expect(toRouteLayers(['hssc'], LAYERS)).toStrictEqual({ hssc_route: true });
     expect(toRouteLayers(['jongro07', 'hssc'], LAYERS)).toStrictEqual({ jongro07_route: true, hssc_route: true });
     expect(toRouteLayers(['campus'], LAYERS)).toStrictEqual({});
@@ -47,11 +41,8 @@ const STADIUM: LatLng = { lat: 37.5906, lng: 126.9922 };
 
 describe('toStopCamera', () => {
   it('opens a stop at the reference’s zoom, whatever the config’s marker focus serves, with the rest of its motion', () => {
-    // Act
     const camera = toStopCamera(HYEHWA, { zoom: 17.5, tilt: 10, bearing: 30, durationMs: 300 });
 
-    // Assert
-    // 16 under Naver's zoom numbering, one level deeper than Web Mercator's: the reference's 0.90 m/pt.
     expect(STOP_FOCUS_ZOOM).toBe(16);
     expect(camera).toStrictEqual({ lat: HYEHWA.lat, lng: HYEHWA.lng, zoom: 16, tilt: 10, bearing: 30, durationMs: 300 });
   });
@@ -78,7 +69,6 @@ const station = (index: number, name: string, stopId: string | undefined, coords
 
 describe('toStopPins', () => {
   it('publishes one marker per station with coordinates, captioned with its stop name and where it heads, a tap opening its stop', () => {
-    // Act
     const pins = toStopPins(
       'jongro07',
       [
@@ -89,7 +79,6 @@ describe('toStopPins', () => {
       (name) => `${name} 방면`,
     );
 
-    // Assert
     expect(pins.map((p) => p.id)).toStrictEqual(['seoul-01592', 'seoul-01617']);
     expect(pins[0]).toMatchObject({
       kind: 'marker',
@@ -101,7 +90,6 @@ describe('toStopPins', () => {
       text: { ko: '혜화역1번출구', en: '혜화역1번출구' },
       subtitle: { ko: '혜화동로터리 방면', en: 'Hyehwa Rotary 방면' },
       order: 16,
-      // The tap names the line and the station, so the stop it opens steps along the line (‹ ›).
       tap: { kind: 'bus_stop', placeId: 'seoul-01592', line: { groupId: 'jongro07', stationIndex: 16 } },
     });
     expect(pins[1]?.subtitle).toBeNull();
@@ -109,18 +97,14 @@ describe('toStopPins', () => {
   });
 
   it("colours every pin with the route layer's served colour, which a zoomed-out stop dot takes", () => {
-    // Act
     const pins = toStopPins('jongro07', [station(16, '혜화역1번출구', 'seoul-01592', HYEHWA, null)], (name) => name, '4CAF50');
 
-    // Assert
     expect(pins[0]?.color).toBe('4CAF50');
   });
 
   it('leaves the colour to the renderer when the route layer serves none', () => {
-    // Act
     const pins = toStopPins('jongro07', [station(16, '혜화역1번출구', 'seoul-01592', HYEHWA, null)], (name) => name);
 
-    // Assert
     expect(pins[0]?.color).toBeUndefined();
   });
 });
@@ -141,10 +125,8 @@ describe('toDirectionLabels', () => {
     }));
 
   it('labels each served direction once, inert, at the middle stop of its run', () => {
-    // Act
     const labels = toDirectionLabels('jongro07', screen.directions, lineStations(() => true));
 
-    // Assert
     expect(labels).toHaveLength(2);
     expect(labels[0]).toMatchObject({
       kind: 'marker',
@@ -169,10 +151,8 @@ describe('toDirectionLabels', () => {
   });
 
   it('labels no direction none of whose stations has coordinates', () => {
-    // Act
     const labels = toDirectionLabels('jongro07', screen.directions, lineStations((index) => index <= 12));
 
-    // Assert
     expect(labels.map((l) => l.id)).toStrictEqual(['jongro07:direction:100900043']);
   });
 });
@@ -220,38 +200,30 @@ describe('lineMapOverlays: what a line sheet publishes to the map', () => {
     stations.filter((s) => s.station.index >= dir.fromIndex && s.station.index <= dir.toIndex).map((s) => s.stopId);
 
   it("draws only the selected direction's stops and its one label", () => {
-    // Act
     const overlays = lineMapOverlays({ ...inputs, selectedDirectionId: second.id });
 
-    // Assert
     expect(overlays.filter((o) => o.role === 'stop').map((o) => o.id)).toStrictEqual(stopIdsOf(second));
     expect(overlays.filter((o) => o.role === 'directionLabel').map((o) => o.id)).toStrictEqual([`jongro07:direction:${second.id}`]);
   });
 
   it('swaps to the other direction when the tab does', () => {
-    // Act
     const overlays = lineMapOverlays({ ...inputs, selectedDirectionId: first.id });
 
-    // Assert
     expect(overlays.filter((o) => o.role === 'stop').map((o) => o.id)).toStrictEqual(stopIdsOf(first));
     expect(overlays.filter((o) => o.role === 'directionLabel').map((o) => o.id)).toStrictEqual([`jongro07:direction:${first.id}`]);
   });
 
   it("colours the stops with the route's colour", () => {
-    // Act
     const overlays = lineMapOverlays({ ...inputs, selectedDirectionId: first.id, routeColor: '4CAF50' });
 
-    // Assert
     expect(overlays.filter((o) => o.role === 'stop').every((o) => o.color === '4CAF50')).toBe(true);
   });
 });
 
 describe('toFocusedPlacePin', () => {
   it('publishes the one place a stop or station sheet is open on', () => {
-    // Act
     const pin = toFocusedPlacePin({ id: 'hyehwa', name: '혜화', coords: HYEHWA });
 
-    // Assert
     expect(pin).toMatchObject({
       kind: 'marker',
       role: 'focusedPlace',
@@ -269,10 +241,8 @@ describe('toFocusedPlacePin', () => {
 
 describe('toStopRequest and toStationRequest: the requests a link or a pin opens on the map', () => {
   it('opens a stop with what asked for it, and a line pin’s line so the sheet steps along it', () => {
-    // Arrange
     const line = { groupId: 'jongro07', stationIndex: 16 };
 
-    // Act & Assert
     expect(toStopRequest({ placeId: '01-123', source: 'pin' })).toStrictEqual({ kind: 'bus_stop', stopId: '01-123', source: 'pin' });
     expect(toStopRequest({ placeId: '01-123', source: 'pin', line })).toStrictEqual({
       kind: 'bus_stop',
@@ -283,7 +253,6 @@ describe('toStopRequest and toStationRequest: the requests a link or a pin opens
   });
 
   it('opens a station with what asked for it', () => {
-    // Act & Assert
     expect(toStationRequest({ placeId: '0150', source: 'deeplink' })).toStrictEqual({
       kind: 'subway_station',
       stationId: '0150',
@@ -294,7 +263,6 @@ describe('toStopRequest and toStationRequest: the requests a link or a pin opens
 
 describe('toTransitSheetKey: what makes two transit requests one sheet', () => {
   it('names a place reached two ways one sheet: the source and the line it came from are not part of it', () => {
-    // Act & Assert
     expect(toTransitSheetKey({ kind: 'bus_stop', stopId: '01-123', source: 'pin', line: { groupId: 'hssc', stationIndex: 2 } })).toBe(
       toTransitSheetKey({ kind: 'bus_stop', stopId: '01-123', source: 'deeplink' }),
     );
@@ -307,7 +275,6 @@ describe('toTransitSheetKey: what makes two transit requests one sheet', () => {
   });
 
   it('tells two places, and two kinds with one id, apart', () => {
-    // Act & Assert
     expect(toTransitSheetKey({ kind: 'bus_stop', stopId: '01-123', source: 'pin' })).not.toBe(
       toTransitSheetKey({ kind: 'bus_stop', stopId: '01-124', source: 'pin' }),
     );
@@ -319,7 +286,6 @@ describe('toTransitSheetKey: what makes two transit requests one sheet', () => {
 
 describe('toTransitPlaceRequest', () => {
   it('turns a transit place link into its sheet request with what asked for it, and anything else into none', () => {
-    // Act & Assert
     expect(toTransitPlaceRequest({ kind: 'bus_stop', placeId: 'seoul-01592' })).toStrictEqual({
       kind: 'bus_stop',
       stopId: 'seoul-01592',
@@ -339,10 +305,8 @@ describe('toStationPlaces', () => {
   const station = (id: string, coords: LatLng | null): SubwayStation => ({ id, title: `${id}역`, campus: null, lines: [], coords });
 
   it('serves each station with coords to the map, drawing no layer', () => {
-    // Act
     const places = toStationPlaces([station('hyehwa', HYEHWA), station('jamsil', null)]);
 
-    // Assert
     expect(places).toStrictEqual([
       {
         id: 'hyehwa',
@@ -372,13 +336,11 @@ describe('toStopPlaces', () => {
   });
 
   it('serves each stop to the map with the route layers of the lines that stop there', () => {
-    // Act
     const places = toStopPlaces(
       [stop('seoul-01592', [timetable('jongro07'), timetable('jongro08')]), stop('hssc-bus-lot', [timetable('campus')])],
       LAYERS,
     );
 
-    // Assert
     expect(places.map((p) => [p.id, p.layers])).toStrictEqual([
       ['seoul-01592', { jongro07_route: true }],
       ['hssc-bus-lot', {}],
@@ -403,10 +365,8 @@ describe('stopRouteLayers', () => {
   });
 
   it('draws the route of every line that stops at the stop', () => {
-    // Arrange
     const stops = [stop('seoul-01592', ['jongro07', 'hssc']), stop('seoul-01617', ['jongro02'])];
 
-    // Act & Assert
     expect(stopRouteLayers(stops, 'seoul-01592', 'jongro07', LAYERS)).toStrictEqual({
       jongro07_route: true,
       hssc_route: true,

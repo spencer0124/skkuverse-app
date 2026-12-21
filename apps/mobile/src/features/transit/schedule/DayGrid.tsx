@@ -26,7 +26,6 @@ export function DayGrid({ days, selectedIndex, onSelect }: DayGridProps) {
         return (
           <Pressable
             key={day.date}
-            // WHY: the fill shows the selected day, so a press only shrinks the cell (PRESS-06).
             bg={isSelected ? 'neutralInverted' : 'transparent'}
             feedback="scale"
             style={styles.cell}

@@ -1,5 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/docs/reference/bus-live-api.md serves every key, null
-// meaning unknown, and names each enum's fallback, which an unknown value here reads as.
 import { z } from 'zod';
 import { openEnum, text } from '@skkuverse/shared';
 import {
@@ -19,8 +17,6 @@ export const liveOperationSchema = openEnum(['running', 'ended', 'noData'], 'run
 
 const nullableNumberSchema = z.number().nullable().catch(null);
 
-// WHY: a bus standing at the station is `arriving` until it departs; a server before that
-// change still sends `atStop`, which reads the same.
 const arrivalStatusSchema = openEnum(['arriving', 'enRoute', 'waitingToDepart', 'scheduled', 'unknown', 'atStop'], 'unknown').transform(
   (status): ArrivalStatus => (status === 'atStop' ? 'arriving' : status),
 );
@@ -36,7 +32,6 @@ export const liveArrivalSchema = z
   })
   .transform(({ expectedArrivalAt, ...arrival }) => ({ ...arrival, expectedArrivalAtMs: expectedArrivalAt }) satisfies LiveArrival);
 
-/** WHY: a position without its station or either clock cannot be placed or aged, so the bus has none. */
 const positionSchema = z
   .object({
     stationIndex: stationIndexSchema,
@@ -60,16 +55,10 @@ const isAscending = (knots: TrajectoryKnot[]) =>
     return !prev || (knot.atMs >= prev.atMs && knot.s >= prev.s);
   });
 
-/**
- * WHY: a partial path would be followed as if whole, so one unreadable or out-of-order knot drops the
- * trajectory and the bus is placed from its position.
- */
 const trajectorySchema = wholeList(knotSchema, 'bus.live.trajectory').refine(isAscending);
 
 const crowdingSchema = openEnum(['relaxed', 'normal', 'crowded']).transform((level) => level ?? null);
 
-// WHY: markers are keyed by vehicle id; keying an id-less bus by its list position would re-key every
-// bus after one that drops, and their markers would jump, so a vehicle without an id is skipped.
 export const liveVehicleSchema = z
   .object({
     id: text,

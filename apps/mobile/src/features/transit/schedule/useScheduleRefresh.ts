@@ -1,5 +1,3 @@
-// QUIRK(ios): a press must reach the server within the response's cache lifetime, so `useSmartSchedule` makes
-// every refetch conditional to keep the URL cache from answering it.
 import { useCallback } from 'react';
 import { refreshIntervals } from './refresh-sources.rules';
 import { useSmartSchedule } from './useSmartSchedule';

@@ -73,11 +73,6 @@ function toTransferAttachments(stops: readonly RunStop[] | null, catalog: readon
   });
 }
 
-/**
- * WHY: a window is two instants in Asia/Seoul, never the device's zone. `departure` is the scheduled `entry.time`,
- * never an estimate; `stopTime` is the anchor stop's served time (the estimate where there is one), a day later
- * when it is earlier than the departure.
- */
 export function placeAttachments(
   candidates: readonly RunAttachment[],
   entry: ScheduleEntry,
@@ -148,7 +143,6 @@ function toKstInstant(date: string, hhmm: string): number | null {
   return midnightUtc - KST_OFFSET_MS + minutes * MINUTE_MS;
 }
 
-/** CONTRACT(skkuverse-server): `runKey` in skkuverse-server/src/bus/eta/smart/bus-eta-smart.rules.ts; routeType keeps same-time runs apart. */
 export function toRunKey(serviceId: string, date: string, entry: Pick<ScheduleEntry, 'routeType' | 'time'>): string {
   return `${serviceId}|${entry.routeType}|${date}|${entry.time}`;
 }

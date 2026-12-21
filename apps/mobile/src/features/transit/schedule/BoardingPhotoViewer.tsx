@@ -1,4 +1,4 @@
-// QUIRK(react-native): only iOS's ScrollView zooms, so Android shows the photo fitted to the screen.
+// Only iOS's ScrollView zooms, so Android shows the photo fitted to the screen.
 import { Modal, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { XIcon } from 'phosphor-react-native';

@@ -27,7 +27,6 @@ const useStyles = createThemedStyles(() => ({
     minWidth: 42,
     alignItems: 'center',
   },
-  // WHY: the route color is data, so the text on it is static white in both schemes.
   text: {
     color: SdsPalette.static.white,
   },

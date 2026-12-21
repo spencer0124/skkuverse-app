@@ -14,7 +14,6 @@ const GLASS_AVAILABLE = isLiquidGlassAvailable();
 const FAB_SIZE = 52;
 const FAB_GAP = 16;
 
-/** WHY: a scroller under the button pads its content by at least this, so the last rows scroll clear of it. */
 export const REFRESH_FAB_CLEARANCE = FAB_SIZE + FAB_GAP;
 
 interface RefreshFabProps {
@@ -71,7 +70,6 @@ export function RefreshFab({ color, onPress, analytics, bottomInset }: RefreshFa
       style={[styles.fabContainer, styles.fabSurface, styles.fabShadow, { bottom: bottomOffset }]}
       onPress={handlePress}
     >
-      {/* WHY: the route color is data, not a role with a pressed pair, so the button only shrinks. */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: color }]} />
       <LottieView
         ref={lottieRef}

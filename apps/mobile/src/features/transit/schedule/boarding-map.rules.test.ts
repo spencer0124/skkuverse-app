@@ -1,9 +1,3 @@
-/**
- * Boarding map card geometry.
- * The walking path is 정자역 3번 출구 from the server's stop catalog
- * (skkuverse-server PR #204, 2026-10-08; served as `map` since `fa2fd86`).
- */
-
 import { describe, expect, it } from 'vitest';
 import {
   ARROW_GAP_PT,

@@ -1,16 +1,3 @@
-/**
- * Subway arrivals: `GET /subway/stations/:stationId/arrivals`.
- *
- * All three fixtures are skkuverse-server's contract fixtures
- * (`contracts/produced/fixtures/subway-arrivals.subwayStationArrivals/`,
- * copied from server dev `8f3c67c2`, ADR 0022's call, where no train is a
- * first or last run), each `_about` saying how it was made:
- * `hyehwa.json` and `sungkyunkwan.json` are captures of 2026-10-17 trimmed to
- * one train per direction, one line each; `jeongja.json` is an untrimmed
- * capture of 2026-10-18, a station with two lines. They carry `data` only, so
- * `envelopeOf` adds the `meta` the live response has. `meta-server-now.json`
- * is the server's fixture of that meta (`subway-arrivals.subwayStationArrivalsMeta/serverNow.json`).
- */
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { subwayArrivalsMetaSchema, subwayArrivalsSchema } from './subway.schema';
@@ -30,14 +17,12 @@ type RawDirection = Record<string, unknown> & { trains: RawTrain[] };
 type RawLine = Record<string, unknown> & { line: Record<string, unknown>; directions: RawDirection[] };
 type RawData = Record<string, unknown> & { lines: RawLine[] };
 
-/** `fixture`'s envelope with its data edited by `edit`. */
 function editedEnvelope(fixture: { data: unknown }, edit: (data: RawData) => void): ApiEnvelope<unknown> {
   const envelope = envelopeOf(fixture);
   edit(envelope.data as RawData);
   return envelope;
 }
 
-/** The 성균관대 envelope with the directions of its one line edited by `edit`. */
 function sungkyunkwanWith(edit: (directions: RawDirection[]) => void): ApiEnvelope<unknown> {
   return editedEnvelope(sungkyunkwan, (data) => edit(data.lines[0].directions));
 }
@@ -236,20 +221,16 @@ describe('parseSubwayArrivals', () => {
 
 describe('a station served with no line', () => {
   it('reads `lines: []`, as 성균관대 answers briefly while the server deploys, as a station with no trains', () => {
-    // Arrange
     const envelope = editedEnvelope(sungkyunkwan, (data) => {
       data.lines = [];
     });
 
-    // Act
     const arrivals = parseSubwayArrivals(envelope);
 
-    // Assert
     expect(arrivals).toMatchObject({ stationId: 'sungkyunkwan', stationName: '성균관대', lines: [] });
   });
 
   it('still refuses served lines none of which reads, or no list at all', () => {
-    // Arrange
     const unreadable = editedEnvelope(hyehwa, (data) => {
       delete data.lines[0].line.code;
     });
@@ -257,28 +238,24 @@ describe('a station served with no line', () => {
       delete (data as Record<string, unknown>).lines;
     });
 
-    // Act & Assert
     expect(() => parseSubwayArrivals(unreadable)).toThrow();
     expect(() => parseSubwayArrivals(absent)).toThrow();
   });
 });
 
-describe('a train is the call (ADR 0022)', () => {
+describe('a train is the call', () => {
   const upTrain = (envelope: ApiEnvelope<unknown>) => parseSubwayArrivals(envelope).lines[0].directions[0].trains[0];
   const withTrain = (edit: (train: RawTrain) => void) => sungkyunkwanWith(([up]) => edit(up.trains[0]));
 
   it('reads an instant at +09:00 and the same instant in Z alike', () => {
-    // Arrange
     const kst = withTrain((t) => (t.expectedArrivalAt = '2026-10-17T11:44:37+09:00'));
     const utc = withTrain((t) => (t.expectedArrivalAt = '2026-10-17T02:44:37Z'));
 
-    // Act & Assert
     expect(upTrain(kst).arrivalAt).toBe(Date.parse('2026-10-17T02:44:37.000Z'));
     expect(upTrain(utc).arrivalAt).toBe(upTrain(kst).arrivalAt);
   });
 
   it('counts a timetable train down to its scheduled arrival, or its scheduled departure at its origin', () => {
-    // Arrange
     const scheduled = withTrain((t) => {
       Object.assign(t, { basis: 'timetable', status: 'scheduled', expectedArrivalAt: null, scheduledArrivalAt: '2026-10-17T11:50:00+09:00' });
     });
@@ -286,18 +263,15 @@ describe('a train is the call (ADR 0022)', () => {
       Object.assign(t, { basis: 'timetable', expectedArrivalAt: null, scheduledArrivalAt: null, scheduledDepartureAt: '2026-10-17T11:51:00+09:00' });
     });
 
-    // Act & Assert
     expect(upTrain(scheduled)).toMatchObject({ basis: 'timetable', status: 'scheduled', arrivalAt: Date.parse('2026-10-17T02:50:00Z') });
     expect(upTrain(atOrigin).arrivalAt).toBe(Date.parse('2026-10-17T02:51:00Z'));
   });
 
   it('counts an estimate down to its expected arrival, not the timetable time beside it', () => {
-    // Arrange
     const envelope = withTrain((t) => {
       Object.assign(t, { expectedArrivalAt: '2026-10-17T11:46:00+09:00', scheduledArrivalAt: '2026-10-17T11:44:00+09:00' });
     });
 
-    // Act & Assert
     expect(upTrain(envelope).arrivalAt).toBe(Date.parse('2026-10-17T02:46:00Z'));
   });
 
@@ -305,11 +279,9 @@ describe('a train is the call (ADR 0022)', () => {
     [0, 'arriving', 0],
     [1, 'arriving', 1],
     [2, 'enRoute', 2],
-  ])('reads stopsAway %p as served, in C4’s count', (stopsAway, status, read) => {
-    // Arrange
+  ])('reads stopsAway %p as served', (stopsAway, status, read) => {
     const envelope = withTrain((t) => Object.assign(t, { stopsAway, status }));
 
-    // Act & Assert
     expect(upTrain(envelope).stopsAway).toBe(read);
   });
 
@@ -318,31 +290,23 @@ describe('a train is the call (ADR 0022)', () => {
     ['a local train standing here', { isExpress: false, stopsAway: 0, status: 'arriving' }, true],
     ['an express standing here', { isExpress: true, stopsAway: 0, status: 'arriving' }, true],
     ['an express nobody has seen, placed by its time', { isExpress: true, stopsAway: null, status: 'unknown' }, true],
-    // WHY: the call's count skips the platforms an express passes, and the track ticks every station.
-    // WHY: an express approaching here (1, arriving) has nothing left to pass, so its stretch is exact.
     ['an express approaching here', { isExpress: true, stopsAway: 1, status: 'arriving' }, true],
     ['an express at 1 that is not arriving', { isExpress: true, stopsAway: 1, status: 'unknown' }, false],
     ['an express seen upstream', { isExpress: true, stopsAway: 3, status: 'enRoute' }, false],
     ['a train that has left here (0, unknown)', { isExpress: false, stopsAway: 0, status: 'unknown' }, false],
   ])('puts %s on the track: %p', (_, fields, onTrack) => {
-    // Arrange
     const envelope = withTrain((t) => Object.assign(t, fields));
 
-    // Act
     const train = upTrain(envelope);
 
-    // Assert: the row and its countdown stay either way.
     expect(train).toMatchObject({ trainNo: '0444', onTrack, arrivalAt: Date.parse('2026-10-17T02:44:37Z') });
   });
 
   it('reads a basis or a status this build does not know as unknown, and keeps the train and its time', () => {
-    // Arrange
     const envelope = withTrain((t) => Object.assign(t, { basis: 'crowdsourced', status: 'boarding' }));
 
-    // Act
     const train = upTrain(envelope);
 
-    // Assert
     expect(train).toMatchObject({ trainNo: '0444', basis: 'unknown', status: 'unknown', arrivalAt: Date.parse('2026-10-17T02:44:37Z') });
   });
 
@@ -351,32 +315,26 @@ describe('a train is the call (ADR 0022)', () => {
     ['null, for a train stored before the server knew', null, false],
     ['absent', undefined, false],
   ])('reads isLastRun %s', (_, isLastRun, read) => {
-    // Arrange
     const envelope = withTrain((t) => {
       if (isLastRun === undefined) delete t.isLastRun;
       else t.isLastRun = isLastRun;
     });
 
-    // Act & Assert
     expect(upTrain(envelope).isLastRun).toBe(read);
   });
 
   it('ignores a field this build does not know', () => {
-    // Arrange
     const plain = upTrain(envelopeOf(sungkyunkwan));
     const envelope = withTrain((t) => (t.platformCar = { door: 4 }));
 
-    // Act & Assert
     expect(upTrain(envelope)).toStrictEqual(plain);
   });
 });
 
 describe('a station\u2019s coordinates', () => {
-  it('reads the station\u2019s coordinates, which the station sheet frames (ADR 0022)', () => {
-    // Act
+  it('reads the station\u2019s coordinates, which the station sheet frames', () => {
     const arrivals = parseSubwayArrivals(envelopeOf(hyehwa));
 
-    // Assert
     expect(arrivals.coords).toStrictEqual({ lat: 37.582336, lng: 127.001844 });
   });
 
@@ -385,36 +343,30 @@ describe('a station\u2019s coordinates', () => {
     ['absent', (station: Record<string, unknown>) => delete station.coords],
     ['not a pair of finite numbers', (station: Record<string, unknown>) => (station.coords = { lat: '37.58', lng: null })],
   ])('reads coordinates that are %s as none, and the station still answers', (_, edit) => {
-    // Arrange
     const envelope = editedEnvelope(hyehwa, (data) => {
       edit(data.station as Record<string, unknown>);
     });
 
-    // Act
     const arrivals = parseSubwayArrivals(envelope);
 
-    // Assert
     expect(arrivals.coords).toBeNull();
     expect(arrivals.stationName).toBe('혜화');
   });
 });
 
-describe('the first-train flag (ADR 0022 d4)', () => {
+describe('the first-train flag', () => {
   const firstOf = (envelope: ApiEnvelope<unknown>) =>
     parseSubwayArrivals(envelope).lines[0].directions.map((d) => d.trains.map((t) => t.isFirstRun));
 
   it('reads every served train as not the first, as the fixtures serve it', () => {
-    // Act & Assert
     expect(firstOf(envelopeOf(sungkyunkwan))).toEqual([[false], [false]]);
   });
 
   it('reads a train the server marks as the service day\u2019s first', () => {
-    // Arrange
     const envelope = sungkyunkwanWith((directions) => {
       directions[0].trains[0].isFirstRun = true;
     });
 
-    // Act & Assert
     expect(firstOf(envelope)).toEqual([[true], [false]]);
   });
 
@@ -423,20 +375,16 @@ describe('the first-train flag (ADR 0022 d4)', () => {
     ['not a boolean', (train: RawTrain) => (train.isFirstRun = 'true')],
     ['null, for a train stored before the server knew', (train: RawTrain) => (train.isFirstRun = null)],
   ])('reads a flag that is %s as not the first, and keeps the train', (_, edit) => {
-    // Arrange
     const envelope = sungkyunkwanWith((directions) => edit(directions[0].trains[0]));
 
-    // Act & Assert
     expect(firstOf(envelope)).toEqual([[false], [false]]);
   });
 });
 
 describe('the arrivals meta: the server clock', () => {
   it('reads serverNow, the server fixture\u2019s instant at +09:00, as epoch ms', () => {
-    // Act
     const meta = parseOrThrow(subwayArrivalsMetaSchema, { lang: 'ko', ...metaServerNow.data }, 'subway meta');
 
-    // Assert
     expect(meta).toStrictEqual({ serverNowMs: Date.parse('2026-10-16T11:41:02.000Z') });
   });
 
@@ -445,7 +393,6 @@ describe('the arrivals meta: the server clock', () => {
     ['an unreadable instant', { lang: 'ko', serverNow: 'soon' }],
     ['a meta that is not an object', null],
   ])('reads %s as no server clock', (_, meta) => {
-    // Act & Assert
     expect(parseOrThrow(subwayArrivalsMetaSchema, meta, 'subway meta')).toStrictEqual({});
   });
 });

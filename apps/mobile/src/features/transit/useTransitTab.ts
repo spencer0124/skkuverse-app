@@ -19,7 +19,6 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
   const loadError = useTransitLoadError('transit_tab', undefined, !isLoading && (isError || !data), refetch);
 
   const openRow = (item: TransitRowItem, sectionId: string, groupId?: string) => {
-    // WHY: the opened surface logs its own open; this event is only which row was tapped.
     track('transit_item_tap', {
       item_id: item.id,
       kind: item.kind,
@@ -27,7 +26,6 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
       group_id: groupId,
       launch_ms: firstTransitTapMs(Date.now()),
     });
-    // WHY: the action alone decides where a row goes, never its kind.
     handleSduiAction({ ...item.action, source: 'tab' });
   };
 
@@ -38,15 +36,8 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     icon: reviewIcon,
   });
 
-  /**
-   * WHY: `useReviewPrompt` returns a new `review` object every render, so the stable function is destructured.
-   */
   const { triggerIfEligible: triggerShuttleReview } = review;
 
-  /**
-   * WHY: `useFocusEffect` fires on every focus, so the armed flag (set on schedule mount, consumed here)
-   * confirms a schedule screen was visited.
-   */
   useFocusEffect(
     useCallback(() => {
       const store = useEngagementStore.getState();

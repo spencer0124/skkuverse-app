@@ -60,7 +60,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SdsSpacing.gutter,
-    // WHY: matches TransitItemRow, so the skeleton swaps for the rows without a jump.
     paddingVertical: SdsSpacing.x2_5,
     gap: SdsSpacing.x3_5,
   },

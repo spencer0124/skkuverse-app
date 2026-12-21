@@ -15,9 +15,7 @@ import type { SubwayDirection, SubwayTrain } from './subway.types';
 const DOT = 14;
 const HALO = 26;
 const STATION_RING = 20;
-// WHY: a due train stops short of the station ring instead of sliding under it.
 const MAX_TRACK = 0.9;
-// WHY: a far train stops short of the far edge, where its halo would be clipped.
 const MIN_TRACK = 0.04;
 const SAME_SLOT_STEP = 0.06;
 const TICK = 10;
@@ -155,7 +153,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   track: {
     height: HALO,
   },
-  // WHY: the station ring's half overhangs the station end.
   trackLeft: {
     marginLeft: STATION_RING / 2,
   },

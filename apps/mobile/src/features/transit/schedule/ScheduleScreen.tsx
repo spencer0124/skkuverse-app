@@ -167,8 +167,6 @@ export function ScheduleScreen({
       />
     ) : null;
 
-  // WHY: a day's notices are the server's text for its state (an announced closure, a term the school has not
-  // posted, a service that has ended), so every day with one shows it.
   const dayNotices =
     schedule?.status === 'active' && dayView.notices.length > 0 ? (
       <>
@@ -231,8 +229,6 @@ export function ScheduleScreen({
       <ErrorCard onRetry={() => refetchSchedule()} />
     );
 
-  // QUIRK(react-native): a sticky header stops where the next one reaches its bottom edge, so the zero-height
-  // header after the timetable pushes the pinned day off. Sticky indices count direct children: none conditional.
   if (sectioned && currentService && screenConfig) {
     return (
       <View style={styles.container}>
@@ -247,7 +243,7 @@ export function ScheduleScreen({
 
         <ScrollView
           ref={scrollRef}
-          // QUIRK(react-native): the d.ts types this as a RefObject that is never null, which no useRef is.
+          // The d.ts types this as a RefObject that is never null, which no useRef is.
           innerViewRef={innerViewRef as RefObject<View>}
           style={styles.scrollView}
           contentContainerStyle={[styles.sectionedContent, refreshFab && styles.fabClearance]}
@@ -326,7 +322,6 @@ export function ScheduleScreen({
 
 const SECTIONED_STICKY_HEADERS = [0, 2];
 
-// EVIDENCE: x1 keeps the fallback track near the 32pt native control it stands in for on iOS 26.
 const busToggleItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
 
 const useStyles = createThemedStyles(({ color }) => ({

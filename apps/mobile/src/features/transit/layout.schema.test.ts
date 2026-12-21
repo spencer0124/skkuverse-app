@@ -1,20 +1,9 @@
-/**
- * Transit tab layout: `GET /ui/home/transit`.
- *
- * `launch-{ko,en}.json` are skkuverse-server's contract fixtures
- * (`contracts/produced/fixtures/ui-transit.transitLayout/`, server `c30ecd0c`):
- * production captures of 2026-10-18 converted to the `marker` wire, every
- * subway row with a null subtitle, as each `_about` says. They carry `data`
- * only. `campus-tagged-ko.json` is the same body with the section campus tags
- * (server `1b348818`), which production serves since 2026-10-23.
- */
 import { describe, it, expect } from 'vitest';
 import { transitLayoutSchema } from './layout.schema';
 import launchKo from './__fixtures__/launch-ko.json';
 import launchEn from './__fixtures__/launch-en.json';
 import campusTaggedKo from './__fixtures__/campus-tagged-ko.json';
 
-/** The layout, or null when the payload is not one, as the hand parser answered. */
 const parseTransitLayout = (raw: unknown) => {
   const result = transitLayoutSchema.safeParse(raw);
   return result.success ? result.data : null;
@@ -23,7 +12,6 @@ const parseTransitLayout = (raw: unknown) => {
 type RawItem = Record<string, unknown>;
 type RawSection = Record<string, unknown> & { items: RawItem[] };
 
-/** The Korean layout's data with its sections edited by `edit`. */
 function koWith(edit: (sections: RawSection[]) => void): unknown {
   const data = structuredClone(launchKo.data) as { sections: RawSection[] };
   edit(data.sections);
@@ -70,7 +58,6 @@ describe('parseTransitLayout', () => {
 
   it('reads a station with several lines, in the server order', () => {
     const data = koWith(([, , nsc]) => {
-      // 정자, as the server serves it inside the commute-stations group.
       const group = nsc.items[2] as RawItem & { items: RawItem[] };
       nsc.items.push(group.items[0]);
     });
@@ -148,7 +135,6 @@ describe('parseTransitLayout', () => {
       ['subway', 'subway:yangjae', null],
       ['subway', 'subway:gwanggyo-jungang', null],
     ]);
-    // A group folds on tap; it has nowhere to go.
     expect(group).not.toHaveProperty('action');
   });
 
@@ -293,10 +279,8 @@ describe('parseTransitLayout', () => {
   });
 
   it('reads each section campus as served, and none as both campuses', () => {
-    // Act
     const layout = parseTransitLayout(campusTaggedKo.data);
 
-    // Assert
     expect(layout?.sections.map((s) => [s.id, s.campus])).toEqual([
       ['campus', null],
       ['hssc', 'hssc'],
@@ -305,24 +289,19 @@ describe('parseTransitLayout', () => {
   });
 
   it('reads an untagged layout as every section on both campuses', () => {
-    // Act
     const layout = parseTransitLayout(launchKo.data);
 
-    // Assert
     expect(layout?.sections.map((s) => s.campus)).toEqual([null, null, null]);
   });
 
   it('reads a campus this build does not know as both campuses, keeping the section', () => {
-    // Arrange
     const data = koWith(([, hssc, nsc]) => {
       hssc.campus = 'gangnam';
       nsc.campus = 7;
     });
 
-    // Act
     const layout = parseTransitLayout(data);
 
-    // Assert
     expect(layout?.sections.map((s) => [s.id, s.campus])).toEqual([
       ['campus', null],
       ['hssc', null],

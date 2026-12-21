@@ -13,7 +13,6 @@ function minutesOf(time: string): number {
   return h * 60 + m;
 }
 
-/** WHY: `now` is read on the KST clock, so a phone in another zone agrees with Seoul. */
 export function getNextBus(
   entries: ScheduleEntry[],
   isToday: boolean,

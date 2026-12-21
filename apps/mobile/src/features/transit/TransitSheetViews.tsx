@@ -1,8 +1,3 @@
-/**
- * WHY: composed in `bootstrap/SharedMapShell.tsx`, so no map file names a transit component
- * and the runtime edge stays transit to map.
- */
-
 import type { MapSheetViewTable } from '@/features/map/sheet-views.types';
 import { toStationRequest, toStopRequest, toTransitSheetKey } from './map-lens.rules';
 import { LineSheet } from './realtime/LineSheet';

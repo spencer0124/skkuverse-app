@@ -7,7 +7,6 @@ import type { PlacedAttachments, RunAttachment, RunAttachmentKind } from './run-
 import type { OnStationPress } from './schedule.types';
 import { TossfaceRuns } from '@/components/TossfaceRuns';
 
-// WHY: `ScheduleRow`'s dot column and rail, so the rail lines up through the box.
 const DOT_COLUMN = 16;
 const RAIL = { left: 7, width: 2 } as const;
 

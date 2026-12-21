@@ -14,21 +14,16 @@ interface StationRowProps {
   themeColor: string;
   arrival?: ArrivalLine;
   onPress?: () => void;
-  /** WHY: the badge comes from the flags, never the name; a pass-through then shows no arrival line. */
   showsStopDetails?: boolean;
 }
 
 export function StationRow({ station, themeColor, arrival: served, onPress, showsStopDetails = false }: StationRowProps) {
   const semantic = useSemanticColors();
-  // WHY: on a glass sheet a layer fill is an opaque block (COLOR-12), and the line stops either
-  // side of the dot, so it can let the sheet show through.
   const plate = useSurface() === 'glass' ? semantic.bg.transparent : semantic.bg.layerDefault;
   const styles = useStyles();
   const translate = useT();
   const { t } = translate;
   const color = hexToColor(themeColor, semantic.bg.dataBrand);
-  // WHY: with the stop details a pass-through says so in its badge, so its
-  // detail row would only repeat it; the realtime screen keeps the text.
   const arrival = showsStopDetails && station.isPassThrough ? undefined : stationLine(station, served);
   const arrivalText = arrival ? formatArrivalText(arrival.text, translate) : undefined;
 
@@ -90,7 +85,6 @@ export function StationRow({ station, themeColor, arrival: served, onPress, show
                 { backgroundColor: hexToColor(tl.color, semantic.bg.dataBrand) },
               ]}
             >
-              {/* WHY: the line color is data, so the text on it is static white in both schemes. */}
               <Txt typography="t1" fontWeight="bold" style={{ color: SdsPalette.static.white }}>
                 {tl.line}
               </Txt>

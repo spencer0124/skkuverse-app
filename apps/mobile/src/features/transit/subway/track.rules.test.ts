@@ -14,26 +14,24 @@ describe('trainTrackPosition', () => {
   });
 
   it('moves a seen train on by its time inside the stretch it is on', () => {
-    // One stop out, due in a minute: past the previous station, short of this one.
     const p = trainTrackPosition(at(1, 1 * min), now);
     expect(p).toBe(trackPosition(now + 1 * min, now, TRACK_WINDOW_MS));
     expect(p).toBeGreaterThan(prev);
   });
 
   it('never lets a seen train pass the next station before it is seen there', () => {
-    // Two stops out but due in 30 s by its time: it waits short of the previous station.
     const p = trainTrackPosition(at(2, 30_000), now);
     expect(p).toBeLessThan(prev);
     expect(p).toBeGreaterThan(twoBefore);
   });
 
-  it('keeps a train approaching this station (1, ADR 0022 C4) past the previous one and short of this one', () => {
+  it('keeps a train approaching this station (1) past the previous one and short of this one', () => {
     const p = trainTrackPosition(at(1, 0), now);
     expect(p).toBeGreaterThan(prev);
     expect(p).toBeLessThan(1);
   });
 
-  it('puts a train standing here (0, ADR 0022 C4) at the station, whatever its time says', () => {
+  it('puts a train standing here (0) at the station, whatever its time says', () => {
     expect(trainTrackPosition(at(0, 10 * min), now)).toBe(1);
   });
 
@@ -52,12 +50,10 @@ describe('trainsOnTrack', () => {
   const train = (trainNo: string, onTrack: boolean) => ({ trainNo, onTrack });
 
   it('draws the next two trains', () => {
-    // Act & Assert
     expect(trainsOnTrack([train('1', true), train('2', true), train('3', true)]).map((t) => t.trainNo)).toEqual(['1', '2']);
   });
 
   it('leaves off a train it cannot place, and does not reach past the next two for another', () => {
-    // Act & Assert
     expect(trainsOnTrack([train('1', false), train('2', true), train('3', true)]).map((t) => t.trainNo)).toEqual(['2']);
     expect(trainsOnTrack([train('1', true), train('2', false), train('3', true)]).map((t) => t.trainNo)).toEqual(['1']);
   });

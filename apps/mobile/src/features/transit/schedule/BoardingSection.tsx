@@ -125,7 +125,6 @@ function DirectionRoute({
   );
 }
 
-/** WHY: the rail is drawn per row so it runs unbroken through rows of any height without measuring them. */
 function RouteRow({
   first,
   last,

@@ -28,10 +28,6 @@ export function useTransitMapTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     [served, selectedCampus],
   );
 
-  /**
-   * WHY: open once the config can name a line's route layer, so the lens is right from the first frame.
-   * WHY: `open`, not `push`: the request came from outside the tab, so what was open is not its context.
-   */
   useEffect(() => {
     if (!mapConfig) return;
     const drain = () => {
@@ -43,10 +39,6 @@ export function useTransitMapTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     return pendingTransitSheet.subscribe(drain);
   }, [mapConfig, open]);
 
-  /**
-   * WHY: `openLink` tells a page's open from a search result by source; a page that named itself as origin
-   * is pushed over what is open, and its close returns to it. Opened once the stop feed has served the places.
-   */
   const fedStops = fedPlaces.bus_stop;
   useEffect(() => {
     if (!fedStops) return;
@@ -64,10 +56,6 @@ export function useTransitMapTab({ reviewIcon }: { reviewIcon: ReactNode }) {
 
   useSearchedBuilding('transit');
 
-  /**
-   * WHY: logs a pull-down of the root once per focus; the previous level is kept across focuses,
-   * since a tab switch re-reports the level the sheet remembers (`isRootPullDown`).
-   */
   const { opening } = MAP_SHEET_PROFILES.transitRoot;
   const lastRootDetent = useRef<MapDetent>(opening);
   const pullDownLogged = useRef(false);

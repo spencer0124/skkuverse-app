@@ -1,5 +1,3 @@
-// WHY: no schedule math; every time is one the server stated, read as KST from the epoch, never the device zone.
-
 import {
   formatKstDateTime,
   formatKstTime,
@@ -26,19 +24,16 @@ import type {
 import { ROUTES_STALE_MS } from './campus-routes.constants';
 import { GENERIC_LEG_EMOJI, LEG_EMOJI } from './emoji.constants';
 
-// WHY: counting from the server's clock keeps a mis-set phone right; a device HTTP-cache replay inside the 15 s max-age reads up to that early.
 export function serverNowAt(answer: Pick<CampusRoutesAnswer, 'serverNowMs' | 'receivedAtMs'> | undefined, deviceNow: number): number {
   if (answer?.serverNowMs === undefined) return deviceNow;
   return deviceNow + answer.serverNowMs - answer.receivedAtMs;
 }
 
-// WHY: a subway time for one train and a predicted bus read plain; each is a specific run or vehicle, not a headway guess.
 export function callTimeText(call: BoardCall, at: number, lang: AppLanguage): string {
   const time = formatKstTime(at);
   return call.isHeadwayGuess ? tpl(lang, 'campusRoutes.approx', time) : time;
 }
 
-// WHY: "arriving now" under a minute or once the time has passed, since a listed run can still be at the stop.
 export function countdownText(call: BoardCall, at: number, now: number, lang: AppLanguage): string {
   const minutes = Math.floor((at - now) / MS_PER_MINUTE);
   if (minutes < 1) return t(lang, 'campusRoutes.arrivingNow');
@@ -79,7 +74,6 @@ export function leaveText(leaveAt: number, now: number, lang: AppLanguage): stri
   return minutes < 1 ? t(lang, 'campusRoutes.leaveNow') : tpl(lang, 'campusRoutes.leaveIn', minutes);
 }
 
-// WHY: at least one minute, so a step shorter than a minute still takes a slot.
 export function wholeMinutes(ms: number): number {
   return Math.max(1, Math.round(ms / MS_PER_MINUTE));
 }
@@ -88,14 +82,12 @@ export function legEmoji(icon: string): string {
   return Object.hasOwn(LEG_EMOJI, icon) ? (LEG_EMOJI[icon] ?? GENERIC_LEG_EMOJI) : GENERIC_LEG_EMOJI;
 }
 
-// WHY: never due before a first answer, which the mount's own fetch is already asking for.
 export function isRefetchDue(dataUpdatedAt: number, now: number): boolean {
   return dataUpdatedAt !== 0 && now - dataUpdatedAt >= ROUTES_STALE_MS;
 }
 
 type RideLeg = Extract<RouteLeg, { kind: 'ride' }>;
 
-// WHY: owner decision 2026-10-26: every ride shows its nearest runs from now; only a ride with no run listed (a headway-only bus) shows its planned run.
 function toRideTiming(leg: RideLeg, now: number, lang: AppLanguage): RideTimingView {
   if (leg.upcoming.length === 0) {
     return { kind: 'planned', board: { text: callTimeText(leg.board, leg.startAt, lang), isLastRun: leg.board.isLastRun } };
@@ -114,7 +106,6 @@ function toRideView(leg: RideLeg, now: number, lang: AppLanguage): RideView {
     board: leg.from,
     alight: leg.to,
     timing: toRideTiming(leg, now, lang),
-    // WHY: with the stops unknown there is nothing to count, and the bar above already gives the minutes.
     stopsSummary:
       leg.stops === null ? null : stopsSummaryText(leg.stops.length, leg.isRail, wholeMinutes(leg.durationSec * 1000), lang),
     stops: leg.stops ?? [],

@@ -1,8 +1,3 @@
-/**
- * The line sheet's direction tabs as a scroll spy (ADR 0022 §3): which
- * section the list is in, as Bootstrap's scrollspy decides it, and a tab
- * tap's hold while its scroll runs.
- */
 import { describe, expect, it } from 'vitest';
 import { STATION_ROW_HEIGHT } from './marker-geometry.rules';
 import {
@@ -34,10 +29,8 @@ describe('activeSectionAt', () => {
   });
 
   it('shows the last section once the scroll position reaches the maximum, though its offset is further down', () => {
-    // Arrange
     const shortMax = 500;
 
-    // Act & Assert
     expect(activeSectionAt(offsets, 499, shortMax)).toBe(1);
     expect(activeSectionAt(offsets, 500, shortMax)).toBe(2);
     expect(activeSectionAt(offsets, 650, shortMax)).toBe(2);
@@ -62,7 +55,6 @@ describe('activeSectionAt', () => {
 
 describe('sectionOffsets', () => {
   it('puts each section at its first row’s top, rows being one fixed height', () => {
-    // Act
     const offsets = sectionOffsets(
       [
         { id: 'a', label: 'A', firstRow: 0 },
@@ -71,7 +63,6 @@ describe('sectionOffsets', () => {
       STATION_ROW_HEIGHT,
     );
 
-    // Assert
     expect(offsets).toStrictEqual([0, 6 * STATION_ROW_HEIGHT]);
   });
 });
@@ -92,10 +83,8 @@ describe('spyReduce: a tab tap holds the tab while its scroll runs', () => {
   });
 
   it('ignores the sections the scroll passes on its way to the tapped one', () => {
-    // Arrange
     const held: SpyState = { kind: 'held', section: 2, y: 900 };
 
-    // Act & Assert
     expect(spyReduce(held, { type: 'spy', section: 0, y: 120 })).toBe(held);
     expect(spyReduce(held, { type: 'spy', section: 1, y: 500 })).toBe(held);
   });
@@ -108,10 +97,8 @@ describe('spyReduce: a tab tap holds the tab while its scroll runs', () => {
   });
 
   it('follows again when the user drags the list, keeping the tab shown until the spy moves it', () => {
-    // Act
     const released = spyReduce({ kind: 'held', section: 2, y: 900 }, { type: 'drag' });
 
-    // Assert
     expect(released).toStrictEqual({ kind: 'following', section: 2 });
     expect(spyReduce(released, { type: 'spy', section: 1, y: 500 })).toStrictEqual({ kind: 'following', section: 1 });
   });
@@ -123,14 +110,10 @@ describe('spyReduce: a tab tap holds the tab while its scroll runs', () => {
   });
 
   it('keeps the tapped section once its clamped scroll lands, though the spy reads a later one there', () => {
-    // Arrange: section 1 starts below the list's last scroll position, so the
-    // tap scrolls to that position, where the spy reads the last section.
     const held = spyReduce(following, { type: 'tap', section: 1, y: 500, fromY: 0 });
 
-    // Act
     const landed = spyReduce(held, { type: 'spy', section: 2, y: 500 });
 
-    // Assert
     expect(landed).toStrictEqual({ kind: 'following', section: 1 });
   });
 
@@ -141,14 +124,11 @@ describe('spyReduce: a tab tap holds the tab while its scroll runs', () => {
   });
 
   it('follows the first section after a status-bar tap scrolls the list to the top', () => {
-    // Arrange: the scroll to the top ran under the hold, so the spy was ignored.
     const held = spyReduce(following, { type: 'tap', section: 2, y: 900, fromY: 0 });
     const passing = spyReduce(held, { type: 'spy', section: 1, y: 450 });
 
-    // Act
     const atTop = spyReduce(passing, { type: 'top' });
 
-    // Assert
     expect(atTop).toStrictEqual({ kind: 'following', section: 0 });
   });
 });
@@ -172,17 +152,13 @@ describe('listBottomPadding: the footer that lets the last direction reach the t
   const row = STATION_ROW_HEIGHT;
   const base = 100;
   const viewport = 700;
-  // The furthest a list of this body and padding scrolls, in `tapScrollY`'s terms.
   const maxScroll = (body: number, padding: number) => body + padding - viewport;
 
   it('pads a short line exactly enough for its last section to scroll to the top', () => {
-    // Arrange: the HSSC shuttle's shape, 11 stops, the second direction from the 7th.
     const list = { viewport, body: 11 * row, sectionOffsets: [0, 6 * row] };
 
-    // Act
     const padding = listBottomPadding(base, list);
 
-    // Assert
     expect(maxScroll(list.body, padding)).toBe(6 * row);
     expect(tapScrollY(6 * row, list.body + padding, viewport)).toBe(6 * row);
   });

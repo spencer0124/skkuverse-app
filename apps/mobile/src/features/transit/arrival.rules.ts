@@ -1,9 +1,5 @@
 import type { useT } from '@skkuverse/shared';
 import type { LiveArrival, LiveGroup, LiveVehicle, RealtimeStation } from './transit.types';
-/**
- * CONTRACT(skkuverse-server): skkuverse-server/docs/reference/bus-live-api.md
- * The server sends instants, never minutes; the status wins over the instants.
- */
 
 export type ArrivalText =
   | { kind: 'minutes'; minutes: number; stopsAway: number | null }
@@ -17,9 +13,6 @@ export interface ArrivalLine {
 
 const NO_VEHICLES: ReadonlySet<string> = new Set();
 
-/**
- * WHY: a null is unknown, never "not low-floor", so it marks nothing; the flag is the bus's, never a stop line's.
- */
 export function lowFloorVehicleIds(vehicles: readonly LiveVehicle[], hasLowFloor: boolean): ReadonlySet<string> {
   if (!hasLowFloor) return NO_VEHICLES;
   return new Set(vehicles.filter((v) => v.isLowFloor === true).map((v) => v.id));
@@ -62,14 +55,10 @@ function toArrivalText(arrival: LiveArrival, nowMs: number): ArrivalText | null 
   }
 }
 
-// WHY: a bus laying over at this stop (`stopsAway` 0) is the bus a rider boards.
 function isWaitingElsewhere(arrival: LiveArrival): boolean {
   return arrival.status === 'waitingToDepart' && arrival.stopsAway !== 0;
 }
 
-/**
- * QUIRK(topis): TOPIS can list a bus waiting at the garage first and the one pulling in second, so the one pulling in wins.
- */
 function shownLine(arrivals: readonly LiveArrival[], nowMs: number): ArrivalLine | undefined {
   const lines = arrivals.flatMap((arrival) => {
     const text = toArrivalText(arrival, nowMs);
@@ -82,7 +71,6 @@ export function isServiceOver(live: Pick<LiveGroup, 'operation'>): boolean {
   return live.operation === 'ended';
 }
 
-// WHY: empty once the service is over, so the screen says so once instead of on every stop.
 export function arrivalLines(
   live: Pick<LiveGroup, 'operation' | 'stations'>,
   nowMs: number,
@@ -101,7 +89,6 @@ export function arrivalLines(
   return lines;
 }
 
-// WHY: a pass-through station never shows an arrival.
 export function stationLine(
   station: Pick<RealtimeStation, 'isPassThrough'>,
   line: ArrivalLine | undefined,
@@ -111,7 +98,6 @@ export function stationLine(
 
 type Translate = ReturnType<typeof useT>;
 
-// WHY: one template per locale holds the separator and the word order.
 export function formatArrivalText(text: ArrivalText, { t, tpl }: Translate): string {
   switch (text.kind) {
     case 'minutes':

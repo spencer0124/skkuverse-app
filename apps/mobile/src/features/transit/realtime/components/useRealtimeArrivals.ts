@@ -11,8 +11,6 @@ export function useRealtimeArrivals(
 ) {
   const lowFloorIds = useMemo(() => lowFloorVehicleIds(live?.vehicles ?? [], hasLowFloor), [live, hasLowFloor]);
   return useMemo(() => {
-    // WHY: minutes counted from a poll the buses have left behind would be wrong; none are shown
-    // until a fresh poll lands (or the wait runs out).
     if (!live || awaitingFreshPoll) return { lines: new Map<number, ArrivalLine>(), serviceOver: false, lowFloorIds };
     return {
       lines: arrivalLines(live, now + clockOffsetMs),

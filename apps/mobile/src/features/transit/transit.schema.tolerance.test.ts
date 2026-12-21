@@ -1,9 +1,3 @@
-/**
- * The transit schemas' tolerance, field by field, where a zod reading could
- * differ from the hand parsers: a `null`, an empty string, a numeric string,
- * a value of the wrong type, an unknown enum member and a list that is not
- * one. Each case edits one field of a committed server fixture.
- */
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { transitLayoutSchema } from './layout.schema';
@@ -67,10 +61,8 @@ describe('a realtime bus config', () => {
     ['missing transfer lines as none', (s) => delete s.transferLines, (s) => s.transferLines, []],
     ['transfer lines that are not a list as none', (s) => (s.transferLines = 'none'), (s) => s.transferLines, []],
   ])('reads a station with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = station(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -118,10 +110,8 @@ describe('a realtime bus config', () => {
     ['missing features as none', (s) => delete s.features, (s) => s.features, []],
     ['a null feature as dropped', (s) => (s.features = [null, { type: 'info' }]), (s) => s.features, [{ type: 'info' }]],
   ])('reads a screen with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = screen(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -132,14 +122,12 @@ describe('a realtime bus config', () => {
     ['an empty label', (d) => (d.label = '')],
     ['an id that is a number', (d) => (d.id = 100900043)],
   ])('drops a direction with %s alone', (_name, edit) => {
-    // Act
     const parsed = parseOrThrow(
       busGroupSchema,
       edited(realtimeDirections, (data) => edit(listAt(objectAt(data, 'screen'), 'directions')[0])),
       'bus config',
     );
 
-    // Assert
     expect(parsed.screenType === 'realtime' && parsed.screen.directions.map((d) => d.id)).toStrictEqual(['100900220']);
   });
 
@@ -156,10 +144,8 @@ describe('a realtime bus config', () => {
     ],
     ['an empty label as served', (d) => (d.label = ''), (g) => g.label, ''],
   ])('reads a group with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = group(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 });
@@ -247,10 +233,8 @@ describe('a schedule bus config', () => {
       ['down'],
     ],
   ])('reads a schedule screen with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = screen(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -285,10 +269,8 @@ describe('a schedule bus config', () => {
     ],
     ['a street view link as served', (s) => (s.streetViewUrl = 'https://naver.me/x'), (s) => s?.streetViewUrl, 'https://naver.me/x'],
   ])('reads a boarding stop with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = stopWith(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 });
@@ -315,10 +297,8 @@ describe('a live line', () => {
     ],
     ['a null trajectory knot as no trajectory', (v) => listAt(v, 'trajectory').push(null as never), (v) => v?.trajectory, null],
   ])('reads a vehicle with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = vehicle(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -330,10 +310,8 @@ describe('a live line', () => {
     ['an unreadable next-station time as none', (p) => (p.nextStationAt = 'soon'), (p) => p?.nextStationAtMs, null],
     ['a status that is not a string as in transit', (p) => (p.status = 3), (p) => p?.status, 'inTransit'],
   ])('reads a position with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = position(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -343,10 +321,8 @@ describe('a live line', () => {
     ['a last-run flag that is a string as false', (a) => (a.isLastRun = 'true'), (a) => a.isLastRun, false],
     ['a status that is not a string as unknown', (a) => (a.status = 1), (a) => a.status, 'unknown'],
   ])('reads an arrival with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = arrival(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -360,10 +336,8 @@ describe('a live line', () => {
     ['a meta that is not an object as no server clock', () => {}, null, (l) => 'serverNowMs' in l, false],
     ['a server clock that is a number as none', () => {}, { serverNow: 1760922000000 }, (l) => 'serverNowMs' in l, false],
   ])('reads a live line with %s', (_name, edit, meta, read, expected) => {
-    // Act
     const parsed = live(edit, meta);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -371,7 +345,6 @@ describe('a live line', () => {
     ['stations that are not a list', (d) => (d.stations = 'none')],
     ['vehicles that are not a list', (d) => (d.vehicles = 'none')],
   ])('fails a live line with %s', (_name, edit) => {
-    // Act & Assert
     expect(() => live(edit)).toThrow();
   });
 });
@@ -407,10 +380,8 @@ describe('the stop list', () => {
       expect.objectContaining({ towards: null }),
     ],
   ])('reads the stop list with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = stops(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 });
@@ -457,10 +428,8 @@ describe('a stop page', () => {
       [],
     ],
   ])('reads a stop page with %s', (_name, fixture, edit, read, expected) => {
-    // Act
     const parsed = page(fixture, edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -478,10 +447,8 @@ describe('a smart schedule', () => {
     ['a resume date and message as served', (s) => Object.assign(s, { resumeDate: '2026-11-02', message: '' }), (s) => [s.resumeDate, s.message], ['2026-11-02', '']],
     ['null days as none', (s) => (s.days = null), (s) => s.days, []],
   ])('reads a schedule with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = schedule(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -492,10 +459,8 @@ describe('a smart schedule', () => {
     ['notices that are not a list as none', (d) => (d.notices = 'none'), (d) => d.notices, []],
     ['a null notice as dropped', (d) => listAt(d, 'notices').unshift(null as never), (d) => d.notices.length, 2],
   ])('reads a day with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = day(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -508,10 +473,8 @@ describe('a smart schedule', () => {
     ['null stop times as none', (e) => (e.stopTimes = null), (e) => 'stopTimes' in e, false],
     ['an eta with an empty update time as none', (e) => (e.eta = { source: 'live', updatedAt: '' }), (e) => 'eta' in e, false],
   ])('reads a run with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = entry(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -519,7 +482,6 @@ describe('a smart schedule', () => {
     ['days that are not a list', (s) => (s.days = 'all')],
     ['runs of a day that are not a list', (s) => (listAt(s, 'days')[0].schedule = 'none')],
   ])('fails a schedule with %s', (_name, edit) => {
-    // Act & Assert
     expect(() => schedule(edit)).toThrow();
   });
 });
@@ -547,10 +509,8 @@ describe('the transit layout', () => {
       expect.objectContaining({ action: { actionType: 'external', actionValue: '/bus/schedule?groupId=campus' } }),
     ],
   ])('reads a row with %s', (_name, edit, expected) => {
-    // Act
     const result = layout(edit);
 
-    // Assert
     expect(result.success && result.data.sections[0].items[0]).toStrictEqual(expected);
   });
 
@@ -559,10 +519,8 @@ describe('the transit layout', () => {
     ['an empty action value', (s) => (objectAt(firstItem(s), 'action').actionValue = '')],
     ['an id that is a number', (s) => (firstItem(s).id = 1)],
   ])('drops a row with %s, and its section left empty', (_name, edit) => {
-    // Act
     const result = layout(edit);
 
-    // Assert
     expect(result.success && result.data.sections.map((s) => s.id)).toStrictEqual(['hssc', 'nsc']);
   });
 
@@ -570,7 +528,6 @@ describe('the transit layout', () => {
     ['a version that is a string', { ...layoutKo.data, version: '1' }],
     ['sections that are not a list', { ...layoutKo.data, sections: {} }],
   ])('refuses a layout with %s', (_name, data) => {
-    // Act & Assert
     expect(transitLayoutSchema.safeParse(data).success).toBe(false);
   });
 });
@@ -591,10 +548,8 @@ describe('subway', () => {
     ['trains that are not a list as none', (d) => (firstDirection(d).trains = 'none'), (a) => a.lines[0].directions[0].trains, []],
     ['station coordinates that are a list as none', (d) => (objectAt(d, 'station').coords = [37.3, 126.97]), (a) => a.coords, null],
   ])('reads arrivals with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = arrivals(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
@@ -602,7 +557,6 @@ describe('subway', () => {
     ['lines that are not a list', (d) => (d.lines = 'none')],
     ['a station that is a list', (d) => (d.station = [])],
   ])('fails arrivals with %s', (_name, edit) => {
-    // Act & Assert
     expect(() => arrivals(edit)).toThrow();
   });
 
@@ -612,15 +566,12 @@ describe('subway', () => {
     ['a station with null lines as none', (d) => (listAt(d, 'stations')[0].lines = null), (s) => s[0]?.lines, []],
     ['a station campus it does not know as none', (d) => (listAt(d, 'stations')[0].campus = 'moon'), (s) => s[0]?.campus, null],
   ])('reads stations with %s', (_name, edit, read, expected) => {
-    // Act
     const parsed = stations(edit);
 
-    // Assert
     expect(read(parsed)).toStrictEqual(expected);
   });
 
   it('reads a payload that is not an object as no station', () => {
-    // Act & Assert
     expect(parseOrThrow(subwayStationsSchema, 'all', 'subway stations')).toStrictEqual([]);
   });
 });

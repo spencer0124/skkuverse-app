@@ -40,7 +40,6 @@ export function useStopSheet(
   const nowMs = useNow(1000);
   const rows = useMemo(() => (page ? toStopSheetRows(page, nowMs + clockOffsetMs) : []), [page, nowMs, clockOffsetMs]);
 
-  // WHY: not before the host's content padding exists, or the stop does not land centred in the visible map.
   const { visibleMapReady } = layout;
   const framedEntry = useRef<number | null>(null);
   useEffect(() => {
@@ -66,7 +65,6 @@ export function useStopSheet(
     dismiss();
   }, [dismiss, dismissAction, stopId]);
 
-  // WHY: a step replaces this sheet in place with a new entry, which re-runs the zoom above.
   const { data: lineConfig } = useBusConfig(line?.groupId);
   const { data: stops } = useBusStops({ enabled: line !== undefined });
   const neighbours = useMemo(() => {

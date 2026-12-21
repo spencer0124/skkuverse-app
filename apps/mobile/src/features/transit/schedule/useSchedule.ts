@@ -29,14 +29,11 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const router = useRouter();
   const { t, tpl } = useT();
   const { data: config, isLoading: configLoading, isError: configError } = useBusConfig(groupId);
-  // WHY: the config has no error UI; a failed one leaves the skeleton up.
   useTransitLoadError('bus_config', groupId, configError && !config);
 
   const isSchedule = config?.screenType === 'schedule';
   const screenConfig = isSchedule ? config.screen : undefined;
 
-  // WHY: the server's `features[]` is the only source of the info URL; no group without an info page gets a
-  // hardcoded fallback, or the header button shows on every bus.
   const infoUrl = screenConfig ? toInfoUrl(screenConfig.features) : undefined;
   const handleInfoPress = useCallback(() => {
     if (!infoUrl || !config) return;
@@ -51,7 +48,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     } as never);
   }, [infoUrl, config, router, groupId]);
 
-  // WHY: a timetable pushed back by closing a station resumes the visit: no second open, view or visit count.
   const returning = isPageReturn(source);
 
   useEffect(() => {
@@ -64,14 +60,10 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     });
   }, [config?.label, groupId]); // eslint-disable-line react-hooks/exhaustive-deps -- one open per route, not per change of entry source
 
-  // WHY: counted on every schedule mount, for every group; the transit tab applies the threshold on re-focus.
   useEffect(() => {
     if (!returning) useEngagementStore.getState().incrementInjaShuttleVisit();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per mount; a mount's source does not change
 
-  // WHY: a chip tap runs in a transition and a store write never does, so the pick is written after the tap
-  // rendered; a store read here would re-render the whole screen synchronously. Chips remember the last pick;
-  // a segment is a direction, which changes with the time of day, so it is never remembered.
   const isChips = screenConfig?.serviceSelector === 'chips';
   const [tappedServiceId, setTappedServiceId] = useState<string | null>(null);
   const remembered = useSettingsStore((s) =>
@@ -108,7 +100,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const shownServiceId = currentService?.serviceId;
   const shownSource = resolved?.source;
   const skipFirstView = useRef(returning);
-  // WHY: the first service shown is counted too, since demand per route would miss every rider who never taps.
   useEffect(() => {
     if (!groupId || !shownServiceId || !shownSource) return;
     if (skipFirstView.current) {
@@ -129,7 +120,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     refetchSchedule,
   );
 
-  // WHY: one clock for the screen, so the next run and the past rows can never disagree.
   const now = useNow(30_000);
 
   const scheduleDays = schedule?.days;
@@ -142,8 +132,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
   const [selectedDayInWeekIndex, setSelectedDayInWeekIndex] = useState(0);
 
-  // WHY: keyed by service, server day and dates, never by the days' contents: a refresh brings new estimates
-  // for the same dates and must leave the rider's picked day alone.
   const syncKey = [
     currentService?.endpoint ?? '',
     serverSelectedDate ?? '',
@@ -179,7 +167,6 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
     return getNextBus(dayView.body.entries, isToday, currentService?.stopSequences, now);
   }, [dayView, isToday, currentService, now]);
 
-  // WHY: a segment group does not remember its last direction, so the page pushed back names the service.
   const openStation: OnStationPress = (stationId, from) => {
     const params = { groupId, ...(currentService && { serviceId: currentService.serviceId }) };
     openMapPlace({ kind: 'subway_station', placeId: stationId }, from, { href: '/bus/schedule', params });

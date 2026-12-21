@@ -6,7 +6,6 @@ import { SegmentedControl, createThemedStyles } from '@skkuverse/sds';
 
 const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
-// WHY: native UISegmentedControl on iOS 26+, SDS `SegmentedControl` elsewhere, as the schedule screen draws it.
 export function Toggle<T extends string>({
   values,
   labels,

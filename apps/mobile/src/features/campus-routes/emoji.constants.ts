@@ -1,5 +1,3 @@
-// WHY: the key set is open, and codepoints keep the source readable in every editor.
-
 export const LEG_EMOJI: Readonly<Record<string, string>> = {
   walk: '\u{1F6B6}',
   transfer: '\u{1F501}',

@@ -1,5 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/journey/routes/journey-routes.wire.ts serves GET /journey/routes
-// and publishes its fixtures as journey-routes.journeyRoutes; the call is src/shared/call.wire.ts.
 import { z } from 'zod';
 import {
   finiteNumber,
@@ -26,7 +24,6 @@ const instant = parsedBy((v) => (typeof v === 'string' ? toEpochMs(v) : null));
 
 const optionalInstant = instant.nullish().catch(undefined).transform((v) => v ?? undefined);
 
-// WHY: an action type this build does not know parses to 'unknown', which dispatches nothing, so the place reads as untappable.
 const actionSchema = z
   .object({ actionType: z.unknown().transform(parseActionType), actionValue: text })
   .transform((a): PlaceAction | undefined => (a.actionType === 'unknown' ? undefined : a));
@@ -39,16 +36,12 @@ const callSchema = z
   .object({
     runId: opt(text).catch(undefined),
     vehicleId: opt(text).catch(undefined),
-    // WHY: a missing or non-boolean flag reads as not last; the last-run mark is shown only on the server's word.
     isLastRun: z.boolean().catch(false),
   })
   .transform(({ runId, vehicleId, isLastRun }): BoardCall => ({ isHeadwayGuess: !runId && !vehicleId, isLastRun }));
 
-// WHY: an unreadable call has no run or vehicle we can name, so its time is hedged like a guess.
 const UNKNOWN_CALL: BoardCall = { isHeadwayGuess: true, isLastRun: false };
 
-// CONTRACT(skkuverse-server): skkuverse-server/docs/decisions/0022-journey-and-call-spec.md D2 and D5's `toBoardTime`
-// amendment: a late run leaves no earlier than it arrives, so the later expected arrival wins; a call with no time drops alone.
 const upcomingCallSchema = z
   .object({
     expectedDepartureAt: optionalInstant,
@@ -80,12 +73,8 @@ const legBase = {
 
 const KNOWN_LEG_KINDS = ['ride', 'walk', 'transfer'];
 
-// WHY: a kind this build does not know is drawn from the base, never skipped, so the trip keeps every step
-// (skkuverse-server ADR 0022, D5). A leg whose base cannot be read fails its option.
 const stopSchema = z.object({ place: placeSchema });
 
-// WHY: every stop or none; a list missing one would miscount the ride, so it reads as unknown (null), as a server
-// that predates the field does.
 const stopsSchema = parsedBy((raw): RoutePlace[] | null => {
   if (!Array.isArray(raw)) return null;
   const places = raw.flatMap((stop) => {
@@ -114,7 +103,6 @@ const legSchema = z.union([
     .transform((leg) => ({ ...leg, kind: 'other' as const })),
 ]);
 
-// WHY: every leg or none; a trip missing a step would misstate it, so one unreadable leg fails its option.
 const legsSchema = parsedBy((raw): [RouteLeg, ...RouteLeg[]] | null => {
   if (!Array.isArray(raw)) return null;
   const [first, ...rest] = raw.flatMap((leg) => {
@@ -143,7 +131,6 @@ const runningSchema = z.object({
 const notRunningSchema = z.object({
   status: z.literal('notRunning'),
   ...optionBase,
-  // WHY: the set is open; a reason this build does not know reads as ended (ADR 0022, D7).
   reason: openEnum(['ended', 'notStarted', 'unavailable'] as const, 'ended'),
   nextServiceAt: optionalInstant,
 });
@@ -151,7 +138,6 @@ const notRunningSchema = z.object({
 const routeSchema = z.object({
   id: text,
   name: text,
-  // WHY: a malformed option drops alone and is reported; a status this build does not know is skipped.
   options: openUnionArray('status', { running: runningSchema, notRunning: notRunningSchema }, 'campusRoutes.options'),
 });
 

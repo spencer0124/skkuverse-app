@@ -12,7 +12,6 @@ import type { SubwayArrivalsAnswer, SubwayStation } from './subway.types';
 export const SUBWAY_ARRIVALS_KEY = ['subway', 'arrivals'] as const;
 export const SUBWAY_STATIONS_KEY = ['subway', 'stations'] as const;
 
-// EVIDENCE: the server answers `private, max-age=300` and changes it only with a deploy or a coords push.
 export function subwayStationsQueryOptions() {
   return queryOptions<SubwayStation[]>({
     queryKey: SUBWAY_STATIONS_KEY,
@@ -30,14 +29,10 @@ export function subwayStationsQueryOptions() {
 
 const REFETCH_INTERVAL_MS = 10_000;
 
-// EVIDENCE: the server answers `private, max-age=5`, so a refetch may replay the last body; the body keeps
-// the arrival time of the one it copies, so the clock offset is not read low (`receiptOf`).
 export function subwayArrivalsQueryOptions(stationId: string | undefined) {
   return queryOptions<SubwayArrivalsAnswer>({
     queryKey: [...SUBWAY_ARRIVALS_KEY, stationId],
     queryFn: async ({ client, queryKey }) => {
-      // WHY: short enough that a stalled poll and its retry finish before the next
-      // interval is due — see the invariant in api/timeouts.ts.
       const result = await safeGet(
         ApiEndpoints.subwayArrivals(stationId!),
         (envelope) => ({

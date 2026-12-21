@@ -13,7 +13,6 @@ interface NoticeBarProps {
   tone?: ScheduleTone;
 }
 
-/** WHY: an `ai` notice is drawn by `AiNotice`, never here; it falls back to info. */
 const STYLE_TONES: Record<Exclude<ScheduleNoticeStyle, 'ai'>, CalloutTone> = {
   warning: 'warning',
   info: INFO_BANNER_TONES.colored,

@@ -1,16 +1,3 @@
-/**
- * Schedule config v2: `serviceSelector`, `stops` (with their `map`),
- * `services[].stopSequences`, and `stopTimes` on the entries.
- *
- * `bus-config-{commute,campus}-{ko,en,zh}.json` are `GET /bus/config/:groupId`.
- * The commute ones are production's full envelope, captured on 2026-10-18
- * with each `Accept-Language`. The campus ones are captured from
- * skkuverse-server `fa2fd86` (design D14 of its
- * `add-inja-shuttle-schedule-v2` change) on 2026-10-09. The 강남·양재 smart
- * schedule is from server PR #204 on 2026-10-08. `bus-config-campus-v1-ko.json`
- * is the 인자셔틀 before it moved to v2, the guard that a v1 group still parses
- * to the v1 screen.
- */
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
 import { smartScheduleSchema } from './smart-schedule.schema';
@@ -34,7 +21,6 @@ function screenOf(envelope: unknown): ScheduleScreenConfig {
   return group.screen;
 }
 
-/** The commute envelope with its screen edited by `edit`. */
 function commuteWith(edit: (screen: Record<string, unknown>) => void): unknown {
   const copy = structuredClone(commute) as { data: { screen: Record<string, unknown> } };
   edit(copy.data.screen);
@@ -319,7 +305,6 @@ describe('eta and notice style parsing', () => {
   type RawSmart = {
     data: { days: { notices: Record<string, unknown>[]; schedule: Record<string, unknown>[] }[] };
   };
-  /** The 강남·양재 schedule with its first day edited by `edit`, parsed. */
   const firstDayWith = (edit: (day: RawSmart['data']['days'][number]) => void) => {
     const copy = structuredClone(gangnamYangjae) as RawSmart;
     edit(copy.data.days[0]);
@@ -398,7 +383,6 @@ describe('crowding parsing', () => {
 });
 
 describe('service refresh parsing', () => {
-  /** The first commute service's `refresh` after its raw one is set to `refresh`. */
   const refreshOf = (refresh: unknown) =>
     screenOf(
       commuteWith((s) => {
@@ -406,7 +390,6 @@ describe('service refresh parsing', () => {
       }),
     ).services[0].refresh;
 
-  /** What production sends on every commute service. */
   const served = { targets: ['traffic'], intervalSec: 60 };
 
   it('reads the refresh the server sends, and has none when it is missing or malformed', () => {

@@ -1,12 +1,3 @@
-/**
- * Bus marker geometry.
- *
- * Why this file exists: "the marker overshoots the last stop" was fixed in
- * 80e994f (2026-04) and silently undone by a merge-conflict resolution in
- * bf3cb6d. These cases are the definition of "never past the end of the
- * line", and of a loop's last section, which is the one way past it.
- */
-
 import { describe, expect, it } from 'vitest';
 import {
   ASSUMED_SPEED_MPS,
@@ -55,7 +46,6 @@ function position(fields: Partial<VehiclePosition>): VehiclePosition {
 }
 
 const LINE: LineShape = { lastStationIndex: 20, isLoop: false };
-/** HSSC: 11 stations, the last one leading back to 농구장. */
 const LOOP: LineShape = { lastStationIndex: 10, isLoop: true };
 
 describe('markerTop', () => {
@@ -84,10 +74,8 @@ describe('trackedProgress', () => {
   });
 
   it('closes the rest of the section linearly until the next stop\'s time', () => {
-    // Arrange
     const p = position({ progress: 0.2, nextStationAtMs: SEEN + 100_000 });
 
-    // Assert
     expect(trackedProgress(p, SEEN + 50_000)).toBeCloseTo(0.6);
   });
 
@@ -96,11 +84,9 @@ describe('trackedProgress', () => {
   });
 
   it('predicts the time to the next stop from the section length when the source gave none', () => {
-    // Arrange
     const p = position({ progress: 0.5, sectionMeters: 200 });
     const toNext = (100 / ASSUMED_SPEED_MPS) * 1000;
 
-    // Assert
     expect(trackedProgress(p, SEEN + toNext / 2)).toBeCloseTo(0.75);
   });
 
@@ -124,7 +110,6 @@ describe('planMarker', () => {
   const T0 = 5_000_000;
   const ROW = STATION_ROW_HEIGHT;
 
-  /** Plans `targets` (top at each time) one after another; returns every step. */
   function run(steps: [nowMs: number, targetTop: number][]): MarkerPlan[] {
     const plans: MarkerPlan[] = [];
     let state: MarkerPlan['state'] | undefined;
@@ -182,24 +167,18 @@ describe('planMarker', () => {
   });
 
   it('glides back onto a stop the bus is confirmed standing at, behind the marker (HSSC layover, 2026-10-23)', () => {
-    // Arrange: drawn most of the way to 학생회관, then served laying over at 농구장
     const [ahead] = run([[T0, 300 + ROW * 0.95]]);
 
-    // Act
     const back = planMarker(ahead!.state, 300, T0 + 1000, SPREAD, true);
 
-    // Assert
     expect(back).toMatchObject({ top: 300, glide: true });
   });
 
   it('still spreads a leap forward onto a stop the bus stands at', () => {
-    // Arrange
     const [first] = run([[T0, 300]]);
 
-    // Act
     const next = planMarker(first!.state, 300 + ROW, T0 + 1000, SPREAD, true);
 
-    // Assert
     expect(next.top).toBeLessThan(300 + LEAP_PT);
   });
 
@@ -275,7 +254,6 @@ describe('markerTarget', () => {
     { atMs: SEEN + 15_000, s: 9 },
     { atMs: SEEN + 75_000, s: 10 },
   ];
-  /** The target `sec` after the check, the lookahead taken off so `sec` is when the glide lands. */
   const at = (
     p: VehiclePosition,
     path: TrajectoryKnot[] | null,
@@ -333,39 +311,32 @@ describe('markerTarget', () => {
   });
 
   it('drives a loop\'s bus on past its last stop, toward station 0 (HSSC loop wrap)', () => {
-    // Arrange
     const leaving = position({ stationIndex: 10 });
     const back: TrajectoryKnot[] = [
       { atMs: SEEN, s: 10 },
       { atMs: SEEN + 30_000, s: 11 },
     ];
 
-    // Assert
     expect(at(leaving, back, 15, LOOP).s).toBeCloseTo(10.5);
     expect(at(leaving, back, 60, LOOP).s).toBe(10 + MAX_TRACKED_PROGRESS);
   });
 
   it('ages a bus by when the server checked it, not by when its source saw it (HSSC stop events)', () => {
-    // Arrange: seen at its stop five minutes ago, checked just now
     const p = position({ status: 'atStop', positionAtMs: SEEN - 300_000 });
 
-    // Assert
     expect(at(p, DWELL, 70)).toMatchObject({ s: 9 + PRE_DEPARTURE_CAP, dimmed: false, following: true });
   });
 
   it('dims a bus whose check is over two minutes old, and stops it past three', () => {
-    // Arrange: a crawl, so the cap short of the next stop is never what holds it
     const crawl: TrajectoryKnot[] = [
       { atMs: SEEN, s: 9 },
       { atMs: SEEN + 1_000_000, s: 9.9 },
     ];
 
-    // Act
     const slowed = at(running, crawl, SLOW_AFTER_MS / 1000 + 10);
     const frozen = at(running, crawl, FREEZE_AFTER_MS / 1000 + 10);
     const later = at(running, crawl, FREEZE_AFTER_MS / 1000 + 600);
 
-    // Assert
     expect(at(running, crawl, SLOW_AFTER_MS / 1000).dimmed).toBe(false);
     expect(slowed.dimmed).toBe(true);
     expect(frozen.dimmed).toBe(true);
@@ -414,13 +385,10 @@ describe('planTrajectoryMarker', () => {
   });
 
   it('spreads the rest of a chase over the poll when the bus loses its path mid-chase', () => {
-    // Arrange
     const [, chasing] = run([300, 300 + ROW]);
 
-    // Act
     const next = planMarker(chasing!.state, 300 + ROW, T0 + 2000, 40_000);
 
-    // Assert
     expect(next.top - chasing!.top).toBeLessThan(LEAP_PT);
   });
 
@@ -441,29 +409,23 @@ describe('shouldSnap — a marker is placed, not glided, when what it shows is o
   });
 
   it('places it on the first plan after the screen opened or the app came back', () => {
-    // Arrange: last planned before the app went to the background
     const last = { atMs: RESUMED - 5000, pollAtMs: RESUMED - 8000 };
 
-    // Act & Assert
     expect(shouldSnap(last, { nowMs: after(100), pollAtMs: RESUMED - 8000, resumedAtMs: RESUMED })).toBe(true);
   });
 
   it('places it again on the first poll that arrives after that, then glides', () => {
-    // Arrange: planned once since the return, from the poll that was on screen before it
     const fromOldPoll = { atMs: after(100), pollAtMs: RESUMED - 8000 };
     const fromNewPoll = { atMs: after(1200), pollAtMs: after(1100) };
 
-    // Act & Assert
     expect(shouldSnap(fromOldPoll, { nowMs: after(1200), pollAtMs: after(1100), resumedAtMs: RESUMED })).toBe(true);
     expect(shouldSnap(fromNewPoll, { nowMs: after(2200), pollAtMs: after(1100), resumedAtMs: RESUMED })).toBe(false);
     expect(shouldSnap(fromNewPoll, { nowMs: after(25_000), pollAtMs: after(24_000), resumedAtMs: RESUMED })).toBe(false);
   });
 
   it('places it after a gap in planning longer than the snap bound, however it came about', () => {
-    // Arrange
     const last = { atMs: after(1000), pollAtMs: after(900) };
 
-    // Act & Assert
     expect(shouldSnap(last, { nowMs: after(1000 + SNAP_AFTER_MS + 1), pollAtMs: after(900), resumedAtMs: RESUMED })).toBe(true);
     expect(shouldSnap(last, { nowMs: after(1000 + SNAP_AFTER_MS), pollAtMs: after(900), resumedAtMs: RESUMED })).toBe(false);
   });
@@ -481,10 +443,8 @@ describe('isAwaitingFreshPoll — after a return, the screen waits for a poll ne
   });
 
   it('gives up after the wait bound, falling back to the old poll read at the current time', () => {
-    // Arrange
     const old = { pollAtMs: RESUMED - 60_000, resumedAtMs: RESUMED };
 
-    // Act & Assert
     expect(isAwaitingFreshPoll({ ...old, nowMs: RESUMED + FRESH_POLL_WAIT_MS - 1 })).toBe(true);
     expect(isAwaitingFreshPoll({ ...old, nowMs: RESUMED + FRESH_POLL_WAIT_MS })).toBe(false);
   });
@@ -504,10 +464,8 @@ describe('resumedAt — when the screen came back', () => {
   });
 
   it('is the tick a clock gap ends in, before the foreground event arrives (a resumed timer fired first)', () => {
-    // Arrange: last ticked 70 s ago, then the app was in the background
     const now = FOREGROUND + 100_000;
 
-    // Act & Assert
     expect(resumedAt({ foregroundAtMs: FOREGROUND, lastTickMs: now - 70_000, nowMs: now })).toBe(now);
   });
 

@@ -37,8 +37,6 @@ export function SubwayScreen({
     onSelectLine,
     onSelectDirection,
   } = useSubway(station, lineParam, source);
-  // WHY: named by the station a train leaves for next, as a station sign does; the line's own names are termini.
-  // The server sends `up` then `down`, so the left tab points left.
   const label = (d: SubwayDirection) => {
     if (d.nextStationName == null) return { text: d.name, spoken: d.name };
     const template = directionSide(d.direction) === 'left' ? 'subway.towardsLeft' : 'subway.towardsRight';
@@ -82,7 +80,6 @@ export function SubwayScreen({
       </Tab>
     ) : null;
 
-  // WHY: the banner sits under the scroller so every state keeps it pinned at the bottom, as on the bus screens.
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: data ? tpl('subway.stationTitle', data.stationName) : '' }} />
@@ -102,7 +99,6 @@ export function SubwayScreen({
             />
           </>
         ) : data && lines.length === 0 ? (
-          // WHY: a station served with no line, as Sungkyunkwan University is briefly while the server deploys.
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.noTrains')}
