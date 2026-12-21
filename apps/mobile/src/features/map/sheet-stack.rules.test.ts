@@ -163,6 +163,24 @@ describe('positionOf: the inline sheet under a body', () => {
   });
 });
 
+describe('positionOf: a profile of two levels', () => {
+  const TWO_LEVELS = { ...MAP_SHEET_PROFILES.list, levels: ['min', 'mid'] } as const;
+
+  it("drops a root `initial` its detents lack, so the sheet opens at the lowest one", () => {
+    const root: SheetPosition = { kind: 'expandable', detents: ['small', 'medium', 'large'], initial: 'large' };
+    const position = positionOf(TWO_LEVELS, root);
+    expect(position).toEqual({ kind: 'expandable', detents: ['small', 'medium'], heights: undefined });
+    expect(resolveSheetPosition(position, 800).initialIndex).toBe(0);
+  });
+
+  it("keeps a root `initial` its detents have", () => {
+    const root: SheetPosition = { kind: 'expandable', detents: ['small', 'medium', 'large'], initial: 'medium' };
+    const position = positionOf(TWO_LEVELS, root);
+    expect(position).toMatchObject({ detents: ['small', 'medium'], initial: 'medium' });
+    expect(resolveSheetPosition(position, 800).initialIndex).toBe(1);
+  });
+});
+
 describe('the profiles: their levels and where each opens', () => {
   it('every profile moves between levels low to high, opens at one of them, and has a page only as its last', () => {
     const rank = { min: 0, mid: 1, max: 2, page: 3 } as const;

@@ -83,6 +83,7 @@ describe('resolveSheetPosition — expandable', () => {
 
   it('opens at the lowest detent when `initial` is not one of them', () => {
     const r = resolveSheetPosition(
+      // @ts-expect-error `initial` has to be one of the detents
       { kind: 'expandable', detents: ['small', 'medium'], initial: 'large' },
       LARGE,
     );

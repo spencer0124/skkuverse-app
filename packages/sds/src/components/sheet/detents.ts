@@ -1,13 +1,14 @@
 export type SheetDetent = 'small' | 'medium' | 'large';
 
+/** Gorhom does not sort snap points, which must ascend, so the detents run low to high, and `initial` is one of them. */
+export type ExpandableDetents =
+  | { detents: readonly ['small', 'medium']; initial?: 'small' | 'medium' }
+  | { detents: readonly ['small', 'large']; initial?: 'small' | 'large' }
+  | { detents: readonly ['medium', 'large']; initial?: 'medium' | 'large' }
+  | { detents: readonly ['small', 'medium', 'large']; initial?: SheetDetent };
+
 export type SheetPosition =
-  /** Gorhom does not sort snap points, which must ascend, so order the detents low to high. */
-  | {
-      kind: 'expandable';
-      detents: readonly [SheetDetent, SheetDetent, ...SheetDetent[]];
-      initial?: SheetDetent;
-      heights?: Partial<Record<'small' | 'medium', string | number>>;
-    }
+  | ({ kind: 'expandable'; heights?: Partial<Record<'small' | 'medium', string | number>> } & ExpandableDetents)
   | { kind: 'stuck'; detent: SheetDetent }
   | { kind: 'stuck'; height: string | number }
   | { kind: 'fit' }
@@ -143,7 +144,9 @@ export function resolveSheetPosition(
     };
   }
 
-  const { detents, initial, heights } = position;
+  const { heights } = position;
+  const detents: readonly SheetDetent[] = position.detents;
+  const initial: SheetDetent | undefined = position.initial;
   const requested = initial != null ? detents.indexOf(initial) : 0;
   return {
     snapPoints: detents.map((d) => detentSnapPoint(d, largeHeight, heights)),

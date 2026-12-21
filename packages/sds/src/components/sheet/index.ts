@@ -6,6 +6,7 @@ export { SheetHandle } from './SheetHandle';
 export { useSheetMotion, type SheetMotion } from './useSheetMotion';
 export { useSheetBottomInset } from './useSheetBottomInset';
 export {
+  type ExpandableDetents,
   type SheetDetent,
   type SheetPosition,
   type CoveredStop,

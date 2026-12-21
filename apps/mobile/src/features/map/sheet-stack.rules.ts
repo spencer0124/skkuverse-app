@@ -60,12 +60,7 @@ export function topProfile(layout: SheetStackLayout, views: Partial<MapSheetView
 export function positionOf(profile: MapSheetProfile | null, root: SheetPosition): SheetPosition {
   if (!profile) return root;
   const expandableRoot = root.kind === 'expandable' ? root : null;
-  return {
-    kind: 'expandable',
-    detents: sdsDetentsOf(profile.levels),
-    initial: expandableRoot?.initial,
-    heights: expandableRoot?.heights,
-  };
+  return { kind: 'expandable', ...sdsDetentsOf(profile.levels, expandableRoot?.initial), heights: expandableRoot?.heights };
 }
 
 const PRESENTATIONS = new WeakMap<MapSheetProfile, Readonly<Record<MapDetent, DetentPresentation>>>();
@@ -105,7 +100,8 @@ export function locateAnchorTopOf(
   floatInset = 0,
 ): number {
   if (position.kind !== 'expandable') return 0;
-  const detent = position.detents.includes(park) ? park : position.detents[0];
+  const detents: readonly SheetDetent[] = position.detents;
+  const detent = detents.includes(park) ? park : detents[0];
   if (detentAttachesAtTop(detent)) return 0;
   const height = position.heights?.[detent] ?? `${defaults[detent]}%`;
   return Math.max(0, containerHeight - coveredHeight(height, containerHeight, floatingInset(position, floatInset)));

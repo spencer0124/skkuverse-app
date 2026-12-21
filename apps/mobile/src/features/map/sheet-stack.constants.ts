@@ -1,4 +1,4 @@
-import type { SheetDetent } from '@skkuverse/sds';
+import type { ExpandableDetents, SheetDetent } from '@skkuverse/sds';
 import { LEVEL_SURFACE, type MapDetent } from './sheet-detents.constants';
 
 export type MapSheetProfileName = 'campusRoot' | 'thisWeekRoot' | 'transitRoot' | 'place' | 'peek' | 'list' | 'stop' | 'route';
@@ -53,11 +53,9 @@ export interface MapSheetProfile {
   at: Readonly<Record<MapDetent, LevelPresentation>>;
 }
 
-const SDS_DETENTS = ['small', 'medium', 'large'] as const satisfies readonly SheetDetent[];
-
-export function sdsDetentsOf(levels: readonly MapDetent[]): [SheetDetent, SheetDetent, ...SheetDetent[]] {
-  const [first, second, ...rest] = SDS_DETENTS.slice(0, levels.length);
-  return [first, second, ...rest];
+export function sdsDetentsOf(levels: MapSheetProfile['levels'], initial: SheetDetent | undefined): ExpandableDetents {
+  if (levels.length === 2) return { detents: ['small', 'medium'], initial: initial === 'large' ? undefined : initial };
+  return { detents: ['small', 'medium', 'large'], initial };
 }
 
 function throughout(presentation: Omit<LevelPresentation, 'surface'>): Readonly<Record<MapDetent, LevelPresentation>> {
