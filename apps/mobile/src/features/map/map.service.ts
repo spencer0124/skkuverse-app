@@ -6,15 +6,15 @@ import type { ChipSource } from '@/platform/analytics.types';
 import type { EntrySource } from '@/platform/analytics.rules';
 import { devLog } from '@/platform/dev-log';
 import { planChipRun, type ChipRun } from './chips.rules';
-import { activeChip, decideBack, sheetTabFor, topEntry } from './map-task.rules';
+import { activeChip, decideBack, placeKindOf, sheetTabFor, topEntry } from './map-task.rules';
 import { mapTabOf, tabRouteOf } from './map-tabs.rules';
 import { SHEET_KIND_HOME_TAB } from './map-tabs.constants';
-import { mapPlaceLinkQueue, useMapStore } from './map.store';
+import { mapPlaceLinkQueue, useMapStore, type MapPlaceLinkInput } from './map.store';
 import type { LayerLens, MapChip, MapLayerDef, MapTabId } from './map-config.types';
 import type { MapSheetKind, MapSheetRequest, PageOrigin } from './sheet-stack.types';
-import { decideClose, forgetsOrigins, toPageOrigin, type CloseTrigger } from './sheet-close.rules';
+import { decideClose, leftATab, toPageOrigin, type CloseTrigger } from './sheet-close.rules';
 import type { MapSheetViewTable } from './sheet-views.types';
-import { initialDetentOf } from './sheet-stack.rules';
+import { initialDetentOf, viewOf } from './sheet-stack.rules';
 import type { MapCommands } from './map-host.types';
 import type { TabScope } from './layers.rules';
 
@@ -25,17 +25,20 @@ export function openMapAtPlace(ref: MapPlaceRef, source?: EntrySource, origin?: 
     openPlaceFromAbove(ref, source, origin);
     return;
   }
-  const tab = SHEET_KIND_HOME_TAB[ref.kind ?? 'event'];
-  mapPlaceLinkQueue.set({ ...ref, source, tab });
-  markTabSwitch(tabRouteOf(tab), 'sheet');
-  router.dismissTo(`/(tabs)/${tabRouteOf(tab)}` as never);
+  const tab = SHEET_KIND_HOME_TAB[placeKindOf(ref)];
+  dismissToPlaceTab({ ...ref, source, tab }, true);
 }
 
 export function openPlaceFromAbove(ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin): void {
-  const tab = tabBeneath(ref.kind ?? 'event');
-  mapPlaceLinkQueue.set({ ...ref, source, tab, ...(origin && { origin: toPageOrigin(origin) }) });
-  const route = tabRouteOf(tab);
-  if (route !== useSettingsStore.getState().lastTab) markTabSwitch(route, 'sheet');
+  const tab = tabBeneath(placeKindOf(ref));
+  const link = { ...ref, source, tab, ...(origin && { origin: toPageOrigin(origin) }) };
+  dismissToPlaceTab(link, tabRouteOf(tab) !== useSettingsStore.getState().lastTab);
+}
+
+function dismissToPlaceTab(link: MapPlaceLinkInput, switchesTab: boolean): void {
+  mapPlaceLinkQueue.set(link);
+  const route = tabRouteOf(link.tab);
+  if (switchesTab) markTabSwitch(route, 'sheet');
   router.dismissTo(`/(tabs)/${route}` as never);
 }
 
@@ -111,13 +114,12 @@ export function openSheet(
   views: Partial<MapSheetViewTable>,
   origin?: PageOrigin,
 ): void {
-  const def = views[request.kind];
+  const def = viewOf(views, request.kind);
   if (!def) {
     devLog('map.sheetWithoutView', { kind: request.kind });
     return;
   }
-  const identity: { keyOf(request: MapSheetRequest): string } = def;
-  const key = identity.keyOf(request);
+  const key = def.keyOf(request);
   const detent = initialDetentOf(def, request);
   useMapStore.getState().dispatchTask(tab, { type: how, request, key, layers, detent, ...(origin && { origin }) });
 }
@@ -149,7 +151,7 @@ export function backOnMapTab(
 }
 
 export function followFocusedRoute(previous: TabRoute | null, next: TabRoute | null): void {
-  if (!forgetsOrigins(previous, next)) return;
+  if (!leftATab(previous, next)) return;
   const { dispatchTask } = useMapStore.getState();
   dispatchTask('map', { type: 'dropOrigins' });
   dispatchTask('transit', { type: 'dropOrigins' });

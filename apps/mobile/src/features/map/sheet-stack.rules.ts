@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@skkuverse/shared';
 import type { SheetDetent, SheetPosition } from '@skkuverse/sds';
 import type { MapSheetEntry, MapSheetKind, MapSheetRequest, MapTaskState } from './sheet-stack.types';
-import type { MapSheetViewTable } from './sheet-views.types';
+import type { MapSheetViewDef, MapSheetViewTable, SheetPresentation } from './sheet-views.types';
 import type { MapDetent } from './sheet-detents.constants';
 import {
   MAP_SHEET_PROFILES,
@@ -9,7 +9,6 @@ import {
   sdsDetentsOf,
   type DetentPresentation,
   type MapSheetProfile,
-  type MapSheetProfileName,
 } from './sheet-stack.constants';
 
 export interface SheetStackLayout {
@@ -17,21 +16,25 @@ export interface SheetStackLayout {
   cards: readonly MapSheetEntry[];
 }
 
+export function viewOf<K extends MapSheetKind>(views: Partial<MapSheetViewTable>, kind: K): MapSheetViewDef<K> | undefined {
+  return views[kind];
+}
+
+export function cardKeyOf(entry: MapSheetEntry): MapSheetKind {
+  return entry.request.kind;
+}
+
 export function toSheetStackLayout(task: MapTaskState, views: Partial<MapSheetViewTable>): SheetStackLayout {
   const bodies: MapSheetEntry[] = [];
-  const cardByKind = new Map<MapSheetKind, MapSheetEntry>();
+  const cardByKey = new Map<MapSheetKind, MapSheetEntry>();
   for (const entry of task.stack) {
     const def = views[entry.request.kind];
     if (!def) continue;
     if (def.presentation === 'swap') bodies.push(entry);
-    else cardByKind.set(entry.request.kind, entry);
+    else cardByKey.set(cardKeyOf(entry), entry);
   }
-  return { bodies, cards: [...cardByKind.values()] };
+  return { bodies, cards: [...cardByKey.values()] };
 }
-
-type SheetPresentation =
-  | { presentation: 'swap'; profile: MapSheetProfileName; openingOf?(request: MapSheetRequest): MapDetent }
-  | { presentation: 'over' };
 
 export function profileOf(def: SheetPresentation | undefined): MapSheetProfile | null {
   return def?.presentation === 'swap' ? MAP_SHEET_PROFILES[def.profile] : null;
@@ -85,8 +88,8 @@ export function presentationAt(profile: MapSheetProfile | null, level: MapDetent
   return profile ? presentationsOf(profile)[level] : ROOT_PRESENTATION;
 }
 
-export function coversTabBarOf(rootShown: boolean): boolean {
-  return !rootShown;
+export function coversTabBarOf(rootBodyShown: boolean): boolean {
+  return !rootBodyShown;
 }
 
 export function floatingInset(position: SheetPosition, floatInset: number): number {
@@ -163,7 +166,7 @@ const STAY: SheetMove = { kind: 'stay' };
 export function decideSheetMove(
   seen: SeenSheet | null,
   now: { layout: SheetStackLayout; levels: readonly MapDetent[]; snapKey: string; rootDetent: MapDetent | null },
-  reported: { id: number; detent: MapDetent } | null,
+  sheetReport: { id: number; detent: MapDetent } | null,
 ): { seen: SeenSheet; move: SheetMove } {
   const { layout, levels, snapKey, rootDetent } = now;
   const top = layout.bodies.at(-1);
@@ -184,8 +187,9 @@ export function decideSheetMove(
     if (!top) return rootDetent ? snap(rootDetent, 'reveal') : { seen: next, move: STAY };
     return snap(top.detent, seen.bodies.includes(top.id) ? 'reveal' : 'open');
   }
-  const written = top !== undefined && seen.topDetent !== top.detent;
-  if (written && reported?.id === top.id && reported.detent !== top.detent) return snap(top.detent, 'follow');
+  const detentWritten = top !== undefined && seen.topDetent !== top.detent;
+  const sheetSettledOnTop = sheetReport !== null && sheetReport.id === top?.id;
+  if (detentWritten && sheetSettledOnTop && sheetReport.detent !== top.detent) return snap(top.detent, 'follow');
   if (seen.levels !== next.levels) {
     const level = top?.detent ?? rootDetent;
     if (level) return snap(level, 'restack');
@@ -204,14 +208,14 @@ export interface TabSwitchSheets {
   outgoingTop: number;
   ownTop: number;
   live: MapDetent | null;
-  aimed: MapDetent | null;
-  reported: boolean;
+  target: MapDetent | null;
+  laidOut: boolean;
 }
 
 export function tabSwitchSnap(sheets: TabSwitchSheets): { startHeight: number; level: MapDetent } | null {
-  const { containerHeight, outgoingTop, ownTop, live, aimed, reported } = sheets;
-  if (!reported) return null;
-  const level = aimed ?? live;
+  const { containerHeight, outgoingTop, ownTop, live, target, laidOut } = sheets;
+  if (!laidOut) return null;
+  const level = target ?? live;
   if (containerHeight <= 0 || outgoingTop <= 0 || outgoingTop >= containerHeight || level === null) return null;
   if (outgoingTop === ownTop) return null;
   return { startHeight: containerHeight - outgoingTop, level };

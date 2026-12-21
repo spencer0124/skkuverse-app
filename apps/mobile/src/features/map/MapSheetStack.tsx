@@ -23,19 +23,11 @@ import { dismissAction } from './map-task.rules';
 import { closeSheet } from './map.service';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetEntry, MapSheetKind } from './sheet-stack.types';
-import type { MapSheetViewDef, MapSheetViewTable } from './sheet-views.types';
+import type { MapSheetViewDef } from './sheet-views.types';
 import { LOCATE_PARK, REVEAL, type MapDetent } from './sheet-detents.constants';
-import {
-  bodyRevealAt,
-  openingLevel,
-  parkTopOf,
-  stopsOf,
-  type DetentMeasure,
-  type MapSheetStops,
-  type RootSheet,
-} from './sheet-detents.rules';
+import { bodyRevealAt, openingLevel, parkTopOf, sheetSurfaceOf, stopsOf, type DetentMeasure, type RootSheet } from './sheet-detents.rules';
 import { MAP_SHEET_PROFILES, type MapRootProfileName, type MapSheetProfile } from './sheet-stack.constants';
-import { bodyLabelOf, coversTabBarOf, presentationAt, toSheetStackLayout, topProfile } from './sheet-stack.rules';
+import { bodyLabelOf, cardKeyOf, coversTabBarOf, presentationAt, toSheetStackLayout, topProfile, viewOf } from './sheet-stack.rules';
 import { useMapLayout } from './useMapLayout';
 import { useMapRegistry } from './useMapRegistry';
 import { useMapTask } from './useMapTask';
@@ -51,21 +43,25 @@ interface MapSheetStackProps {
   };
 }
 
-function viewFor(views: Partial<MapSheetViewTable>, entry: MapSheetEntry): MapSheetViewDef<MapSheetKind> | undefined {
-  return views[entry.request.kind] as MapSheetViewDef<MapSheetKind> | undefined;
-}
-
-function useInlineStops(
-  profile: MapSheetProfile | null,
-  root: RootSheet,
-  table: DetentMeasure,
-  labels: Readonly<Record<MapDetent, string>>,
-): MapSheetStops {
-  return useMemo(() => stopsOf(profile, root, table, labels), [profile, root, table, labels]);
-}
-
 function useRootSheet(profile: MapRootProfileName, legacyPosition: SheetPosition | undefined): RootSheet {
   return useMemo(() => ({ profile: MAP_SHEET_PROFILES[profile], legacyPosition: legacyPosition ?? null }), [profile, legacyPosition]);
+}
+
+function useSheetStops(root: MapSheetStackProps['root'], profile: MapSheetProfile | null, table: DetentMeasure) {
+  const { t } = useT();
+  const rootSheet = useRootSheet(root.profile, root.legacyPosition);
+  const levelLabels = useMemo(
+    () => ({
+      min: t('map.sheet.a11y.detent.min'),
+      mid: t('map.sheet.a11y.detent.mid'),
+      max: t('map.sheet.a11y.detent.max'),
+      page: t('map.sheet.a11y.detent.page'),
+    }),
+    [t],
+  );
+  const stops = useMemo(() => stopsOf(profile, rootSheet, table, levelLabels), [profile, rootSheet, table, levelLabels]);
+  const rootStops = useMemo(() => stopsOf(null, rootSheet, table, levelLabels), [rootSheet, table, levelLabels]);
+  return { rootSheet, stops, rootStops };
 }
 
 export function MapSheetStack({ tab, root }: MapSheetStackProps) {
@@ -82,20 +78,8 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const layout = toSheetStackLayout(task, registry.views);
   const { bodies, cards } = layout;
   const profile = topProfile(layout, registry.views);
-  const rootSheet = useRootSheet(root.profile, root.legacyPosition);
   const { t } = useT();
-  const levelLabels = useMemo(
-    () => ({
-      min: t('map.sheet.a11y.detent.min'),
-      mid: t('map.sheet.a11y.detent.mid'),
-      max: t('map.sheet.a11y.detent.max'),
-      page: t('map.sheet.a11y.detent.page'),
-    }),
-    [t],
-  );
-  const table = hostLayout.detentMeasure[tab];
-  const stops = useInlineStops(profile, rootSheet, table, levelLabels);
-  const rootStops = useInlineStops(null, rootSheet, table, levelLabels);
+  const { rootSheet, stops, rootStops } = useSheetStops(root, profile, hostLayout.detentMeasure[tab]);
 
   const {
     sheetRef,
@@ -143,7 +127,7 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
 
   const { sheetAnchor } = hostLayout;
   const { publishRootSheet } = registry;
-  const anchorTop = parkTopOf(
+  const rootAnchorTop = parkTopOf(
     rootStops,
     LOCATE_PARK,
     hostLayout.containerHeight,
@@ -151,8 +135,8 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     hostLayout.floatInset,
   );
   useEffect(() => {
-    sheetAnchor[tab].set(anchorTop);
-  }, [sheetAnchor, tab, anchorTop]);
+    sheetAnchor[tab].set(rootAnchorTop);
+  }, [sheetAnchor, tab, rootAnchorTop]);
 
   useEffect(() => {
     publishRootSheet(tab, rootSheet);
@@ -165,8 +149,8 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     detentLabels: { small: t('sheet.a11y.small'), medium: t('sheet.a11y.medium'), large: t('sheet.a11y.large') },
   };
 
-  const [rootShown, setRootShown] = useState(() => bodies.length === 0);
-  const coversTabBar = coversTabBarOf(rootShown);
+  const [rootBodyShown, setRootBodyShown] = useState(() => bodies.length === 0);
+  const coversTabBar = coversTabBarOf(rootBodyShown);
   const { publishCoversTabBar } = registry;
   useEffect(() => {
     publishCoversTabBar(tab, coversTabBar);
@@ -175,11 +159,11 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const homeIndicator = useSafeAreaInsets().bottom;
   const tabBarInset = useTabBarInset();
   const contentBottomInset = coversTabBar ? homeIndicator : tabBarInset;
-  const surface = root.legacyPosition && !rootShown ? 'solid' : 'glass';
+  const surface = sheetSurfaceOf(rootSheet, rootBodyShown);
 
-  let body: ReactNode = <RootBodyPresence onPresence={setRootShown}>{root.body}</RootBodyPresence>;
+  let body: ReactNode = <RootBodyPresence onPresence={setRootBodyShown}>{root.body}</RootBodyPresence>;
   for (const entry of bodies) {
-    const def = viewFor(registry.views, entry);
+    const def = viewOf(registry.views, entry.request.kind);
     if (def?.presentation !== 'swap') continue;
     body = <def.View key={entry.id} tab={tab} entry={entry} fallback={body} sheet={sheet} presentation={presentation} />;
   }
@@ -187,7 +171,7 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   return (
     <>
       {task.stack.map((entry) => {
-        const Tracking = viewFor(registry.views, entry)?.Tracking;
+        const Tracking = viewOf(registry.views, entry.request.kind)?.Tracking;
         return Tracking ? <Tracking key={entry.id} tab={tab} entry={entry} /> : null;
       })}
       <Sheet
@@ -211,15 +195,16 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
         </SheetScrollEventsContext.Provider>
       </Sheet>
       {cards.map((entry) => {
-        const sheetRefOfKind = cardRefs.get(entry.request.kind);
-        if (!sheetRefOfKind) return null;
+        const cardKey = cardKeyOf(entry);
+        const cardRef = cardRefs.get(cardKey);
+        if (!cardRef) return null;
         return (
           <OverCard
-            key={entry.request.kind}
+            key={cardKey}
             tab={tab}
             entry={entry}
-            def={viewFor(registry.views, entry)}
-            sheetRef={sheetRefOfKind}
+            def={viewOf(registry.views, entry.request.kind)}
+            sheetRef={cardRef}
             bottomGap={hostLayout.modalCardBottomGap}
             presentOverSheet={presentOverSheet}
             onDismiss={onCardDismiss}

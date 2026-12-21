@@ -67,6 +67,12 @@ function throughout(presentation: Omit<LevelPresentation, 'surface'>): Readonly<
 
 const WORLD = throughout({ lens: 'everything', body: 'full', framing: KEEP });
 
+const DIRECTION_LABEL_ROOM_PT = 48;
+const STOP_NAME_ROOM_PT = 24;
+const NAVER_FIT_PADDING_PT = 8;
+const ROUTE_OUTLINE_PT = 4;
+const OUTLINED_ROUTE_ROOM_PT = NAVER_FIT_PADDING_PT + ROUTE_OUTLINE_PT;
+
 export const MAP_SHEET_PROFILES = {
   campusRoot: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'min', at: WORLD },
   thisWeekRoot: { chrome: 'world', levels: ['min', 'mid', 'max'], opening: 'mid', at: WORLD },
@@ -88,13 +94,13 @@ export const MAP_SHEET_PROFILES = {
       min: {
         lens: 'routeWithStopsAndLabels',
         body: 'headerOnly',
-        framing: { kind: 'fit', margin: { top: 48, bottom: 24 } },
+        framing: { kind: 'fit', margin: { top: DIRECTION_LABEL_ROOM_PT, bottom: STOP_NAME_ROOM_PT } },
         surface: LEVEL_SURFACE.min,
       },
       mid: {
         lens: 'routeWithStops',
         body: 'full',
-        framing: { kind: 'fit', margin: { top: 12, bottom: 12 } },
+        framing: { kind: 'fit', margin: { top: OUTLINED_ROUTE_ROOM_PT, bottom: OUTLINED_ROUTE_ROOM_PT } },
         surface: LEVEL_SURFACE.mid,
       },
       max: { lens: 'routeWithStops', body: 'full', framing: KEEP, surface: LEVEL_SURFACE.max },

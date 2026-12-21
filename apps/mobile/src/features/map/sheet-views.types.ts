@@ -55,19 +55,21 @@ interface MapSheetKindDef<K extends MapSheetKind> {
   Tracking?: ComponentType<MapSheetTrackingProps<K>>;
 }
 
+type SwapPresentation<K extends MapSheetKind> = {
+  presentation: 'swap';
+  profile: MapSheetProfileName;
+  openingOf?(request: MapSheetRequestOf<K>): MapDetent;
+  label: TranslationKey;
+};
+
+type OverPresentation = { presentation: 'over' };
+
+export type SheetPresentation = SwapPresentation<MapSheetKind> | OverPresentation;
+
 export type MapSheetViewDef<K extends MapSheetKind> = MapSheetKindDef<K> &
   (
-    | {
-        presentation: 'swap';
-        View: ComponentType<MapSheetViewProps<K>>;
-        profile: MapSheetProfileName;
-        openingOf?(request: MapSheetRequestOf<K>): MapDetent;
-        label: TranslationKey;
-      }
-    | {
-        presentation: 'over';
-        View: ComponentType<MapSheetCardProps<K>>;
-      }
+    | (SwapPresentation<K> & { View: ComponentType<MapSheetViewProps<K>> })
+    | (OverPresentation & { View: ComponentType<MapSheetCardProps<K>> })
   );
 
 export type MapSheetViewTable = { readonly [K in MapSheetKind]: MapSheetViewDef<K> };

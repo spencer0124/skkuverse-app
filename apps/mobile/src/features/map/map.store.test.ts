@@ -34,7 +34,7 @@ const chip = () => {
 
 beforeEach(() => {
   useMapStore.setState({
-    overrides: {},
+    userToggles: {},
     tasks: { map: EMPTY_TASK, transit: EMPTY_TASK },
     activeTab: 'map',
     suggestionsSilenced: false,
@@ -42,8 +42,8 @@ beforeEach(() => {
 });
 
 describe('a fresh store has no opinion about anything', () => {
-  it('starts with no overrides and no chip', () => {
-    expect(store().overrides).toEqual({});
+  it('starts with no user toggles and no chip', () => {
+    expect(store().userToggles).toEqual({});
     expect(chip()).toBeNull();
   });
 });
@@ -54,7 +54,7 @@ describe('setChip — a narrowing that shadows rather than assigns', () => {
     setChip('eskara26_view_bar', BAR_ONLY);
 
     expect(chip()).toEqual({ id: 'eskara26_view_bar', visibility: BAR_ONLY });
-    expect(store().overrides.eskara26_facility).toBe(true);
+    expect(store().userToggles.eskara26_facility).toBe(true);
   });
 
   it('replaces one narrowing with the next rather than merging them', () => {
@@ -76,28 +76,28 @@ describe('clearChip — 편의시설 comes back on', () => {
     clearChip();
 
     expect(chip()).toBeNull();
-    expect(store().overrides.eskara26_facility).toBe(true);
+    expect(store().userToggles.eskara26_facility).toBe(true);
   });
 
   it('leaves a layer the user never touched with no entry at all', () => {
     setChip('eskara26_view_bar', BAR_ONLY);
     clearChip();
 
-    expect(store().overrides).not.toHaveProperty('eskara26_bar');
-    expect(store().overrides).not.toHaveProperty('eskara26_stage');
+    expect(store().userToggles).not.toHaveProperty('eskara26_bar');
+    expect(store().userToggles).not.toHaveProperty('eskara26_stage');
   });
 
   it('is a no-op when nothing was narrowed', () => {
     store().setLayerOverride('eskara26_bar', false);
     clearChip();
-    expect(store().overrides).toEqual({ eskara26_bar: false });
+    expect(store().userToggles).toEqual({ eskara26_bar: false });
   });
 });
 
 describe('setLayerOverride — a hand edit takes the view as it stands', () => {
   it('records exactly what it was asked for', () => {
     store().setLayerOverride('eskara26_bar', false);
-    expect(store().overrides.eskara26_bar).toBe(false);
+    expect(store().userToggles.eskara26_bar).toBe(false);
   });
 
   it('commits the active chip before writing, so nothing else jumps', () => {
@@ -105,19 +105,19 @@ describe('setLayerOverride — a hand edit takes the view as it stands', () => {
     store().setLayerOverride('eskara26_facility', true);
 
     expect(chip()).toBeNull();
-    expect(store().overrides).toEqual({ ...BAR_ONLY, eskara26_facility: true });
+    expect(store().userToggles).toEqual({ ...BAR_ONLY, eskara26_facility: true });
   });
 
   it('lets the tapped layer win over the chip value it is committing', () => {
     setChip('eskara26_view_bar', BAR_ONLY);
     store().setLayerOverride('eskara26_bar', false);
 
-    expect(store().overrides.eskara26_bar).toBe(false);
+    expect(store().userToggles.eskara26_bar).toBe(false);
   });
 
   it('accepts an id no config served, because nothing is seeded any more', () => {
     store().setLayerOverride('eskara27_ghost', true);
-    expect(store().overrides.eskara27_ghost).toBe(true);
+    expect(store().userToggles.eskara27_ghost).toBe(true);
   });
 });
 
@@ -161,7 +161,7 @@ describe('setLayerOverride releases the focused tab\'s chip alone', () => {
 
     expect(chip()).toBeNull();
     expect(activeChip(store().tasks.transit)?.request.chipId).toBe('shuttles');
-    expect(store().overrides).toEqual({ ...BAR_ONLY, eskara26_facility: true });
+    expect(store().userToggles).toEqual({ ...BAR_ONLY, eskara26_facility: true });
   });
 
   it('keeps a sheet open above the chip', () => {
@@ -206,6 +206,12 @@ describe('the place link queue', () => {
     expect(mapPlaceLinkQueue.consume('map')).toBeNull();
     expect(mapPlaceLinkQueue.consume('transit')).toStrictEqual({ kind: 'bus_stop', placeId: 'seoul-01592', tab: 'transit' });
     expect(mapPlaceLinkQueue.consume('transit')).toBeNull();
+  });
+
+  it('hands a bare id out as the event place it addresses', () => {
+    mapPlaceLinkQueue.set({ kind: null, placeId: 'booth-1', tab: 'map' });
+
+    expect(mapPlaceLinkQueue.consume('map')).toStrictEqual({ kind: 'event', placeId: 'booth-1', tab: 'map' });
   });
 
   it('tells a subscriber on every set', () => {

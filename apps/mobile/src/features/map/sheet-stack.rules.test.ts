@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SheetPosition } from '@skkuverse/sds';
+import { SHEET_DETENT_PERCENT, resolveSheetPosition } from '../../../../../packages/sds/src/components/sheet/detents';
 import { EMPTY_TASK, reduceMapTask, type MapTaskAction } from './map-task.rules';
 import type { MapSheetRequest, MapTaskState } from './sheet-stack.types';
 import type { MapSheetViewTable } from './sheet-views.types';
@@ -10,6 +11,7 @@ import {
 } from './sheet-stack.constants';
 import {
   bodyLabelOf,
+  cardKeyOf,
   decideSheetMove,
   floatingInset,
   framingDetentOf,
@@ -47,6 +49,12 @@ const BODIES: Partial<MapSheetViewTable> = {
 };
 
 const SDS = { small: 45, medium: 65 };
+
+describe('the SDS defaults these suites pass in', () => {
+  it("are the sheet component's own", () => {
+    expect(SDS).toEqual(SHEET_DETENT_PERCENT);
+  });
+});
 const PANEL: SheetPosition = { kind: 'expandable', detents: ['small', 'medium'], initial: 'medium', heights: { medium: 650 } };
 const PANEL_FLOATING: SheetPosition = { ...PANEL, heights: { medium: 642 } };
 
@@ -69,6 +77,15 @@ describe('toSheetStackLayout', () => {
       { ...BOOTH, placeId: 'eskara26-booth-9' },
       BUILDING,
     ]);
+  });
+
+  it('names a card by its kind, so a select of the same kind switches the card in place', () => {
+    const [first] = run(push(BOOTH)).stack;
+    const [sameKind] = run(push({ ...BOOTH, placeId: 'eskara26-booth-9' })).stack;
+    const [otherKind] = run(push(BUILDING)).stack;
+
+    expect(cardKeyOf(first!)).toBe(cardKeyOf(sameKind!));
+    expect(cardKeyOf(first!)).not.toBe(cardKeyOf(otherKind!));
   });
 
   it('chains every place as a body under the new shell', () => {
@@ -262,6 +279,34 @@ describe('floatingInset: the gap under a card that floats', () => {
   it('is 0 wherever no card floats', () => {
     expect(floatingInset({ kind: 'expandable', detents: ['small', 'medium'] }, 0)).toBe(0);
   });
+
+  const GAP = 8;
+  const FLOATABLE: SheetPosition[] = [
+    { kind: 'expandable', detents: ['small', 'medium'] },
+    { kind: 'expandable', detents: ['small', 'medium', 'large'] },
+    { kind: 'stuck', detent: 'medium' },
+    { kind: 'stuck', detent: 'large' },
+    { kind: 'stuck', height: '99%' },
+    { kind: 'fit' },
+  ];
+
+  it.each(FLOATABLE)('keeps the gap under %j exactly when SDS does not attach that sheet at the top', (position) => {
+    expect(floatingInset(position, GAP)).toBe(resolveSheetPosition(position, 800, GAP).attachesAtTop ? 0 : GAP);
+  });
+
+  it('leaves the gap of a stops position to SDS, which takes it off the covered heights itself', () => {
+    const stops: SheetPosition = {
+      kind: 'stops',
+      stops: [
+        { kind: 'covered', height: 300 },
+        { kind: 'covered', height: 500 },
+      ],
+      initialIndex: 0,
+    };
+
+    expect(floatingInset(stops, GAP)).toBe(0);
+    expect(resolveSheetPosition(stops, 800, GAP).snapPoints).toEqual([292, 492]);
+  });
 });
 
 describe('topProfile: the topmost body decides the sheet', () => {
@@ -369,18 +414,18 @@ describe('bodyLabelOf: what a screen reader calls the inline sheet', () => {
 });
 
 describe('tabSwitchSnap: how a tab switch moves the incoming sheet', () => {
-  const SETTLED = { containerHeight: 874, outgoingTop: 217, ownTop: 541.88, live: 'mid' as MapDetent | null, aimed: null, reported: true };
+  const SETTLED = { containerHeight: 874, outgoingTop: 217, ownTop: 541.88, live: 'mid' as MapDetent | null, target: null, laidOut: true };
 
   it('starts at the outgoing height and moves to the level the sheet is at', () => {
     expect(tabSwitchSnap(SETTLED)).toEqual({ startHeight: 657, level: 'mid' });
   });
 
   it('moves to the level a snap sent the sheet to while its tab was hidden', () => {
-    expect(tabSwitchSnap({ ...SETTLED, aimed: 'min' })).toEqual({ startHeight: 657, level: 'min' });
+    expect(tabSwitchSnap({ ...SETTLED, target: 'min' })).toEqual({ startHeight: 657, level: 'min' });
   });
 
   it('leaves a sheet that has not reported a detent alone, so a tab opened for the first time keeps its sheet', () => {
-    expect(tabSwitchSnap({ ...SETTLED, ownTop: 874, live: 'min', reported: false })).toBeNull();
+    expect(tabSwitchSnap({ ...SETTLED, ownTop: 874, live: 'min', laidOut: false })).toBeNull();
   });
 
   it('leaves the sheet alone under an outgoing sheet that is unmeasured or closed', () => {
@@ -394,7 +439,7 @@ describe('tabSwitchSnap: how a tab switch moves the incoming sheet', () => {
   });
 
   it('keeps the remembered-height switch for the two-level transit root at its top', () => {
-    expect(tabSwitchSnap({ containerHeight: 874, outgoingTop: 541.88, ownTop: 217, live: 'max', aimed: null, reported: true })).toEqual({
+    expect(tabSwitchSnap({ containerHeight: 874, outgoingTop: 541.88, ownTop: 217, live: 'max', target: null, laidOut: true })).toEqual({
       startHeight: 874 - 541.88,
       level: 'max',
     });
@@ -444,8 +489,8 @@ describe('decideSheetMove: the one rule that moves the inline sheet', () => {
     before: MapTaskState,
     action: MapTaskAction,
     extra: Parameters<typeof nowOf>[1] = {},
-    reported: { id: number; detent: MapDetent } | null = null,
-  ) => decideSheetMove(seenOf(before), nowOf(reduceMapTask(before, action), extra), reported).move;
+    sheetReport: { id: number; detent: MapDetent } | null = null,
+  ) => decideSheetMove(seenOf(before), nowOf(reduceMapTask(before, action), extra), sheetReport).move;
 
   it('opens a body just pushed at the level its entry records, its opening', () => {
     const before = run(push(CHIP), settle('min'));

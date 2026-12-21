@@ -260,16 +260,24 @@ export function toLinkOpening(source: EntrySource | undefined, origin?: PageOrig
   return decideLinkArrival(source) === 'startOver' ? 'open' : 'select';
 }
 
+export function placeKindOf(ref: Pick<MapPlaceRef, 'kind'>): PlaceKind {
+  return ref.kind ?? 'event';
+}
+
+function isBuildingId(placeId: string): boolean {
+  return Number.isFinite(Number(placeId));
+}
+
 export function toSheetRequest(
   link: MapPlaceRef & { source?: EntrySource },
   views: Partial<MapSheetViewTable>,
 ): MapSheetRequest | null {
-  switch (link.kind) {
-    case null:
+  const kind = placeKindOf(link);
+  switch (kind) {
     case 'event':
       return { kind: 'event', placeId: link.placeId, source: placeRequestSource(link.source) };
     case 'skku_building':
-      return Number.isFinite(Number(link.placeId))
+      return isBuildingId(link.placeId)
         ? {
             kind: 'skku_building',
             placeId: link.placeId,
@@ -278,7 +286,7 @@ export function toSheetRequest(
           }
         : null;
     default:
-      return views[link.kind]?.fromPlace?.({ placeId: link.placeId, source: link.source ?? 'deeplink' }) ?? null;
+      return views[kind]?.fromPlace?.({ placeId: link.placeId, source: link.source ?? 'deeplink' }) ?? null;
   }
 }
 
@@ -294,7 +302,7 @@ export function toSheetRequestFromTap(
 ): MapSheetRequest | null {
   switch (tap.kind) {
     case 'skku_building':
-      return Number.isFinite(Number(tap.placeId))
+      return isBuildingId(tap.placeId)
         ? { kind: 'skku_building', placeId: tap.placeId, highlightSpaceCd: null, source: 'pin' }
         : null;
     case 'event': {

@@ -47,7 +47,7 @@ export function useSheetStack(
 
   const activeTab = useMapStore((s) => s.activeTab);
   const reducedMotion = useReducedMotion();
-  const aimed = useRef<MapDetent | null>(null);
+  const targetDetent = useRef<MapDetent | null>(null);
   const laidOut = useRef(false);
   const previousTab = useRef(activeTab);
   const { containerHeight } = layout;
@@ -60,8 +60,8 @@ export function useSheetStack(
       outgoingTop: sheetTop[previous].get(),
       ownTop: sheetTop[tab].get(),
       live: nearestLevel(stopsNow.current, sheetIndex.get()),
-      aimed: aimed.current,
-      reported: laidOut.current,
+      target: targetDetent.current,
+      laidOut: laidOut.current,
     });
     if (!snap) return;
     sheetRef.current?.snapToPosition(snap.startHeight, { duration: 0 });
@@ -101,7 +101,7 @@ export function useSheetStack(
     }
   }, []);
 
-  const reported = useRef<{ id: number; detent: MapDetent } | null>(null);
+  const sheetReport = useRef<{ id: number; detent: MapDetent } | null>(null);
   const rootDetent = useRef<MapDetent | null>(null);
 
   const recordDetent = useCallback(
@@ -115,7 +115,7 @@ export function useSheetStack(
       }
       const top = topEntry(useMapStore.getState().tasks[tab]);
       if (!top || views[top.request.kind]?.presentation !== 'swap') return;
-      reported.current = { id: top.id, detent };
+      sheetReport.current = { id: top.id, detent };
       if (top.detent !== detent) dispatchTask(tab, { type: 'setDetent', detent });
     },
     [tab, views, dispatchTask, onRootDetent],
@@ -123,7 +123,7 @@ export function useSheetStack(
 
   const handleSheetChange = useCallback(
     (index: number) => {
-      aimed.current = null;
+      targetDetent.current = null;
       laidOut.current = true;
       const level = levelAtIndex(stopsNow.current, index);
       handleSheetSettled(level ?? 'closed');
@@ -180,7 +180,7 @@ export function useSheetStack(
 
   const snapTo = useCallback((detent: MapDetent) => {
     if (handoff.current.restoreTo !== null) return;
-    aimed.current = detent;
+    targetDetent.current = detent;
     sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, detent));
   }, []);
 
@@ -198,7 +198,7 @@ export function useSheetStack(
     const { seen, move } = decideSheetMove(
       seenSheet.current,
       { layout: toSheetStackLayout(task, views), levels: stops.levels, snapKey, rootDetent: rootDetent.current },
-      reported.current,
+      sheetReport.current,
     );
     seenSheet.current = seen;
     if (move.kind === 'stay') return;
@@ -211,7 +211,7 @@ export function useSheetStack(
       snapTo(level);
       return;
     }
-    aimed.current = level;
+    targetDetent.current = level;
     pendingMove.current = requestAnimationFrame(() => {
       pendingMove.current = null;
       snapTo(level);

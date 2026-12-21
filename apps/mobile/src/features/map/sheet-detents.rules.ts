@@ -31,10 +31,11 @@ export interface MapSheetStops {
   barIndex: number;
 }
 
-export function toLegacyStops(
-  body: MapSheetProfile | null,
-  root: LegacyRootSheet,
-): MapSheetStops {
+function barIndexOf(pushedBody: boolean, levels: readonly MapDetent[]): number {
+  return pushedBody ? levels.indexOf('page') : levels.length - 1;
+}
+
+export function toLegacyStops(body: MapSheetProfile | null, root: LegacyRootSheet): MapSheetStops {
   const profile = body ?? root.profile;
   const { levels } = profile;
   const pageIndex = levels.indexOf('page');
@@ -44,7 +45,7 @@ export function toLegacyStops(
     bodyReveal: levels.map((level) => (profile.at[level].body === 'full' ? 1 : 0)),
     fill: levels.map((level) => fillOf(profile, level)),
     pageIndex,
-    barIndex: body ? pageIndex : levels.length - 1,
+    barIndex: barIndexOf(body !== null, levels),
   };
 }
 
@@ -101,19 +102,18 @@ export function toMapSheetStops(
   const levels = kept.map((entry) => entry.level);
   const [first, second, ...rest] = kept.map((entry) => entry.stop);
   const pageIndex = levels.indexOf('page');
-  // `openingIndex` is the root's for every body, since gorhom snaps whenever its index prop changes.
-  const openingIndex = root.levels.indexOf(root.opening);
+  const rootOpeningIndex = root.levels.indexOf(root.opening);
   return {
     levels,
     position: {
       kind: 'stops',
       stops: [first!, second!, ...rest],
-      initialIndex: Math.min(Math.max(openingIndex, 0), levels.length - 1),
+      initialIndex: Math.min(Math.max(rootOpeningIndex, 0), levels.length - 1),
     },
     bodyReveal: levels.map((level) => (profile.at[level].body === 'full' ? 1 : 0)),
     fill: levels.map((level) => fillOf(profile, level)),
     pageIndex,
-    barIndex: body ? pageIndex : levels.length - 1,
+    barIndex: barIndexOf(body !== null, levels),
   };
 }
 
@@ -127,6 +127,11 @@ export function stopsOf(
 ): MapSheetStops {
   if (root.legacyPosition) return toLegacyStops(body, { profile: root.profile, position: root.legacyPosition });
   return toMapSheetStops(body, root.profile, table, labels);
+}
+
+export function sheetSurfaceOf(root: RootSheet, rootBodyShown: boolean): 'glass' | 'solid' {
+  const legacyBodyShown = root.legacyPosition !== null && !rootBodyShown;
+  return legacyBodyShown ? 'solid' : 'glass';
 }
 
 function fillOf(profile: MapSheetProfile, level: MapDetent): number {

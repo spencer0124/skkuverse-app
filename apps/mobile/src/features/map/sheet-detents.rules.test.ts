@@ -10,6 +10,7 @@ import {
   logoBandOf,
   nearestLevel,
   openingLevel,
+  sheetSurfaceOf,
   stopsOf,
   toLegacyStops,
   toMapSheetStops,
@@ -36,6 +37,21 @@ describe('stopsOf: the size table, or today\'s heights under a root a shell keep
   it('keeps the list over the native campus sheet in its SDS heights', () => {
     const root = { profile: MAP_SHEET_PROFILES.campusRoot, legacyPosition: LEGACY_CAMPUS.position };
     expect(stopsOf(MAP_SHEET_PROFILES.list, root, PRO, LABELS).position).toEqual({ ...LEGACY_CAMPUS.position, initial: 'small' });
+  });
+});
+
+describe('sheetSurfaceOf: the surface the sheet draws', () => {
+  const onScale = { profile: MAP_SHEET_PROFILES.campusRoot, legacyPosition: null };
+  const native = { profile: MAP_SHEET_PROFILES.campusRoot, legacyPosition: LEGACY_CAMPUS.position };
+
+  it('is glass throughout on the size table, a body or not, since its levels carry their own fill', () => {
+    expect(sheetSurfaceOf(onScale, true)).toBe('glass');
+    expect(sheetSurfaceOf(onScale, false)).toBe('glass');
+  });
+
+  it('is solid under a body on a root kept at its SDS heights, and glass for the root itself', () => {
+    expect(sheetSurfaceOf(native, false)).toBe('solid');
+    expect(sheetSurfaceOf(native, true)).toBe('glass');
   });
 });
 

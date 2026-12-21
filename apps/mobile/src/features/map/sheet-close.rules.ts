@@ -42,7 +42,7 @@ export function decideClose(task: MapTaskState, trigger: CloseTrigger): CloseDec
   }
 }
 
-export function forgetsOrigins(previous: TabRoute | null, next: TabRoute | null): boolean {
+export function leftATab(previous: TabRoute | null, next: TabRoute | null): boolean {
   return previous !== null && previous !== next;
 }
 

@@ -48,7 +48,7 @@ export function useMapHost({
 
   const selectedCampus = useMapStore((s) => s.selectedCampus);
   const buildingCounts = useBuildingWeekCounts();
-  const overrides = useMapStore((s) => s.overrides);
+  const userToggles = useMapStore((s) => s.userToggles);
   const activeTab = useMapStore((s) => s.activeTab);
   const activeTask = useMapStore((s) => s.tasks[s.activeTab]);
   const mapTask = useMapStore((s) => s.tasks.map);
@@ -62,7 +62,7 @@ export function useMapHost({
     setActiveTab(tab);
   }, [tab, setActiveTab]);
 
-  const { layerState } = useMapLayers({ tabScope, mapConfig, activeTab, overrides });
+  const { layerState } = useMapLayers({ tabScope, mapConfig, activeTab, overrides: userToggles });
   const { chips, mapChipRow, transitChipRow, narrowedChip, chipMarkOf, handleChipClear } = useMapChips({
     tabScope,
     mapConfig,

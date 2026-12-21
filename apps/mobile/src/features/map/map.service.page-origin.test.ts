@@ -136,6 +136,35 @@ describe('openMapAtPlace with a page origin', () => {
   });
 });
 
+describe('the place link is queued before the router dismisses to its tab', () => {
+  let linkAtDismiss: unknown = null;
+
+  beforeEach(() => {
+    linkAtDismiss = null;
+    vi.mocked(router.dismissTo).mockImplementation(() => {
+      linkAtDismiss = mapPlaceLinkQueue.consume('map') ?? mapPlaceLinkQueue.consume('transit');
+    });
+  });
+
+  it('for a place opened from a page above the tabs', () => {
+    openMapAtPlace({ kind: 'subway_station', placeId: '0150' }, 'route_detail', ROUTE);
+
+    expect(linkAtDismiss).toMatchObject({ placeId: '0150', origin: ROUTE });
+  });
+
+  it('for a place with no page behind it', () => {
+    openMapAtPlace({ kind: 'subway_station', placeId: '0150' }, 'sdui');
+
+    expect(linkAtDismiss).toMatchObject({ placeId: '0150', tab: 'transit' });
+  });
+
+  it('opens a bare id as an event place, in the event place home tab', () => {
+    openMapAtPlace({ kind: null, placeId: 'booth-1' }, 'deeplink');
+
+    expect(linkAtDismiss).toMatchObject({ kind: 'event', placeId: 'booth-1', tab: 'map' });
+  });
+});
+
 describe('followFocusedRoute: an origin lasts only while its tab stays in front', () => {
   const STATION_ON_MAP = () => useMapStore.getState().tasks.map.stack.at(-1);
 

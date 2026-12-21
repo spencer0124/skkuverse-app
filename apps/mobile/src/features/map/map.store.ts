@@ -4,13 +4,13 @@ import type { ChipSource } from '@/platform/analytics.types';
 import type { EntrySource } from '@/platform/analytics.rules';
 import { devLog } from '@/platform/dev-log';
 import type { MapNavPayload } from '@/features/map/building/building.types';
-import { EMPTY_TASK, activeChip, reduceMapTask, type MapTaskAction } from './map-task.rules';
+import { EMPTY_TASK, activeChip, placeKindOf, reduceMapTask, type MapTaskAction } from './map-task.rules';
 import type { MapTabId } from './map-config.types';
 import type { MapTaskState, PageOrigin } from './sheet-stack.types';
 
 interface MapWorldState {
   selectedCampus: Campus;
-  overrides: Record<string, boolean>;
+  userToggles: Record<string, boolean>;
   suggestionsSilenced: boolean;
   activeTab: MapTabId;
 }
@@ -29,7 +29,7 @@ export type MapStore = MapWorldState & {
 
 export const useMapStore = create<MapStore>((set) => ({
   selectedCampus: useSettingsStore.getState().preferredCampus,
-  overrides: {},
+  userToggles: {},
   suggestionsSilenced: false,
   activeTab: 'map',
   tasks: { map: EMPTY_TASK, transit: EMPTY_TASK },
@@ -39,7 +39,7 @@ export const useMapStore = create<MapStore>((set) => ({
       const task = state.tasks[state.activeTab];
       const chip = activeChip(task);
       return {
-        overrides: { ...state.overrides, ...(chip?.layers ?? {}), [id]: visible },
+        userToggles: { ...state.userToggles, ...(chip?.layers ?? {}), [id]: visible },
         tasks: chip
           ? { ...state.tasks, [state.activeTab]: reduceMapTask(task, { type: 'releaseChip' }) }
           : state.tasks,
@@ -88,7 +88,7 @@ export const useMapNavStore = create<MapNavState>((set, get) => ({
 }));
 
 type PendingMapPlaceLink = {
-  kind: PlaceKind | null;
+  kind: PlaceKind;
   placeId: string;
   highlightSpaceCd?: string;
   source?: EntrySource;
@@ -102,8 +102,10 @@ const mapPlaceLinkSlot = createPendingSlot<PendingMapPlaceLink>({
   describe: (p) => ({ kind: p.kind, placeId: p.placeId, tab: p.tab }),
 });
 
+export type MapPlaceLinkInput = Omit<PendingMapPlaceLink, 'kind'> & { kind: PlaceKind | null };
+
 export const mapPlaceLinkQueue = {
-  set: mapPlaceLinkSlot.set,
+  set: (link: MapPlaceLinkInput) => mapPlaceLinkSlot.set({ ...link, kind: placeKindOf(link) }),
   consume: (tab: MapTabId): PendingMapPlaceLink | null => mapPlaceLinkSlot.consume((p) => p.tab === tab),
   subscribe: mapPlaceLinkSlot.subscribe,
 };
