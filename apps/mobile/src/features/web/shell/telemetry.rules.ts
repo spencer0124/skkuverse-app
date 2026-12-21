@@ -1,13 +1,8 @@
 import { parseMessage } from '@skkuverse/miniapp/protocol';
 import type { DispatchOutcome } from './bridge.rules';
 
-/**
- * WHY: `ready` means the page called `app.ready`; `load_end` that the document loaded without calling it;
- * `abandoned` that the shell closed first. The rest are the WebView's failure callbacks.
- */
 export type MiniAppLoadOutcome = 'ready' | 'load_end' | 'error' | 'http_error' | 'terminated' | 'abandoned';
 
-// WHY: a type alias, since an interface has no implicit index signature and track takes a record.
 export type MiniAppLoadParams = {
   miniapp_id: string;
   outcome: MiniAppLoadOutcome;
@@ -15,7 +10,6 @@ export type MiniAppLoadParams = {
   status?: number;
 };
 
-/** EVIDENCE: eight methods plus three fixed keys stay far inside GA4's event parameter budget. */
 export type MiniAppBridgeParams = { miniapp_id: string; calls: number; rejected: number } & {
   [method: `m_${string}`]: number;
 };
@@ -40,10 +34,6 @@ export class MiniAppSession {
     this.openedAt = now;
   }
 
-  /**
-   * WHY: a later navigation inside the page never reports a second load; `load_end` only notes the time, so a late
-   * `app.ready` still wins.
-   */
   load(outcome: Exclude<MiniAppLoadOutcome, 'abandoned'>, now: number, status?: number): MiniAppLoadParams | null {
     if (this.settled) return null;
     if (outcome === 'load_end') {

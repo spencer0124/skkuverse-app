@@ -8,7 +8,6 @@ import { GlowBackdrop } from '@/components/GlowBackdrop';
 import type { MiniAppFeedSectionCard } from './feed.types';
 import { useMiniAppFeedSection } from './useMiniAppFeedSection';
 
-/** SEE: docs/explanation/miniapp-shell.md ("The feed on home") */
 export function MiniAppFeedSection({ miniAppId, title: sectionTitle }: { miniAppId: string; title?: string }) {
   const color = useSemanticColors();
   const styles = useStyles();
@@ -94,7 +93,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignSelf: 'stretch',
     marginTop: SdsSpacing.x3,
   },
-  // WHY: HomeScreen's sectionHeader, so this heading lines up with the sections below it.
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -113,8 +111,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     flexShrink: 0,
     borderRadius: SdsRadius.r1,
   },
-  // WHY: the grid tile's own surface (TossfaceButtonGrid `button`), so the box reads as one
-  // more tile, only wider.
   box: {
     alignSelf: 'center',
     flexDirection: 'row',
@@ -125,7 +121,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     borderColor: color.stroke.neutralMuted,
     paddingHorizontal: SdsSpacing.x4,
   },
-  // WHY: the tile emoji's size (TossfaceButtonGrid `emoji`), as the box is one more tile.
   megaphone: {
     // eslint-disable-next-line sds/no-type-size-literal -- the emoji's line box, as the tile emoji's; an emoji is not on the type scale
     lineHeight: 32,

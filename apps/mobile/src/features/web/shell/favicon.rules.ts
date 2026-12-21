@@ -1,4 +1,3 @@
-/** WHY: a site's own icon is usually 16px, which blurs on a retina screen, so a 128px one is asked of Google. */
 export function faviconUrl(pageUrl: string, size = 128): string | null {
   try {
     const u = new URL(pageUrl);

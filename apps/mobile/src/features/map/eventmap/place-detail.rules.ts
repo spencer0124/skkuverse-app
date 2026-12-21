@@ -1,5 +1,3 @@
-/** WHY: no `__DEV__` or `expo-*` import, or the vitest suites cannot load it. */
-
 import type {
   PlaceAction,
   PlaceBlock,
@@ -12,7 +10,6 @@ import type { MapOverlay, MarkerAction } from '../overlay.types';
 
 export type PlaceSectionKey = 'facts' | 'blocks';
 
-/** WHY: always starts with `facts`: most places have no detail, and every one still carries `hours` on the overlay. */
 export function placeSections(detail: PlaceDetail | null): PlaceSectionKey[] {
   const sections: PlaceSectionKey[] = ['facts'];
   if (detail !== null && detail.blocks.length > 0) sections.push('blocks');
@@ -21,10 +18,8 @@ export function placeSections(detail: PlaceDetail | null): PlaceSectionKey[] {
 
 const HIGHLIGHT_TYPES: readonly PlaceBlockType[] = ['list', 'table'];
 
-/** WHY: per block type, not per place kind: three list chips fit on a line; a table row is a full-width name and price. */
 export const HIGHLIGHT_MAX: Readonly<Record<'list' | 'table', number>> = { list: 3, table: 1 };
 
-/** WHY: the operator chooses the highlight by ordering their blocks, so one rule serves every kind of place. */
 export function highlightBlock(blocks: readonly PlaceBlock[]): PlaceBlock | null {
   return blocks.find((block) => HIGHLIGHT_TYPES.includes(block.type)) ?? null;
 }
@@ -35,12 +30,10 @@ export interface PlaceImage {
   caption: I18nText | null;
 }
 
-/** WHY: `id` is the first image's, so it stays stable while the run's head does. */
 export type PlaceBodyItem =
   | { type: 'block'; id: string; block: PlaceBlock }
   | { type: 'gallery'; id: string; images: PlaceImage[] };
 
-/** WHY: only adjacent images fold; an image between two paragraphs is a gallery of one and stays put. */
 export function placeBody(blocks: readonly PlaceBlock[]): PlaceBodyItem[] {
   const items: PlaceBodyItem[] = [];
   for (const block of blocks) {
@@ -56,7 +49,6 @@ export function placeBody(blocks: readonly PlaceBlock[]): PlaceBodyItem[] {
   return items;
 }
 
-/** WHY: the body skips this gallery by `id`, so a photo is never drawn twice in one sheet. */
 export function heroGallery(body: readonly PlaceBodyItem[]): Extract<PlaceBodyItem, { type: 'gallery' }> | null {
   for (const item of body) if (item.type === 'gallery') return item;
   return null;
@@ -69,7 +61,6 @@ export const NAVIGABLE_ACTION_TYPES: ReadonlySet<ActionType> = new Set([
   'miniapp',
 ]);
 
-/** WHY: a whole row for one pill pushed the menu and poster down; with any other action the row stays. */
 export function soleInstagram(
   actions: readonly MarkerAction[],
   detailActions: readonly PlaceAction[],
@@ -81,10 +72,6 @@ export function soleInstagram(
 
 export const SOLO_IMAGE_DEFAULT_ASPECT = 4 / 5;
 
-/**
- * WHY: drawn whole rather than cropped into the rail's thumbnail; the wire carries no size, so `aspect`
- * is the loaded image's own.
- */
 export function soloImageSize(
   aspect: number,
   maxWidth: number,
@@ -95,10 +82,6 @@ export function soloImageSize(
   return { width, height: width / ratio };
 }
 
-/**
- * WHY: an area-only pin has nothing to show above the low detent. Only a marker can be `area`; a zone keeps
- * the low detent, which shows the zone itself.
- */
 export function placeSheetOpensTall(place: MapOverlay | null): boolean {
   return place?.kind === 'marker' && place.locationAccuracy === 'area';
 }

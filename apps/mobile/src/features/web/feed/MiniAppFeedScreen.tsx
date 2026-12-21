@@ -5,7 +5,6 @@ import { useT, SdsSpacing } from '@skkuverse/shared';
 import { FeedRow } from './components/FeedRow';
 import { useMiniAppFeed } from './useMiniAppFeed';
 
-/** WHY: where a festival push lands by default, so a banner cut at two lines can be read whole. */
 export function MiniAppFeedScreen({ miniAppId }: { miniAppId: string }) {
   const styles = useStyles();
   const { t } = useT();
@@ -55,7 +54,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   separator: {
     height: 8,
   },
-  // WHY: the empty state starts where the feed's first card would, not centred on the screen.
   empty: {
     flexGrow: 0,
     paddingTop: SdsSpacing.x16,

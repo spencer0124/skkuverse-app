@@ -3,7 +3,6 @@ import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { ServiceLogo } from './ServiceLogo';
 import type { PillLabelTone } from '../pill.rules';
 
-/** WHY: shared by the bottom bar's pill and the header's, so the two never drift. */
 export function ServicePillLabel({
   logo,
   faviconUri,

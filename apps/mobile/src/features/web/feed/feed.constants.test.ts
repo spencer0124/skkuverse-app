@@ -6,7 +6,6 @@ describe('toFeedRoute — the push contract', () => {
     ['eskara-2026', '/miniapp-feed/eskara-2026'],
     ['a b/c', '/miniapp-feed/a%20b%2Fc'],
   ])('%s', (miniAppId, expected) => {
-    // Act & Assert
     expect(toFeedRoute(miniAppId)).toBe(expected);
   });
 });

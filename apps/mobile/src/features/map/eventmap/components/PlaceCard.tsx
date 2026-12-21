@@ -1,8 +1,3 @@
-/**
- * WHY: a fixed layout; the wire carries `subtitle`, `hours`, `fields` and `actions` in authored order. `now` is
- * a prop so the card re-derives when `useWindowEdgeClock` crosses a boundary and nothing else changes.
- */
-
 import { StyleSheet, View } from 'react-native';
 import {
   pickI18nText,
@@ -51,7 +46,6 @@ export function PlaceCard({ place, now, variant = 'full' }: PlaceCardProps) {
       {compact
         ? null
         : place.fields.map((field, index) => (
-            // WHY: the index is in the key because the wire gives a field no id, and two rows may share a label.
             <View key={`${field.label.ko}-${index}`} style={styles.fieldRow}>
               <Txt typography="t3" fontWeight="bold" color="neutralMuted">
                 {pickI18nText(field.label, lang)}

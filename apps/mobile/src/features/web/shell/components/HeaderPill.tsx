@@ -4,13 +4,8 @@ import { GlassSurface, createThemedStyles } from '@skkuverse/sds';
 import { ServicePillLabel } from './ServicePillLabel';
 import type { PillLabelTone } from '../pill.rules';
 
-// WHY: the height of iOS 26's system bar-button capsules beside it; the bar's collapsed 36 looked small.
 const HEADER_PILL_H = 44;
 
-/**
- * QUIRK(react-native-screens): on iOS 26 a custom `headerTitle` view is laid out outside the navbar and
- * clipped, so the pill sits in the left items; the caller's `maxWidth` clears the back and more buttons.
- */
 export function HeaderPill({
   logo,
   faviconUri,

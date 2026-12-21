@@ -1,9 +1,3 @@
-/**
- * WHY: in the summary so the collapsed card carries them. Each link leads with a glyph or logo, since a grey
- * pill with a word alone reads as a tag; both handlers dismiss the sheet before navigating
- * (SEE: `usePlaceNavigate.ts`).
- */
-
 import React, { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Image } from 'expo-image';
@@ -138,7 +132,6 @@ function MiniAppLogoIcon({ logo }: { logo: Logo | null | undefined }) {
   const styles = useStyles();
   const uri = logo?.kind === 'remote' ? logo.uri : undefined;
   const [failed, setFailed] = useState(false);
-  // WHY: clear the failure while rendering, so the first frame with a new uri already tries the image.
   const [attemptUri, setAttemptUri] = useState(uri);
   if (attemptUri !== uri) {
     setAttemptUri(uri);
@@ -178,12 +171,10 @@ function LinkPill({
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // WHY: a horizontal ScrollView otherwise claims the summary's spare height.
+  // A horizontal ScrollView otherwise claims the summary's spare height.
   scroll: { flexGrow: 0 },
   bleed: { marginHorizontal: -SHEET_GUTTER },
   row: { paddingHorizontal: SHEET_GUTTER, gap: SdsSpacing.x2, alignItems: 'center' },
-  // WHY: wide enough for the Instagram pill's full call to action; the row scrolls, so the cap only stops one
-  // authored label taking it all.
   linkPill: { maxWidth: 236 },
   miniAppLogo: { width: ICON_SIZE, height: ICON_SIZE, borderRadius: SdsRadius.r1 },
   inlinePill: {

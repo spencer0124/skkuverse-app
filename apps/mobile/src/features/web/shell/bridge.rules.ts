@@ -1,4 +1,3 @@
-// SEE: docs/explanation/miniapp-shell.md ("Dispatch: one message in, at most one effect out")
 import {
   parseMessage,
   type HapticStyle,
@@ -19,7 +18,6 @@ export interface MiniAppEffects {
 
 export interface PageEvent {
   data: unknown;
-  /** WHY: the URL of the document that posted, which the grant is judged on. */
   url: string | undefined;
 }
 
@@ -35,7 +33,6 @@ export function pageOrigin(url: string | undefined): string | null {
   }
 }
 
-/** WHY: `granted` is resolved per message from the posting document (`resolveMiniAppCapabilities`). */
 export function dispatchMiniAppMessage(
   event: PageEvent,
   granted: readonly string[],
@@ -45,8 +42,6 @@ export function dispatchMiniAppMessage(
   if (!msg) return 'dropped';
 
   if (msg.id !== undefined) {
-    // WHY: a response goes only to the asking origin; with none usable there is nowhere safe
-    // to send it, and hostDeliverScript re-checks it in the page anyway.
     const origin = pageOrigin(event.url);
     const code = granted.length === 0 ? 'denied' : 'unsupported';
     if (origin) {
@@ -93,8 +88,6 @@ export function dispatchMiniAppMessage(
       effects.setShell(msg.params);
       break;
     default:
-      // WHY: a method the protocol parses but this build does not handle; reachable only if
-      // `granted` lists more than this switch covers.
       return 'dropped';
   }
   return 'handled';

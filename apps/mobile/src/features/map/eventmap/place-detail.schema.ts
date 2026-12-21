@@ -1,6 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/map/ writes this shape and publishes its fixtures as
-// map.eventDetails. WHY: a null or malformed detail drops alone and is reported, and a detail whose kind
-// this build does not know is skipped silently.
 import { z } from 'zod';
 import { openEnum, openUnionArray, text, tolerantArray } from '@skkuverse/shared';
 import { i18nText, required, requiredI18n } from '../map.schema';
@@ -16,7 +13,6 @@ import {
 
 const httpsUrl = z.string().regex(/^https:\/\/[^\s/]+/);
 
-/** WHY: a list, table or notice with no readable row is dropped rather than drawn as a heading over nothing. */
 function rowsOf<T extends z.ZodType>(row: T, where: string) {
   return tolerantArray(row, where)
     .catch(() => [])
@@ -33,7 +29,6 @@ const tableRowSchema = z.object({ label: requiredI18n, value: requiredI18n }) sa
 
 const blockHead = { id: text, title: i18nText };
 
-/** WHY: an unknown `type` drops one block and leaves the rest, and a block type without its schema fails to compile. */
 const PLACE_BLOCKS = {
   text: z.object({ type: z.literal('text'), ...blockHead, body: requiredI18n }),
   list: z.object({ type: z.literal('list'), ...blockHead, items: rowsOf(listItemSchema, 'eventmap.list.items') }),
@@ -71,10 +66,8 @@ const detailListSchema = z
   .transform((details): unknown[] => (typeof details === 'object' && details !== null ? Object.values(details) : []))
   .pipe(openUnionArray('kind', DETAILS_BY_KIND, 'eventmap.details'));
 
-/** WHY: keyed by the detail's own `placeId`, not the record key, so a sheet looks up the id the server stated. */
 export const placeDetailsSchema = z
   .object({ details: detailListSchema })
-  // WHY: an unreadable body reads as no details rather than a failed query, so each sheet draws from its overlay.
   .catch(() => ({ details: [] }))
   .transform(
     ({ details }): Record<string, PlaceDetail> => Object.fromEntries(details.map((detail) => [detail.placeId, detail])),

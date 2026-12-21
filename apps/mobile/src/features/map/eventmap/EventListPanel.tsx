@@ -1,8 +1,3 @@
-/**
- * WHY: the panel replaces the feed's `Sheet.ScrollView` instead of nesting, since a gorhom scrollable cannot
- * nest inside another; both register with the sheet's draggable context, so the pan gesture survives.
- */
-
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CaretDownIcon } from 'phosphor-react-native';
@@ -21,7 +16,6 @@ interface EventListPanelProps {
   places: readonly MapOverlay[];
   now: number;
   onSelectPlace: (place: MapOverlay) => void;
-  /** QUIRK(ios): from iOS 26 the tab bar floats over the bottom of this list at the top detent. */
   bottomPadding: number;
   list: MapChipList | null;
   selection: FacetSelection;
@@ -109,10 +103,6 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
-/**
- * WHY: measured from the card's edge, not the screen's: the sheet body carries the animated inset, so the
- * gutter stays right at every detent, as the feed's does.
- */
 const GUTTER = SdsSpacing.x4;
 
 const useStyles = createThemedStyles(({ color }) => ({

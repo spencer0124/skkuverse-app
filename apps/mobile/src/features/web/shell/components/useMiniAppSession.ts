@@ -4,8 +4,6 @@ import type { DispatchOutcome } from '../bridge.rules';
 import { bridgeMethodOf, MiniAppSession, type MiniAppLoadOutcome } from '../telemetry.rules';
 
 export function useMiniAppSession(miniAppId: string | undefined) {
-  // WHY: a load is sent once its outcome is known; the bridge tally, and a load that never
-  // settled, go when the shell closes.
   const session = useRef<MiniAppSession | null>(null);
   useEffect(() => {
     if (!miniAppId) return;

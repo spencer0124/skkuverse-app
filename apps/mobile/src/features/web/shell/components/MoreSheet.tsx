@@ -33,7 +33,6 @@ export function MoreSheet({
     >
       <Sheet.View style={styles.infoSheet}>
       <View style={styles.menuList}>
-        {/* WHY: the push belongs to the mini app, not a booth on the map, so it is switched here. */}
         {showPushToggle ? (
           <MenuToggleRow
             icon={BellIcon}
@@ -51,7 +50,6 @@ export function MoreSheet({
 }
 
 const useStyles = createThemedStyles(() => ({
-  // WHY: Sheet adds no gutter of its own, so a sheet that wants one sets it.
   infoSheet: {
     paddingHorizontal: SdsSpacing.gutter,
     paddingBottom: SdsSpacing.x5,

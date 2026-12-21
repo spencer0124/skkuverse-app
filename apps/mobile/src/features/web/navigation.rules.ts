@@ -1,9 +1,3 @@
-/**
- * WHY: the web views pass `originWhitelist={['*']}`, or react-native-webview would hand any non-web URL to
- * `openURL` itself, letting a page launch a declared app on load. Only web documents load; a top-frame
- * URL reaches the OS only when `isOpenableUrl` allows it, an iframe never.
- */
-
 export type NavDecision =
   | { kind: 'load' }
   | { kind: 'open'; url: string; fallback?: string }
@@ -50,7 +44,6 @@ function originOf(url: string): string | null {
   }
 }
 
-/** WHY: the start URL's origin counts only when the map names no app for it, so a sibling app's origin adds nothing. */
 export function toMiniAppOwnOrigins(
   startUrl: string,
   miniAppId: string | undefined,
@@ -62,10 +55,6 @@ export function toMiniAppOwnOrigins(
   return own;
 }
 
-/**
- * WHY: an app with no bridge (one on a university host) is not pinned, so a sign-in hop across that host's siblings
- * stays in the shell.
- */
 export function toMiniAppPinnedOrigins(
   startUrl: string,
   miniAppId: string | undefined,
@@ -74,10 +63,7 @@ export function toMiniAppPinnedOrigins(
   return toMiniAppOwnOrigins(startUrl, miniAppId, miniAppOrigins).filter((origin) => Object.hasOwn(miniAppOrigins, origin));
 }
 
-/**
- * QUIRK(react-native-webview): pinning holds on iOS only; Android flags no frame and lets a load through
- * when JS has not answered in 250 ms, so there the pill following the current origin holds.
- */
+// Pinning holds on iOS only: Android lets a load through when JS has not answered in 250 ms.
 export function decideMiniAppNavigation(
   request: NavRequest,
   apps: AppAllowlist,
@@ -86,7 +72,7 @@ export function decideMiniAppNavigation(
   const url = request.url.trim();
   const scheme = schemeOf(url);
   const isPage = scheme === 'http' || scheme === 'https';
-  // QUIRK(android): no frame flag is sent, and pinning there would send off-origin iframes to the browser.
+  // Android sends no frame flag, and pinning there would send off-origin iframes to the browser.
   if (!isPage || request.isTopFrame !== true || ownOrigins.length === 0) return decideNavigation(request, apps);
   const origin = originOf(url);
   return origin && ownOrigins.includes(origin) ? LOAD : { kind: 'open', url };
@@ -94,10 +80,8 @@ export function decideMiniAppNavigation(
 
 const INTENT_MARKER = '#Intent;';
 
-/**
- * QUIRK(react-native): `openURL` passes the string to `Uri.parse`, never `Intent.parseUri`, so an `intent://`
- * link is read here; its scheme and package must be a declared app's, and its fallback is kept only when https.
- */
+// React Native's Android `openURL` passes the string to `Uri.parse`, never `Intent.parseUri`, so an `intent://`
+// link is read here.
 function fromIntentUri(url: string, apps: AppAllowlist): NavDecision {
   const marker = url.indexOf(INTENT_MARKER);
   if (marker < 0) return BLOCK;
@@ -123,10 +107,8 @@ function fromIntentUri(url: string, apps: AppAllowlist): NavDecision {
     : { kind: 'open', url: open };
 }
 
-/** WHY: `maps` is Apple Maps, which first-party bus pages open on a tap; opening it needs no query declaration. */
 const PAGE_OPEN_SCHEMES = new Set(['http', 'https', ...OS_SCHEMES, 'maps']);
 
-/** WHY: a page may never hand the OS script, `intent:`, `file:`, `data:` or an undeclared app. */
 export function isOpenableUrl(url: string, appSchemes: readonly string[]): boolean {
   const scheme = schemeOf(url);
   return !!scheme && (PAGE_OPEN_SCHEMES.has(scheme) || appSchemes.includes(scheme));

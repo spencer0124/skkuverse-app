@@ -1,5 +1,3 @@
-/** WHY: nothing here reads the detent; collapsed shows as much as fits (SEE: docs/explanation/bottom-sheet-system.md). */
-
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
@@ -40,7 +38,6 @@ export function PlaceSheetScroll({
 
   const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
 
-  // WHY: another pin tapped while the sheet is up starts the new place from the top.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [placeId]);

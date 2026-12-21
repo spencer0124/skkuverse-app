@@ -28,21 +28,15 @@ export function useMiniAppShell(
   params: { id?: string; path?: string; source?: string },
   layout: { insets: EdgeInsets; bottomBarHeight: number },
 ) {
-  // WHY: only the id and a path cross the route; name, start URL and logo come from the registry.
-  // SEE: docs/explanation/miniapp-shell.md ("Opening a mini app: an id, never a URL")
   const miniAppId = params.id;
-  // WHY: for an anonymous user this toggle is the only way to turn the push off.
-  // SEE: docs/explanation/miniapp-shell.md ("The push toggle")
   const pushMiniAppId = miniAppId ?? '';
   const miniAppPush = useMiniAppPush(pushMiniAppId);
   const masterEnabled = useNotificationStore((s) => s.preferences.enabled);
-  // WHY: no timer; a push window ends days apart from any one shell visit, and a return to the app rereads.
   const now = useClock(NO_CLOCK_EDGE);
   const showPushToggle = hasMiniAppPushToggle(miniAppId, now, miniAppPush.isOn) && !!miniAppPush.uid;
   const [moreOpen, setMoreOpen] = useState(false);
   const handleTogglePush = useCallback(
     (next: boolean) => {
-      // WHY: close the sheet first, or the result toast and a permission dialog sit behind it.
       setMoreOpen(false);
       if (next) miniAppPush.turnOn('toggle');
       else miniAppPush.turnOff('toggle');
@@ -63,13 +57,11 @@ export function useMiniAppShell(
   );
 
   const { data: detail } = useMiniAppDetail(miniAppId);
-  // SEE: docs/explanation/miniapp-shell.md ("Shell: the registry decides the chrome")
   const [shellPatch, setShellPatch] = useState<ShellPatch>({});
   const shell = useMemo(
     () => mergeShell(detail?.shell ?? DEFAULT_SHELL, shellPatch),
     [detail?.shell, shellPatch],
   );
-  // WHY: null until the detail arrives; assuming 'bottom' flashed the bar on a 'top' mini app.
   const bar = detail ? shell.bar : null;
   const isBottomBar = bar === 'bottom';
   const isOverlay = shell.header === 'overlay';
@@ -79,12 +71,8 @@ export function useMiniAppShell(
     [index, miniAppId],
   );
 
-  // QUIRK(ios): ATS blocks cleartext http (-1022), and the server-owned registry can hold one.
-  // SEE: docs/explanation/miniapp-shell.md ("Opening a mini app: an id, never a URL")
   const startUrl = detail?.startUrl ? normalizeWebUrl(detail.startUrl).url : '';
   const resolvedUrl = startUrl ? resolveMiniAppUrl(startUrl, params.path) : '';
-  // WHY: pinned once known; a refetch's slightly different startUrl would reload the page.
-  // Set during render, the derived-state pattern, because an effect lands a frame late.
   const [pinnedUrl, setPinnedUrl] = useState('');
   if (!pinnedUrl && resolvedUrl) setPinnedUrl(resolvedUrl);
   const initialUrl = pinnedUrl || resolvedUrl;
@@ -93,8 +81,6 @@ export function useMiniAppShell(
 
   const webRef = useRef<WebView>(null);
 
-  // WHY: the swipe guard's header height, not useHeaderHeight(), which drops to 0 mid-swipe.
-  // SEE: docs/explanation/miniapp-shell.md ("The iOS back swipe: the WebView's frame stays put")
   const { headerHeight, onScrollY, onLoadStart } = useSwipeGuard(webRef);
   const { insets, bottomBarHeight } = layout;
   const viewport = useMemo(
@@ -109,20 +95,16 @@ export function useMiniAppShell(
     [shell, insets.top, insets.bottom, insets.left, insets.right, headerHeight, bottomBarHeight],
   );
 
-  // WHY: read as a fallback to initialUrl rather than set by an effect, a frame late.
   const [navigatedUrl, setNavigatedUrl] = useState('');
   const currentUrl = navigatedUrl || initialUrl;
   const source = useMemo(() => ({ uri: initialUrl }), [initialUrl]);
   const [pageTitle, setPageTitle] = useState(serviceName);
   const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
-  // WHY: mirrored in a ref so the Android back handler reads it without resubscribing.
   const canGoBackRef = useRef(false);
 
   const [noticeVisible, setNoticeVisible] = useState(true);
 
-  // WHY: the pill names the registry's app only on the app's own origins, and the shell keeps
-  // other origins' pages out of the web view.
   const ownOrigins = useMemo(
     () => toMiniAppOwnOrigins(initialUrl, miniAppId, getMiniAppOrigins()),
     [initialUrl, miniAppId],
@@ -163,8 +145,6 @@ export function useMiniAppShell(
     recordBridgeCall,
   });
 
-  // QUIRK(android): back walks the WebView's history first and closes the shell only at its
-  // root; iOS hands the edge swipe to WKWebView instead (the screen's gestureEnabled).
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

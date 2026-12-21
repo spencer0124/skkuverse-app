@@ -12,17 +12,13 @@ import { BAR_H, CENTER_DROP, COMPACT_H, COMPACT_W, DROP, GAP, PULL, SIDE_PAD } f
 const COLLAPSE_TIMING = { duration: 240, easing: Easing.out(Easing.cubic) } as const;
 
 export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
-  // QUIRK(reanimated): 0 expanded, 1 collapsed; setting it with withTiming from the JS thread
-  // is marshalled to the UI thread, so no runOnUI is needed.
   const collapsed = useSharedValue(0);
   const lastY = useRef(0);
-  // WHY: measured, though both clusters are one button today, so the pill follows a change.
   const [leftW, setLeftW] = useState(44);
   const [rightW, setRightW] = useState(44);
   const centerInset = (w: number) => SIDE_PAD + w + GAP;
   const expandedW = Math.max(120, screenW - centerInset(leftW) - centerInset(rightW));
 
-  // WHY: translate before scale, so the pull toward the centre keeps its pixel distance.
   const leftStyle = useAnimatedStyle(() => {
     const c = collapsed.value;
     return {
@@ -61,18 +57,15 @@ export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
     lastY.current = 0;
   }, [collapsed]);
 
-  // SEE: docs/explanation/miniapp-shell.md ("Shell: the registry decides the chrome")
   const onScroll = useCallback(
     (y: number) => {
       if (!isBottomBar) return;
-      // WHY: near the top, rubber band included, the bar is always expanded.
       if (y < 10) {
         collapsed.set(withTiming(0, COLLAPSE_TIMING));
         lastY.current = y;
         return;
       }
       const dy = y - lastY.current;
-      // WHY: a rubber band's negative offset and a few pixels of jitter are ignored.
       if (y < 0 || Math.abs(dy) < 6) return;
       if (dy > 0) {
         collapsed.set(withTiming(1, COLLAPSE_TIMING));

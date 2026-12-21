@@ -30,8 +30,6 @@ export function useMiniAppFeedSection({ miniAppId, title }: { miniAppId: string;
 
   const latest = data?.[0];
   const sentAt = latest?.sentAt;
-  // WHY: home can stay open past the window, so the glow switches off at its
-  // exact end, and back on when a refetch brings a newer sentAt.
   const freshEdge = useCallback((at: number) => toFreshEdge(sentAt, at), [sentAt]);
   const freshNow = useClock(freshEdge);
 

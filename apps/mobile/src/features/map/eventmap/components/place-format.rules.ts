@@ -1,5 +1,3 @@
-/** WHY: the list row and the sheet's summary must never disagree about whether a place is open, so both read these. */
-
 import {
   formatKstDateTime,
   formatTimeWindow,
@@ -26,19 +24,11 @@ export const STATUS_ROLES: Record<Openness, { color: FgColorName; backgroundColo
   closed: { color: 'neutralSubtle', backgroundColor: 'neutralWeak' },
 };
 
-/**
- * WHY: derived, never carried: a cached status disagreed with its own hours once the clock passed a boundary.
- * No `unknown` state: an empty `hours` is always open, and a cancelled place is not served.
- */
 export function opennessOf(hours: readonly OpeningWindow[], now: number): Openness {
   if (isOpenNow(hours, now)) return 'open';
   return nextOpeningAfter(hours, now) === null ? 'closed' : 'upcoming';
 }
 
-/**
- * WHY: formatted here, not served, so it follows the app's language; every window is dated, since a
- * festival runs on two days and `18:00–23:00` alone does not say which.
- */
 export function formatHours(
   hours: readonly OpeningWindow[],
   t: (key: TranslationKey) => string,
@@ -61,7 +51,6 @@ export function formatHoursLines(
   });
 }
 
-/** WHY: dated like every other time on the map; a bare `18:00` at 02:00 between two nights names no evening. */
 export function statusLineOf(
   hours: readonly OpeningWindow[],
   now: number,
@@ -70,7 +59,6 @@ export function statusLineOf(
 ): { text: string; color: FgColorName } {
   if (hours.length === 0) return { text: t('eventmap.hours.always'), color: 'brand' };
 
-  // WHY: the run, not the window: touching windows are one stretch of being open.
   const run = currentOpenRun(hours, now);
   if (run) {
     return {

@@ -1,8 +1,3 @@
-/**
- * WHY: a row with nothing to say is not drawn; a lone Instagram sits beside the title instead (`soleInstagram`),
- * and the operator's `org` leads the meta line, the server's `subtitle` standing in without one.
- */
-
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -47,7 +42,6 @@ export function PlaceSummary({
 
   const blocks = detail?.blocks ?? [];
   const highlight = highlightBlock(blocks);
-  // WHY: `PlaceBlocks` skips this rail by id, so it is not drawn twice in one sheet.
   const hero = heroGallery(placeBody(blocks));
   const status = statusLineOf(place.hours, now, t, tpl);
   const inlineInstagram = soleInstagram(place.actions, detail?.actions ?? []);
@@ -59,7 +53,6 @@ export function PlaceSummary({
           {status.text}
         </Txt>
         {meta ? (
-          // WHY: two lines, since an operator is often a joint council and one line cut the name mid-word.
           <Txt typography="t3" color="neutralSubtle" numberOfLines={2}>
             {meta}
           </Txt>
@@ -76,7 +69,6 @@ export function PlaceSummary({
 
       {highlight ? <PlaceHighlight block={highlight} /> : null}
 
-      {/* WHY: under the highlight, so the collapsed card's edge cuts a photo rather than a row the visitor acts on. */}
       {hero ? <PlaceGallery images={hero.images} /> : null}
     </View>
   );

@@ -23,8 +23,6 @@ export function NoticeBanner({
   const color = useSemanticColors();
   return (
     <View
-      // WHY: under a header laid over the content (overlay, iOS) y = 0 is beneath it, and an
-      // absolute view ignores the container's padding, so the banner moves down itself.
       style={[styles.topNotice, headerOverContent && { top: headerHeight + NOTICE_TOP }]}
       pointerEvents="box-none"
     >

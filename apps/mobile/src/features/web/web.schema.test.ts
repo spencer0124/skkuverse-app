@@ -6,16 +6,6 @@ import eskara from './__fixtures__/miniapp-detail.eskara-2026.json';
 import hssc from './__fixtures__/miniapp-detail.hssc.json';
 import feedKo from './__fixtures__/miniapp-feed.production-ko.json';
 
-/**
- * The registry moved server-side, so there is no bundled JSON left to assert
- * referential integrity against — that check now runs at server boot
- * (skkuverse-server `assertValidRegistry`, which throws).
- *
- * What matters on this side is the opposite property: an untrusted payload must
- * degrade rather than throw. Every case here is "the server sent something
- * wrong; does the app still render?"
- */
-
 const validEntry = {
   id: 'hssc',
   name: '인사캠 총학생회',
@@ -40,10 +30,8 @@ describe('miniAppIndexSchema', () => {
   });
 
   it("reads the server's published index, ordered", () => {
-    // Act
     const parsed = miniAppIndexSchema.parse(indexKo.data);
 
-    // Assert
     expect(parsed.miniApps.map((m) => [m.id, m.order])).toEqual([
       ['eskara-2026', 4],
       ['mukja', 8],
@@ -52,13 +40,11 @@ describe('miniAppIndexSchema', () => {
   });
 
   it('gives an entry without an `order` its position as sent, before any drop', () => {
-    // Act
     const parsed = miniAppIndexSchema.parse({
       version: 1,
       miniApps: [{ ...validEntry, id: 'late', order: 5 }, null, { ...validEntry, id: 'third', order: undefined }],
     });
 
-    // Assert
     expect(parsed.miniApps.map((m) => [m.id, m.order])).toEqual([
       ['third', 2],
       ['late', 5],
@@ -78,7 +64,6 @@ describe('miniAppIndexSchema', () => {
   });
 
   it('drops only the malformed entries, keeping the rest of the grid', () => {
-    // The whole point of tolerant parsing: one bad row costs one tile.
     const parsed = miniAppIndexSchema.parse({
       version: 1,
       miniApps: [
@@ -95,8 +80,6 @@ describe('miniAppIndexSchema', () => {
   });
 
   it('keeps an entry whose homeLogo is unusable, with homeLogo null', () => {
-    // A missing logo is a cosmetic problem; dropping the tile would hide a
-    // working mini-app over an image.
     for (const homeLogo of [
       undefined,
       null,
@@ -217,10 +200,8 @@ describe('miniAppDetailSchema', () => {
   };
 
   it("reads the server's published detail", () => {
-    // Act
     const parsed = miniAppDetailSchema.parse(eskara.data);
 
-    // Assert
     expect(parsed).toEqual({
       version: 1,
       id: 'eskara-2026',
@@ -233,10 +214,8 @@ describe('miniAppDetailSchema', () => {
 
   it('reads related links that are not a list as none', () => {
     for (const relatedLinks of [undefined, null, 'links', { url: 'https://ok.test' }]) {
-      // Act
       const parsed = miniAppDetailSchema.parse({ ...validDetail, relatedLinks });
 
-      // Assert
       expect(parsed.relatedLinks).toEqual([]);
     }
   });
@@ -253,8 +232,6 @@ describe('miniAppDetailSchema', () => {
   });
 
   it('rejects a detail without a usable startUrl', () => {
-    // startUrl goes straight into a WebView, so a non-http scheme counts as
-    // absent rather than being loaded.
     for (const startUrl of [
       undefined,
       null,
@@ -291,7 +268,6 @@ describe('miniAppDetailSchema', () => {
   });
 
   it('treats a half-filled noticeBanner as absent', () => {
-    // Rendering a banner with a blank subtitle reads as a bug, not a notice.
     expect(
       miniAppDetailSchema.parse({ ...validDetail, noticeBanner: { title: 'only' } })
         .noticeBanner,
@@ -299,7 +275,6 @@ describe('miniAppDetailSchema', () => {
   });
 
   it('defaults `verified` to false rather than truthy-coercing', () => {
-    // The badge asserts identity; anything but a literal true must not earn it.
     for (const verified of [undefined, null, 'true', 1, {}]) {
       expect(miniAppDetailSchema.parse({ ...validDetail, verified }).verified).toBe(
         false,
@@ -319,8 +294,6 @@ describe('miniAppDetailSchema', () => {
       miniAppDetailSchema.parse({ ...validDetail, shell }).shell;
 
     it('is the protocol default when the server sends none', () => {
-      // An opt-out surface: a server that never mentions `shell` keeps every
-      // mini-app on the default bottom bar and opaque header.
       expect(miniAppDetailSchema.parse(validDetail).shell).toEqual(DEFAULT_SHELL);
     });
 
@@ -335,25 +308,20 @@ describe('miniAppDetailSchema', () => {
     });
 
     it("reads the registry's old `hide` as the protocol's `none`", () => {
-      // A cached v2 detail, or a server predating the protocol shell, still says hide.
       expect(shellOf({ bar: 'hide' })?.bar).toBe('none');
       expect(shellOf({ bar: 'none' })?.bar).toBe('none');
     });
 
     it('keeps the other fields of a shell that says `hide`', () => {
-      // Act
       const shell = shellOf({ bar: 'hide', header: 'overlay', statusBar: 'light', background: '#101820' });
 
-      // Assert
       expect(shell).toEqual({ bar: 'none', header: 'overlay', statusBar: 'light', background: '#101820' });
     });
 
     it('renames only the exact `hide`', () => {
       for (const bar of ['HIDE', 'hide ', ['hide'], { hide: true }]) {
-        // Act
         const shell = shellOf({ bar, header: 'overlay' });
 
-        // Assert
         expect(shell).toEqual({ ...DEFAULT_SHELL, header: 'overlay' });
       }
     });
@@ -391,10 +359,8 @@ describe('miniAppFeedSchema', () => {
   };
 
   it("reads the server's published feed, every entry and action kept", () => {
-    // Act
     const feed = miniAppFeedSchema.parse(feedKo.data);
 
-    // Assert
     expect(feed).toEqual(feedKo.data);
   });
 
@@ -408,10 +374,8 @@ describe('miniAppFeedSchema', () => {
   });
 
   it('keeps an action type this build does not know, for the reader to decide', () => {
-    // Act
     const feed = miniAppFeedSchema.parse([{ ...entry, actionType: 'teleport' }]);
 
-    // Assert
     expect(feed).toEqual([{ ...entry, actionType: 'teleport' }]);
   });
 
@@ -441,7 +405,6 @@ describe('the published fixtures', () => {
     ['miniapp-detail.hssc', (raw: unknown) => miniAppDetailSchema.parse(raw), hssc.data],
     ['miniapp-feed.production-ko', (raw: unknown) => miniAppFeedSchema.parse(raw), feedKo.data],
   ])('%s reads whole', (_name, parse, data) => {
-    // Act & Assert
     expect(parse(data)).toMatchSnapshot();
   });
 });

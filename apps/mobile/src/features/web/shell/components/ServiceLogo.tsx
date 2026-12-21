@@ -4,7 +4,6 @@ import type { Logo } from '@skkuverse/shared';
 import { MiniAppEmojiLogo } from '@/components/MiniAppEmojiLogo';
 import { Favicon } from './Favicon';
 
-/** WHY: no logo is bundled, so a new mini app needs no release. */
 export function ServiceLogo({
   logo,
   faviconUri,
@@ -15,7 +14,6 @@ export function ServiceLogo({
   size: number;
 }) {
   const uri = logo?.kind === 'remote' ? logo.uri : undefined;
-  // WHY: a new uri resets the failure during render, so it never paints a frame as failed.
   const [failed, setFailed] = useState(false);
   const [seenUri, setSeenUri] = useState(uri);
   if (seenUri !== uri) {

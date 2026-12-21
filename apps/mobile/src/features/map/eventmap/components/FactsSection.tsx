@@ -1,8 +1,3 @@
-/**
- * WHY: each block assumes it has something to draw, and `ListRow`'s own inset is off because the sheet's
- * scroll content already carries the gutter.
- */
-
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ClockIcon, MapPinIcon } from 'phosphor-react-native';
@@ -25,8 +20,6 @@ export function FactsSection({ place, detail }: { place: MapOverlay; detail: Pla
   const color = useSemanticColors();
   const { t } = useT();
   const lang = useAppLanguage();
-  // WHY: `locationLabel` alone, never `place.subtitle`: the subtitle is free text ops wrote (a bay number, an
-  // operating note), which already shows once in the summary's meta line.
   const location = detail?.locationLabel ? pickI18nText(detail.locationLabel, lang) : null;
 
   return (
@@ -43,10 +36,6 @@ export function FactsSection({ place, detail }: { place: MapOverlay; detail: Pla
   );
 }
 
-/**
- * WHY: every window on its own dated line, never folded: a festival has at most two, and the date is the
- * part a visitor needs.
- */
 function HoursFactRow({ hours }: { hours: MapOverlay['hours'] }) {
   const color = useSemanticColors();
   const { t } = useT();

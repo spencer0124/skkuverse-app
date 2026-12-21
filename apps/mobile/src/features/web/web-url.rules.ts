@@ -1,6 +1,5 @@
 /**
- * QUIRK(ios): ATS blocks cleartext http and the WebView shows a blank page, so http is upgraded; a non-web scheme
- * goes to the OS.
+ * ATS blocks cleartext http and the WebView shows a blank page, so http is upgraded.
  */
 
 export interface NormalizedUrl {

@@ -1,5 +1,3 @@
-/** WHY: one source for what the list renders and what its tracking reads, so they agree on when it is up. */
-
 import { useMemo } from 'react';
 import { isEventListShown, selectVisibleOverlays } from './event-list.rules';
 import { useMapStore } from '../map.store';

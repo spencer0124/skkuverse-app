@@ -1,5 +1,3 @@
-/** WHY: mounted once per chip entry, so a re-tap of the chip starts its filters over. */
-
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { SheetRef } from '@skkuverse/sds';
 import { logCampusContentSelect } from '@/platform/analytics';
@@ -35,10 +33,6 @@ export function useEventList(tab: MapTabId, entry: MapSheetEntryOf<'chip'>) {
   const { chip, layerPlaces, showList } = useEventListRows(entry);
   const list = chip?.list ?? null;
 
-  /**
-   * WHY: until the user picks, the default is re-read on the clock, so a list left open across the day's
-   * cut-over moves to the new day.
-   */
   const [facetPick, setFacetPick] = useState<FacetSelection | null>(null);
   const facetSelection = useMemo<FacetSelection>(() => {
     if (!list) return {};
@@ -75,7 +69,6 @@ export function useEventList(tab: MapTabId, entry: MapSheetEntryOf<'chip'>) {
     [layerPlaces, list, facetSelection],
   );
 
-  /** WHY: filtered-out places leave the map too, so the pins and rows agree; the open place is never taken out. */
   const filteredOutIds = useMemo<ReadonlySet<string>>(() => {
     if (!list) return NO_IDS;
     const kept = new Set(filterByFacets(layerPlaces, list, facetSelection));
@@ -90,7 +83,6 @@ export function useEventList(tab: MapTabId, entry: MapSheetEntryOf<'chip'>) {
   );
   useSheetLens(tab, entry.id, lens);
 
-  // WHY: a row was chosen off a list, so unlike a pin tap it also moves the camera.
   const onSelectPlace = useCallback(
     (place: MapOverlay) => {
       moveTo(toPlaceCamera(mapConfig, place), { request: 'sheet' });

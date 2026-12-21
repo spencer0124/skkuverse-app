@@ -17,8 +17,6 @@ export function useFocusedMiniAppFeed(
     refetchIntervalInBackground: false,
   });
   const { refetch, dataUpdatedAt } = query;
-  // WHY: the interval restarts on refocus without fetching, so a return from
-  // another tab fetches now, unless what is shown is only seconds old.
   useFocusEffect(
     useCallback(() => {
       setFocused(true);

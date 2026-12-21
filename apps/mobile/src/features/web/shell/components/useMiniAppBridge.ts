@@ -41,7 +41,6 @@ export function useMiniAppBridge({
   setShellPatch,
   recordBridgeCall,
 }: UseMiniAppBridgeInputs) {
-  // SEE: docs/explanation/miniapp-shell.md ("The origin gate: re-decided per message")
   const deliver = useCallback((origin: string, message: HostMessage) => {
     webRef.current?.injectJavaScript(hostDeliverScript(origin, message));
   }, [webRef]);
@@ -57,8 +56,7 @@ export function useMiniAppBridge({
         logAction(actionType, actionValue);
         performWebAction(actionType, actionValue, 'miniapp');
       },
-      // QUIRK(android): ACTION_SEND drops `url`, so it joins the message; iOS needs it apart
-      // for the link card. The notice detail shares the same way.
+      // On Android, ACTION_SEND drops `url`, so it joins the message; iOS needs it apart for the link card.
       share: ({ url, text }) => {
         track('item_action', { view: 'miniapp', item_id: miniAppId, action: 'share', target: url });
         void shareContent(
@@ -75,8 +73,6 @@ export function useMiniAppBridge({
     [miniAppId, deliver, logAction, markLoad, setShellPatch],
   );
 
-  // WHY: the grant is re-decided per message from the sender's origin, never at open time.
-  // SEE: docs/explanation/miniapp-shell.md ("The origin gate: re-decided per message")
   const handleMessage = useCallback(
     (event: WebViewMessageEvent) => {
       const { data, url } = event.nativeEvent;
@@ -90,20 +86,16 @@ export function useMiniAppBridge({
     [effects, miniAppId, recordBridgeCall],
   );
 
-  // WHY: the advertised list comes from the start URL and is no grant; the gate above decides.
-  // SEE: docs/explanation/miniapp-shell.md ("What a page finds before its own script runs")
   const advertisedCapabilities = useMemo(
     () => resolveMiniAppCapabilities(initialUrl, getBridgeOrigins(), getMiniAppOrigins(), miniAppId),
     [initialUrl, miniAppId],
   );
-  // WHY: gated to the start URL's origin, so `window.skkuverse` is never installed on another page.
   const appOrigin = pageOrigin(initialUrl);
   const bootstrapScript = useMemo(
     () => (appOrigin ? hostBootstrapScript({ capabilities: advertisedCapabilities, viewport, origin: appOrigin }) : ''),
     [advertisedCapabilities, viewport, appOrigin],
   );
 
-  // SEE: docs/explanation/miniapp-shell.md ("What a page finds before its own script runs")
   const deliveredViewport = useRef<Viewport | null>(null);
   useEffect(() => {
     const prev = deliveredViewport.current;

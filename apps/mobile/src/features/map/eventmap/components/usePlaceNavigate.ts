@@ -1,8 +1,3 @@
-/**
- * WHY: the sheet is dismissed before an in-app push, since it is presented above the root navigator; leaving
- * for another app pushes nothing and sends no focus, so the sheet stays up there.
- */
-
 import { useCallback } from 'react';
 import { useBottomSheetModal } from '@gorhom/bottom-sheet';
 import { type ActionType, instagramDestination } from '@skkuverse/shared';

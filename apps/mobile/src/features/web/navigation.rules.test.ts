@@ -62,12 +62,10 @@ test('tel, mailto and sms links open as tapped links always did', () => {
 });
 
 test('Apple Maps opens from the top frame, as a page may open it by message', () => {
-  // Act & Assert
   expect(top('maps://?q=37.58,126.99')).toStrictEqual({ kind: 'open', url: 'maps://?q=37.58,126.99' });
 });
 
 test('a navigation hands the OS only what a page could open by message', () => {
-  // Arrange
   const urls = [
     'tel:0212345678',
     'maps://?q=1',
@@ -81,10 +79,8 @@ test('a navigation hands the OS only what a page could open by message', () => {
     'supertoss://send',
   ];
 
-  // Act
   const opened = urls.map(top).flatMap((d) => (d.kind === 'open' ? [d.url, ...(d.fallback ? [d.fallback] : [])] : []));
 
-  // Assert
   expect(opened.length).toBe(5);
   for (const url of opened) expect(isOpenableUrl(url, DECLARED_APP_SCHEMES), url).toBe(true);
 });
@@ -120,7 +116,6 @@ test("Toss's intent:// is dropped: neither its scheme nor its package is declare
 });
 
 test('an intent:// needs a declared scheme AND a declared package', () => {
-  // A declared package cannot smuggle out a web address or another app's scheme.
   expect(top('intent://evil.example#Intent;scheme=https;package=com.kakao.talk;end')).toStrictEqual({ kind: 'block' });
   expect(top('intent://x#Intent;scheme=supertoss;package=com.kakao.talk;end')).toStrictEqual({ kind: 'block' });
   expect(top('intent://x#Intent;scheme=kakaoplus;package=viva.republica.toss;end')).toStrictEqual({ kind: 'block' });
@@ -147,8 +142,6 @@ test('the declared iOS schemes stay under the iOS 27 query cap of 25', () => {
 test('every declared scheme can also be opened from an appUrl', () => {
   for (const scheme of DECLARED_APP_SCHEMES) expect(OPENABLE_APP_SCHEMES.includes(scheme), scheme).toBeTruthy();
 });
-
-// ── What a page's `web:open-url` (or a mini app's `link.open`) may open ──
 
 test('a page may open the web, the OS handlers, Apple Maps and a declared app', () => {
   for (const url of [
@@ -180,8 +173,6 @@ test('a page may not open script, intent, file, data or an undeclared app', () =
   }
 });
 
-// ── The mini-app shell: pinned to its app's own origins ──
-
 const PLAYLIST = 'https://playlist.mini.skkuverse.com';
 const BOOTH_BOX = 'https://booth-box.mini.skkuverse.com';
 const MINIAPP_ORIGINS = {
@@ -193,81 +184,64 @@ const OWN = [PLAYLIST, 'https://playlist-cdn.mini.skkuverse.com'];
 const shellTop = (url: string) => decideMiniAppNavigation({ url, isTopFrame: true }, APPS, OWN);
 
 test("a mini app's own origins are those the config maps to its id", () => {
-  // Act
   const own = toMiniAppOwnOrigins(`${PLAYLIST}/setlist?x=1`, 'playlist', MINIAPP_ORIGINS);
 
-  // Assert
   expect([...own].sort()).toStrictEqual([...OWN].sort());
 });
 
 test('a start URL on no mapped origin makes that origin the app\'s own', () => {
-  // Act
   const own = toMiniAppOwnOrigins('https://student.skku.edu/student/notice2.do', 'hssc', MINIAPP_ORIGINS);
 
-  // Assert
   expect(own).toStrictEqual(['https://student.skku.edu']);
 });
 
 test("a start URL on a sibling app's origin does not make it this app's own", () => {
-  // Act
   const own = toMiniAppOwnOrigins(`${BOOTH_BOX}/`, 'playlist', MINIAPP_ORIGINS);
 
-  // Assert
   expect(own.includes(BOOTH_BOX)).toBe(false);
 });
 
 test('with no config yet, the start URL\'s origin alone is the app\'s own', () => {
-  // Act & Assert
   expect(toMiniAppOwnOrigins(`${PLAYLIST}/`, 'playlist', {})).toStrictEqual([PLAYLIST]);
 });
 
 test("the shell loads a page on any of its app's own origins", () => {
-  // Act & Assert
   expect(shellTop(`${PLAYLIST}/setlist`)).toStrictEqual({ kind: 'load' });
   expect(shellTop('https://playlist-cdn.mini.skkuverse.com/a')).toStrictEqual({ kind: 'load' });
 });
 
 test('a top-frame page on another origin opens in the system browser instead', () => {
-  // Act & Assert
   for (const url of ['https://evil.example/login', `${BOOTH_BOX}/`, 'http://playlist.mini.skkuverse.com/']) {
     expect(shellTop(url), url).toStrictEqual({ kind: 'open', url });
   }
 });
 
 test('an iframe on another origin still loads in place', () => {
-  // Act & Assert
   expect(
     decideMiniAppNavigation({ url: 'https://www.youtube.com/embed/x', isTopFrame: false }, APPS, OWN),
   ).toStrictEqual({ kind: 'load' });
 });
 
 test('the shell decides a non-http URL as every web view does', () => {
-  // Act & Assert
   for (const url of ['about:blank', 'tel:0212345678', 'kakaotalk://launch', 'javascript:alert(1)', 'supertoss://send']) {
     expect(shellTop(url), url).toStrictEqual(top(url));
   }
 });
 
 test('a request with no frame flag (Android) is not pinned, so an off-origin iframe keeps loading', () => {
-  // Act
   const decision = decideMiniAppNavigation({ url: 'https://www.youtube.com/embed/x' }, APPS, OWN);
 
-  // Assert
   expect(decision).toStrictEqual(decideNavigation({ url: 'https://www.youtube.com/embed/x' }, APPS));
 });
 
 test('a mini app with no bridged origin is not pinned', () => {
-  // Act
   const decision = decideMiniAppNavigation({ url: 'https://other.example/x', isTopFrame: true }, APPS, []);
 
-  // Assert
   expect(decision).toStrictEqual(decideNavigation({ url: 'https://other.example/x', isTopFrame: true }, APPS));
 });
 
 test("only the origins the config maps to the app's id pin it, not its start URL alone", () => {
-  // Act
   const pinned = toMiniAppPinnedOrigins('https://student.skku.edu/', 'hssc', MINIAPP_ORIGINS);
 
-  // Assert
   expect(pinned).toStrictEqual([]);
 });

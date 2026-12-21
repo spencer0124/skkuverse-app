@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveWebAction, WEB_BRIDGE_ADVERTISEMENT_JS } from './web-action.rules';
 
-/**
- * A first-party page is a different trust level from the server: it is anything
- * its host ever serves. The cases that matter are the ones that would let a page
- * name a destination — a route or a URL — instead of a place or a mini app.
- */
-
 describe('resolveWebAction', () => {
   it.each([
     ['map', 'event:eskara-2026-wristband-guest'],

@@ -1,5 +1,3 @@
-/** CONTRACT(skkuverse-server): skkuverse-server/docs/reference/map-overlays-api.md §8.8 leaves sorting to the client. */
-
 import type { Campus } from '@skkuverse/shared';
 import type { MapChipList, MapLayerDef } from '../map-config.types';
 import type { MapOverlay } from '../overlay.types';
@@ -9,14 +7,9 @@ export interface VisibleOverlaysInput {
   markers: readonly MapOverlay[];
   layers: readonly MapLayerDef[];
   state: LayerVisibilityInputs;
-  /** WHY: the same clock the render loop used, so a list computed across 18:00 never disagrees with the pins. */
   now: number;
 }
 
-/**
- * WHY: a place is listed exactly when its layer is drawn, even when a coordinate collision hides its pin.
- * An inert overlay or one whose tap runs a chip has nowhere to go, so it is not a row.
- */
 export function selectVisibleOverlays({
   markers,
   layers,
@@ -40,16 +33,10 @@ export interface EventListShownInput {
   campus: Campus;
 }
 
-/**
- * WHY: only with a row, since some chip layers hold nothing tappable. `listed` is taken before the facets, so a
- * facet that empties the rows keeps the list and its filters. Only on the event's campus, which the first
- * overlay answers, as an activation is single-campus.
- */
 export function isEventListShown({ chipServed, overlays, listed, campus }: EventListShownInput): boolean {
   return chipServed && listed.length > 0 && overlays[0]?.campus === campus;
 }
 
-/** WHY: ties fall through to `id`; the input is re-derived on every clock boundary, so a tie would reshuffle. */
 export function sortPlaces(markers: readonly MapOverlay[]): MapOverlay[] {
   return [...markers].sort((a, b) => {
     if (a.order !== b.order) return a.order - b.order;
@@ -57,12 +44,8 @@ export function sortPlaces(markers: readonly MapOverlay[]): MapOverlay[] {
   });
 }
 
-//
-
-/** WHY: holding every option of an `optional` facet is "no filter", which is where a list opens. */
 export type FacetSelection = Readonly<Record<string, readonly string[]>>;
 
-/** WHY: a `required` facet opens on the option on now, else the nearest still to come, else the last. */
 export function defaultFacetSelection(list: MapChipList, now: number): FacetSelection {
   const out: Record<string, readonly string[]> = {};
   for (const facet of list.facets) {
@@ -88,7 +71,6 @@ export function isWholeFacet(facet: MapChipList['facets'][number], held: readonl
   return held !== undefined && facet.options.every((o) => held.includes(o.id));
 }
 
-/** WHY: "nothing selected" never exists, so no tap has to be refused; kept in the server's option order. */
 export function toggleChecklist(
   facet: MapChipList['facets'][number],
   held: readonly string[],
@@ -105,10 +87,6 @@ export function isFacetNarrowed(facet: MapChipList['facets'][number], held: read
   return facet.select === 'required' || !isWholeFacet(facet, held);
 }
 
-/**
- * WHY: a facet holding every option filters nothing, so a place with no tag in it still shows. Membership is
- * the served `facets`, never read off `hours`, where one stray date renumbered every place.
- */
 export function filterByFacets(
   places: readonly MapOverlay[],
   list: MapChipList,
@@ -125,10 +103,6 @@ export function filterByFacets(
   );
 }
 
-/**
- * WHY: ties fall through to `id`, as in `sortPlaces`. `title` sorts by code point: Hangul syllables are encoded
- * in dictionary order, so no `Intl` collator that Hermes might build differently per platform.
- */
 export function sortForList(
   places: readonly MapOverlay[],
   list: MapChipList,
