@@ -2,7 +2,7 @@ import { createContext, use } from 'react';
 import { GLASS_AVAILABLE } from '@skkuverse/sds';
 import { useAuthStore, useSettingsStore } from '@skkuverse/shared';
 
-export function useNoticesAccessory(): boolean {
+export function useNoticesAccessoryAllowed(): boolean {
   const isAnonymous = useAuthStore((s) => s.isAnonymous);
   const onboardingCompleted = useSettingsStore((s) => s.onboardingCompleted);
   return !isAnonymous && onboardingCompleted;

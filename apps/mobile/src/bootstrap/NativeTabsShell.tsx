@@ -10,7 +10,7 @@ import { VALID_TABS, screenToTabRoute, tabRootOfSegments, tabRouteToScreen } fro
 import { useBackMenuTitle } from "@/bootstrap/useBackMenuTitle";
 import { useTabLayout } from "@/bootstrap/useTabLayout";
 import { useTabSegments } from "@/bootstrap/useTabSegments";
-import { useNoticesAccessory } from "@/features/notices/useNoticesAccessory";
+import { useNoticesAccessoryAllowed } from "@/features/notices/useNoticesAccessoryAllowed";
 import { logNativeTabSwitch } from "@/platform/analytics";
 import { NoticesAccessoryBar } from "@/features/notices/NoticesAccessoryBar";
 import { Txt, useSemanticColors } from '@skkuverse/sds';
@@ -29,7 +29,7 @@ export function NativeTabsShell() {
   const { t } = useT();
   const { lastTab, setLastTab, unreadCount } = useTabLayout();
   const { segments, tabRoute } = useTabSegments();
-  const noticesAccessoryAllowed = useNoticesAccessory();
+  const noticesAccessoryAllowed = useNoticesAccessoryAllowed();
   const showNoticesAccessory = tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
 
   const initialTab: TabRoute = VALID_TABS.includes(lastTab) ? lastTab : 'home';

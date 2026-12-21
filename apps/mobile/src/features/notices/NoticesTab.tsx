@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { NoticesTabScreen } from './NoticesTabScreen';
 import { OnboardingLanding } from './components/OnboardingLanding';
 import { NoticesSearchFallbackBar } from './components/NoticesSearchFallbackBar';
-import { useIsNoticesAccessoryShown } from './useNoticesAccessory';
+import { useIsNoticesAccessoryShown } from './useNoticesAccessoryAllowed';
 import { useNoticesTab } from './useNoticesTab';
 
 export function NoticesTab() {

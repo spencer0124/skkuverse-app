@@ -16,7 +16,7 @@ import { MapSheetViews } from '@/features/map/MapSheetViews';
 import { backOnMapTab, followFocusedRoute, popMapTaskToRoot } from '@/features/map/map.service';
 import type { MapTabId } from '@/features/map/map-config.types';
 import type { MapSheetViewTable } from '@/features/map/sheet-views.types';
-import { NoticesAccessoryShownContext, useNoticesAccessory } from '@/features/notices/useNoticesAccessory';
+import { NoticesAccessoryShownContext, useNoticesAccessoryAllowed } from '@/features/notices/useNoticesAccessoryAllowed';
 import { TransitPlaceFeed } from '@/features/transit/TransitPlaceFeed';
 import { TransitSheetViews } from '@/features/transit/TransitSheetViews';
 import { logSharedMapTabSwitch } from '@/platform/analytics';
@@ -113,7 +113,7 @@ export function SharedMapShell() {
   const reduceMotion = useReducedMotion();
   const [barInset, setBarInset] = useState(0);
   const [accessoryInset, setAccessoryInset] = useState(0);
-  const noticesAccessoryAllowed = useNoticesAccessory();
+  const noticesAccessoryAllowed = useNoticesAccessoryAllowed();
   const showNoticesAccessory =
     isNoticesAccessoryShown && tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
 
