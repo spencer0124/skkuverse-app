@@ -8,7 +8,7 @@ import { closeSheet } from '../map.service';
 import { useMapStore } from '../map.store';
 import type { MapTabId } from '../map-config.types';
 import type { MapSheetKind } from '../sheet-stack.types';
-import type { MapDetent } from '../sheet-detents.constants';
+import { REVEAL, type MapDetent } from '../sheet-detents.constants';
 import { indexOfLevel, levelAtIndex, nearestLevel, openingLevel, type MapSheetStops } from '../sheet-detents.rules';
 import {
   IDLE_HANDOFF,
@@ -168,6 +168,11 @@ export function useSheetStack(
   }, []);
 
   const screenReader = useScreenReader();
+  const lowerToReveal = useCallback(
+    () => snapTo(openingLevel(REVEAL, stopsNow.current, screenReader)),
+    [snapTo, screenReader],
+  );
+
   const seenSheet = useRef<SeenSheet | null>(null);
   const pendingMove = useRef<number | null>(null);
   useEffect(
@@ -211,5 +216,6 @@ export function useSheetStack(
     onCardGone,
     onNavigateAway,
     snapTo,
+    lowerToReveal,
   };
 }

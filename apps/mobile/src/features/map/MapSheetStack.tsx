@@ -11,7 +11,6 @@ import {
 } from '@skkuverse/sds';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabBarInsetContext, useTabBarInset } from '@/components/useTabBarInset';
-import { useScreenReader } from '@/platform/useScreenReader';
 import {
   SheetDrivesBarContext,
   SheetListHoldContext,
@@ -24,8 +23,8 @@ import { closeSheet } from './map.service';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetEntry, MapSheetKind } from './sheet-stack.types';
 import type { MapSheetViewDef } from './sheet-views.types';
-import { LOCATE_PARK, REVEAL, type MapDetent } from './sheet-detents.constants';
-import { bodyRevealAt, openingLevel, parkTopOf, sheetSurfaceOf, stopsOf, type DetentMeasure, type RootSheet } from './sheet-detents.rules';
+import { LOCATE_PARK, type MapDetent } from './sheet-detents.constants';
+import { bodyRevealAt, parkTopOf, sheetSurfaceOf, stopsOf, type DetentMeasure, type RootSheet } from './sheet-detents.rules';
 import { MAP_SHEET_PROFILES, type MapRootProfileName, type MapSheetProfile } from './sheet-stack.constants';
 import { bodyLabelOf, cardKeyOf, coversTabBarOf, presentationAt, toSheetStackLayout, topProfile, viewOf } from './sheet-stack.rules';
 import { useMapLayout } from './useMapLayout';
@@ -91,8 +90,8 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     onCardGone,
     onNavigateAway,
     snapTo,
+    lowerToReveal,
   } = useSheetStack(tab, stops, cardRefs, root.onDetent);
-  const screenReader = useScreenReader();
   const dismissWord = dismissAction(task);
   const { pageIndex, bodyReveal: revealTable, barIndex } = stops;
   const pageProgress = useDerivedValue(
@@ -106,7 +105,7 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const presentation = presentationAt(profile, topBody?.detent ?? profile?.opening ?? 'min');
   const sheet = useMemo(
     () => ({
-      lowerToReveal: () => snapTo(openingLevel(REVEAL, stops, screenReader)),
+      lowerToReveal,
       raiseToPage: () => snapTo('page'),
       dismiss: () => closeSheet(tab, { kind: 'close' }),
       dismissAction: dismissWord,
@@ -115,11 +114,10 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
       scrollEvents: useSheetScrollEvents,
       holdListAt: (y: number) => listHold.set(y),
     }),
-    [snapTo, stops, screenReader, tab, dismissWord, pageProgress, bodyReveal, listHold],
+    [lowerToReveal, snapTo, tab, dismissWord, pageProgress, bodyReveal, listHold],
   );
 
   const { registerSheetActions } = registry;
-  const { lowerToReveal } = sheet;
   useEffect(() => {
     registerSheetActions(tab, { lowerToReveal });
     return () => registerSheetActions(tab, null);
