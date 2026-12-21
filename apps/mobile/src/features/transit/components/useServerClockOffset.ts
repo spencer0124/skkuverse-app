@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addClockSample, clockOffsetOf } from '../server-clock.rules';
+import { addClockSample, lowestLatencyOffsetOf } from '../server-clock.rules';
 
 export function useServerClockOffset(serverNowMs: number | undefined, receivedAtMs: number): number {
   const [seen, setSeen] = useState<{ receivedAtMs: number; samples: readonly number[] }>({
@@ -9,5 +9,5 @@ export function useServerClockOffset(serverNowMs: number | undefined, receivedAt
   if (serverNowMs !== undefined && receivedAtMs !== seen.receivedAtMs) {
     setSeen({ receivedAtMs, samples: addClockSample(seen.samples, serverNowMs - receivedAtMs) });
   }
-  return clockOffsetOf(seen.samples);
+  return lowestLatencyOffsetOf(seen.samples);
 }

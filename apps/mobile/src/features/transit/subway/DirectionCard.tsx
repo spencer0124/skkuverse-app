@@ -8,9 +8,10 @@ import {
 } from '@skkuverse/shared';
 import { Badge, Border, Txt, createThemedStyles, useSemanticColors, useSurface } from '@skkuverse/sds';
 import { PulseAnimation } from '../components/PulseAnimation';
+import type { Hex6 } from '../transit.types';
 import { trainTime } from './countdown.rules';
 import { TRACK_TICKS, trackX, trainTrackPosition, trainsOnTrack, type TrackSide } from './track.rules';
-import type { Hex6, SubwayDirection, SubwayTrain } from './subway.types';
+import type { SubwayDirection, SubwayTrain } from './subway.types';
 
 const DOT = 14;
 const HALO = 26;

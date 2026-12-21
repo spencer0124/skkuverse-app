@@ -1,7 +1,5 @@
 import type { Campus, LatLng, SubwayDirectionKey } from '@skkuverse/shared';
-import type { ArrivalStatus, CallBasis } from '../transit.types';
-
-export type Hex6 = string;
+import type { ArrivalStatus, CallBasis, Hex6 } from '../transit.types';
 
 export interface SubwayTrain {
   trainNo: string;

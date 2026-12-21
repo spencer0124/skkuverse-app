@@ -113,7 +113,10 @@ const stopMapMarkerSchemas = {
 const stopMapPathSchemas = {
   walk: z
     .object({ from: text, to: text, points: wholeList(latLngSchema, 'bus.stopMap.points', 2) })
-    .transform((path) => ({ kind: 'walk', ...path }) satisfies StopMapPath),
+    .transform(
+      ({ points: [start, next, ...rest], ...ends }) =>
+        ({ kind: 'walk', ...ends, points: [start, next, ...rest] }) satisfies StopMapPath,
+    ),
 };
 
 const stopMapSchema = z.object({
@@ -135,16 +138,16 @@ const boardingStopSchema = z
     subwayStation: z.object({ id: text, title: text }).optional().catch(undefined),
   })
   .transform(
-    ({ detail, coords, photoUrl, streetViewUrl, map, subwayStation, ...stop }) =>
-      ({
+    ({ detail, coords, photoUrl, streetViewUrl, map, subwayStation, ...stop }): BoardingStop => {
+      const withoutPlace = {
         ...stop,
         ...(detail && { detail }),
-        ...(coords && { coords }),
         ...(photoUrl && { photoUrl }),
         ...(streetViewUrl && { streetViewUrl }),
-        ...(coords && map && { map }),
         ...(subwayStation && { subwayStation }),
-      }) satisfies BoardingStop,
+      };
+      return coords ? { ...withoutPlace, coords, ...(map && { map }) } : withoutPlace;
+    },
   );
 
 const sequenceStopSchema = z

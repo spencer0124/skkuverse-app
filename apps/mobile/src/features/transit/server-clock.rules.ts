@@ -5,7 +5,7 @@ export function addClockSample(samples: readonly number[], sample: number): numb
   return [...samples, sample].slice(-CLOCK_SAMPLES);
 }
 
-export function clockOffsetOf(samples: readonly number[]): number {
+export function lowestLatencyOffsetOf(samples: readonly number[]): number {
   return samples.length === 0 ? 0 : Math.max(...samples);
 }
 

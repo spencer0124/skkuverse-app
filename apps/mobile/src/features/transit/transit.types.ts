@@ -1,6 +1,9 @@
 import type { ActionType, Campus, I18nText, LatLng, TransitGroupState } from '@skkuverse/shared';
 import type { EntrySource } from '@/platform/analytics.rules';
+import type { STOP_END } from './schedule/boarding-map.rules';
 import type { SubwayLineMarker } from './subway/subway.types';
+
+export type Hex6 = string;
 
 export type TransitSheetRequest =
   | { kind: 'line'; groupId: string; source: EntrySource }
@@ -18,14 +21,14 @@ export type BusGroupVisibility =
   | { type: 'dateRange'; from: string; until: string };
 
 export interface BusGroupCard {
-  themeColor: string;
+  themeColor: Hex6;
   iconType: string;
   busTypeText: string;
 }
 
 export interface TransferLine {
   line: string;
-  color: string;
+  color: Hex6;
 }
 
 export interface RealtimeStation {
@@ -82,11 +85,13 @@ export interface StopMapMarker {
   coords: LatLng;
 }
 
+export type StopMapEndId = typeof STOP_END | StopMapMarker['id'];
+
 export interface StopMapPath {
   kind: 'walk';
-  from: string;
-  to: string;
-  points: LatLng[];
+  from: StopMapEndId;
+  to: StopMapEndId;
+  points: [LatLng, LatLng, ...LatLng[]];
 }
 
 export interface StopMap {
@@ -94,16 +99,17 @@ export interface StopMap {
   paths: StopMapPath[];
 }
 
-export interface BoardingStop {
+interface BoardingStopBase {
   id: string;
   name: string;
   detail?: string;
-  coords?: LatLng;
   photoUrl?: string;
   streetViewUrl?: string;
-  map?: StopMap;
   subwayStation?: { id: string; title: string };
 }
+
+export type BoardingStop = BoardingStopBase &
+  ({ coords?: undefined; map?: undefined } | { coords: LatLng; map?: StopMap });
 
 export type ServiceSelector = 'segmented' | 'chips';
 
@@ -125,7 +131,7 @@ export interface BusService {
 export interface RouteBadge {
   id: string;
   label: string;
-  color: string;
+  color: Hex6;
 }
 
 export interface ScheduleScreenConfig {
@@ -312,7 +318,7 @@ export interface ScheduleNotice {
 
 export type EtaSource = 'live' | 'frozen' | 'predicted' | 'unknown';
 
-export type Crowding = 'unknown' | 'spacious' | 'crowded' | 'full';
+export type ScheduleCrowding = 'unknown' | 'spacious' | 'crowded' | 'full';
 
 export interface ScheduleEntry {
   index: number;
@@ -322,7 +328,7 @@ export interface ScheduleEntry {
   notes?: string;
   stopTimes?: (string | null)[];
   eta?: { source: EtaSource; updatedAt: string };
-  crowding: Crowding;
+  crowding: ScheduleCrowding;
 }
 
 export interface DaySchedule {
@@ -353,7 +359,7 @@ export interface TransitIcon {
 export interface TransitLine {
   code: string;
   name: string;
-  color: string;
+  color: Hex6;
   marker: SubwayLineMarker;
 }
 
@@ -376,7 +382,7 @@ export interface TransitGroup {
   subtitle: string | null;
   icon: TransitIcon;
   initialState: TransitGroupState;
-  items: TransitRowItem[];
+  items: [TransitRowItem, ...TransitRowItem[]];
 }
 
 export type TransitItem = TransitRowItem | TransitGroup;

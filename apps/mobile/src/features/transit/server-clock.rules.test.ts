@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CLOCK_SAMPLES, addClockSample, clockOffsetOf, receiptOf } from './server-clock.rules';
+import { CLOCK_SAMPLES, addClockSample, lowestLatencyOffsetOf, receiptOf } from './server-clock.rules';
 
-describe('clockOffsetOf', () => {
+describe('lowestLatencyOffsetOf', () => {
   it('reads no offset before any sample', () => {
-    expect(clockOffsetOf([])).toBe(0);
+    expect(lowestLatencyOffsetOf([])).toBe(0);
   });
 
   it('takes the largest sample, since a slow or cached response only reads low', () => {
-    expect(clockOffsetOf([1_200, -8_000, 900])).toBe(1_200);
-    expect(clockOffsetOf([-3_000, -2_500])).toBe(-2_500);
+    expect(lowestLatencyOffsetOf([1_200, -8_000, 900])).toBe(1_200);
+    expect(lowestLatencyOffsetOf([-3_000, -2_500])).toBe(-2_500);
   });
 });
 
@@ -18,7 +18,7 @@ describe('addClockSample', () => {
     for (let i = 0; i < CLOCK_SAMPLES; i++) samples = addClockSample(samples, 60_000);
     for (let i = 0; i < CLOCK_SAMPLES; i++) samples = addClockSample(samples, 0);
     expect(samples.length).toBe(CLOCK_SAMPLES);
-    expect(clockOffsetOf(samples)).toBe(0);
+    expect(lowestLatencyOffsetOf(samples)).toBe(0);
   });
 });
 
@@ -36,7 +36,7 @@ describe('receiptOf: when an answer arrived (review F1)', () => {
     const replayed = receiptOf(held, S, T0 + 4_000);
 
     expect(replayed).toBe(T0);
-    expect(clockOffsetOf([S - replayed])).toBe(-300);
+    expect(lowestLatencyOffsetOf([S - replayed])).toBe(-300);
   });
 
   it('stamps a fresh answer, a new serverNow, with its own arrival', () => {

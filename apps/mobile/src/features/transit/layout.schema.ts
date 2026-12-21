@@ -39,7 +39,10 @@ const groupSchema = z
     initialState: openEnum(['collapsed', 'expanded'], 'collapsed'),
     items: openUnionArray('kind', rowSchemas, 'transit.groupItems').refine((items) => items.length > 0),
   })
-  .transform((group) => ({ kind: 'group', ...group }) satisfies TransitGroup);
+  .transform(
+    ({ items: [first, ...rest], ...group }) =>
+      ({ kind: 'group', ...group, items: [first, ...rest] }) satisfies TransitGroup,
+  );
 
 const sectionSchema = z
   .object({
