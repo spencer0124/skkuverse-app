@@ -283,7 +283,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
           onLeave={close}
         />
       </KeyboardAvoidingView>
-      <GameOverlay gameId={gameId} phase={session.phase} hi={hi} showControls={showControls} rect={stageRect} />
+      <GameOverlay gameId={gameId} phase={session.phase} hi={hi} showControls={showControls} stageRect={stageRect} />
 
       {panelVisible && over && (
         <ResultPanel

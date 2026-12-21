@@ -9,7 +9,7 @@ export interface StageProps {
   phase: SessionState['phase'];
   hi: number;
   showControls: boolean;
-  rect: GameRect | null;
+  stageRect: GameRect | null;
 }
 
 export interface ScoreSpec {

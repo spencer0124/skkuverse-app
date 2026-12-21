@@ -17,11 +17,11 @@ import { boxOf } from './box.rules';
 
 const PALETTE = { ink: '#6B3A17', soft: 'rgba(107,58,23,0.72)', pause: 'rgba(255,255,255,0.94)', hint: 'rgba(107,58,23,0.82)', hintInk: '#FFFFFF' };
 
-export function Overlay({ phase, hi, showControls, rect }: StageProps) {
+export function Overlay({ phase, hi, showControls, stageRect }: StageProps) {
   const styles = useStyles();
   const { t, tpl } = useT();
   const { width, height } = useWindowDimensions();
-  const box = boxOf({ reported: rect, width, height });
+  const box = boxOf({ reported: stageRect, width, height });
   const inBox = { left: box.x, top: box.y, width: box.width, height: box.height };
 
   return (
