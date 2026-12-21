@@ -20,7 +20,7 @@ import { FloorGuide } from './FloorGuide';
 import { IndoorMapSection } from './IndoorMapSection';
 import { InsideSearchBar } from './InsideSearchBar';
 import { InsideSearchResults } from './InsideSearchResults';
-import { SECTION_TITLE_KEYS, visibleSections, type SectionId } from './building-sections.rules';
+import { SECTION_TITLE_KEYS, type SectionId } from './building-sections.rules';
 import { buildingTitleOf } from './building-title.rules';
 import { toFacilityRows } from './facilities.rules';
 import { hsscNameOf } from './indoor-map.rules';
@@ -88,13 +88,9 @@ export function BuildingDetailView({
   const onHsscMap = hsscName !== null;
   const hasFloors = guide.rows.length > 0;
   const hasFacilities = facilityRows.length > 0;
-  const sections = useMemo(
-    () => visibleSections({ hasCalendar, onHsscMap, hasFloors, hasFacilities }),
-    [hasCalendar, onHsscMap, hasFloors, hasFacilities],
-  );
-
   const trailing = SHEET_CONTENT_BOTTOM + bottomInset;
-  const spy = useSectionSpy(sections, scrollToY, trailing);
+  const spy = useSectionSpy({ hasCalendar, onHsscMap, hasFloors, hasFacilities }, scrollToY, trailing);
+  const { sections } = spy;
 
   const handleOpenCalendar = useCallback(() => {
     onOpenCalendar();

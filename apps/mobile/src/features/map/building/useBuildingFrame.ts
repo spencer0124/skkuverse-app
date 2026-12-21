@@ -17,7 +17,8 @@ export function useBuildingFrame(entry: MapSheetEntryOf<'skku_building'>) {
     const building = data?.building;
     if (!visibleMapReady || framedEntry.current === entry.id || !building || !mapConfig) return;
     framedEntry.current = entry.id;
-    const camera = toBuildingCamera(building, entry.request.source, mapConfig);
+    if (!building.position) return;
+    const camera = toBuildingCamera({ ...building.position, campus: building.campus }, entry.request.source, mapConfig);
     if (camera) moveTo(camera, { request: 'sheet' });
   }, [visibleMapReady, entry.id, entry.request.source, data, mapConfig, moveTo]);
 }

@@ -1,4 +1,4 @@
-import type { Campus, LocalizedText } from '@skkuverse/shared';
+import type { Campus, LatLng, LocalizedText } from '@skkuverse/shared';
 import type { MapTabId } from '../map-config.types';
 import type { FACILITY_KINDS } from './building.constants';
 
@@ -20,13 +20,11 @@ export interface Building {
   skkuId: number;
   buildNo?: string;
   displayNo?: string;
-  type: string;
   campus: Campus;
   campusLabel: string;
   name: LocalizedText;
   description?: LocalizedText;
-  lat: number;
-  lng: number;
+  position?: LatLng;
   image?: BuildingImage;
   accessibility?: Accessibility;
   attachments: unknown[];

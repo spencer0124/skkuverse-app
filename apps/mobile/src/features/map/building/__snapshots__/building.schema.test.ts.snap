@@ -20,14 +20,15 @@ exports[`building fixtures > detail facility 1`] = `
       "filename": "EUWaNcMcMYUCmumaSXFe.jpg",
       "url": "https://www.skku.edu/_attach/image/2018/07/EUWaNcMcMYUCmumaSXFe.jpg",
     },
-    "lat": 37.584865,
-    "lng": 126.997131,
     "name": {
       "en": "Main Gate",
       "ko": "정문",
     },
+    "position": {
+      "lat": 37.584865,
+      "lng": 126.997131,
+    },
     "skkuId": 1,
-    "type": "facility",
   },
   "connections": [],
   "facilities": [],
@@ -62,14 +63,15 @@ exports[`building fixtures > detail with-connections 1`] = `
       "filename": "WdvZbhwLWznIHxqgvdLQ.jpg",
       "url": "https://www.skku.edu/_attach/image/2018/07/WdvZbhwLWznIHxqgvdLQ.jpg",
     },
-    "lat": 37.587361,
-    "lng": 126.994479,
     "name": {
       "en": "600th Anniversary Hall",
       "ko": "600주년기념관",
     },
+    "position": {
+      "lat": 37.587361,
+      "lng": 126.994479,
+    },
     "skkuId": 2,
-    "type": "building",
   },
   "connections": [
     {
@@ -193,14 +195,15 @@ exports[`building fixtures > search building-hit 1`] = `
         "filename": "JfYTKgbaCWwMVVsSljqZ.jpg",
         "url": "https://www.skku.edu/_attach/image/2018/07/JfYTKgbaCWwMVVsSljqZ.jpg",
       },
-      "lat": 37.587441,
-      "lng": 126.990506,
       "name": {
         "en": "Law School",
         "ko": "법학관",
       },
+      "position": {
+        "lat": 37.587441,
+        "lng": 126.990506,
+      },
       "skkuId": 3,
-      "type": "building",
     },
   ],
   "counts": {

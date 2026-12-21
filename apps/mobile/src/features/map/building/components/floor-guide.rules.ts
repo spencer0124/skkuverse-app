@@ -1,5 +1,4 @@
 import { floorBadge, getLocalizedText, t, type AppLanguage } from '@skkuverse/shared';
-import { FACILITY_KINDS } from '../building.constants';
 import type {
   BuildingConnection,
   BuildingFacility,
@@ -61,7 +60,7 @@ export function floorIndexOfSpace(floors: FloorInfo[], spaceCd: string | undefin
   return index >= 0 ? index : null;
 }
 
-export function floorIndexOfName(floors: FloorInfo[], nameKo: string | undefined): number | null {
+export function floorIndexOfName(floors: FloorInfo[], nameKo: string | null | undefined): number | null {
   if (!nameKo) return null;
   const index = floors.findIndex((f) => f.floor.ko === nameKo);
   return index >= 0 ? index : null;
@@ -72,16 +71,34 @@ export function floorLabel(floor: FloorInfo, lang: AppLanguage): string {
   return lang === 'ko' && floor.departments.length > 0 ? floor.departments.join(LABEL_SEPARATOR) : name;
 }
 
-const KIND_ORDER = new Map<FacilityKind, number>(FACILITY_KINDS.map((kind, i) => [kind, i]));
+export const FACILITY_DISPLAY_RANK: Readonly<Record<FacilityKind, number>> = {
+  printer: 0,
+  cafe: 1,
+  convenienceStore: 2,
+  store: 3,
+  atm: 4,
+  vendingMachine: 5,
+  aed: 6,
+  other: 7,
+};
 
-export function facilityChipsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FacilityChip[] {
+export function facilitiesByFloor(floors: FloorInfo[], facilities: BuildingFacility[]): BuildingFacility[][] {
+  const byFloor = floors.map((): BuildingFacility[] => []);
+  for (const f of facilities) {
+    const index = floorIndexOfName(floors, f.floor);
+    if (index !== null) byFloor[index].push(f);
+  }
+  return byFloor;
+}
+
+export function facilityChipsOf(facilities: BuildingFacility[], lang: AppLanguage): FacilityChip[] {
   const chips = new Map<FacilityIconKind, FacilityChip>();
   for (const f of facilities) {
-    if (f.floor === floorKo && f.kind !== 'other' && !chips.has(f.kind)) {
+    if (f.kind !== 'other' && !chips.has(f.kind)) {
       chips.set(f.kind, { kind: f.kind, label: getLocalizedText(f.label, lang) });
     }
   }
-  return [...chips.values()].sort((a, b) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!);
+  return [...chips.values()].sort((a, b) => FACILITY_DISPLAY_RANK[a.kind] - FACILITY_DISPLAY_RANK[b.kind]);
 }
 
 export function summarizeFacilityIcons(chips: FacilityChip[], limit = FLOOR_ICON_LIMIT): FacilityIconSummary {
@@ -105,11 +122,11 @@ function whereIs(facility: BuildingFacility, lang: AppLanguage): string {
   return [namesMore ? name : '', facility.spaceCd ?? ''].filter((part) => part !== '').join(' ');
 }
 
-export function facilityFactsOnFloor(facilities: BuildingFacility[], floorKo: string, lang: AppLanguage): FloorFact[] {
+export function facilityFactsOf(facilities: BuildingFacility[], lang: AppLanguage): FloorFact[] {
   const groups = new Map<string, { kind: FacilityKind; label: string; places: string[] }>();
   for (const f of facilities) {
     const label = getLocalizedText(f.label, lang).trim();
-    if (f.floor !== floorKo || label === '') continue;
+    if (label === '') continue;
     const key = f.kind === 'other' ? `other:${f.label.ko}` : f.kind;
     const group = groups.get(key) ?? { kind: f.kind, label, places: [] };
     const place = whereIs(f, lang);
@@ -117,7 +134,7 @@ export function facilityFactsOnFloor(facilities: BuildingFacility[], floorKo: st
     groups.set(key, group);
   }
   return [...groups.entries()]
-    .sort(([, a], [, b]) => KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)!)
+    .sort(([, a], [, b]) => FACILITY_DISPLAY_RANK[a.kind] - FACILITY_DISPLAY_RANK[b.kind])
     .map(([key, group]) => ({
       key,
       label: group.label,
@@ -159,9 +176,10 @@ export function toFloorRows(
   lang: AppLanguage,
 ): FloorRow[] {
   const chipsByBadge = toConnectionChipsByFloorBadge(connections, lang);
+  const facilitiesOnFloor = facilitiesByFloor(floors, facilities);
   return floors.map((floor, index) => {
     const badge = floorBadge(getLocalizedText(floor.floor, lang));
-    const facilityChips = facilityChipsOnFloor(facilities, floor.floor.ko, lang);
+    const facilityChips = facilityChipsOf(facilitiesOnFloor[index], lang);
     const connections = chipsByBadge[badge] ?? [];
     return {
       index,
@@ -169,7 +187,7 @@ export function toFloorRows(
       label: floorLabel(floor, lang),
       facilityChips,
       facilityIcons: summarizeFacilityIcons(facilityChips),
-      facts: [...facilityFactsOnFloor(facilities, floor.floor.ko, lang), ...connectionFactsOf(connections, lang)],
+      facts: [...facilityFactsOf(facilitiesOnFloor[index], lang), ...connectionFactsOf(connections, lang)],
       connections,
       connectionSummary: summarizeConnections(connections),
       rooms: inCodeOrder(floor.spaces),

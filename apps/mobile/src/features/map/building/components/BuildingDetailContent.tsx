@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { SdsSpacing, getLocalizedText } from '@skkuverse/shared';
@@ -45,7 +45,7 @@ export function BuildingDetailContent({
   const { data } = useBuildingDetail(skkuId);
   const lang = useAppLanguage();
 
-  useEffect(() => {
+  const logView = useEffectEvent(() => {
     if (!data) return;
     logBuildingView({
       skkuId: data.building.skkuId,
@@ -53,7 +53,11 @@ export function BuildingDetailContent({
       campus: data.building.campus,
       source,
     });
-  }, [data?.building.skkuId]);
+  });
+  const viewedSkkuId = data?.building.skkuId;
+  useEffect(() => {
+    logView();
+  }, [viewedSkkuId]);
 
   if (!data) {
     return (

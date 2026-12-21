@@ -1,11 +1,12 @@
 const SPY_TOLERANCE = 2;
 
-export function activeSectionAt(tops: readonly number[], scrollY: number, maxScroll: number): number {
+export function activeSectionAt(tops: readonly (number | undefined)[], scrollY: number, maxScroll: number): number {
   if (tops.length === 0) return -1;
   if (maxScroll > 0 && scrollY >= maxScroll - 1) return tops.length - 1;
   let active = -1;
   for (let i = 0; i < tops.length; i++) {
-    if (tops[i] - SPY_TOLERANCE <= scrollY) active = i;
+    const top = tops[i];
+    if (top !== undefined && top - SPY_TOLERANCE <= scrollY) active = i;
   }
   return active;
 }

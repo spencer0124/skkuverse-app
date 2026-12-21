@@ -1,7 +1,6 @@
 import { floorBadge, getLocalizedText, type AppLanguage } from '@skkuverse/shared';
-import { FACILITY_KINDS } from '../building.constants';
 import type { BuildingFacility, FloorInfo } from '../building.types';
-import { LABEL_SEPARATOR } from './floor-guide.rules';
+import { FACILITY_DISPLAY_RANK, LABEL_SEPARATOR } from './floor-guide.rules';
 
 export interface FacilityRow {
   key: string;
@@ -27,7 +26,7 @@ export function toFacilityRows(facilities: BuildingFacility[], floors: FloorInfo
   for (const f of facilities) {
     const label = getLocalizedText(f.label, lang);
     const key = f.kind === 'other' ? `other:${f.label.ko}` : f.kind;
-    const group = groups.get(key) ?? { order: FACILITY_KINDS.indexOf(f.kind), label, floors: new Set<string>() };
+    const group = groups.get(key) ?? { order: FACILITY_DISPLAY_RANK[f.kind], label, floors: new Set<string>() };
     if (f.floor !== null) group.floors.add(f.floor);
     groups.set(key, group);
   }

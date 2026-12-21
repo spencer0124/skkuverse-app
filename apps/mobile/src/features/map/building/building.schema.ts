@@ -40,14 +40,11 @@ const accessibilitySchema = orDefaults(
   z.object({ elevator: z.boolean().catch(false), toilet: z.boolean().catch(false) }),
 ) satisfies z.ZodType<Accessibility>;
 
-const NO_POSITION = { lat: 0, lng: 0 };
-
 const buildingSchema = z
   .object({
     _id: requiredNumber,
     buildNo: maybeString,
     displayNo: maybeString,
-    type: z.string().catch('building'),
     campus: openEnum(CAMPUSES, 'hssc'),
     campusLabel: stringOrEmpty,
     name: localizedText,
@@ -61,7 +58,7 @@ const buildingSchema = z
     ({ _id, location, ...building }): Building => ({
       skkuId: _id,
       ...building,
-      ...(location?.coordinates ?? NO_POSITION),
+      position: location?.coordinates ?? undefined,
     }),
   );
 

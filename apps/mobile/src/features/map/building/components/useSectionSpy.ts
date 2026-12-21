@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { SECTION_GAP, type SectionId } from './building-sections.rules';
+import { SECTION_GAP, visibleSections, type SectionId, type SectionPresence } from './building-sections.rules';
 import {
   activeSectionAt,
   bottomSpacerHeight,
@@ -13,10 +13,14 @@ import {
 const gapAbove = (index: number) => (index > 0 ? SECTION_GAP : 0);
 
 export function useSectionSpy(
-  sections: readonly SectionId[],
+  { hasCalendar, onHsscMap, hasFloors, hasFacilities }: SectionPresence,
   scrollToY: (y: number) => void,
   trailing: number,
 ) {
+  const sections = useMemo(
+    () => visibleSections({ hasCalendar, onHsscMap, hasFloors, hasFacilities }),
+    [hasCalendar, onHsscMap, hasFloors, hasFacilities],
+  );
   const [spy, setSpy] = useState<SpyState>({ kind: 'following', section: 0 });
   const dispatch = useCallback((event: SpyEvent) => setSpy((state) => spyReduce(state, event)), []);
   const measured = useRef({ content: 0, viewport: 0, y: 0 });
@@ -29,7 +33,7 @@ export function useSectionSpy(
       const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
       measured.current.y = contentOffset.y;
       const section = activeSectionAt(
-        sections.map((id) => tops.current.get(id) ?? Infinity),
+        sections.map((id) => tops.current.get(id)),
         contentOffset.y,
         contentSize.height - layoutMeasurement.height,
       );
@@ -72,5 +76,15 @@ export function useSectionSpy(
   const bottomSpacer = bottomSpacerHeight(viewport, Math.max(0, lastHeight - gapAbove(sections.length - 1)), trailing);
 
   const activeId = sections[spy.section] ?? null;
-  return { activeId, bottomSpacer, jumpTo, onScroll, onScrollBeginDrag, onContentSizeChange, onViewportLayout, onSectionLayout };
+  return {
+    sections,
+    activeId,
+    bottomSpacer,
+    jumpTo,
+    onScroll,
+    onScrollBeginDrag,
+    onContentSizeChange,
+    onViewportLayout,
+    onSectionLayout,
+  };
 }

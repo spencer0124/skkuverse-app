@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildingConnection, BuildingFacility, FacilityKind, FloorInfo } from '../building.types';
 import {
-  facilityChipsOnFloor,
-  facilityFactsOnFloor,
+  facilitiesByFloor,
+  facilityChipsOf,
+  facilityFactsOf,
   connectionFactsOf,
   floorIndexOfName,
   floorIndexOfSpace,
@@ -90,31 +91,42 @@ describe('floorLabel', () => {
   });
 });
 
-describe('facilityChipsOnFloor', () => {
-  it('lists each kind once, in the server order, and leaves out other', () => {
+describe('facilitiesByFloor', () => {
+  it('puts each facility on the floor whose Korean name it carries', () => {
+    const printer = facility('printer', '지하1층');
+    const cafe = facility('cafe', '2층');
+    const atm = facility('atm', '2층');
+
+    expect(facilitiesByFloor(FLOORS, [printer, cafe, atm])).toStrictEqual([[printer], [], [cafe, atm]]);
+  });
+
+  it('puts a facility on no floor when no room lists its floor, or when it has none', () => {
+    expect(facilitiesByFloor(FLOORS, [facility('printer', '7층'), facility('atm', null)])).toStrictEqual([[], [], []]);
+  });
+});
+
+describe('facilityChipsOf', () => {
+  it('lists each kind once, in display order, and leaves out other', () => {
     const facilities = [
       facility('aed', '1층'),
       facility('printer', '1층', 'p1'),
       facility('printer', '1층', 'p2'),
       facility('other', '1층'),
       facility('cafe', '1층'),
-      facility('atm', '2층'),
     ];
 
-    expect(facilityChipsOnFloor(facilities, '1층', 'ko').map((c) => c.kind)).toStrictEqual(['printer', 'cafe', 'aed']);
-    expect(facilityChipsOnFloor(facilities, '2층', 'ko').map((c) => c.kind)).toStrictEqual(['atm']);
+    expect(facilityChipsOf(facilities, 'ko').map((c) => c.kind)).toStrictEqual(['printer', 'cafe', 'aed']);
   });
 
   it('labels a chip with the kind in the app language', () => {
     const printer: BuildingFacility = { ...facility('printer', '1층'), label: { ko: '프린터', en: 'Printer' } };
 
-    expect(facilityChipsOnFloor([printer], '1층', 'ko')).toStrictEqual([{ kind: 'printer', label: '프린터' }]);
-    expect(facilityChipsOnFloor([printer], '1층', 'en')).toStrictEqual([{ kind: 'printer', label: 'Printer' }]);
+    expect(facilityChipsOf([printer], 'ko')).toStrictEqual([{ kind: 'printer', label: '프린터' }]);
+    expect(facilityChipsOf([printer], 'en')).toStrictEqual([{ kind: 'printer', label: 'Printer' }]);
   });
 
-  it('gives a floor with no facility, or a facility with no floor, no kinds', () => {
-    expect(facilityChipsOnFloor([facility('printer', null)], '1층', 'ko')).toStrictEqual([]);
-    expect(facilityChipsOnFloor([], '1층', 'ko')).toStrictEqual([]);
+  it('gives a floor with no facility no kinds', () => {
+    expect(facilityChipsOf([], 'ko')).toStrictEqual([]);
   });
 });
 
@@ -182,15 +194,15 @@ const placed = (
 
 const rowsOf = (facts: FloorFact[]) => facts.map((fact) => [fact.label, fact.value.kind === 'text' ? fact.value.text : fact.value.links.map((l) => l.label)]);
 
-describe('facilityFactsOnFloor', () => {
-  it('makes a row of each kind that says where it is, in the order of the server', () => {
+describe('facilityFactsOf', () => {
+  it('makes a row of each kind that says where it is, in display order', () => {
     const facilities = [
       placed('cafe', '카페', '커피빈', '지하2층', '2B216'),
       placed('printer', '프린터', '복사실', '지하2층', '2B203'),
       placed('store', '매점', '법학관 매점', '지하2층', '2B205'),
     ];
 
-    const facts = facilityFactsOnFloor(facilities, '지하2층', 'ko');
+    const facts = facilityFactsOf(facilities, 'ko');
 
     expect(rowsOf(facts)).toStrictEqual([
       ['프린터', '복사실 2B203'],
@@ -205,7 +217,7 @@ describe('facilityFactsOnFloor', () => {
       placed('vendingMachine', '자판기', '멀티자판기', '1층', null),
     ];
 
-    const facts = facilityFactsOnFloor(facilities, '1층', 'ko');
+    const facts = facilityFactsOf(facilities, 'ko');
 
     expect(rowsOf(facts)).toStrictEqual([
       ['프린터', '있음'],
@@ -216,13 +228,13 @@ describe('facilityFactsOnFloor', () => {
   it('shows the name alone when there is no room code', () => {
     const facilities = [placed('atm', 'ATM', '우리은행', '1층', null)];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '1층', 'ko'))).toStrictEqual([['ATM', '우리은행']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['ATM', '우리은행']]);
   });
 
   it('keeps one row for a kind and joins its facilities with a middle dot', () => {
     const facilities = [placed('printer', '프린터', '복사실', '1층', '10103'), placed('printer', '프린터', '프린터', '1층', '10110')];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '1층', 'ko'))).toStrictEqual([['프린터', '복사실 10103 · 10110']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['프린터', '복사실 10103 · 10110']]);
   });
 
   it('names a second facility of a kind only by what the first did not say', () => {
@@ -231,7 +243,7 @@ describe('facilityFactsOnFloor', () => {
       placed('atm', 'ATM', '우리은행 ATM(600주년기념관)', '1층', null),
     ];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '1층', 'ko'))).toStrictEqual([['ATM', '우리은행']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['ATM', '우리은행']]);
   });
 
   it('lists a place twice only once, since the server sends the same AED for a floor twice', () => {
@@ -240,7 +252,7 @@ describe('facilityFactsOnFloor', () => {
       placed('aed', 'AED', '제세동기(AED)_학생회관', '2층', '80227', 'a2'),
     ];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '2층', 'ko'))).toStrictEqual([['AED', '80227']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'ko'))).toStrictEqual([['AED', '80227']]);
   });
 
   it('labels an other facility with its own label, one row for each, after the known kinds', () => {
@@ -251,7 +263,7 @@ describe('facilityFactsOnFloor', () => {
       placed('other', '패스트푸드', '서브웨이', '지하1층', null),
     ];
 
-    const facts = facilityFactsOnFloor(facilities, '지하1층', 'ko');
+    const facts = facilityFactsOf(facilities, 'ko');
 
     expect(rowsOf(facts)).toStrictEqual([
       ['카페', '커피앤(600주년기념관) 1B102'],
@@ -261,27 +273,21 @@ describe('facilityFactsOnFloor', () => {
     expect(new Set(facts.map((fact) => fact.key)).size).toBe(3);
   });
 
-  it('skips a facility with no label, and none of another floor or of no floor', () => {
-    const facilities = [
-      placed('other', '', '', '1층', null),
-      placed('cafe', '카페', '카페', '2층', null),
-      placed('atm', 'ATM', 'ATM', null, null),
-    ];
-
-    expect(facilityFactsOnFloor(facilities, '1층', 'ko')).toStrictEqual([]);
-    expect(facilityFactsOnFloor([], '1층', 'ko')).toStrictEqual([]);
+  it('skips a facility with no label', () => {
+    expect(facilityFactsOf([placed('other', '', '', '1층', null)], 'ko')).toStrictEqual([]);
+    expect(facilityFactsOf([], 'ko')).toStrictEqual([]);
   });
 
   it('writes the label and the name in the app language', () => {
     const facilities = [placed('cafe', '카페', '커피빈', '1층', '10101')];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '1층', 'en'))).toStrictEqual([['카페 en', '커피빈 en 10101']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'en'))).toStrictEqual([['카페 en', '커피빈 en 10101']]);
   });
 
   it('writes the word for a kind with no place in the app language', () => {
     const facilities = [placed('printer', '프린터', '수선관 1F 프린터 en', '1층', null)];
 
-    expect(rowsOf(facilityFactsOnFloor(facilities, '1층', 'en'))).toStrictEqual([['프린터 en', 'Available']]);
+    expect(rowsOf(facilityFactsOf(facilities, 'en'))).toStrictEqual([['프린터 en', 'Available']]);
   });
 });
 

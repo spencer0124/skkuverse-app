@@ -29,7 +29,7 @@ describe('floorOrderOf', () => {
 });
 
 describe('toFacilityRows', () => {
-  it('writes one row for each kind, with its floors from the lowest up, in the server kind order', () => {
+  it('writes one row for each kind, with its floors from the lowest up, in display order of kinds', () => {
     const facilities = [
       facility('cafe', '1층'),
       facility('printer', '5층'),

@@ -44,7 +44,7 @@ describe('a building', () => {
   it('reads the GeoJSON position as lng, lat', () => {
     const building = detailWith({ location: { type: 'Point', coordinates: [126.99, 37.58] } });
 
-    expect(building).toMatchObject({ lat: 37.58, lng: 126.99 });
+    expect(building.position).toEqual({ lat: 37.58, lng: 126.99 });
   });
 
   it.each([
@@ -53,10 +53,10 @@ describe('a building', () => {
     ['without coordinates', { type: 'Point' }],
     ['with null coordinates', { type: 'Point', coordinates: null }],
     ['with empty coordinates', { type: 'Point', coordinates: [] }],
-  ])('reads a location that is %s as 0, 0', (_name, location) => {
+  ])('reads a location that is %s as no position', (_name, location) => {
     const building = detailWith({ location });
 
-    expect(building).toMatchObject({ lat: 0, lng: 0 });
+    expect(building.position).toBeUndefined();
   });
 
   it('reads a null number or name as absent, and keeps an empty one', () => {
@@ -66,15 +66,6 @@ describe('a building', () => {
     expect(nulls.buildNo).toBeUndefined();
     expect(nulls.displayNo).toBeUndefined();
     expect(empties).toMatchObject({ buildNo: '', displayNo: '' });
-  });
-
-  it.each([
-    ['absent', undefined, 'building'],
-    ['null', null, 'building'],
-    ['empty', '', ''],
-    ['a new kind', 'parking', 'parking'],
-  ])('reads a type that is %s', (_name, type, expected) => {
-    expect(detailWith({ type }).type).toBe(expected);
   });
 
   it.each([
@@ -425,14 +416,13 @@ describe('a value that is not of its type', () => {
     ['a null axis', [126.99, null]],
     ['a transposed pair', [37.58, 126.99]],
     ['string axes', ['126.99', '37.58']],
-  ])('reads a position with %s as 0, 0', (_name, coordinates) => {
-    expect(detailWith({ location: { type: 'Point', coordinates } })).toMatchObject({ lat: 0, lng: 0 });
+  ])('reads a position with %s as no position', (_name, coordinates) => {
+    expect(detailWith({ location: { type: 'Point', coordinates } }).position).toBeUndefined();
   });
 
   it('reads a field of the wrong type as its default', () => {
     const building = detailWith({
       buildNo: 101,
-      type: 7,
       campusLabel: true,
       name: { ko: 5, en: 'Hall' },
       image: { url: 'https://example.com/a.jpg', filename: 3 },
@@ -441,7 +431,6 @@ describe('a value that is not of its type', () => {
     });
 
     expect(building).toMatchObject({
-      type: 'building',
       campusLabel: '',
       name: { ko: '', en: 'Hall' },
       image: { url: 'https://example.com/a.jpg', filename: '' },

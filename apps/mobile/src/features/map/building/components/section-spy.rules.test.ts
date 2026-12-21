@@ -24,8 +24,8 @@ describe('activeSectionAt', () => {
   });
 
   it('skips a section not yet measured, and has none for no sections', () => {
-    expect(activeSectionAt([0, Infinity], 900, 2000)).toBe(0);
-    expect(activeSectionAt([Infinity], 0, 2000)).toBe(-1);
+    expect(activeSectionAt([0, undefined], 900, 2000)).toBe(0);
+    expect(activeSectionAt([undefined], 0, 2000)).toBe(-1);
     expect(activeSectionAt([], 500, 2000)).toBe(-1);
   });
 });
