@@ -18,6 +18,7 @@ import { resolveWebAction } from './web-action.rules';
 import type { PageOrigin } from '@/features/map/sheet-stack.types';
 import { withEntrySource, type EntrySource } from '@/platform/analytics.rules';
 import { handsOffToOs, isAppLinkUrl } from '@/platform/app-link.rules';
+import { consumeLinkForLanding } from '@/platform/link-landing';
 import { logHandledError } from '@/platform/crashlytics';
 import { devLog } from '@/platform/dev-log';
 import { openExternalUrl } from '@/platform/handoff';
@@ -113,16 +114,6 @@ export function openMiniAppTarget(target: MiniAppTarget, source?: EntrySource): 
 
 const LINK_LANDING_PATH = '/home';
 
-function linkStillWanted(atConsume: string, now: string): boolean {
-  const reachedLinkLanding = now === LINK_LANDING_PATH;
-  const userStayed = now === atConsume;
-  return reachedLinkLanding || userStayed;
-}
-
-function afterLandingFrame(open: () => void): void {
-  requestAnimationFrame(open);
-}
-
 function refreshDetailBeforeShellPinsStartUrl(id: string): Promise<unknown> {
   const options = miniAppDetailQueryOptions(id);
   return queryClient.query({ ...options, staleTime: 0 }).catch((error: unknown) => {
@@ -131,27 +122,23 @@ function refreshDetailBeforeShellPinsStartUrl(id: string): Promise<unknown> {
 }
 
 export function openPendingMiniAppLink(currentPath: () => string): void {
-  const link = miniAppLinkQueue.consume();
-  if (!link) return;
-  const atConsume = currentPath();
-  const stillWanted = (): boolean => {
-    const now = currentPath();
-    if (linkStillWanted(atConsume, now)) return true;
-    devLog('pendingMiniApp.left', { id: link.id, at: now });
-    return false;
-  };
+  const landing = consumeLinkForLanding(miniAppLinkQueue, {
+    landingPath: LINK_LANDING_PATH,
+    currentPath,
+    onLeft: (left, now) => devLog('pendingMiniApp.left', { id: left.id, at: now }),
+  });
+  if (!landing) return;
+  const { link } = landing;
   if (isGameId(link.id)) {
     const { id } = link;
-    afterLandingFrame(() => {
-      openGame(id, link.via ?? 'deeplink', 'home', stillWanted).catch(logOpenFailure);
+    landing.openWhenLanded(() => {
+      openGame(id, link.via ?? 'deeplink', 'home', landing.isStillWanted).catch(logOpenFailure);
     });
     return;
   }
   void refreshDetailBeforeShellPinsStartUrl(link.id)
     .then(() => {
-      afterLandingFrame(() => {
-        if (stillWanted()) openMiniAppById(link.id, link.path, link.via ?? 'deeplink');
-      });
+      landing.openWhenLanded(() => openMiniAppById(link.id, link.path, link.via ?? 'deeplink'));
     })
     .catch(() => {
       devLog('pendingMiniApp.unresolved', { id: link.id });

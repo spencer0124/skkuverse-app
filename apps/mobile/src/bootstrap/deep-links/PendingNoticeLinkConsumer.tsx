@@ -1,7 +1,11 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { router, usePathname, useRootNavigationState } from 'expo-router';
+import { usePathname, useRootNavigationState } from 'expo-router';
 import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
-import { openPendingSharedNoticeLink, pendingSharedNoticeLink } from '@/features/notices/share-link/share-link.service';
+import {
+  openPendingExternalNoticeLink,
+  openPendingSharedNoticeLink,
+  pendingSharedNoticeLink,
+} from '@/features/notices/share-link/share-link.service';
 import { devLog } from '@/platform/dev-log';
 
 export function PendingNoticeLinkConsumer() {
@@ -27,23 +31,7 @@ export function PendingNoticeLinkConsumer() {
 
     if (!rootKey) return;
 
-    const tryConsume = () => {
-      const p = pendingExternalNoticeLink.consume();
-      devLog('pendingLink.tryConsume', {
-        navStateKey: !!rootKey,
-        hasPending: !!p,
-      });
-      if (!p) return;
-      requestAnimationFrame(() => {
-        router.push({
-          pathname: '/notices/[sourceId]/[articleNo]',
-          params: {
-            sourceId: p.sourceId,
-            articleNo: p.articleNo,
-          },
-        });
-      });
-    };
+    const tryConsume = () => openPendingExternalNoticeLink(() => path.current);
 
     const openShared = () => openPendingSharedNoticeLink(() => path.current);
 
