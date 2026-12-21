@@ -67,6 +67,6 @@ module.exports = [
   {
     files: ['apps/mobile/src/dev/debug-logs/DebugLogsScreen.tsx'],
     rules: ['sds/no-font-family-literal', 'sds/no-color-literal', 'sds/no-rn-text', 'sds/no-type-size-literal'],
-    reason: 'dev-only diagnostic: the debug log screen draws a monospace terminal view at its own sizes, which no Txt step or face holds, and is removed before release (RELEASE-GATE(debug-menu))',
+    reason: 'dev-only diagnostic: the debug log screen draws a monospace terminal view at its own sizes, which no Txt step or face holds, and is removed before release',
   },
 ];
