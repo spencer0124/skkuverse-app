@@ -158,7 +158,7 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const bannerNotice = dayView.notices[0];
 
   const nextBus = useMemo(() => {
-    if (dayView.body.kind !== 'runs' || !dayView.body.isRunning) return undefined;
+    if (dayView.body.kind !== 'runs') return undefined;
     return getNextBus(dayView.body.entries, isToday, currentService?.stopSequences, now);
   }, [dayView, isToday, currentService, now]);
 

@@ -24,6 +24,7 @@ import { ErrorCard } from './components/ErrorCard';
 import { ScheduleSkeleton } from './ScheduleSkeleton';
 import { ServiceChips } from './ServiceChips';
 import { BoardingSection } from './BoardingSection';
+import { entriesOf } from './day-view.rules';
 import type { ScheduleTone } from './schedule.types';
 import { useSchedule } from './useSchedule';
 import { useScheduleLanding } from './components/useScheduleLanding';
@@ -193,6 +194,8 @@ export function ScheduleScreen({
       </>
     ) : null;
 
+  const dayEntries = entriesOf(dayView.body);
+
   const timetable =
     scheduleError && !schedule ? (
       <ErrorCard onRetry={scheduleLoad.onRetry} />
@@ -205,11 +208,11 @@ export function ScheduleScreen({
     ) : schedule.status === 'active' ? (
       dayView.body.kind === 'noService' ? (
         <NoServiceCard label={dayView.body.label} />
-      ) : dayView.body.kind === 'runs' && selectedDay ? (
+      ) : dayEntries && selectedDay ? (
         <ScheduleList
-          entries={dayView.body.entries}
+          entries={dayEntries}
           routeBadges={screenConfig?.routeBadges ?? []}
-          isToday={isToday && dayView.body.isRunning}
+          isToday={isToday && dayView.body.kind === 'runs'}
           now={now}
           nextEntryIndex={nextBus?.index}
           showFooter={!sectioned}
@@ -269,7 +272,7 @@ export function ScheduleScreen({
                 service={currentService}
                 stops={screenConfig.stops}
                 routeBadges={screenConfig.routeBadges}
-                entries={dayView.body.kind === 'runs' ? dayView.body.entries : undefined}
+                entries={dayEntries}
                 onStationPress={openStation}
               />
             </SectionCard>
