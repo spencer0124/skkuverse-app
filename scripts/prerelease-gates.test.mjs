@@ -17,12 +17,12 @@ function sourceFiles(dir) {
   });
 }
 
-function code(source) {
+function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 }
 
 const sources = new Map(
-  SOURCE_DIRS.flatMap((dir) => sourceFiles(join(root, dir))).map((path) => [relative(root, path), code(readFileSync(path, 'utf8'))]),
+  SOURCE_DIRS.flatMap((dir) => sourceFiles(join(root, dir))).map((path) => [relative(root, path), stripComments(readFileSync(path, 'utf8'))]),
 );
 
 function filesMatching(pattern) {
