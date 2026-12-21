@@ -48,3 +48,21 @@ describe('the link of a schedule notice', () => {
     ]);
   });
 });
+
+describe('the weekday of a day', () => {
+  it('is read as 1 for Monday through 7 for Sunday', () => {
+    const days = parseDays();
+
+    expect(dayOn(days, '2026-12-21')?.dayOfWeek).toBe(1);
+    expect(dayOn(days, '2027-03-13')?.dayOfWeek).toBe(6);
+  });
+
+  it.each([0, 8, -1, 1.5])('drops the day alone when it is %s', (weekday) => {
+    const days = parseDays((raw) => {
+      raw.find((day) => day.date === '2026-12-25')!.dayOfWeek = weekday;
+    });
+
+    expect(dayOn(days, '2026-12-25')).toBeUndefined();
+    expect(days.map((day) => day.date)).toHaveLength(5);
+  });
+});

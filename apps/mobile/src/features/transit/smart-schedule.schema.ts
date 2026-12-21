@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { finiteNumber, openEnum, text } from '@skkuverse/shared';
 import { linkActionSchema, optionalStringKeepingEmptySchema, servedList, wholeList, type ServedList } from './transit.schema';
+import { ISO_WEEKDAYS } from './schedule/week.rules';
 import type { DaySchedule, ScheduleEntry, ScheduleNotice, SmartSchedule } from './transit.types';
 
 const noticeSchema = z
@@ -56,7 +57,7 @@ const ENTRIES: ServedList = { where: 'bus.schedule.entries', keepsCache: true };
 const daySchema = z
   .object({
     date: z.string(),
-    dayOfWeek: finiteNumber,
+    dayOfWeek: z.literal(ISO_WEEKDAYS),
     display: z.string(),
     label: optionalStringKeepingEmptySchema,
     notices: servedList(noticeSchema, NOTICES),

@@ -1,6 +1,7 @@
 import type { ActionType, Campus, I18nText, LatLng, TransitGroupState } from '@skkuverse/shared';
 import type { EntrySource } from '@/platform/analytics.rules';
 import type { STOP_END } from './schedule/boarding-map.rules';
+import type { ISO_WEEKDAYS } from './schedule/week.rules';
 import type { SubwayLineMarker } from './subway/subway.types';
 
 export type Hex6 = string;
@@ -331,9 +332,11 @@ export interface ScheduleEntry {
   crowding: ScheduleCrowding;
 }
 
+export type IsoWeekday = (typeof ISO_WEEKDAYS)[number];
+
 export interface DaySchedule {
   date: string;
-  dayOfWeek: number;
+  dayOfWeek: IsoWeekday;
   display: string;
   label?: string;
   notices: ScheduleNotice[];
