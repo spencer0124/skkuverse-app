@@ -101,8 +101,13 @@ describe('reducer — the seeded picker', () => {
     ['adding an interest department', { type: 'TOGGLE_INTEREST_DEPT', deptId: 'me' }],
     ['removing an interest department', { type: 'TOGGLE_INTEREST_DEPT', deptId: 'ee' }],
     ['clearing the interest departments', { type: 'CLEAR_INTEREST_DEPTS' }],
+    ['changing the campus, whose library and dorm boards it holds', { type: 'SET_CAMPUS', campus: 'nsc' }],
   ])('is dropped by %s', (_case, action) => {
-    expect(reducer(accepted(), action).seededPickerSelections).toBeNull();
+    expect(reducer(accepted({ campus: 'hssc' }), action).seededPickerSelections).toBeNull();
+  });
+
+  it('is kept when the same campus is chosen again', () => {
+    expect(reducer(accepted({ campus: 'hssc' }), { type: 'SET_CAMPUS', campus: 'hssc' }).seededPickerSelections).toBe(seeded);
   });
 
   it('is kept when an interest toggle is refused at the cap', () => {

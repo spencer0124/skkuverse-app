@@ -22,9 +22,11 @@ export const initialState: OnboardingState = {
 
 export function reducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   const next = reduceWizard(state, action);
-  const picksChanged =
-    next.primaryDeptId !== state.primaryDeptId || next.interestDeptIds !== state.interestDeptIds;
-  return picksChanged ? { ...next, seededPickerSelections: null } : next;
+  const seedInputsChanged =
+    next.campus !== state.campus ||
+    next.primaryDeptId !== state.primaryDeptId ||
+    next.interestDeptIds !== state.interestDeptIds;
+  return seedInputsChanged ? { ...next, seededPickerSelections: null } : next;
 }
 
 function reduceWizard(state: OnboardingState, action: OnboardingAction): OnboardingState {
