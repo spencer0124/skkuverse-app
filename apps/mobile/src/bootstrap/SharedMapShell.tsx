@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { TabSlot, useTabsWithTriggers, type TabsDescriptor, type TabsSlotRenderOptions } from 'expo-router/ui';
 import type { TabRoute } from '@skkuverse/shared';
+import { GLASS_AVAILABLE } from '@skkuverse/sds';
 import { TabBarInsetContext } from '@/components/useTabBarInset';
 import { TabRetapContext, type TabRetapRegistry } from '@/components/useScrollToTopOnRetap';
 import { TabBarMinimizeProvider } from '@/components/useTabBarMinimize';
@@ -15,12 +16,12 @@ import { MapSheetViews } from '@/features/map/MapSheetViews';
 import { backOnMapTab, followFocusedRoute, popMapTaskToRoot } from '@/features/map/map.service';
 import type { MapTabId } from '@/features/map/map-config.types';
 import type { MapSheetViewTable } from '@/features/map/sheet-views.types';
-import { useNoticesAccessory } from '@/features/notices/useNoticesAccessory';
+import { NoticesAccessoryShownContext, useNoticesAccessory } from '@/features/notices/useNoticesAccessory';
 import { TransitPlaceFeed } from '@/features/transit/TransitPlaceFeed';
 import { TransitSheetViews } from '@/features/transit/TransitSheetViews';
 import { logSharedMapTabSwitch } from '@/platform/analytics';
 import { useScreenReader } from '@/platform/useScreenReader';
-import { SharedMapTabBar, useGlassChrome, useKeyboardShown } from './SharedMapTabBar';
+import { SharedMapTabBar, useKeyboardShown, useReduceTransparency } from './SharedMapTabBar';
 import {
   NOTICES_BADGE_VISIBLE,
   TAB_BACK_BEHAVIOR,
@@ -28,6 +29,7 @@ import {
   decideRetap,
   decideShellBack,
   noticesBadge,
+  sharedMapChrome,
   tabContentLayout,
 } from './tab-bar.rules';
 import { screenToTabRoute, tabRootOfSegments } from './tabs.rules';
@@ -103,7 +105,8 @@ export function SharedMapShell() {
     setLastTab(tabRoute);
   }, [tabRoute, setLastTab]);
 
-  const glass = useGlassChrome();
+  const reduceTransparency = useReduceTransparency();
+  const { glass, isNoticesAccessoryShown } = sharedMapChrome({ glassAvailable: GLASS_AVAILABLE, reduceTransparency });
   const toolbar = useMemo(() => ({ glass }), [glass]);
   const screenReaderOn = useScreenReader();
   const keyboardShown = useKeyboardShown();
@@ -111,7 +114,8 @@ export function SharedMapShell() {
   const [barInset, setBarInset] = useState(0);
   const [accessoryInset, setAccessoryInset] = useState(0);
   const noticesAccessoryAllowed = useNoticesAccessory();
-  const showNoticesAccessory = tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
+  const showNoticesAccessory =
+    isNoticesAccessoryShown && tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
 
   const renderTab = useCallback(
     (descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions) => {
@@ -187,7 +191,9 @@ export function SharedMapShell() {
             toolbar={toolbar}
           >
             <TransitPlaceFeed />
-            <TabSlot detachInactiveScreens={false} style={styles.slot} renderFn={renderTab} />
+            <NoticesAccessoryShownContext.Provider value={isNoticesAccessoryShown}>
+              <TabSlot detachInactiveScreens={false} style={styles.slot} renderFn={renderTab} />
+            </NoticesAccessoryShownContext.Provider>
             <SharedMapTabBar
               glass={glass}
               hidden={keyboardShown}

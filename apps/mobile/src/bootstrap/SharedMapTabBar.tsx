@@ -27,7 +27,7 @@ const ACCESSORY_HEIGHT = 48;
 
 const SAME_TOUCH_MS = 150;
 
-export function useGlassChrome(): boolean {
+export function useReduceTransparency(): boolean {
   const [reduceTransparency, setReduceTransparency] = useState(false);
   useEffect(() => {
     if (!GLASS_AVAILABLE) return;
@@ -41,7 +41,7 @@ export function useGlassChrome(): boolean {
       sub.remove();
     };
   }, []);
-  return GLASS_AVAILABLE && !reduceTransparency;
+  return reduceTransparency;
 }
 
 // no `keyboardWillShow`; the Did events are the earliest Android offers.
@@ -94,7 +94,7 @@ export function SharedMapTabBar({
     [left, right, bottom, windowWidth],
   );
 
-  const accessory = showNoticesAccessory && glass && !hidden;
+  const accessory = showNoticesAccessory && !hidden;
   useEffect(() => {
     onInsetChange(hidden ? 0 : geometry.inset);
   }, [hidden, geometry.inset, onInsetChange]);

@@ -45,3 +45,13 @@ export function isTabBarCovered(route: TabRoute, covered: Partial<Record<MapTabI
   const tab = MAP_TAB_OF_ROUTE[route];
   return tab !== null && covered[tab] === true;
 }
+
+export interface SharedMapChrome {
+  glass: boolean;
+  isNoticesAccessoryShown: boolean;
+}
+
+export function sharedMapChrome(display: { glassAvailable: boolean; reduceTransparency: boolean }): SharedMapChrome {
+  const glass = display.glassAvailable && !display.reduceTransparency;
+  return { glass, isNoticesAccessoryShown: glass };
+}

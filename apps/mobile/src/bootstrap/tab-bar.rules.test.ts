@@ -9,6 +9,7 @@ import {
   decideShellBack,
   isTabBarCovered,
   noticesBadge,
+  sharedMapChrome,
   tabContentLayout,
   tabPosition,
 } from './tab-bar.rules';
@@ -133,5 +134,15 @@ describe('isTabBarCovered: whether the focused tab draws a sheet over the bar', 
 
   it('is not covered for a tab that has not reported yet', () => {
     expect(isTabBarCovered('transit', {})).toBe(false);
+  });
+});
+
+describe('sharedMapChrome: the glass look, and whether the bar or the notices tab draws the search entry', () => {
+  it.each([
+    [{ glassAvailable: true, reduceTransparency: false }, { glass: true, isNoticesAccessoryShown: true }],
+    [{ glassAvailable: true, reduceTransparency: true }, { glass: false, isNoticesAccessoryShown: false }],
+    [{ glassAvailable: false, reduceTransparency: false }, { glass: false, isNoticesAccessoryShown: false }],
+  ] as const)('reads %j as %j, so the tab draws its own search bar whenever the bar has no glass accessory', (display, chrome) => {
+    expect(sharedMapChrome(display)).toStrictEqual(chrome);
   });
 });
