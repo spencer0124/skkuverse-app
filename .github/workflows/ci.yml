@@ -42,6 +42,8 @@ jobs:
         run: node scripts/check-singletons.mjs
       - name: Server fixtures match the pinned server commit
         run: node scripts/sync-server-fixtures.mjs --check
+      - name: The conventions linter is the server's copy at the pinned commit
+        run: node scripts/conventions/sync-linter.mjs --check
       - name: First-launch changes since the store build
         run: node scripts/store-baseline.mjs
       - run: yarn typecheck

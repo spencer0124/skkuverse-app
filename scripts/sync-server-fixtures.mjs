@@ -17,10 +17,9 @@ export function loadConfig(dir = root) {
   return { dir, owner, lock, entries, base };
 }
 
-class NetworkError extends Error {}
+export class NetworkError extends Error {}
 
-async function fetchServerFile({ base, lock }, path) {
-  const url = `${base}/${lock.sha}/${path}`;
+export async function fetchServerText(url) {
   let res;
   try {
     res = await fetch(url);
@@ -37,7 +36,12 @@ async function fetchServerFile({ base, lock }, path) {
     const cause = err.cause?.code ?? err.cause?.message ?? err.message;
     throw new NetworkError(`could not read ${url} (network: ${cause})`);
   }
-  return JSON.parse(body);
+  return body;
+}
+
+async function fetchServerFile({ base, lock }, path) {
+  const body = await fetchServerText(`${base}/${lock.sha}/${path}`);
+  return body === null ? null : JSON.parse(body);
 }
 
 export async function compare(config) {
