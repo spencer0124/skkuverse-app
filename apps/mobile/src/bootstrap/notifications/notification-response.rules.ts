@@ -5,8 +5,9 @@ export function shouldHandleResponse(
   identifier: string,
   handled: readonly string[],
 ): boolean {
-  if (triggerType === 'push') return false;
-  return !handled.includes(identifier);
+  const isDrawnByFcm = triggerType === 'push';
+  const isReplay = handled.includes(identifier);
+  return !isDrawnByFcm && !isReplay;
 }
 
 export function rememberHandled(handled: readonly string[], identifier: string): string[] {

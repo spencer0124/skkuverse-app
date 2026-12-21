@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@skkuverse/shared';
+import { ALLOWED_PATHS } from './deep-links.rules';
 import { redirectSystemPath } from './deep-links.service';
 import { redirectSystemPath as routeRedirect } from '../../../app/+native-intent';
 
@@ -51,6 +52,18 @@ describe('redirectSystemPath', () => {
       item_id: path,
       src: undefined,
     });
+  });
+
+  it.each(ALLOWED_PATHS)('opens the allowed path %s from both skkuverse spellings', (path) => {
+    for (const url of [`skkuverse://${path.slice(1)}`, `skkuverse://${path}`]) {
+      expect(cold(url), url).toBe(cold(path));
+      expect(pending.track).toHaveBeenLastCalledWith('link_open', {
+        kind: 'static',
+        via: 'deeplink',
+        item_id: path,
+        src: undefined,
+      });
+    }
   });
 
   it.each(['/webview', '/bus/realtime', '/bus/schedule', '/login', '/onboarding', '/sds-states', '/this-week', '/nowhere'])(

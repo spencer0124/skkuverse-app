@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { router, usePathname, useRootNavigationState } from 'expo-router';
 import { pendingExternalNoticeLink } from '@/features/notices/notices.service';
 import { openPendingSharedNoticeLink, pendingSharedNoticeLink } from '@/features/notices/share-link/share-link.service';
@@ -6,6 +6,7 @@ import { devLog } from '@/platform/dev-log';
 
 export function PendingNoticeLinkConsumer() {
   const navState = useRootNavigationState();
+  const rootKey = navState?.key;
   const pathname = usePathname();
   const path = useRef(pathname);
 
@@ -13,19 +14,23 @@ export function PendingNoticeLinkConsumer() {
     path.current = pathname;
   }, [pathname]);
 
-  useEffect(() => {
+  const logRootNavState = useEffectEvent(() => {
     devLog('rootNavState.change', {
-      hasKey: !!navState?.key,
+      hasKey: !!rootKey,
       index: navState?.index,
       routeCount: navState?.routes?.length,
     });
+  });
 
-    if (!navState?.key) return;
+  useEffect(() => {
+    logRootNavState();
+
+    if (!rootKey) return;
 
     const tryConsume = () => {
       const p = pendingExternalNoticeLink.consume();
       devLog('pendingLink.tryConsume', {
-        navStateKey: !!navState?.key,
+        navStateKey: !!rootKey,
         hasPending: !!p,
       });
       if (!p) return;
@@ -50,8 +55,7 @@ export function PendingNoticeLinkConsumer() {
       unsubscribe();
       unsubscribeShared();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-runs only when the root navigator gets its key, not on every push
-  }, [navState?.key]);
+  }, [rootKey]);
 
   return null;
 }
