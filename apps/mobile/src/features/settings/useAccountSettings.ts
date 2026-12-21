@@ -8,6 +8,8 @@ import type { DeleteAccountFeedback } from '@/features/auth/auth.types';
 
 const ONBOARDING_GATE_TAB = '/(tabs)/notices';
 
+type DeleteDialog = 'closed' | 'open' | 'leavingForFeedback';
+
 export function useAccountSettings() {
   const router = useRouter();
   const { t } = useT();
@@ -20,7 +22,7 @@ export function useAccountSettings() {
 
   const showProfile = !isAnonymous || isSigningOut;
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState<DeleteDialog>('closed');
   const [isDeleting, setIsDeleting] = useState(false);
   const feedbackSheetRef = useRef<SheetRef>(null);
 
@@ -29,12 +31,15 @@ export function useAccountSettings() {
     await signOutFromGoogle();
   };
 
-  const handleProceedToFeedback = useCallback(() => {
-    setShowDeleteDialog(false);
-    requestAnimationFrame(() => {
-      feedbackSheetRef.current?.present?.();
-    });
-  }, []);
+  const setShowDeleteDialog = useCallback((open: boolean) => setDeleteDialog(open ? 'open' : 'closed'), []);
+
+  const handleProceedToFeedback = useCallback(() => setDeleteDialog('leavingForFeedback'), []);
+
+  const onDeleteDialogExited = useCallback(() => {
+    if (deleteDialog !== 'leavingForFeedback') return;
+    setDeleteDialog('closed');
+    feedbackSheetRef.current?.present?.();
+  }, [deleteDialog]);
 
   const handleSubmitDeletion = useCallback(
     async (feedback?: DeleteAccountFeedback) => {
@@ -63,8 +68,9 @@ export function useAccountSettings() {
     showProfile,
     showSignOutDialog,
     setShowSignOutDialog,
-    showDeleteDialog,
+    showDeleteDialog: deleteDialog === 'open',
     setShowDeleteDialog,
+    onDeleteDialogExited,
     isDeleting,
     feedbackSheetRef,
     handleSignOut,

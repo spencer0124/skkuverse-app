@@ -21,6 +21,7 @@ export function AccountSettingsScreen() {
     setShowSignOutDialog,
     showDeleteDialog,
     setShowDeleteDialog,
+    onDeleteDialogExited,
     isDeleting,
     feedbackSheetRef,
     handleSignOut,
@@ -155,6 +156,7 @@ export function AccountSettingsScreen() {
         title={t('auth.deleteAccountConfirmTitle')}
         description={t('auth.deleteAccountConfirmDescription')}
         onClose={() => setShowDeleteDialog(false)}
+        onExited={onDeleteDialogExited}
         leftButton={
           <Button
             tone="neutral"
