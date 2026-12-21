@@ -9,6 +9,7 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
+import { SectionHeader } from '@/components/SectionHeader';
 import { TossfaceButtonGrid } from '@/components/TossfaceButtonGrid';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
 import { useTabBarInset } from '@/components/useTabBarInset';
@@ -71,11 +72,11 @@ function renderSection(section: HomeScreenPressableSection, styles: ReturnType<t
       return (
         <View key={section.key} style={styles.gridWrap}>
           {section.title ? (
-            <View style={styles.sectionHeader}>
+            <SectionHeader>
               <Txt typography="t9" fontWeight="bold" color="neutral">
                 {section.title}
               </Txt>
-            </View>
+            </SectionHeader>
           ) : null}
           <TossfaceButtonGrid items={section.tiles} />
         </View>
@@ -90,12 +91,5 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   gridWrap: {
     marginBottom: SdsSpacing.x6,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SdsSpacing.x5,
-    marginBottom: SdsSpacing.x3,
   },
 }));

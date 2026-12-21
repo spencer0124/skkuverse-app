@@ -5,7 +5,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
-import { Pressable, Tossface, createThemedStyles, Txt } from '@skkuverse/sds';
+import { Pressable, Tossface, createThemedStyles, Txt, type PressableProps } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 
 export interface TossfaceGridItem {
@@ -39,6 +39,16 @@ export function tossfaceGridMetrics(screenW: number): {
   return { containerWidth: w, innerWidth: inner, itemSize: size, gap: GRID_GAP };
 }
 
+export function TossfaceTile({ style, ...props }: Omit<PressableProps, 'bg'> & { ref?: Ref<View> }) {
+  const styles = useStyles();
+  return <Pressable bg="layerDefault" style={[styles.tile, style]} {...props} />;
+}
+
+export function TileEmoji({ children }: { children: string | undefined }) {
+  const styles = useStyles();
+  return <Tossface size={26} style={styles.emoji}>{children}</Tossface>;
+}
+
 export function TossfaceButtonGrid({ items }: Props) {
   const styles = useStyles();
   const { width: screenW } = useWindowDimensions();
@@ -47,10 +57,9 @@ export function TossfaceButtonGrid({ items }: Props) {
   return (
     <View style={[styles.container, { width: containerWidth }]}>
       {items.map((item) => (
-        <Pressable
+        <TossfaceTile
           key={item.id}
           ref={item.viewRef}
-          bg="layerDefault"
           style={[styles.button, { width: itemSize, height: itemSize }]}
           onPress={item.onPress}
         >
@@ -61,7 +70,7 @@ export function TossfaceButtonGrid({ items }: Props) {
               resizeMode="contain"
             />
           ) : (
-            <Tossface size={26} style={styles.emoji}>{item.emoji}</Tossface>
+            <TileEmoji>{item.emoji}</TileEmoji>
           )}
           <Txt typography="t2" fontWeight="medium" style={styles.title} numberOfLines={1}>
             {item.title}
@@ -73,7 +82,7 @@ export function TossfaceButtonGrid({ items }: Props) {
               </Txt>
             </View>
           ) : null}
-        </Pressable>
+        </TossfaceTile>
       ))}
     </View>
   );
@@ -87,13 +96,15 @@ const useStyles = createThemedStyles(({ color }) => ({
     gap: GRID_GAP,
     alignSelf: 'center',
   },
-  button: {
+  tile: {
     borderRadius: SdsRadius.r4,
+    borderWidth: 1,
+    borderColor: color.stroke.neutralMuted,
+  },
+  button: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: SdsSpacing.x2,
-    borderWidth: 1,
-    borderColor: color.stroke.neutralMuted,
   },
   emoji: {
     // eslint-disable-next-line sds/no-type-size-literal -- the emoji's line box, sized to the tile's slot; an emoji is not on the type scale
