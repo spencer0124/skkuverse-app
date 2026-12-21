@@ -345,15 +345,32 @@ describe('parseOverlayData — tap and window', () => {
 
   it('drops a window without a start rather than admitting a second way to say "no limit"', () => {
     const hours = [{ startAt: null, endAt: '2026-09-16T07:00:00.000Z' }];
-    expect(parseOne({ hours })[0]?.hours).toEqual([]);
+    expect(parseOne({ hours })).toEqual([]);
   });
 
   it('drops a present but unparseable end rather than reading it as unannounced', () => {
-    expect(parseOne({ hours: [{ startAt: '2026-09-16T07:00:00.000Z', endAt: 'late' }] })[0]?.hours).toEqual([]);
+    expect(parseOne({ hours: [{ startAt: '2026-09-16T07:00:00.000Z', endAt: 'late' }] })).toEqual([]);
   });
 
   it('drops an unparseable bound rather than carrying NaN into the comparison', () => {
-    expect(parseOne({ hours: [{ startAt: 'soon', endAt: 'later' }] })[0]?.hours).toEqual([]);
+    expect(parseOne({ hours: [{ startAt: 'soon', endAt: 'later' }] })).toEqual([]);
+  });
+
+  it('drops a place whose every window is unreadable rather than reading it as always open', () => {
+    expect(parseOne({ hours: [{ startAt: 'soon', endAt: 'later' }, { startAt: null, endAt: null }] })).toEqual([]);
+  });
+
+  it('drops a place whose hours are not a list rather than reading it as always open', () => {
+    expect(parseOne({ hours: '09:00-18:00' })).toEqual([]);
+  });
+
+  it('keeps the readable windows of a place when only some are unreadable', () => {
+    const open = { startAt: '2026-09-16T07:00:00.000Z', endAt: '2026-09-16T11:00:00.000Z' };
+    expect(parseOne({ hours: [open, { startAt: 'soon', endAt: 'later' }] })[0]?.hours).toEqual([{ ...open, label: null }]);
+  });
+
+  it('reads a null hours list as absent, which means always open', () => {
+    expect(parseOne({ hours: null })[0]?.hours).toEqual([]);
   });
 
   it('carries hours on a zone too — a 취식존 closes like a booth does', () => {

@@ -14,6 +14,21 @@ const openingWindowSchema = z.object({
   label: i18nText,
 }) satisfies z.ZodType<OpeningWindow>;
 
+const openingWindowsSchema = tolerantArray(openingWindowSchema, 'map.overlays.hours');
+
+const hoursSchema = z
+  .unknown()
+  .optional()
+  .transform((raw, ctx): OpeningWindow[] => {
+    if (raw === undefined || raw === null) return [];
+    const windows = openingWindowsSchema.safeParse(raw);
+    if (!windows.success || (windows.data.length === 0 && Array.isArray(raw) && raw.length > 0)) {
+      ctx.addIssue({ code: 'custom', message: 'map.overlays.hours has no readable window' });
+      return z.NEVER;
+    }
+    return windows.data;
+  });
+
 const fieldSchema = z.object({ label: requiredI18n, value: requiredI18n }) satisfies z.ZodType<MarkerField>;
 
 const actionSchema = z
@@ -60,7 +75,7 @@ const overlayBase = {
   campus: required(openEnum(CAMPUSES)),
   text: requiredI18n,
   subtitle: i18nText,
-  hours: tolerantArray(openingWindowSchema, 'map.overlays.hours').catch(() => []),
+  hours: hoursSchema,
   fields: tolerantArray(fieldSchema, 'map.overlays.fields').catch(() => []),
   actions: tolerantArray(actionSchema, 'map.overlays.actions').catch(() => []),
   order: numberOr(0),
