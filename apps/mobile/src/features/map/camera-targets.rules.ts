@@ -19,7 +19,7 @@ export function toBuildingCamera(
   source: EntrySource,
   config: MapConfig | null,
 ): MapChipCamera | null {
-  if (source === 'pin' || (building.lat === 0 && building.lng === 0)) return null;
+  if (source === 'pin') return null;
   return { lat: building.lat, lng: building.lng, ...markerFocusOn(config, building.campus) };
 }
 
