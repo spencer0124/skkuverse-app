@@ -16,6 +16,7 @@ import {
   useSheetDrivesBar,
   useSheetScrollEvents,
 } from './components/useSheetDrivesBar';
+import { MapSheetBodyChain } from './components/MapSheetBodyChain';
 import { useSheetStack } from './components/useSheetStack';
 import { dismissAction } from './map-task.rules';
 import { closeSheet } from './map.service';
@@ -148,12 +149,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const contentBottomInset = coversTabBar ? homeIndicator : tabBarInset;
   const surface = sheetSurfaceOf(rootSheet, rootBodyShown);
 
-  let body: ReactNode = <RootBodyPresence onPresence={setRootBodyShown}>{root.body}</RootBodyPresence>;
-  for (const entry of bodies) {
-    const def = viewOf(registry.views, entry.request.kind);
-    if (def?.presentation !== 'swap') continue;
-    body = <def.View key={entry.id} tab={tab} entry={entry} fallback={body} sheet={sheet} presentation={presentation} />;
-  }
 
   return (
     <>
@@ -176,7 +171,16 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
         <SheetScrollEventsContext.Provider value={useSheetScrollEvents}>
           <SheetDrivesBarContext.Provider value={drivesBar}>
             <SheetListHoldContext.Provider value={listHold}>
-              <TabBarInsetContext.Provider value={contentBottomInset}>{body}</TabBarInsetContext.Provider>
+              <TabBarInsetContext.Provider value={contentBottomInset}>
+                <MapSheetBodyChain
+                  tab={tab}
+                  bodies={bodies}
+                  views={registry.views}
+                  root={<RootBodyPresence onPresence={setRootBodyShown}>{root.body}</RootBodyPresence>}
+                  sheet={sheet}
+                  presentation={presentation}
+                />
+              </TabBarInsetContext.Provider>
             </SheetListHoldContext.Provider>
           </SheetDrivesBarContext.Provider>
         </SheetScrollEventsContext.Provider>
