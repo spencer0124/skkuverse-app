@@ -316,6 +316,17 @@ describe('stopTimes parsing', () => {
     const parsed = parseSmartSchedule(copy as ApiEnvelope<unknown>);
     expect(parsed.days[0].schedule[0]).not.toHaveProperty('stopTimes');
   });
+
+  it('drops stopTimes that do not start at the time of the run, and keeps the run', () => {
+    const copy = structuredClone(gangnamYangjae) as { data: { days: { schedule: Record<string, unknown>[] }[] } };
+    copy.data.days[0].schedule[0].stopTimes = ['07:41', '07:45', '08:45'];
+    copy.data.days[0].schedule[1].stopTimes = [null, '07:45', '08:45'];
+    const parsed = parseSmartSchedule(copy as ApiEnvelope<unknown>);
+    expect(parsed.days[0].schedule[0].time).toBe('07:40');
+    expect(parsed.days[0].schedule[0]).not.toHaveProperty('stopTimes');
+    expect(parsed.days[0].schedule[1]).not.toHaveProperty('stopTimes');
+    expect(parsed.days[0].schedule[2]).toHaveProperty('stopTimes');
+  });
 });
 
 describe('eta and notice style parsing', () => {

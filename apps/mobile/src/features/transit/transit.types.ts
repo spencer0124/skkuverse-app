@@ -326,7 +326,7 @@ export interface ScheduleEntry {
   routeType: string;
   busCount: number;
   notes?: string;
-  stopTimes?: (string | null)[];
+  stopTimes?: [time: string, ...(string | null)[]];
   eta?: { source: EtaSource; updatedAt: string };
   crowding: ScheduleCrowding;
 }

@@ -42,7 +42,7 @@ const SEQUENCES: BusService['stopSequences'] = {
   ],
 };
 
-const run = (routeType: string, stopTimes: (string | null)[] | undefined, time = stopTimes?.[0]): ScheduleEntry => ({
+const run = (routeType: string, stopTimes: ScheduleEntry['stopTimes'], time = stopTimes?.[0]): ScheduleEntry => ({
   index: 1,
   time: time ?? '17:00',
   routeType,

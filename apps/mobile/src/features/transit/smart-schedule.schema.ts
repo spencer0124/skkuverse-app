@@ -24,6 +24,11 @@ const stopTimeSchema = z
 
 const stopTimesSchema = wholeList(stopTimeSchema, 'bus.schedule.stopTimes');
 
+const startsAtRunTime = (
+  stopTimes: (string | null)[] | undefined,
+  time: string,
+): stopTimes is NonNullable<ScheduleEntry['stopTimes']> => stopTimes?.[0] === time;
+
 const entrySchema = z
   .object({
     index: finiteNumber,
@@ -37,7 +42,12 @@ const entrySchema = z
   })
   .transform(
     ({ notes, stopTimes, eta, ...entry }) =>
-      ({ ...entry, ...(notes !== undefined && { notes }), ...(stopTimes && { stopTimes }), ...(eta && { eta }) }) satisfies ScheduleEntry,
+      ({
+        ...entry,
+        ...(notes !== undefined && { notes }),
+        ...(startsAtRunTime(stopTimes, entry.time) && { stopTimes }),
+        ...(eta && { eta }),
+      }) satisfies ScheduleEntry,
   );
 
 const NOTICES: ServedList = { where: 'bus.schedule.notices' };
