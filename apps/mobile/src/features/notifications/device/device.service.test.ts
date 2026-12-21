@@ -36,7 +36,6 @@ vi.mock('@/platform/crashlytics', () => ({ logHandledError: vi.fn(), logBreadcru
 vi.mock('@/platform/device-id', () => ({ getOrCreateDeviceId: () => 'dev1' }));
 vi.mock('@/platform/messaging', () => ({
   requestPermission: vi.fn(),
-  ensureRegistered: vi.fn(async () => undefined),
   getDeviceToken: vi.fn(),
 }));
 

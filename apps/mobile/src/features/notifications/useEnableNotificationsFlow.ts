@@ -5,7 +5,6 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useNotificationStore, useSettingsStore } from '@skkuverse/shared';
 import {
   checkPermission,
-  ensureRegistered,
   getDeviceToken,
   requestPermission,
   requestPermissionInteractive,
@@ -19,7 +18,6 @@ interface UseEnableNotificationsFlowOptions {
 }
 
 export async function registerCurrentDeviceForNotifications(): Promise<void> {
-  await ensureRegistered();
   const fcmToken = await getDeviceToken();
   if (!fcmToken) return;
   useNotificationStore.getState().setFcmToken(fcmToken);

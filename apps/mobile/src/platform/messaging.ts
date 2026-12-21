@@ -37,7 +37,7 @@ function mapAuthStatus(status: Awaited<ReturnType<typeof hasPermission>>): Autho
   }
 }
 
-export async function ensureRegistered(): Promise<void> {
+async function ensureRegistered(): Promise<void> {
   if (Platform.OS === 'ios' && !isDeviceRegisteredForRemoteMessages(getMessaging())) {
     try {
       await registerDeviceForRemoteMessages(getMessaging());

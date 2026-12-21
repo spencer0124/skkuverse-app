@@ -11,7 +11,7 @@ import {
 import { primeAppCheck } from '@/platform/app-check';
 import { logHandledError } from '@/platform/crashlytics';
 import { getOrCreateDeviceId } from '@/platform/device-id';
-import { ensureRegistered, getDeviceToken, requestPermission } from '@/platform/messaging';
+import { getDeviceToken, requestPermission } from '@/platform/messaging';
 import { shouldQueryPermissionAtLaunch } from '../miniapp-push.rules';
 import { activeMiniAppOptIns } from '../notifications.constants';
 import {
@@ -142,7 +142,6 @@ export async function registerPushAtLaunch(deviceId: string, osLocale: UserDocum
   useNotificationStore.getState().setPermissionStatus(permStatus);
   if (permStatus !== 'authorized' && permStatus !== 'provisional') return;
 
-  await ensureRegistered();
   const fcmToken = await getDeviceToken();
   if (__DEV__) console.log('[fcm] token:', fcmToken);
   useNotificationStore.getState().setFcmToken(fcmToken);
