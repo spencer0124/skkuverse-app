@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
   Keyboard,
@@ -24,8 +24,6 @@ import { TAB_ORDER, isTabBarCovered, tabPosition } from './tab-bar.rules';
 const FLOAT_GAP = 8;
 
 const ACCESSORY_HEIGHT = 48;
-
-const SAME_TOUCH_MS = 150;
 
 export function useReduceTransparency(): boolean {
   const [reduceTransparency, setReduceTransparency] = useState(false);
@@ -102,16 +100,8 @@ export function SharedMapTabBar({
     onAccessoryChange(accessory ? ACCESSORY_HEIGHT + FLOAT_GAP : 0);
   }, [accessory, onAccessoryChange]);
 
-  const lastPress = useRef({ index: -1, at: 0 });
   const triggers = useMemo(() => {
     const presses = new Map<number, TriggerPress>();
-    const once = (index: number, run: () => void) => {
-      const now = Date.now();
-      const last = lastPress.current;
-      if (index === last.index && now - last.at < SAME_TOUCH_MS) return;
-      lastPress.current = { index, at: now };
-      run();
-    };
     return {
       register: (index: number, press: TriggerPress | undefined) => {
         if (press) presses.set(index, press);
@@ -119,9 +109,8 @@ export function SharedMapTabBar({
       },
       press: (index: number) => {
         const press = presses.get(index);
-        if (press) once(index, () => pressWithoutTouch(press));
+        if (press) pressWithoutTouch(press);
       },
-      once,
     };
   }, []);
   const selectIndex = useCallback((index: number) => triggers.press(index), [triggers]);
@@ -184,7 +173,6 @@ export function SharedMapTabBar({
                   index={index}
                   item={items[index] as GlassTabItem}
                   register={triggers.register}
-                  once={triggers.once}
                   position={Platform.OS === 'android' ? tpl('nav.tabPosition', position, total) : undefined}
                   badge={tab === 'notices' ? noticesBadge : null}
                 />
@@ -201,21 +189,15 @@ interface ShellGlassTabProps extends TabTriggerSlotProps {
   index: number;
   item: GlassTabItem;
   register: (index: number, press: TriggerPress | undefined) => void;
-  once: (index: number, run: () => void) => void;
   position: string | undefined;
   badge: string | null;
 }
 
-function ShellGlassTab({ index, item, register, once, position, badge, isFocused = false, onPress, ...slot }: ShellGlassTabProps) {
+function ShellGlassTab({ index, item, register, position, badge, isFocused = false, onPress, ...slot }: ShellGlassTabProps) {
   useEffect(() => {
     register(index, onPress ?? undefined);
     return () => register(index, undefined);
   }, [index, onPress, register]);
-
-  const pressOnce = useCallback(
-    (event: GestureResponderEvent) => once(index, () => onPress?.(event)),
-    [once, index, onPress],
-  );
 
   return (
     <GlassTabButton
@@ -223,7 +205,7 @@ function ShellGlassTab({ index, item, register, once, position, badge, isFocused
       item={item}
       index={index}
       isFocused={isFocused}
-      onPress={pressOnce}
+      onPress={onPress}
       accessibilityRole="tab"
       accessibilityLabel={badge ? `${item.label}, ${badge}` : item.label}
       accessibilityState={{ selected: isFocused }}
