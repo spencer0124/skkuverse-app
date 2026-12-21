@@ -82,7 +82,7 @@ export function useRouteDetail(
     onPlacePress: (action) => {
       if (!routeId) return;
       routeViewSnapshots.save(routeId, { expanded: [...expanded], scrollY: scrollY.current });
-      handleSduiAction({ ...action, source: 'route_detail', origin: { href: '/routes/[routeId]', params: { routeId } } });
+      handleSduiAction({ ...action, source: 'route_detail', returnTo: { href: '/routes/[routeId]', params: { routeId } } });
     },
     ridesOf,
     initialScrollY: saved?.scrollY ?? 0,

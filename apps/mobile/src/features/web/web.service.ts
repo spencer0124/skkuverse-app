@@ -34,7 +34,7 @@ import { miniAppDetailQueryOptions } from './web.client';
 import { miniAppLinkQueue, unopenableGameSignal } from './web.store';
 import { normalizeWebUrl } from './web-url.rules';
 
-export type MapPlaceOpener = (ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin) => void;
+export type MapPlaceOpener = (ref: MapPlaceRef, source?: EntrySource, returnTo?: PageOrigin) => void;
 
 let mapPlaceOpener: MapPlaceOpener = (ref) => {
   if (__DEV__) console.warn('[sdui] map action before a map place opener was registered:', ref);
@@ -45,8 +45,8 @@ export function registerMapPlaceOpener(opener: MapPlaceOpener): void {
   mapPlaceOpener = opener;
 }
 
-export function openMapPlace(ref: MapPlaceRef, source?: EntrySource, origin?: PageOrigin): void {
-  mapPlaceOpener(ref, source, origin);
+export function openMapPlace(ref: MapPlaceRef, source?: EntrySource, returnTo?: PageOrigin): void {
+  mapPlaceOpener(ref, source, returnTo);
 }
 
 export { miniAppLinkQueue as pendingMiniAppLink, sduiActionQueue as pendingSduiAction } from './web.store';
@@ -267,7 +267,7 @@ interface SduiAction {
   actionValue: string;
   webviewTitle?: string;
   source?: EntrySource;
-  origin?: PageOrigin;
+  returnTo?: PageOrigin;
 }
 
 export function handleSduiAction({
@@ -275,7 +275,7 @@ export function handleSduiAction({
   actionValue,
   webviewTitle,
   source,
-  origin,
+  returnTo,
 }: SduiAction): void {
   switch (actionType) {
     case 'route': {
@@ -288,7 +288,7 @@ export function handleSduiAction({
       const link = parseIncomingLink(actionValue);
       if (link.pathname === '/map') {
         const ref = parseMapPlaceRef(link.params.get('place'));
-        if (ref) mapPlaceOpener(ref, source, origin);
+        if (ref) mapPlaceOpener(ref, source, returnTo);
         else if (__DEV__) console.debug('[sdui] map route with no valid place ignored:', actionValue);
         break;
       }
@@ -314,7 +314,7 @@ export function handleSduiAction({
     case 'map': {
       const ref = parseMapPlaceRef(actionValue);
       if (ref) {
-        mapPlaceOpener(ref, source, origin);
+        mapPlaceOpener(ref, source, returnTo);
       } else if (__DEV__) {
         console.debug('[sdui] map action with no valid place ignored:', actionValue);
       }
