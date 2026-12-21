@@ -5,7 +5,7 @@ import {
 } from '@skkuverse/shared';
 import { mapConfigSchema } from './map-config.schema';
 import { mapOverlaysSchema } from './overlay.schema';
-import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_MAP_CONFIG, DEFAULT_NAVER_STYLE_ID } from './map.constants';
+import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_MAP_CONFIG, DEFAULT_NAVER_STYLE_ID, DEFAULT_TABS } from './map.constants';
 
 const parseMapConfig = (envelope: ApiEnvelope<unknown>) => parseOrThrow(mapConfigSchema, envelope.data, 'map.config');
 const parseOverlayData = (envelope: ApiEnvelope<unknown>) =>
@@ -719,6 +719,7 @@ describe('parseMapConfig — chips, where an unroutable one is dropped', () => {
       },
       isReset: false,
       list: null,
+      tabs: DEFAULT_TABS,
     });
   });
 

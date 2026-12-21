@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { kstMinutesOfDay } from '@skkuverse/shared';
 import type { MapLayerDef } from './map-config.types';
 import { isDailyWindowOpen, nextDailyBoundaryAfter, scheduledLayerWindows } from './layer-schedule.rules';
+import { DEFAULT_TABS } from './map.constants';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -107,6 +108,7 @@ describe('scheduledLayerWindows — the daily edges a layer can appear or vanish
     endpoint: '/map/overlays/event',
     chipGroupId: null,
     userConfigurable: true,
+    tabs: DEFAULT_TABS,
   });
 
   it('collects the windows of scheduled layers in layer order, and nothing from the others', () => {

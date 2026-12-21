@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { mapConfigSchema } from './map-config.schema';
+import { DEFAULT_TABS } from './map.constants';
 
 const parseConfig = (data: unknown) => parseOrThrow(mapConfigSchema, data, 'map.config');
 
@@ -24,8 +25,8 @@ const parseLayer = (over: Record<string, unknown>) => parseConfig({ layers: [lay
 const parseChips = (over: Record<string, unknown>) => parseConfig({ chips: [chip(over)] }).chips;
 
 describe('layer tabs', () => {
-  it('keeps an absent list absent, so the layer reads as a map-tab layer', () => {
-    expect(parseLayer({})).not.toHaveProperty('tabs');
+  it('reads an absent list as the default tabs, so the layer is a map-tab layer', () => {
+    expect(parseLayer({})?.tabs).toEqual(DEFAULT_TABS);
   });
 
   it('reads both tabs', () => {
@@ -42,15 +43,15 @@ describe('layer tabs', () => {
   });
 
   it('reads a list that is not a list as absent', () => {
-    expect(parseLayer({ tabs: 'transit' })).not.toHaveProperty('tabs');
-    expect(parseLayer({ tabs: null })).not.toHaveProperty('tabs');
+    expect(parseLayer({ tabs: 'transit' })?.tabs).toEqual(DEFAULT_TABS);
+    expect(parseLayer({ tabs: null })?.tabs).toEqual(DEFAULT_TABS);
   });
 });
 
 describe('chip tabs and opensIn', () => {
-  it('keeps both absent on a chip that names neither', () => {
+  it('reads the default tabs and no opensIn on a chip that names neither', () => {
     const [out] = parseChips({});
-    expect(out).not.toHaveProperty('tabs');
+    expect(out?.tabs).toEqual(DEFAULT_TABS);
     expect(out).not.toHaveProperty('opensIn');
   });
 

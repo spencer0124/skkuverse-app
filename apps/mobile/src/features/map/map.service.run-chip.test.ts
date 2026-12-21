@@ -7,6 +7,7 @@ import { runChip, type ChipRunHost } from './map.service';
 import { useMapStore } from './map.store';
 import type { MapChip, MapChipCamera, MapLayerDef } from './map-config.types';
 import type { MapTaskState } from './sheet-stack.types';
+import { DEFAULT_TABS } from './map.constants';
 
 vi.mock('expo-router', () => ({ router: { navigate: vi.fn(), dismissTo: vi.fn() } }));
 vi.mock('@/platform/analytics', () => ({ track: vi.fn(), markTabSwitch: vi.fn() }));
@@ -23,7 +24,7 @@ const ROUTE: MapLayerDef = {
   tabs: ['transit'],
 };
 
-const STAGE: MapLayerDef = { ...ROUTE, id: 'eskara26_stage', endpoint: '/map/overlays/event', chipGroupId: 'eskara-2026', tabs: undefined };
+const STAGE: MapLayerDef = { ...ROUTE, id: 'eskara26_stage', endpoint: '/map/overlays/event', chipGroupId: 'eskara-2026', tabs: DEFAULT_TABS };
 
 const CAMERA: MapChipCamera = { lat: 37.587, lng: 126.994, zoom: 15, tilt: 0, bearing: 0, durationMs: 0 };
 

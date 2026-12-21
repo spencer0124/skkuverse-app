@@ -12,6 +12,7 @@ import {
   toChipLayers,
 } from './chips.rules';
 import { defaultVisibleAt, isLayerVisible, tabDefaultFor } from './layers.rules';
+import { DEFAULT_TABS } from './map.constants';
 
 const CAMERA: MapChipCamera = {
   lat: 37.295129,
@@ -28,6 +29,7 @@ const layer = (over: Partial<MapLayerDef> & { id: string }): MapLayerDef => ({
   endpoint: '/map/overlays/event',
   chipGroupId: 'eskara-2026',
   userConfigurable: true,
+  tabs: DEFAULT_TABS,
   ...over,
 });
 
@@ -65,6 +67,7 @@ const focusChip = (id: string, layerIds: string[], isReset = false): MapChip => 
   action: { kind: 'focus', camera: CAMERA, layerIds },
   isReset,
   list: null,
+  tabs: DEFAULT_TABS,
 });
 
 const WEBVIEW_CHIP: MapChip = {
@@ -74,6 +77,7 @@ const WEBVIEW_CHIP: MapChip = {
   action: { kind: 'webview', url: 'https://webview.skkuverse.com/skku/lostandfound' },
   isReset: false,
   list: null,
+  tabs: DEFAULT_TABS,
 };
 
 const STAGE_CHIP = focusChip('eskara26_view_stage', ['eskara26_stage']);

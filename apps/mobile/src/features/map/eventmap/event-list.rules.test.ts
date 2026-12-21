@@ -11,6 +11,7 @@ import {
   sortForList,
   sortPlaces,
 } from './event-list.rules';
+import { DEFAULT_TABS } from '../map.constants';
 
 const layer = (over: Partial<MapLayerDef> & { id: string }): MapLayerDef => ({
   label: over.id,
@@ -18,6 +19,7 @@ const layer = (over: Partial<MapLayerDef> & { id: string }): MapLayerDef => ({
   endpoint: '/map/overlays/event',
   chipGroupId: 'eskara-2026',
   userConfigurable: true,
+  tabs: DEFAULT_TABS,
   ...over,
 });
 

@@ -57,7 +57,7 @@ export interface MapLayerDef {
   style?: MapLayerStyle;
   userConfigurable: boolean;
   chipGroupId: string | null;
-  tabs?: readonly MapTabId[];
+  tabs: readonly MapTabId[];
 }
 
 
@@ -96,7 +96,7 @@ export interface MapChip {
   action: MapChipAction;
   isReset: boolean;
   list: MapChipList | null;
-  tabs?: readonly MapTabId[];
+  tabs: readonly MapTabId[];
   opensIn?: MapTabId;
 }
 
