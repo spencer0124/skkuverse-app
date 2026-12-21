@@ -1,15 +1,14 @@
 import { Stack } from 'expo-router';
-import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { NoticesTabScreen } from './NoticesTabScreen';
 import { OnboardingLanding } from './components/OnboardingLanding';
 import { NoticesSearchFallbackBar } from './components/NoticesSearchFallbackBar';
+import { useIsNoticesAccessoryShown } from './useNoticesAccessory';
 import { useNoticesTab } from './useNoticesTab';
-
-const HAS_BOTTOM_ACCESSORY = isLiquidGlassAvailable();
 
 export function NoticesTab() {
   const { showsLanding, openOnboarding, handleExistingAccountSignIn, signingIn, signInError } =
     useNoticesTab();
+  const isAccessoryShown = useIsNoticesAccessoryShown();
 
   // Inline setOptions is sticky, so both branches set `headerShown`.
   if (showsLanding) {
@@ -30,7 +29,7 @@ export function NoticesTab() {
     <>
       <Stack.Screen options={{ headerShown: true }} />
       <NoticesTabScreen />
-      {!HAS_BOTTOM_ACCESSORY && <NoticesSearchFallbackBar />}
+      {!isAccessoryShown && <NoticesSearchFallbackBar />}
     </>
   );
 }
