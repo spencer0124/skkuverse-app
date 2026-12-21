@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import configLive from './__fixtures__/map-config-tabs-live.json';
 import configServer from './__fixtures__/server-map-config.transit-tabs-ko.json';
 import bboxes from './__fixtures__/route-bboxes.json';
-import { visibleMapPadding, zoomToFit } from './camera-move.rules';
+import { visibleMapPadding } from './camera-move.rules';
 import { MAP_TOOLBAR_HEIGHT } from './map-layout.constants';
 import { LABEL_BOX } from './components/canvas/marker.constants';
 import { directionLabelAnchor, stopMarkerShapeAt } from './components/canvas/task-marker.rules';
@@ -12,10 +12,20 @@ import { MAP_SHEET_PROFILES } from './sheet-stack.constants';
 import { STOP_PIN_MIN_ZOOM, MAP_FRAME_MARGIN, MIN_CAMERA_ZOOM, MIN_VISIBLE_BAND } from './camera.constants';
 import { controlsBottomOf } from './map-layout.rules';
 
-// SDS loads Reanimated, which Node cannot run.
 vi.mock('@skkuverse/sds', () => ({ GLASS_BUTTON_GROUP_SIZE: 44, GLASS_CHIP_HEIGHT: 39 }));
-
 const HANDLE = 22;
+
+const NAVER_M_PER_PT_AT_ZOOM_0 = 62024;
+
+function metresPerPointAt(zoom: number): number {
+  return NAVER_M_PER_PT_AT_ZOOM_0 / 2 ** zoom;
+}
+
+function zoomToFit(spanM: { northSouth: number; eastWest: number }, band: { width: number; height: number }): number {
+  const forHeight = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.height) / spanM.northSouth);
+  const forWidth = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.width) / spanM.eastWest);
+  return Math.min(forHeight, forWidth);
+}
 
 const M_PER_DEG_LAT = 111320;
 function spanOf(box: { minLat: number; maxLat: number; minLng: number; maxLng: number }) {
@@ -75,6 +85,18 @@ describe('the arithmetic top controls match what the host measured (iPhone 17 Pr
 
   it('drops the chip row from a tab that has no chips', () => {
     expect(controlsBottomOf('world', { topInset: 62, toolbarHeight: MAP_TOOLBAR_HEIGHT, chipRow: false })).toBe(122);
+  });
+});
+
+describe('the Naver zoom scale at the campuses’ latitude', () => {
+  it('is one level deeper than Web Mercator with 256 pt tiles: zoom 14 is 3.79 m per point, measured on the simulator', () => {
+    expect(metresPerPointAt(14)).toBeCloseTo(3.79, 2);
+    expect(metresPerPointAt(13)).toBeCloseTo(2 * metresPerPointAt(14), 6);
+  });
+
+  it('gives the zoom at which a span fills a band, the tighter axis deciding', () => {
+    expect(zoomToFit({ northSouth: 2131, eastWest: 690 }, { width: 338, height: 247 })).toBeCloseTo(12.81, 2);
+    expect(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 500 })).toBeCloseTo(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 50 }), 6);
   });
 });
 

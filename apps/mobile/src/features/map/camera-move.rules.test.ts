@@ -5,11 +5,10 @@ import {
   distinctCommand,
   frameOf,
   logoMarginOf,
-  metresPerPointAt,
   moveCamera,
+  type MapAttitude,
   sdkMapPadding,
   visibleMapPadding,
-  zoomToFit,
 } from './camera-move.rules';
 import type { MapChipCamera } from './map-config.types';
 import type { LatLng } from '@skkuverse/shared';
@@ -30,10 +29,10 @@ const spy = () => {
   return { calls, fn: (arg: unknown) => calls.push(arg) };
 };
 
-const run = (target: MapChipCamera, current: { tilt?: number; bearing?: number } | null) => {
+const run = (target: MapChipCamera, attitude: MapAttitude) => {
   const animate = spy();
   const command = spy();
-  moveCamera(target, { current, animate: animate.fn, command: command.fn });
+  moveCamera(target, { attitude, animate: animate.fn, command: command.fn });
   return { animate, command };
 };
 
@@ -87,7 +86,7 @@ describe('moveCamera — the prop path, when the attitude has to change', () => 
   });
 
   it('commands a map that has not reported a camera, since its attitude is unknown', () => {
-    const { animate, command } = run(FLAT, null);
+    const { animate, command } = run(FLAT, 'unknown');
     expect(animate.calls.length).toBe(0);
     expect((command.calls[0] as { bearing: number }).bearing).toBe(0);
   });
@@ -273,18 +272,6 @@ describe('the line sheet at its opening height against the visible-band floor', 
     const padding = route(667, 122);
 
     expect(padding.bottom).toBe(83 + 32);
-  });
-});
-
-describe('the Naver zoom scale at the campuses’ latitude', () => {
-  it('is one level deeper than Web Mercator with 256 pt tiles: zoom 14 is 3.79 m per point, measured on the simulator', () => {
-    expect(metresPerPointAt(14)).toBeCloseTo(3.79, 2);
-    expect(metresPerPointAt(13)).toBeCloseTo(2 * metresPerPointAt(14), 6);
-  });
-
-  it('gives the zoom at which a span fills a band, the tighter axis deciding', () => {
-    expect(zoomToFit({ northSouth: 2131, eastWest: 690 }, { width: 338, height: 247 })).toBeCloseTo(12.81, 2);
-    expect(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 500 })).toBeCloseTo(zoomToFit({ northSouth: 100, eastWest: 100 }, { width: 50, height: 50 }), 6);
   });
 });
 

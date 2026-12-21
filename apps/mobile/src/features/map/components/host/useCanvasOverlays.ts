@@ -34,7 +34,7 @@ export function useCanvasOverlays({
   );
   const shownLens = useMemo(() => applyMapLens(overlayLens, presentationLens), [overlayLens, presentationLens]);
 
-  const canvasOverlays = useDeferredValue(
+  const deferredCanvasOverlays = useDeferredValue(
     useMemo(
       () => ({
         layerState,
@@ -49,5 +49,5 @@ export function useCanvasOverlays({
     ),
   );
 
-  return { canvasOverlays, taskHeader: overlayLens.header };
+  return { canvasOverlays: deferredCanvasOverlays, taskHeader: overlayLens.header };
 }

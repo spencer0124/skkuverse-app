@@ -11,11 +11,17 @@ export interface CameraRequest {
   at: number;
 }
 
+type PaddingEvent = { type: 'padding'; tab: MapTabId; top: { camera: MapCameraSnapshot | null } | null; at: number };
+
 export type CameraRequestEvent =
   | { type: 'raise'; kind: CameraRequestKind; at: number }
   | { type: 'cancel' }
-  | { type: 'padding'; tab: MapTabId; top: { camera: MapCameraSnapshot | null } | null; at: number }
+  | PaddingEvent
   | { type: 'settle'; pending: CameraRequest | null };
+
+function isFreshSheetPush(pending: CameraRequest | null, { tab, top }: PaddingEvent): boolean {
+  return tab === 'map' && pending === null && top !== null && top.camera === null;
+}
 
 export function reduceCameraRequest(pending: CameraRequest | null, event: CameraRequestEvent): CameraRequest | null {
   switch (event.type) {
@@ -24,8 +30,7 @@ export function reduceCameraRequest(pending: CameraRequest | null, event: Camera
     case 'cancel':
       return null;
     case 'padding':
-      if (event.tab !== 'map' || pending !== null || !event.top || event.top.camera !== null) return pending;
-      return { kind: 'sheet', at: event.at };
+      return isFreshSheetPush(pending, event) ? { kind: 'sheet', at: event.at } : pending;
     case 'settle':
       return event.pending;
   }
@@ -92,5 +97,6 @@ export function decideRestore({ tab, resolved, request, now }: DecideRestoreInpu
   const explicitPending =
     request !== null && request.kind !== 'sheet' && now - request.at < EXPLICIT_CAMERA_RESULT_WINDOW_MS;
   if (explicitPending) return { kind: 'skip' };
-  return { kind: 'move', request: tab === 'map' && resolved !== null ? 'sheet' : null };
+  const settleCanRaiseCard = tab === 'map' && resolved !== null;
+  return { kind: 'move', request: settleCanRaiseCard ? 'sheet' : null };
 }

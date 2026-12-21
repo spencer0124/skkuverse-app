@@ -7,10 +7,11 @@ import { SdsSpacing } from '@skkuverse/shared';
 import { GlassButtonGroup, GlassIconButton, useSemanticColors, createThemedStyles } from '@skkuverse/sds';
 import { logCampusContentSelect } from '@/platform/analytics';
 import { ActiveChipStrip } from './components/chrome/ActiveChipStrip';
+import { LocateRow } from './components/host/LocateRow';
 import { CampusChipRow } from './components/chrome/CampusChipRow';
 import { CampusSuggestionCard } from './components/CampusSuggestionCard';
 import { CampusToggle } from './components/chrome/CampusToggle';
-import { MAP_CONTROL_HEIGHT, MAP_CONTROL_GAP, MAP_TOP_INSET_GAP, MAP_TOOLBAR_HEIGHT, MAP_TOP_ROW_GAP, MAP_SCREEN_GUTTER, MAP_CHROME_FADE_MS } from './map-layout.constants';
+import { MAP_CONTROL_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOOLBAR_HEIGHT, MAP_TOP_ROW_GAP, MAP_SCREEN_GUTTER, MAP_CHROME_FADE_MS } from './map-layout.constants';
 import { TaskField } from './components/chrome/TaskField';
 import { FilterButton } from './components/chrome/FilterButton';
 import { FilterSheet } from './components/FilterSheet';
@@ -65,7 +66,7 @@ export function MapHost({
     selectedCampus,
     layerState,
     now,
-    canvasOverlays,
+    canvasOverlays: deferredCanvasOverlays,
     stopShape,
     buildingCounts,
     chrome,
@@ -141,7 +142,7 @@ export function MapHost({
           onInitialized={handleMapInitialized}
           onCameraChanged={handleCameraChanged}
           onCameraIdle={handleCameraIdle}
-          {...canvasOverlays}
+          {...deferredCanvasOverlays}
           now={now}
           stopShape={stopShape}
           buildingCounts={buildingCounts}
@@ -223,7 +224,7 @@ export function MapHost({
         ) : null}
       </View>
 
-      <Animated.View style={[styles.lowerControlRow, locateStyle]} pointerEvents="box-none">
+      <LocateRow style={locateStyle}>
         {permissionGranted === false ? (
           <CampusSuggestionCard
             message={t('map.campus.permission.message')}
@@ -282,7 +283,7 @@ export function MapHost({
             onPress={handleLocatePress}
           />
         </View>
-      </Animated.View>
+      </LocateRow>
 
       <MapRegistryContext.Provider value={registry}>
         <MapCommandsContext.Provider value={commands}>
@@ -327,16 +328,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     position: 'absolute',
     right: 0,
     bottom: MAP_CONTROL_HEIGHT + 8,
-  },
-  lowerControlRow: {
-    position: 'absolute',
-    left: MAP_SCREEN_GUTTER,
-    right: MAP_SCREEN_GUTTER,
-    top: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: MAP_CONTROL_GAP,
   },
   controlRow: {
     flexDirection: 'row',

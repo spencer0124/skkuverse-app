@@ -1,9 +1,7 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback } from 'react';
+import { useLatest } from './useLatest';
 
 export function useStableHandler<A extends unknown[]>(handler: (...args: A) => void): (...args: A) => void {
-  const latest = useRef(handler);
-  useLayoutEffect(() => {
-    latest.current = handler;
-  });
-  return useCallback((...args: A) => latest.current(...args), []);
+  const latest = useLatest(handler);
+  return useCallback((...args: A) => latest.current(...args), [latest]);
 }

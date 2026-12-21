@@ -25,8 +25,10 @@ export interface CameraAttitude {
   bearing?: number;
 }
 
+export type MapAttitude = CameraAttitude | 'unknown';
+
 export interface MoveCameraHandlers {
-  current: CameraAttitude | null;
+  attitude: MapAttitude;
   animate: (arg: CameraAnimateArg) => void;
   command: (arg: CameraCommandArg) => void;
 }
@@ -38,14 +40,14 @@ function angleBetween(a: number, b: number): number {
 
 export function moveCamera(
   target: MapChipCamera,
-  { current, animate, command }: MoveCameraHandlers,
+  { attitude, animate, command }: MoveCameraHandlers,
 ): void {
   const { lat, lng, zoom, tilt, bearing, durationMs } = target;
 
   const attitudeHolds =
-    current !== null &&
-    Math.abs((current.tilt ?? 0) - tilt) < ATTITUDE_TOLERANCE_DEG &&
-    angleBetween(current.bearing ?? 0, bearing) < ATTITUDE_TOLERANCE_DEG;
+    attitude !== 'unknown' &&
+    Math.abs((attitude.tilt ?? 0) - tilt) < ATTITUDE_TOLERANCE_DEG &&
+    angleBetween(attitude.bearing ?? 0, bearing) < ATTITUDE_TOLERANCE_DEG;
 
   if (attitudeHolds) {
     animate({ latitude: lat, longitude: lng, zoom, duration: durationMs });
@@ -191,16 +193,4 @@ export function boundsForPadding(
     sw: { lat: latOfMercatorY(midY - halfY), lng: midLng - halfLng },
     ne: { lat: latOfMercatorY(midY + halfY), lng: midLng + halfLng },
   };
-}
-
-export const NAVER_M_PER_PT_AT_ZOOM_0 = 62024;
-
-export function metresPerPointAt(zoom: number): number {
-  return NAVER_M_PER_PT_AT_ZOOM_0 / 2 ** zoom;
-}
-
-export function zoomToFit(spanM: { northSouth: number; eastWest: number }, band: { width: number; height: number }): number {
-  const forHeight = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.height) / spanM.northSouth);
-  const forWidth = Math.log2((NAVER_M_PER_PT_AT_ZOOM_0 * band.width) / spanM.eastWest);
-  return Math.min(forHeight, forWidth);
 }

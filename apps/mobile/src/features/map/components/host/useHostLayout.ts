@@ -1,22 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GLASS_AVAILABLE, SHEET_DETENT_PERCENT, SHEET_FLOAT_INSET, SHEET_HANDLE_HEIGHT } from '@skkuverse/sds';
 import { useTabBarInset } from '@/components/useTabBarInset';
 import { devLog } from '@/platform/dev-log';
 import { logoMarginOf, sdkMapPadding, visibleMapPadding, type MapPadding } from '../../camera-move.rules';
 import { MAP_FRAME_MARGIN, MIN_VISIBLE_BAND } from '../../camera.constants';
-import { MAP_CONTROL_GAP, MAP_CONTROL_HEIGHT, MAP_TOOLBAR_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOP_ROW_GAP } from '../../map-layout.constants';
+import { MAP_CONTROL_HEIGHT, MAP_TOOLBAR_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOP_ROW_GAP } from '../../map-layout.constants';
+import { settledControls, type MeasuredControls } from '../../controls-measure.rules';
 import { controlsBottomOf } from '../../map-layout.rules';
 import { topEntry } from '../../map-task.rules';
 import type { MapConfig, MapTabId } from '../../map-config.types';
 import { contentBottomOf, coveredAt, logoBandOf, stopsOf, type DetentMeasure, type RootSheet } from '../../sheet-detents.rules';
-import type { TopChromeName } from '../../sheet-stack.constants';
 import { framingDetentOf, presentationAt, profileOf } from '../../sheet-stack.rules';
 import type { MapTaskState } from '../../sheet-stack.types';
 import type { MapSheetViewTable } from '../../sheet-views.types';
 import type { MapLayout } from '../../map-host.types';
+import type { FitSpace } from './useCameraDriver';
+import { useLocateRowStyle } from './LocateRow';
+import { useLatest } from './useLatest';
 
 interface UseHostLayoutInputs {
   sheetViews: Partial<MapSheetViewTable>;
@@ -111,16 +114,14 @@ export function useHostLayout({
 
   const insets = useSafeAreaInsets();
 
-  const [controls, setControls] = useState<{ chrome: TopChromeName; height: number } | null>(null);
+  const [measuredControls, setMeasuredControls] = useState<MeasuredControls | null>(null);
 
   const handleControlsLayout = useCallback(
-    (e: LayoutChangeEvent) => setControls({ chrome, height: e.nativeEvent.layout.height }),
+    (e: LayoutChangeEvent) => setMeasuredControls({ chrome, height: e.nativeEvent.layout.height }),
     [chrome],
   );
 
-  const chromeSettled = chrome === 'none' || controls?.chrome === chrome;
-
-  const controlsHeight = chromeSettled ? (controls?.height ?? 0) : 0;
+  const { settled: chromeSettled, height: controlsHeight } = settledControls(chrome, measuredControls);
 
   const controlsBottom = controlsHeight > 0 ? insets.top + MAP_TOP_INSET_GAP + controlsHeight + MAP_TOP_ROW_GAP : 0;
 
@@ -191,25 +192,13 @@ export function useHostLayout({
 
   const logoMargin = useMemo(() => logoMarginOf(mapPadding, { logoTop }), [mapPadding, logoTop]);
 
-  const fitSpace = useRef<{ band: MapPadding; padding: MapPadding; size: { width: number; height: number } } | null>(null);
+  const fitSpace = useLatest<FitSpace | null>(
+    framePadding && mapPadding && mapWidth > 0
+      ? { band: framePadding, padding: mapPadding, size: { width: mapWidth, height: sheetContainerHeight } }
+      : null,
+  );
 
-  useLayoutEffect(() => {
-    fitSpace.current =
-      framePadding && mapPadding && mapWidth > 0
-        ? { band: framePadding, padding: mapPadding, size: { width: mapWidth, height: sheetContainerHeight } }
-        : null;
-  }, [framePadding, mapPadding, mapWidth, sheetContainerHeight]);
-
-  const tabSheetTop = sheetTop[activeTab];
-
-  const tabSheetAnchor = sheetAnchor[activeTab];
-
-  const locateStyle = useAnimatedStyle(() => {
-    const top = Math.max(tabSheetTop.value, tabSheetAnchor.value);
-    return {
-      transform: [{ translateY: top - MAP_CONTROL_HEIGHT - MAP_CONTROL_GAP }],
-    };
-  }, [tabSheetTop, tabSheetAnchor]);
+  const locateStyle = useLocateRowStyle(sheetTop[activeTab], sheetAnchor[activeTab]);
 
   const visibleMapKnown =
     visibleMapCamera &&

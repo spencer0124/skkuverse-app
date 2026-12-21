@@ -106,7 +106,7 @@ export function useCameraDriver({
       }
       if (request === 'sheet') markFramed();
       moveCamera(target, {
-        current: mapRef.current ? getCurrentCamera() : null,
+        attitude: (mapRef.current ? getCurrentCamera() : null) ?? 'unknown',
         animate: (arg) => mapRef.current?.animateCameraTo(arg),
         command: commandCamera,
       });
