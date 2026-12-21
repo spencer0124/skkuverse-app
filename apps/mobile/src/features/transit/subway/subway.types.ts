@@ -1,6 +1,8 @@
 import type { Campus, LatLng, SubwayDirectionKey } from '@skkuverse/shared';
 import type { ArrivalStatus, CallBasis } from '../transit.types';
 
+export type Hex6 = string;
+
 export interface SubwayTrain {
   trainNo: string;
   headsign: string;
@@ -23,13 +25,13 @@ export interface SubwayDirection {
 
 export interface SubwayLineMarker {
   text: string;
-  color: string;
+  color: Hex6;
 }
 
 export interface SubwayLine {
   code: string;
   name: string;
-  color: string;
+  color: Hex6;
   marker: SubwayLineMarker;
 }
 

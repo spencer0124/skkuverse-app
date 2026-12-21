@@ -15,8 +15,8 @@ import type { MapSheetTrackingProps, MapSheetViewProps } from '@/features/map/sh
 import { useViewTracking } from '@/platform/analytics';
 import { Toggle } from './components/Toggle';
 import { DirectionCard } from './DirectionCard';
-import type { SubwayDirection } from './subway.types';
-import { directionSide } from './track.rules';
+import { isUnserved } from './subway.rules';
+import { directionLabel, directionSide } from './track.rules';
 import { useStationSheet } from './useStationSheet';
 
 export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_station'>) {
@@ -33,18 +33,12 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
     lineIndex,
     directions,
     direction,
-    tracking,
+    onRetry,
     onSelectLine,
     onSelectDirection,
     onClose,
     bottomPadding,
   } = useStationSheet(tab, entry, sheet);
-
-  const label = (d: SubwayDirection) => {
-    if (d.nextStationName == null) return { text: d.name, spoken: d.name };
-    const template = directionSide(d.direction) === 'left' ? 'subway.towardsLeft' : 'subway.towardsRight';
-    return { text: tpl(template, d.nextStationName), spoken: tpl('subway.towards', d.nextStationName) };
-  };
 
   return (
     <>
@@ -63,10 +57,7 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
                   values={lines.map((l) => l.line.code)}
                   labels={lines.map((l) => l.line.name)}
                   selectedIndex={lineIndex}
-                  onSelect={(code) => {
-                    tracking.onTap('line');
-                    onSelectLine(code);
-                  }}
+                  onSelect={onSelectLine}
                 />
               ) : null}
               {directions.length > 1 ? (
@@ -75,13 +66,12 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
                   onChange={(value) => {
                     const next = directions.find((d) => d.direction === value);
                     if (!next) return;
-                    tracking.onTap('direction');
                     onSelectDirection(line.line.code, next.direction);
                   }}
                   size="small"
                 >
                   {directions.map((d) => {
-                    const { text, spoken } = label(d);
+                    const { text, spoken } = directionLabel(d, tpl);
                     return (
                       <Tab.Item key={d.direction} value={d.direction} accessibilityLabel={spoken}>
                         {text}
@@ -93,7 +83,7 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
             </View>
             <DirectionCard lineColor={line.line.color} direction={direction} side={directionSide(direction.direction)} now={now} />
           </>
-        ) : data && lines.length === 0 ? (
+        ) : data && isUnserved(data) ? (
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.noTrains')}
@@ -106,7 +96,7 @@ export function StationSheet({ tab, entry, sheet }: MapSheetViewProps<'subway_st
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.loadFailed')}
-            primaryActionProps={{ children: t('common.retry'), onPress: tracking.onRetry }}
+            primaryActionProps={{ children: t('common.retry'), onPress: onRetry }}
           />
         ) : null}
       </Sheet.ScrollView>

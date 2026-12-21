@@ -18,10 +18,10 @@ export function useSubwayChoice(
   const saved = useSettingsStore((s) => (station ? s.subwayChoices[station] : undefined));
   const setLine = useSettingsStore((s) => s.setSubwayLine);
   const setDirection = useSettingsStore((s) => s.setSubwayDirection);
-  const [lineTapped, setLineTapped] = useState(false);
+  const [lineParamSuperseded, setLineParamSuperseded] = useState(false);
 
   const choice = lines
-    ? toSubwayScreenChoice(lines, { lineParam: lineTapped ? undefined : lineParam, saved })
+    ? toSubwayScreenChoice(lines, { lineParam: lineParamSuperseded ? undefined : lineParam, saved })
     : undefined;
 
   return {
@@ -29,7 +29,7 @@ export function useSubwayChoice(
     onSelectLine: (lineCode) => {
       if (!station) return;
       setLine(station, lineCode);
-      setLineTapped(true);
+      setLineParamSuperseded(true);
     },
     onSelectDirection: (lineCode, direction) => {
       if (!station) return;

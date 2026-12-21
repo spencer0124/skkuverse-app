@@ -1,7 +1,7 @@
 import type {
   SubwayChoice,
 } from '@skkuverse/shared';
-import type { SubwayDirection, SubwayLineArrivals } from './subway.types';
+import type { SubwayArrivals, SubwayDirection, SubwayLineArrivals } from './subway.types';
 
 export type SubwayTap = 'line' | 'direction';
 
@@ -18,6 +18,10 @@ export interface SubwayScreenChoice {
   line: SubwayLineArrivals;
   direction: SubwayDirection;
   source: SubwayChoiceSource;
+}
+
+export function isUnserved(arrivals: Pick<SubwayArrivals, 'lines'>): boolean {
+  return arrivals.lines.length === 0;
 }
 
 export function toSubwayScreenChoice(

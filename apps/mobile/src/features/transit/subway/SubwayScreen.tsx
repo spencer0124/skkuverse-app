@@ -8,8 +8,8 @@ import { AdUnitIds } from '@/platform/ads';
 import { DirectionCard } from './DirectionCard';
 import { Toggle } from './components/Toggle';
 import { useSubway } from './useSubway';
-import { directionSide } from './track.rules';
-import type { SubwayDirection } from './subway.types';
+import { isUnserved } from './subway.rules';
+import { directionLabel, directionSide } from './track.rules';
 
 export function SubwayScreen({
   station,
@@ -33,28 +33,17 @@ export function SubwayScreen({
     lineIndex,
     directions,
     direction,
-    tracking,
+    onRetry,
     onSelectLine,
     onSelectDirection,
   } = useSubway(station, lineParam, source);
-  const label = (d: SubwayDirection) => {
-    if (d.nextStationName == null) return { text: d.name, spoken: d.name };
-    const template = directionSide(d.direction) === 'left' ? 'subway.towardsLeft' : 'subway.towardsRight';
-    return {
-      text: tpl(template, d.nextStationName),
-      spoken: tpl('subway.towards', d.nextStationName),
-    };
-  };
   const lineSelector =
     lines.length > 1 ? (
       <Toggle
         values={lines.map((l) => l.line.code)}
         labels={lines.map((l) => l.line.name)}
         selectedIndex={lineIndex}
-        onSelect={(code) => {
-          tracking.onTap('line');
-          onSelectLine(code);
-        }}
+        onSelect={onSelectLine}
       />
     ) : null;
   const directionSelector =
@@ -64,13 +53,12 @@ export function SubwayScreen({
         onChange={(value) => {
           const next = directions.find((d) => d.direction === value);
           if (!next) return;
-          tracking.onTap('direction');
           onSelectDirection(line.line.code, next.direction);
         }}
         size="small"
       >
         {directions.map((d) => {
-          const { text, spoken } = label(d);
+          const { text, spoken } = directionLabel(d, tpl);
           return (
             <Tab.Item key={d.direction} value={d.direction} accessibilityLabel={spoken}>
               {text}
@@ -98,7 +86,7 @@ export function SubwayScreen({
               now={now}
             />
           </>
-        ) : data && lines.length === 0 ? (
+        ) : data && isUnserved(data) ? (
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.noTrains')}
@@ -111,7 +99,7 @@ export function SubwayScreen({
           <ResultSection
             asset={<TrainIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
             title={t('subway.loadFailed')}
-            primaryActionProps={{ children: t('common.retry'), onPress: tracking.onRetry }}
+            primaryActionProps={{ children: t('common.retry'), onPress: onRetry }}
           />
         ) : null}
       </ScrollView>

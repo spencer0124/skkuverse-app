@@ -12,6 +12,8 @@ import type { SubwayArrivalsAnswer, SubwayStation } from './subway.types';
 export const SUBWAY_ARRIVALS_KEY = ['subway', 'arrivals'] as const;
 export const SUBWAY_STATIONS_KEY = ['subway', 'stations'] as const;
 
+const STATIONS_SERVER_MAX_AGE_MS = 5 * 60_000;
+
 export function subwayStationsQueryOptions() {
   return queryOptions<SubwayStation[]>({
     queryKey: SUBWAY_STATIONS_KEY,
@@ -22,7 +24,7 @@ export function subwayStationsQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: 5 * 60_000,
+    staleTime: STATIONS_SERVER_MAX_AGE_MS,
     gcTime: 30 * 60_000,
   });
 }

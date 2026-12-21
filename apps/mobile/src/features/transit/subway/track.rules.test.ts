@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { trackPosition } from './countdown.rules';
-import { TRACK_TICKS, TRACK_WINDOW_MS, directionSide, trackX, trainTrackPosition, trainsOnTrack } from './track.rules';
+import { TRACK_TICKS, TRACK_WINDOW_MS, directionLabel, directionSide, trackX, trainTrackPosition, trainsOnTrack } from './track.rules';
+import type { SubwayDirection } from './subway.types';
 
 describe('trainTrackPosition', () => {
   const now = Date.parse('2026-10-17T02:40:00.000Z');
@@ -63,6 +64,25 @@ describe('directionSide', () => {
   it('points up to the left and down to the right, as a station sign does', () => {
     expect(directionSide('up')).toBe('left');
     expect(directionSide('down')).toBe('right');
+  });
+});
+
+describe('directionLabel', () => {
+  const tpl = (key: string, ...args: (string | number)[]) => `${key}:${args.join(',')}`;
+  const toward = (direction: SubwayDirection['direction'], nextStationName: string | null): SubwayDirection => ({
+    direction,
+    name: '서울 방면',
+    nextStationName,
+    trains: [],
+  });
+
+  it('names a direction by the station it leaves for next, with an arrow to the side it is drawn on', () => {
+    expect(directionLabel(toward('up', '의왕'), tpl)).toEqual({ text: 'subway.towardsLeft:의왕', spoken: 'subway.towards:의왕' });
+    expect(directionLabel(toward('down', '화서'), tpl)).toEqual({ text: 'subway.towardsRight:화서', spoken: 'subway.towards:화서' });
+  });
+
+  it('falls back to the direction’s own name when no next station is known', () => {
+    expect(directionLabel(toward('up', null), tpl)).toEqual({ text: '서울 방면', spoken: '서울 방면' });
   });
 });
 

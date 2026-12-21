@@ -40,6 +40,14 @@ describe('parseSubwayArrivals', () => {
     ]);
   });
 
+  it('puts the up direction first however the server orders the directions, so the left tab points left', () => {
+    const envelope = sungkyunkwanWith((directions) => {
+      directions.reverse();
+    });
+
+    expect(parseSubwayArrivals(envelope).lines[0].directions.map((d) => d.direction)).toEqual(['up', 'down']);
+  });
+
   it('reads a line as the server draws it: code, name, color and marker', () => {
     expect(parseSubwayArrivals(envelopeOf(sungkyunkwan)).lines[0].line).toEqual({
       code: '1',

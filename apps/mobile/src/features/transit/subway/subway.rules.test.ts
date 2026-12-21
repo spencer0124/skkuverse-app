@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { SubwayChoice, SubwayDirectionKey } from '@skkuverse/shared';
 import {
   decideSubwayViewSource,
+  isUnserved,
   toSubwayScreenChoice,
   type SubwayChoiceSource,
 } from './subway.rules';
@@ -134,6 +135,13 @@ describe('toSubwayScreenChoice', () => {
 
   test('a station with no lines has nothing to show', () => {
     expect(toSubwayScreenChoice([], { lineParam: 'D1', saved: { line: 'D1' } })).toBeUndefined();
+  });
+});
+
+describe('isUnserved', () => {
+  test('a station answered with no line is unserved, and one with a line is not', () => {
+    expect(isUnserved({ lines: [] })).toBe(true);
+    expect(isUnserved({ lines: [line('D1')] })).toBe(false);
   });
 });
 

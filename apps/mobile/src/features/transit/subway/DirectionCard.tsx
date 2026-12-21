@@ -10,18 +10,18 @@ import { Badge, Border, Txt, createThemedStyles, useSemanticColors, useSurface }
 import { PulseAnimation } from '../components/PulseAnimation';
 import { trainTime } from './countdown.rules';
 import { TRACK_TICKS, trackX, trainTrackPosition, trainsOnTrack, type TrackSide } from './track.rules';
-import type { SubwayDirection, SubwayTrain } from './subway.types';
+import type { Hex6, SubwayDirection, SubwayTrain } from './subway.types';
 
 const DOT = 14;
 const HALO = 26;
 const STATION_RING = 20;
-const MAX_TRACK = 0.9;
-const MIN_TRACK = 0.04;
+const MAX_POSITION_BEFORE_RING = 0.9;
+const MIN_POSITION_INSIDE_HALO = 0.04;
 const SAME_SLOT_STEP = 0.06;
 const TICK = 10;
 
 interface DirectionCardProps {
-  lineColor: string;
+  lineColor: Hex6;
   direction: SubwayDirection;
   side: TrackSide;
   now: number;
@@ -35,7 +35,7 @@ export function DirectionCard({ lineColor: lineHex, direction, side, now }: Dire
   const lineColor = hexToColor(lineHex, semantic.bg.dataBrand);
   const [next, after] = direction.trains;
   const onTrack = trainsOnTrack(direction.trains);
-  const clamp = (p: number) => Math.min(MAX_TRACK, Math.max(MIN_TRACK, p));
+  const clamp = (p: number) => Math.min(MAX_POSITION_BEFORE_RING, Math.max(MIN_POSITION_INSIDE_HALO, p));
   const positions = onTrack.map((train) => clamp(trainTrackPosition(train, now)));
   if (positions.length === 2 && positions[1] > positions[0] - SAME_SLOT_STEP) {
     positions[1] = clamp(positions[0] - SAME_SLOT_STEP);
