@@ -14,6 +14,7 @@ import { useSemanticColors } from '@skkuverse/sds';
 import { setPickerSelectionRemote } from '@/features/notifications/notifications.service';
 import { logHandledError } from '@/platform/crashlytics';
 import { logNoticesContentSelect } from '@/platform/analytics';
+import { DEPT_TAB_KEY } from './notices.constants';
 import { filterPickerSources } from './source-filters.rules';
 import { findCollegeUmbrella, recommendCollegeMates } from './college-recommendation.rules';
 import { useNoticeTabs } from './useNoticeTabs';
@@ -23,6 +24,8 @@ interface PickerSection {
   title: string;
   data: TabSource[];
 }
+
+const PICKER_SET_ERROR_LABEL = 'notifications/picker-set';
 
 const CAMPUS_HEADER_KEY: Record<Campus, TranslationKey> = {
   hssc: 'campus.hssc',
@@ -53,12 +56,12 @@ export function useNoticePicker(tabKey: string) {
   const primaryDeptId = useSettingsStore((s) => s.primaryDeptId);
   const preferredCampus = useSettingsStore((s) => s.preferredCampus);
 
-  const [originalIds] = useState<string[]>(() => {
+  const [storedIdsAtMount] = useState<string[]>(() => {
     if (!tab || tab.tabMode !== 'picker' || !tab.picker) return [];
     const validIds = new Set(tab.picker.sources.map((sc) => sc.id));
     return (pickerSelections[tab.key] ?? []).filter((id) => validIds.has(id));
   });
-  const [pending, setPending] = useState<string[]>(originalIds);
+  const [pending, setPending] = useState<string[]>(storedIdsAtMount);
   const [query, setQuery] = useState('');
 
   const sources = useMemo<TabSource[]>(
@@ -94,7 +97,7 @@ export function useNoticePicker(tabKey: string) {
 
   const sections = useMemo<PickerSection[]>(() => {
     if (!tab || filtered.length === 0) return [];
-    if (tab.key === 'dept') {
+    if (tab.key === DEPT_TAB_KEY) {
       const primary = primaryDeptId
         ? sources.find((s) => s.id === primaryDeptId) ?? null
         : null;
@@ -178,13 +181,11 @@ export function useNoticePicker(tabKey: string) {
     setSaving(true);
     setSaveFailed(false);
     try {
-      await setPickerSelectionRemote(subscriptionUid, tab.key, pending, {
-        pickerSelections: { [tab.key]: pending },
-        onboarded: true,
-      });
+      const selfHealSeed = { pickerSelections: { [tab.key]: pending }, onboarded: true };
+      await setPickerSelectionRemote(subscriptionUid, tab.key, pending, selfHealSeed);
       router.back();
     } catch (e) {
-      logHandledError('notifications/picker-set', e);
+      logHandledError(PICKER_SET_ERROR_LABEL, e);
       setSaveFailed(true);
     } finally {
       setSaving(false);

@@ -5,7 +5,7 @@ import { OnboardingLanding } from './components/OnboardingLanding';
 import { NoticesSearchFallbackBar } from './components/NoticesSearchFallbackBar';
 import { useNoticesTab } from './useNoticesTab';
 
-const GLASS_AVAILABLE = isLiquidGlassAvailable();
+const HAS_BOTTOM_ACCESSORY = isLiquidGlassAvailable();
 
 export function NoticesTab() {
   const { showsLanding, openOnboarding, handleExistingAccountSignIn, signingIn, signInError } =
@@ -30,7 +30,7 @@ export function NoticesTab() {
     <>
       <Stack.Screen options={{ headerShown: true }} />
       <NoticesTabScreen />
-      {!GLASS_AVAILABLE && <NoticesSearchFallbackBar />}
+      {!HAS_BOTTOM_ACCESSORY && <NoticesSearchFallbackBar />}
     </>
   );
 }

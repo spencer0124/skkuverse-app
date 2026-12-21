@@ -21,6 +21,7 @@ import {
   createThemedStyles,
 } from '@skkuverse/sds';
 import { logNoticesContentSelect } from '@/platform/analytics';
+import { DEPT_TAB_KEY } from './notices.constants';
 import { DeptRow } from './onboarding/DeptRow';
 import { UnsupportedDeptSheet } from './onboarding/UnsupportedDeptSheet';
 import { useNoticePicker } from './useNoticePicker';
@@ -55,56 +56,55 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Pressable
-          bg="transparent"
-          onPress={handleClose}
-          hitSlop={10}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-        >
-          <XIcon size={22} color={color.fg.neutral} />
-        </Pressable>
-        <View
-          style={[styles.titleWrap, { top: insets.top + 8, bottom: 10 }]}
-          pointerEvents="none"
-        >
-          <View style={styles.titleRow}>
-            <Txt
-              typography="t7"
-              fontWeight="bold"
-              color="neutral"
-              numberOfLines={1}
-            >
-              {tab?.label ?? ''}
-            </Txt>
-            <Txt
-              typography="t3"
-              color="neutralSubtle"
-              numberOfLines={1}
-            >
-              ({pending.length}/{maxSelection})
-            </Txt>
-          </View>
-        </View>
-        <Pressable
-          onPress={handleConfirm}
-          disabled={!canConfirm}
-          hitSlop={10}
-          bg="transparent"
-          style={styles.doneBtn}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canConfirm }}
-        >
-          <Txt
-            typography="t5"
-            fontWeight="semiBold"
-            color={canConfirm ? 'brandContrast' : 'disabled'}
+      <View style={[styles.header, { paddingTop: insets.top + SdsSpacing.x2 }]}>
+        <View style={styles.headerRow}>
+          <Pressable
+            bg="transparent"
+            onPress={handleClose}
+            hitSlop={10}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
           >
-            {saving ? t('notices.picker.saving') : t('notices.done')}
-          </Txt>
-        </Pressable>
+            <XIcon size={22} color={color.fg.neutral} />
+          </Pressable>
+          <View style={styles.titleWrap} pointerEvents="none">
+            <View style={styles.titleRow}>
+              <Txt
+                typography="t7"
+                fontWeight="bold"
+                color="neutral"
+                numberOfLines={1}
+              >
+                {tab?.label ?? ''}
+              </Txt>
+              <Txt
+                typography="t3"
+                color="neutralSubtle"
+                numberOfLines={1}
+              >
+                ({pending.length}/{maxSelection})
+              </Txt>
+            </View>
+          </View>
+          <Pressable
+            onPress={handleConfirm}
+            disabled={!canConfirm}
+            hitSlop={10}
+            bg="transparent"
+            style={styles.doneBtn}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canConfirm }}
+          >
+            <Txt
+              typography="t5"
+              fontWeight="semiBold"
+              color={canConfirm ? 'brandContrast' : 'disabled'}
+            >
+              {saving ? t('notices.picker.saving') : t('notices.done')}
+            </Txt>
+          </Pressable>
+        </View>
       </View>
 
       {pending.length > 0 && (
@@ -140,7 +140,7 @@ function NoticePickerScreenInner({ tabKey }: { tabKey: string }) {
           value={query}
           onChangeText={setQuery}
           placeholder={
-            tab?.key === 'dept'
+            tab?.key === DEPT_TAB_KEY
               ? t('onboarding.deptSearchPlaceholder')
               : t('notices.picker.searchPlaceholder')
           }
@@ -260,11 +260,13 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.layerDefault,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
     paddingHorizontal: SdsSpacing.x3,
     paddingBottom: SdsSpacing.x2_5,
     minHeight: 52,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   closeBtn: {
     width: 36,
@@ -275,6 +277,8 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   titleWrap: {
     position: 'absolute',
+    top: 0,
+    bottom: 0,
     left: 0,
     right: 0,
     alignItems: 'center',

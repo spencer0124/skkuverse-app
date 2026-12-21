@@ -1,3 +1,4 @@
+import { useMinimizeOnScroll } from '@/components/useTabBarMinimize';
 import { NoticeListPanel } from './NoticeListPanel';
 import { NoticeSelector } from './NoticeSelector';
 import { NoticesTabStrip } from './components/NoticesTabStrip';
@@ -14,9 +15,10 @@ export function NoticesTabScreen() {
     hasValidTabs,
     activeTab,
     openPicker,
-    pickerSelectedIds,
+    selectedSourceIds,
     pickerSelectorLabel,
   } = useNoticesTabScreen();
+  const minimizeTabBar = useMinimizeOnScroll();
 
   if (!activeTab) {
     if (isLoading) return <NoticeListSkeleton />;
@@ -31,8 +33,9 @@ export function NoticesTabScreen() {
   if (activeTab.tabMode === 'picker' && activeTab.picker) {
     return (
       <NoticeListPanel
-        sourceIds={pickerSelectedIds}
+        sourceIds={selectedSourceIds}
         scrollsToTopOn="notices"
+        onScroll={minimizeTabBar}
         listHeader={
           <>
             <NoticesTabStrip />
@@ -51,6 +54,7 @@ export function NoticesTabScreen() {
       <NoticeListPanel
         sourceId={activeTab.fixed.sourceId}
         scrollsToTopOn="notices"
+        onScroll={minimizeTabBar}
         listHeader={<NoticesTabStrip />}
       />
     );

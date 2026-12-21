@@ -8,8 +8,15 @@ import {
 import { logHandledError } from '@/platform/crashlytics';
 import { clearOsBadge } from '@/platform/notifications';
 import { useActiveNoticeTab } from './useActiveNoticeTab';
-import { resolvePickerSelection } from './picker.rules';
+import { resolveTabSelection } from './picker.rules';
 import { useNoticeTabs } from './useNoticeTabs';
+
+function reportPickerFellBackToFirstSource(tabKey: string): void {
+  logHandledError(
+    'notices/picker-fallback-first-source',
+    new Error(`picker fell back to sources[0] on tab '${tabKey}'`),
+  );
+}
 
 export function useNoticesTabScreen() {
   const { t } = useT();
@@ -49,35 +56,24 @@ export function useNoticesTabScreen() {
     [tabs, activeTabKey],
   );
 
-  const pickerSelectedIds = useMemo(
-    () =>
-      activeTab && activeTab.tabMode === 'picker' && activeTab.picker
-        ? resolvePickerSelection(
-            activeTab,
-            pickerSelections[activeTab.key],
-            () =>
-              logHandledError(
-                'notices/picker-fallback-first-source',
-                new Error(
-                  `picker fell back to sources[0] on tab '${activeTab.key}'`,
-                ),
-              ),
-          )
-        : [],
-    [activeTab, pickerSelections],
-  );
+  const selectedSourceIds = useMemo(() => {
+    if (!activeTab) return [];
+    const selection = resolveTabSelection(activeTab, pickerSelections);
+    if (selection.rung === 'first-source') reportPickerFellBackToFirstSource(activeTab.key);
+    return selection.ids;
+  }, [activeTab, pickerSelections]);
 
   const pickerSelectorLabel = useMemo(() => {
     if (!activeTab || activeTab.tabMode !== 'picker' || !activeTab.picker) {
       return '';
     }
-    return pickerSelectedIds
+    return selectedSourceIds
       .map(
         (id) =>
           activeTab.picker!.sources.find((s) => s.id === id)?.name ?? id,
       )
       .join(', ');
-  }, [activeTab, pickerSelectedIds]);
+  }, [activeTab, selectedSourceIds]);
 
   return {
     t,
@@ -87,7 +83,7 @@ export function useNoticesTabScreen() {
     hasValidTabs,
     activeTab,
     openPicker,
-    pickerSelectedIds,
+    selectedSourceIds,
     pickerSelectorLabel,
   };
 }

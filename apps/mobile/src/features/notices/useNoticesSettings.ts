@@ -8,6 +8,7 @@ import { setCategoryEnabled, setNoticeTabEnabled } from '@/features/notification
 import { checkPermission } from '@/platform/messaging';
 import { logHandledError } from '@/platform/crashlytics';
 import { logNotificationTabToggle } from '@/platform/analytics';
+import { isNoticeTabEnabled } from './notice-tab-enabled.rules';
 import { useNoticeTabs } from './useNoticeTabs';
 
 export function useNoticesSettings() {
@@ -87,7 +88,7 @@ export function useNoticesSettings() {
   );
 
   const isNoticeTabOn = useCallback(
-    (key: string): boolean => preferences.noticeTabEnabled?.[key] !== false,
+    (key: string): boolean => isNoticeTabEnabled(preferences.noticeTabEnabled, key),
     [preferences.noticeTabEnabled],
   );
 

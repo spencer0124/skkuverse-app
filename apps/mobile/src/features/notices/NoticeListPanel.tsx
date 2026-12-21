@@ -5,7 +5,7 @@ import {
   RefreshControl,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { bookmarkKey, useT, SdsSpacing, type TabRoute } from '@skkuverse/shared';
 import { Loader, Txt, createThemedStyles } from '@skkuverse/sds';
@@ -15,7 +15,6 @@ import { NoticeEmptyState } from './NoticeEmptyState';
 import { logNoticesContentSelect } from '@/platform/analytics';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
 import { useTabBarInset } from '@/components/useTabBarInset';
-import { useMinimizeOnScroll } from '@/components/useTabBarMinimize';
 import { useNoticeList } from './useNoticeList';
 import { useMultiSourceNoticeList } from './useMultiSourceNoticeList';
 import { useNoticeTabs } from './useNoticeTabs';
@@ -29,6 +28,7 @@ type Props = (
   listHeader?: ReactElement;
   q?: string;
   scrollsToTopOn?: TabRoute;
+  onScroll?: ScrollHandlerProcessed;
 };
 
 const ESTIMATED_CHROME_HEIGHT = 94;
@@ -112,14 +112,12 @@ export function NoticeListPanel(props: Props) {
   }, []);
   useScrollToTopOnRetap(props.scrollsToTopOn ?? null, scrollToTop);
 
-  const minimizeTabBar = useMinimizeOnScroll();
-
   const isEmpty = items.length === 0;
   return (
     <>
       <Animated.FlatList
         ref={listRef}
-        onScroll={props.scrollsToTopOn ? minimizeTabBar : undefined}
+        onScroll={props.onScroll}
         scrollEventThrottle={16}
         style={[styles.list, listHeader ? { marginTop: chromeHeight } : null]}
         data={items}

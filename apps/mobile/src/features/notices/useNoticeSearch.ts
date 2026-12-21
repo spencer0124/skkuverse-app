@@ -6,7 +6,7 @@ import {
 } from '@skkuverse/shared';
 import { useActiveNoticeTab } from './useActiveNoticeTab';
 import { useNoticesSearchPlaceholder } from './useNoticesSearchPlaceholder';
-import { resolvePickerSelection } from './picker.rules';
+import { resolveTabSelection } from './picker.rules';
 import { useNoticeTabs } from './useNoticeTabs';
 
 const DEBOUNCE_MS = 300;
@@ -55,19 +55,10 @@ export function useNoticeSearch() {
     [tabsConfig, activeTabKey],
   );
 
-  const sourceIds = useMemo<string[]>(() => {
-    if (!activeTab) return [];
-    if (activeTab.tabMode === 'picker' && activeTab.picker) {
-      return resolvePickerSelection(
-        activeTab,
-        pickerSelections[activeTab.key],
-      );
-    }
-    if (activeTab.tabMode === 'fixed' && activeTab.fixed) {
-      return [activeTab.fixed.sourceId];
-    }
-    return [];
-  }, [activeTab, pickerSelections]);
+  const sourceIds = useMemo<string[]>(
+    () => (activeTab ? resolveTabSelection(activeTab, pickerSelections).ids : []),
+    [activeTab, pickerSelections],
+  );
 
   return {
     router,
