@@ -11,6 +11,7 @@ import { GlassView } from 'expo-glass-effect';
 import type { TabListProps, TabTriggerSlotProps } from 'expo-router/ui';
 import { SdsRadius, SdsShadows, type SdsColor } from '@skkuverse/shared';
 import { Pressable, createThemedStyles, useResolvedScheme, useSemanticColors } from '@skkuverse/sds';
+import { dampedSpring } from '@/components/spring.rules';
 import { setMinimized, useTabBarMinimize, type MinimizeState } from '@/components/useTabBarMinimize';
 import { playSelectionTick } from '@/platform/haptics';
 import { indexAtX, lensLeft, type TabBarGeometry } from './geometry.rules';
@@ -18,14 +19,14 @@ import { lensSpan, scrubReleaseSelects } from './lens.rules';
 
 export const ICON_SIZE = 26;
 
-const SLIDE_SPRING = { mass: 1, stiffness: 362, damping: 32.4 } as const;
+const SLIDE_SPRING = dampedSpring({ response: 0.33, ratio: 0.85 });
 
-const TRAIL_SPRING = { mass: 1, stiffness: 158, damping: 25.1 } as const;
+const TRAIL_SPRING = dampedSpring({ response: 0.5, ratio: 1 });
 
 const TRAIL_MAX_LAG = 0.35;
 
 const PRESS_SWELL = 0.035;
-const PRESS_SPRING = { mass: 1, stiffness: 1366, damping: 44.3 } as const;
+const PRESS_SPRING = dampedSpring({ response: 0.17, ratio: 0.6 });
 
 const SCRUB_ACTIVATION = 6;
 
@@ -173,7 +174,7 @@ export function GlassTabBar({ children, geometry, focusedIndex, glass, onIndexSe
   );
 }
 
-export type GlassTabButtonProps = TabTriggerSlotProps & {
+export type GlassTabButtonProps = Omit<TabTriggerSlotProps, 'onLongPress'> & {
   item: GlassTabItem;
   index: number;
   children?: ReactNode;
@@ -185,7 +186,6 @@ export function GlassTabButton({
   isFocused = false,
   disabled,
   onPress,
-  onLongPress: _onLongPress,
   children,
   ...props
 }: GlassTabButtonProps) {
@@ -216,6 +216,7 @@ export function GlassTabButton({
       {...props}
       disabled={disabled ?? false}
       onPress={handlePress}
+      onLongPress={undefined}
       feedback="none"
       style={styles.cell}
     >

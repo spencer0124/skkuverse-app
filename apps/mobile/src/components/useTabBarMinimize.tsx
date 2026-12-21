@@ -3,9 +3,10 @@
 import { createContext, use, useMemo, type PropsWithChildren } from 'react';
 import type { NativeScrollEvent } from 'react-native';
 import { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { dampedSpring } from './spring.rules';
 import { clampedScrollY, decideMinimize, type MinimizeTarget } from './tab-bar-minimize.rules';
 
-export const MINIMIZE_SPRING = { mass: 1, stiffness: 246.7, damping: 23.6 } as const;
+export const MINIMIZE_SPRING = dampedSpring({ response: 0.4, ratio: 0.75 });
 
 export interface MinimizeState {
   progress: SharedValue<number>;
