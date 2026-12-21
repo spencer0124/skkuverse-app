@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef, useState } from 'react';
 import {
   NaverMapView,
   type Camera,
@@ -85,11 +85,9 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
     ref,
   ) {
     const lang = useAppLanguage();
-    const initialCamera = useMemo(
+    const [initialCamera] = useState(
       // A new view applies `initialCamera` after `camera`, so a view mounted again opens at the last order.
       () => camera ?? toInitialCamera(mapConfig.campuses, selectedCampus),
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the initial camera only; later moves go through the ref
-      [],
     );
 
     return (

@@ -73,15 +73,16 @@ const unknownSectionSchema = z
   .object({ type: stringOrBlank, id: stringOrBlank })
   .transform(({ type, id }): SduiUnknown => ({ type: 'unknown', id, originalType: type }));
 
-const sectionSchema = z.union([
+const knownSectionSchema = z.union([
   buttonGridSchema,
   sectionTitleSchema,
   noticeSchema,
   bannerSchema,
   carouselSchema,
   spacerSchema,
-  unknownSectionSchema,
 ]);
+
+const sectionSchema = knownSectionSchema.or(unknownSectionSchema);
 
 export const campusSectionsSchema = z.object({
   minAppVersion: z.string().nullable().catch(null),

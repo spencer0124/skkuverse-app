@@ -4,13 +4,15 @@ import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { GlassSurface, Pressable, createThemedStyles, useSemanticColors, Txt } from '@skkuverse/sds';
 import { MAP_CONTROL_HEIGHT } from '../map-layout.constants';
 
-interface CampusSuggestionCardProps {
+type DismissProps =
+  | { onDismiss: () => void; dismissLabel: string }
+  | { onDismiss?: undefined; dismissLabel?: undefined };
+
+type CampusSuggestionCardProps = DismissProps & {
   message: string;
   actionLabel: string;
   onAccept: () => void;
-  onDismiss?: () => void;
-  dismissLabel?: string;
-}
+};
 
 export function CampusSuggestionCard({
   message,

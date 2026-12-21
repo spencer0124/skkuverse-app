@@ -10,7 +10,8 @@ interface ActiveChipStripProps {
 }
 
 const CLEAR_SIZE = 18;
-const CLEAR_HIT_SLOP = 13;
+const MIN_TOUCH_TARGET = 44;
+const CLEAR_HIT_SLOP = (MIN_TOUCH_TARGET - CLEAR_SIZE) / 2;
 
 export function ActiveChipStrip({ chip, onClear, clearLabel }: ActiveChipStripProps) {
   const styles = useStyles();

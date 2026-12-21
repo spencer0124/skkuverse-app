@@ -4,6 +4,7 @@ import { Pressable, Tossface, createThemedStyles, Txt } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 import { handleSduiAction } from '@/features/web/web.service';
 import { logSduiContentSelect } from '@/platform/analytics';
+import { WIDGET_MAX_WIDTH } from '@/features/map/campus-sheet/campus-sheet.constants';
 import type { SduiButtonGrid as ButtonGridType } from '@/features/map/campus-sheet/campus-sheet.types';
 
 interface Props {
@@ -11,8 +12,6 @@ interface Props {
 }
 
 const GRID_GAP = 8;
-
-const GRID_MAX_WIDTH = 480;
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
   const rows: T[][] = [];
@@ -65,7 +64,7 @@ export function ButtonGrid({ section }: Props) {
 const useStyles = createThemedStyles(({ color }) => ({
   container: {
     width: '100%',
-    maxWidth: GRID_MAX_WIDTH,
+    maxWidth: WIDGET_MAX_WIDTH,
     alignSelf: 'center',
     gap: GRID_GAP,
   },

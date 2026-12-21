@@ -103,7 +103,7 @@ export const MapCanvas = memo(function MapCanvas({
                 collisionPeers={collisionPeers}
                 selectedPlaceId={selectedPlaceId}
                 onMarkerTap={onMarkerTap}
-                onlyId={selectedPlace.id}
+                hiddenLayerSelectionId={selectedPlace.id}
               />
             );
           }

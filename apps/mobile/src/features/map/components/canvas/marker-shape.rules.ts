@@ -1,11 +1,12 @@
 import type { MarkerShape } from '../../map-config.types';
+import type { MarkerTap } from '../../overlay.types';
 import { DOT_CANVAS_RATIO, DOT_DIAMETER, PIN_HEIGHT, PIN_WIDTH } from './marker.constants';
 
 const DEFAULT_SHAPE: MarkerShape = 'dotThenPin';
 export interface MarkerGeometry {
   kind: 'pin' | 'dot';
-  width: number;
-  height: number;
+  canvasWidth: number;
+  canvasHeight: number;
   anchorY: number;
 }
 
@@ -37,13 +38,17 @@ export function resolveMarkerGeometry(
   if (kind === 'pin') {
     return {
       kind,
-      width: pinWidth,
-      height: style?.height ?? PIN_HEIGHT,
+      canvasWidth: pinWidth,
+      canvasHeight: style?.height ?? PIN_HEIGHT,
       anchorY: 1,
     };
   }
 
-  const visible = isSelected ? pinWidth : (style?.size ?? DOT_DIAMETER);
-  const canvas = visible * DOT_CANVAS_RATIO;
-  return { kind, width: canvas, height: canvas, anchorY: 0.5 };
+  const visibleDiameter = isSelected ? pinWidth : (style?.size ?? DOT_DIAMETER);
+  const canvas = visibleDiameter * DOT_CANVAS_RATIO;
+  return { kind, canvasWidth: canvas, canvasHeight: canvas, anchorY: 0.5 };
+}
+
+export function namesArea(tap: MarkerTap | null): boolean {
+  return tap?.kind === 'chip';
 }

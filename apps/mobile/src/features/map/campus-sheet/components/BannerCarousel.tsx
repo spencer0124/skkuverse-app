@@ -11,12 +11,9 @@ import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,16 +22,13 @@ import { handleSduiAction } from '@/features/web/web.service';
 import { logSduiContentSelect } from '@/platform/analytics';
 import { ColorSchemeProvider, Pressable, createThemedStyles } from '@skkuverse/sds';
 import { SchemeStatusBar } from '@/components/SchemeStatusBar';
+import { WIDGET_MAX_WIDTH } from '@/features/map/campus-sheet/campus-sheet.constants';
 import type { SduiBannerCarousel } from '@/features/map/campus-sheet/campus-sheet.types';
+import { useBannerRotation } from './useBannerRotation';
 
 interface Props {
   section: SduiBannerCarousel;
 }
-
-const MAX_WIDTH = 480;
-
-const SLIDE_MS = 450;
-const SLIDE_EASING = Easing.out(Easing.cubic);
 
 const TAP_SLOP = 10;
 
@@ -55,35 +49,17 @@ export function BannerCarousel({ section }: Props) {
   const n = items.length;
 
   const [start] = useState(() => Math.floor(Math.random() * Math.max(n, 1)));
-  const [step, setStep] = useState(0);
   const [viewing, setViewing] = useState<BannerImage | null>(null);
 
-  const position = useSharedValue(0);
   const width = useSharedValue(0);
   const pressed = useSharedValue(0);
   const slotStyle = useAnimatedStyle(() => ({ opacity: 1 - pressed.value * 0.15 }));
 
   const focused = useIsFocused();
   const appActive = useAppActive();
-  const reducedMotion = useReducedMotion();
 
   const canRotate = n > 1 && section.autoRotateSec > 0 && focused && appActive && viewing === null;
-
-  useEffect(() => {
-    if (!canRotate) return undefined;
-    const target = step + 1;
-    const timer = setTimeout(() => {
-      if (reducedMotion) {
-        position.value = target;
-        setStep(target);
-        return;
-      }
-      position.value = withTiming(target, { duration: SLIDE_MS, easing: SLIDE_EASING }, (finished) => {
-        if (finished) runOnJS(setStep)(target);
-      });
-    }, section.autoRotateSec * 1000);
-    return () => clearTimeout(timer);
-  }, [canRotate, step, section.autoRotateSec, reducedMotion, position]);
+  const { step, position } = useBannerRotation(section.autoRotateSec, canRotate);
 
   const itemAt = (s: number) => items[(start + s) % n] as BannerImage;
   const current = n > 0 ? itemAt(step) : undefined;
@@ -116,7 +92,7 @@ export function BannerCarousel({ section }: Props) {
     width.value = e.nativeEvent.layout.width;
   };
 
-  const steps = n > 1 ? [step + 1, step] : [step];
+  const pagesBackToFront = n > 1 ? [step + 1, step] : [step];
 
   return (
     <>
@@ -129,7 +105,7 @@ export function BannerCarousel({ section }: Props) {
           accessibilityLabel={current.alt}
           onAccessibilityTap={onPress}
         >
-          {steps.map((s) => (
+          {pagesBackToFront.map((s) => (
             <Page key={s} step={s} item={itemAt(s)} position={position} width={width} />
           ))}
         </Animated.View>
@@ -180,15 +156,7 @@ function BannerViewer({
   onClose(): void;
 }) {
   const styles = useStyles();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const { t } = useT();
-
-  const long = Math.min(
-    height - insets.top - insets.bottom - VIEWER_MARGIN * 2,
-    (width - VIEWER_MARGIN * 2) * aspectRatio,
-  );
-  const short = long / aspectRatio;
 
   return (
     <Modal
@@ -209,25 +177,7 @@ function BannerViewer({
             accessibilityLabel={item?.alt}
             accessibilityHint={t('common.close')}
           >
-            {item && (
-              <View
-                style={{
-                  position: 'absolute',
-                  width: long,
-                  height: short,
-                  left: (width - long) / 2,
-                  top: (height - short) / 2,
-                  transform: [{ rotate: '90deg' }],
-                }}
-              >
-                <Image
-                  source={{ uri: item.imageUrl }}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="contain"
-                  cachePolicy="memory-disk"
-                />
-              </View>
-            )}
+            {item && <RotatedBannerImage uri={item.imageUrl} aspectRatio={aspectRatio} />}
           </Pressable>
         </ViewerBackdrop>
       </ColorSchemeProvider>
@@ -235,10 +185,36 @@ function BannerViewer({
   );
 }
 
+function RotatedBannerImage({ uri, aspectRatio }: { uri: string; aspectRatio: number }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  const long = Math.min(
+    height - insets.top - insets.bottom - VIEWER_MARGIN * 2,
+    (width - VIEWER_MARGIN * 2) * aspectRatio,
+  );
+  const short = long / aspectRatio;
+
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        width: long,
+        height: short,
+        left: (width - long) / 2,
+        top: (height - short) / 2,
+        transform: [{ rotate: '90deg' }],
+      }}
+    >
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="memory-disk" />
+    </View>
+  );
+}
+
 const useStyles = createThemedStyles(({ color }) => ({
   slot: {
     width: '100%',
-    maxWidth: MAX_WIDTH,
+    maxWidth: WIDGET_MAX_WIDTH,
     alignSelf: 'center',
     marginBottom: SdsSpacing.x2,
     borderRadius: SdsRadius.r4,

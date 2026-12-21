@@ -2,17 +2,18 @@ import React, { useCallback, useMemo } from 'react';
 import { NaverMapMarkerOverlay } from '@mj-studio/react-native-naver-map';
 import {
   SdsPalette,
+  pickI18nText,
   wrapMarkerLabel,
 } from '@skkuverse/shared';
 import { useSemanticColors } from '@skkuverse/sds';
 
 import { toCssColor } from './css-color.rules';
-import { resolveMarkerGeometry } from './marker-shape.rules';
+import { namesArea, resolveMarkerGeometry } from './marker-shape.rules';
 import { numberCircleLook, type BadgeKey } from './number-circle.rules';
 import { MapZoneOverlay } from './MapZoneOverlay';
 import { MapRouteOverlay } from './MapRouteOverlay';
 import { useLayerOverlays } from '../../useLayerOverlays';
-import { useWindowEdgeClock } from './useWindowEdgeClock';
+import { useOpeningHoursClock } from './useOpeningHoursClock';
 import { resolvePinCollisions } from '../../pins.rules';
 import { drawsWhenDimmed } from '../../sheet-lens.rules';
 import type { MapLayerDef } from '../../map-config.types';
@@ -43,12 +44,6 @@ const BADGED_CIRCLE_IMAGES: Record<BadgeKey, number> = {
   '9': require('../../../../../assets/images/marker-circle-badge-9.png'),
   '9p': require('../../../../../assets/images/marker-circle-badge-9p.png'),
 };
-function pickText(text: MapOverlay['text'], lang: string): string {
-  if (lang === 'en') return text.en || text.ko;
-  if (lang === 'zh') return text.zh || text.ko;
-  return text.ko;
-}
-
 function placeIdOf(marker: MarkerOverlay): string {
   return marker.tap && marker.tap.kind !== 'chip' ? marker.tap.placeId : marker.id;
 }
@@ -81,8 +76,8 @@ const PlaceMarker = React.memo(function PlaceMarker({
     <NaverMapMarkerOverlay
       latitude={lat}
       longitude={lng}
-      width={geometry.width}
-      height={geometry.height}
+      width={geometry.canvasWidth}
+      height={geometry.canvasHeight}
       anchor={{ x: 0.5, y: geometry.anchorY }}
       // On Android, `ViewChangesTracker` re-rasterises every custom-view marker every 40 ms
       // (mym0404/react-native-naver-map#120).
@@ -93,7 +88,7 @@ const PlaceMarker = React.memo(function PlaceMarker({
         textSize: layerStyle?.captionTextSize ?? 9,
         requestedWidth: NO_NATIVE_WRAP,
       }}
-      isHideCollidedCaptions={tap?.kind !== 'chip'}
+      isHideCollidedCaptions={!namesArea(tap)}
       zIndex={isSelected ? SELECTED_Z : 0}
       minZoom={layerStyle?.minZoom}
       maxZoom={layerStyle?.maxZoom}
@@ -109,7 +104,7 @@ interface MapOverlayLayerProps {
   selectedPlaceId: string | null;
   onMarkerTap: (tap: MarkerTap) => void;
   hiddenIds?: ReadonlySet<string>;
-  onlyId?: string;
+  hiddenLayerSelectionId?: string;
   dimmed?: boolean;
 }
 
@@ -119,7 +114,7 @@ export const MapOverlayLayer = React.memo(function MapOverlayLayer({
   selectedPlaceId,
   onMarkerTap,
   hiddenIds,
-  onlyId,
+  hiddenLayerSelectionId,
   dimmed = false,
   buildingCounts,
 }: MapOverlayLayerProps) {
@@ -129,11 +124,11 @@ export const MapOverlayLayer = React.memo(function MapOverlayLayer({
 
   const all = useMemo(() => {
     const list = overlays ?? [];
-    if (onlyId !== undefined) return list.filter((o) => o.id === onlyId);
+    if (hiddenLayerSelectionId !== undefined) return list.filter((o) => o.id === hiddenLayerSelectionId);
     return hiddenIds && hiddenIds.size > 0 ? list.filter((o) => !hiddenIds.has(o.id)) : list;
-  }, [overlays, hiddenIds, onlyId]);
+  }, [overlays, hiddenIds, hiddenLayerSelectionId]);
 
-  const now = useWindowEdgeClock(all);
+  const now = useOpeningHoursClock(all);
 
   const visible = useMemo(() => {
     const own = all.filter((o) => o.layerId === layer.id && (!dimmed || drawsWhenDimmed(o, layer)));
@@ -176,7 +171,7 @@ export const MapOverlayLayer = React.memo(function MapOverlayLayer({
         }
 
         const marker: MarkerOverlay = overlay;
-        const label = pickText(marker.text, lang);
+        const label = pickI18nText(marker.text, lang);
         const onTap = marker.tap ? () => onMarkerTap(marker.tap!) : undefined;
 
         if (layer.markerStyle === 'textLabel') {
