@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useSettingsStore } from '../settings';
+
+const stored = vi.hoisted(() => ({ value: null as string | null }));
 
 vi.mock('react-native-mmkv', () => ({
   createMMKV: () => ({
-    getString: () => null,
+    getString: () => stored.value,
     set: () => {},
     remove: () => {},
   }),
@@ -89,10 +91,19 @@ describe('useSettingsStore.markSeen', () => {
     expect(useSettingsStore.getState().seen).toEqual({});
   });
 
-  it('adds a key without dropping the others', () => {
-    useSettingsStore.getState().markSeen('intro');
-    useSettingsStore.getState().markSeen('eskaraWhatsNew');
-    expect(useSettingsStore.getState().seen).toEqual({ intro: true, eskaraWhatsNew: true });
+  describe('with a seen map an older build stored', () => {
+    afterEach(() => {
+      stored.value = null;
+    });
+
+    it('loads the keys this build no longer reads and adds a key without dropping them', async () => {
+      stored.value = JSON.stringify({ state: { seen: { eskaraWhatsNew: true } }, version: 5 });
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().seen).toEqual({ eskaraWhatsNew: true });
+
+      useSettingsStore.getState().markSeen('intro');
+      expect(useSettingsStore.getState().seen).toEqual({ eskaraWhatsNew: true, intro: true });
+    });
   });
 
   it('does not unlock the notices gate', () => {
@@ -161,11 +172,6 @@ describe('useSettingsStore.miniAppOptIns — this device opted into a mini app\'
     useSettingsStore.getState().setMiniAppOptIn('eskara-2026', true);
     useSettingsStore.getState().clearMiniAppOptIns();
     expect(useSettingsStore.getState().miniAppOptIns).toEqual([]);
-  });
-
-  it('records eskaraPushAsk as a seen key', () => {
-    useSettingsStore.getState().markSeen('eskaraPushAsk');
-    expect(useSettingsStore.getState().seen.eskaraPushAsk).toBe(true);
   });
 });
 
