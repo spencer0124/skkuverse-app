@@ -45,7 +45,7 @@
   - 그 origin 밖 navigation 거부
   - 모든 request에 `unsupported` 응답
 - 결정: mini-app shell은 mini-app method만 grant하는 타입, `game.*`는 버림
-- 결정: 새 game origin은 서버가 목록에 올리기 전까지 grant 없음 (umbrella ADR 0005 네 번째 불변식)
+- 결정: 새 game origin은 서버가 목록에 올리기 전까지 grant 없음 (umbrella ADR 0005 D5)
 - 결정: registry 항목은 열지 여부와 위치만
   - id, 그 id에 대응한 origin의 `entryUrl`, `enabled`, `minHostProtocol`
   - 제목, 문구, overlay, 색, 점수 형식, board는 앱의 first-party config

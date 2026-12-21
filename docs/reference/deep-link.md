@@ -29,7 +29,7 @@ decides whether a `/p/` link arrives.
 
 A new variable shape is an anchored intercept that stashes its intent for a consumer after mount. A
 new kind of place is a `kind` in the `place` grammar, never a new path (umbrella
-`docs/decisions/0004-event-map-layer-ownership.md`, invariant 1).
+ADR 0004 D1).
 
 ## The allowlists outside the app
 
