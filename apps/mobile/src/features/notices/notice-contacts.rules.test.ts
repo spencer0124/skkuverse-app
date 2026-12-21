@@ -56,6 +56,15 @@ describe('toContactSpans', () => {
   ])('matches %s', (_case, text, contacts, expected) => {
     expect(matchedTexts(text, contacts)).toEqual(expected);
   });
+
+  it.each<[string, NoticeContact[]]>([
+    ['first', [phone('02-760-1234'), phone('02.760.1234')]],
+    ['last', [phone('02.760.1234'), phone('02-760-1234')]],
+  ])('gives one range to the contact whose value is in the text exactly, listed %s', (_order, contacts) => {
+    const spans = toContactSpans('문의: 02-760-1234', contacts);
+
+    expect(spans.map(({ contact }) => contact)).toEqual([phone('02-760-1234')]);
+  });
 });
 
 describe('toTextSegments', () => {

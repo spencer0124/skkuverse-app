@@ -46,7 +46,20 @@ function isEmailBounded(text: string, { start, end }: NoticeContactSpan): boolea
   return !EMAIL_LOCAL_CHAR.test(text.charAt(start - 1)) && !EMAIL_DOMAIN_CHAR.test(after) && !continuesDomain;
 }
 
-function toPhoneSpans(text: string, contact: NoticeContact): NoticeContactSpan[] {
+interface SpanMatch {
+  span: NoticeContactSpan;
+  isExact: boolean;
+}
+
+interface RankedSpanMatch extends SpanMatch {
+  contactIndex: number;
+}
+
+function toMatches(spans: NoticeContactSpan[], isExact: boolean): SpanMatch[] {
+  return spans.map((span) => ({ span, isExact }));
+}
+
+function toPhoneMatches(text: string, contact: NoticeContact): SpanMatch[] {
   const value = contact.value.trim();
   if (value === '') return [];
   const exact = toSpans(text, new RegExp(escapeRegExp(value), 'g'), contact);
@@ -55,22 +68,40 @@ function toPhoneSpans(text: string, contact: NoticeContact): NoticeContactSpan[]
     digits.length >= MIN_DIGITS_FOR_LOOSE_MATCH
       ? toSpans(text, new RegExp(digits.split('').join(PHONE_SEPARATOR), 'g'), contact)
       : [];
-  return [...exact, ...loose].filter((span) => isPhoneBounded(text, span));
+  return [...toMatches(exact, true), ...toMatches(loose, false)].filter(({ span }) => isPhoneBounded(text, span));
 }
 
-function toEmailSpans(text: string, contact: NoticeContact): NoticeContactSpan[] {
+function toEmailMatches(text: string, contact: NoticeContact): SpanMatch[] {
   const value = contact.value.trim();
   if (value === '') return [];
-  return toSpans(text, new RegExp(escapeRegExp(value), 'gi'), contact).filter((span) => isEmailBounded(text, span));
+  const spans = toSpans(text, new RegExp(escapeRegExp(value), 'gi'), contact).filter((span) => isEmailBounded(text, span));
+  return toMatches(spans, true);
+}
+
+function toSpanLength({ start, end }: NoticeContactSpan): number {
+  return end - start;
+}
+
+function compareByPrecedence(a: RankedSpanMatch, b: RankedSpanMatch): number {
+  return (
+    a.span.start - b.span.start ||
+    toSpanLength(b.span) - toSpanLength(a.span) ||
+    Number(b.isExact) - Number(a.isExact) ||
+    a.contactIndex - b.contactIndex
+  );
 }
 
 export function toContactSpans(text: string, contacts: NoticeContact[]): NoticeContactSpan[] {
   const candidates = contacts
-    .flatMap((contact) => (contact.kind === 'phone' ? toPhoneSpans(text, contact) : toEmailSpans(text, contact)))
-    .sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
+    .flatMap((contact, contactIndex) =>
+      (contact.kind === 'phone' ? toPhoneMatches(text, contact) : toEmailMatches(text, contact)).map(
+        (match): RankedSpanMatch => ({ ...match, contactIndex }),
+      ),
+    )
+    .sort(compareByPrecedence);
   const spans: NoticeContactSpan[] = [];
   let cursor = 0;
-  for (const span of candidates) {
+  for (const { span } of candidates) {
     if (span.start < cursor) continue;
     spans.push(span);
     cursor = span.end;
