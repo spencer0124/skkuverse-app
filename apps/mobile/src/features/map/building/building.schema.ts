@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAMPUSES, openEnum, text, tolerantArray, type LocalizedText } from '@skkuverse/shared';
+import { CAMPUSES, openEnum, text, tolerantArray, type LatLng, type LocalizedText } from '@skkuverse/shared';
 import { toLatLng } from '../geometry.rules';
 import { listOf, maybeNumber, maybeString, numberOr, requiredNumber } from '../map.schema';
 import { FACILITY_KINDS } from './building.constants';
@@ -34,6 +34,11 @@ const localizedText = orDefaults(
   z.object({ ko: stringOrEmpty, en: stringOrEmpty }),
 ) satisfies z.ZodType<LocalizedText>;
 
+function toBuildingPosition(raw: unknown): LatLng | null {
+  const point = toLatLng(raw);
+  return point && (point.lat !== 0 || point.lng !== 0) ? point : null;
+}
+
 const imageSchema = z.object({ url: text, filename: stringOrEmpty }) satisfies z.ZodType<BuildingImage>;
 
 const accessibilitySchema = orDefaults(
@@ -49,7 +54,7 @@ const buildingSchema = z
     campusLabel: stringOrEmpty,
     name: localizedText,
     description: noneIfFalsy(localizedText),
-    location: z.object({ coordinates: z.unknown().optional().transform(toLatLng) }).optional().catch(undefined),
+    location: z.object({ coordinates: z.unknown().optional().transform(toBuildingPosition) }).optional().catch(undefined),
     image: imageSchema.optional().catch(undefined),
     accessibility: noneIfFalsy(accessibilitySchema),
     attachments: tolerantArray(z.unknown(), 'building.attachments').catch(() => []),

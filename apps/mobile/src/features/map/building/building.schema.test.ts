@@ -416,6 +416,7 @@ describe('a value that is not of its type', () => {
     ['a null axis', [126.99, null]],
     ['a transposed pair', [37.58, 126.99]],
     ['string axes', ['126.99', '37.58']],
+    ['the 0, 0 placeholder', [0, 0]],
   ])('reads a position with %s as no position', (_name, coordinates) => {
     expect(detailWith({ location: { type: 'Point', coordinates } }).position).toBeUndefined();
   });
