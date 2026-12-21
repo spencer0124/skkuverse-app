@@ -37,7 +37,7 @@ function LayerBadge({ layer }: { layer: MapLayerDef }) {
 interface FilterSheetProps {
   mapConfig: MapConfig;
   layerState: LayerVisibilityInputs;
-  bottomGap: number;
+  bottomGap: number | null;
   now: number;
 }
 
@@ -55,7 +55,7 @@ export const FilterSheet = forwardRef<SheetRef, FilterSheetProps>(
         surface="glass"
         dismissible={false}
         backdrop
-        bottomGap={bottomGap}
+        bottomGap={bottomGap ?? undefined}
         stackBehavior="replace"
       >
         <View style={styles.header}>

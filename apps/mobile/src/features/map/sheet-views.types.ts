@@ -31,7 +31,7 @@ export interface MapSheetCardProps<K extends MapSheetKind> {
   tab: MapTabId;
   entry: MapSheetEntryOf<K>;
   sheetRef: RefObject<SheetRef | null>;
-  bottomGap: number;
+  bottomGap: number | null;
   onDismiss: () => void;
   onGone: () => void;
   onNavigateAway: () => void;

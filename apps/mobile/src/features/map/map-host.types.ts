@@ -43,7 +43,7 @@ export interface MapLayout {
   controlsBottom: number;
   floatInset: number;
   visibleMapReady: boolean;
-  modalCardBottomGap: number;
+  modalCardBottomGap: number | null;
   sheetContentBottom: number;
   detentMeasure: Readonly<Record<MapTabId, DetentMeasure>>;
   sheetTop: Readonly<Record<MapTabId, SharedValue<number>>>;

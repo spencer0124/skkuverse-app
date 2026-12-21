@@ -9,7 +9,7 @@ import { logoMarginOf, sdkMapPadding, visibleMapPadding, type MapPadding } from 
 import { MAP_FRAME_MARGIN, MIN_VISIBLE_BAND } from '../../camera.constants';
 import { MAP_CONTROL_HEIGHT, MAP_TOOLBAR_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOP_ROW_GAP } from '../../map-layout.constants';
 import { settledControls, type MeasuredControls } from '../../controls-measure.rules';
-import { controlsBottomOf } from '../../map-layout.rules';
+import { controlsBottomOf, modalCardBottomGapOf } from '../../map-layout.rules';
 import { topEntry } from '../../map-task.rules';
 import type { MapConfig, MapTabId } from '../../map-config.types';
 import {
@@ -80,12 +80,10 @@ export function useHostLayout({
     setMapWidth(e.nativeEvent.layout.width);
   }, []);
 
-  const modalCardBottomGap = useMemo(
-    () =>
-      sheetContainerHeight > 0
-        ? windowHeight - sheetContainerHeight + SHEET_FLOAT_INSET
-        : SHEET_FLOAT_INSET,
-    [windowHeight, sheetContainerHeight],
+  const modalCardBottomGap = modalCardBottomGapOf(
+    GLASS_AVAILABLE,
+    { window: windowHeight, container: sheetContainerHeight },
+    SHEET_FLOAT_INSET,
   );
 
   const [safeAreaBottom, setSafeAreaBottom] = useState<number | null>(null);

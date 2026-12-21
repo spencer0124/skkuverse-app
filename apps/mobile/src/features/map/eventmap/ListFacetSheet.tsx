@@ -11,7 +11,7 @@ interface ListFacetSheetProps {
   facet: MapChipFacet | null;
   held: readonly string[];
   onChange: (facetId: string, held: readonly string[]) => void;
-  bottomGap: number;
+  bottomGap: number | null;
 }
 
 export const ListFacetSheet = forwardRef<SheetRef, ListFacetSheetProps>(
@@ -48,7 +48,7 @@ export const ListFacetSheet = forwardRef<SheetRef, ListFacetSheetProps>(
         position={{ kind: 'fit' }}
         surface="glass"
         backdrop
-        bottomGap={bottomGap}
+        bottomGap={bottomGap ?? undefined}
         stackBehavior="replace"
       >
         <Sheet.View style={[styles.content, { paddingBottom: SHEET_CONTENT_BOTTOM + bottomInset }]}>

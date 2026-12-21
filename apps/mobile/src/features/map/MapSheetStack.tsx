@@ -228,7 +228,7 @@ interface OverCardProps {
   entry: MapSheetEntry;
   def: MapSheetViewDef<MapSheetKind> | undefined;
   sheetRef: RefObject<SheetRef | null>;
-  bottomGap: number;
+  bottomGap: number | null;
   presentOverSheet: (modal: RefObject<SheetRef | null>) => void;
   onDismiss: (id: number) => void;
   onGone: (id: number) => void;

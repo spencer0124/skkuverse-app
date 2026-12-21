@@ -36,7 +36,7 @@ export function BuildingDetailSheet({ tab, entry, sheetRef, bottomGap, onDismiss
       ref={sheetRef}
       position={POSITION}
       surface="glass"
-      bottomGap={bottomGap}
+      bottomGap={bottomGap ?? undefined}
       animationConfigs={SHEET_HANDOFF_RISE}
       onDismiss={onDismiss}
     >

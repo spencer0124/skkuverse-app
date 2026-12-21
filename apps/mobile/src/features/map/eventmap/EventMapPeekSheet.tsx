@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickI18nText, SdsSpacing, useT } from '@skkuverse/shared';
 import {
-  GLASS_AVAILABLE,
   Sheet,
   SheetCloseButton,
   SHEET_HANDOFF_RISE,
@@ -48,7 +47,7 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
       ref={sheetRef}
       position={placeSheetOpensTall(place) ? POSITION_TALL : POSITION}
       surface="glass"
-      bottomGap={bottomGap}
+      bottomGap={bottomGap ?? undefined}
       stackBehavior="replace"
       animationConfigs={SHEET_HANDOFF_RISE}
       onChange={onChange}
@@ -83,9 +82,9 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
   );
 }
 
-function useSheetBottomClearance(floatingCardGap: number): number {
+function useSheetBottomClearance(floatingCardGap: number | null): number {
   const { bottom: systemInset } = useSafeAreaInsets();
-  return GLASS_AVAILABLE ? floatingCardGap : systemInset;
+  return floatingCardGap ?? systemInset;
 }
 
 const styles = StyleSheet.create({
