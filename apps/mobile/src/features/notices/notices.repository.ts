@@ -6,6 +6,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
 } from '@react-native-firebase/firestore';
 import type { BookmarkEntry } from '@skkuverse/shared';
@@ -23,13 +24,19 @@ function bookmarksColRef(uid: string) {
   return collection(getFirestore(), USERS, uid, BOOKMARKS);
 }
 
+export type BookmarkFields = Omit<BookmarkEntry, 'savedAt'>;
+
+export function toPendingBookmark(fields: BookmarkFields): BookmarkEntry {
+  return { ...fields, savedAt: serverTimestamp() };
+}
+
 export async function saveBookmark(
   uid: string,
   key: string,
-  entry: BookmarkEntry,
+  fields: BookmarkFields,
 ): Promise<void> {
   await primeAppCheck();
-  await setDoc(bookmarkDocRef(uid, key), entry);
+  await setDoc(bookmarkDocRef(uid, key), toPendingBookmark(fields));
 }
 
 export async function removeBookmark(uid: string, key: string): Promise<void> {

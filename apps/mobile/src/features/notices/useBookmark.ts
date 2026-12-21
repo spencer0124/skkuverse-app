@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { serverTimestamp } from '@react-native-firebase/firestore';
 import {
   authStore,
   bookmarkKey,
   useBookmarkStore,
   type BookmarkEntry,
 } from '@skkuverse/shared';
-import { saveBookmark, removeBookmark } from './notices.repository';
+import {
+  saveBookmark,
+  removeBookmark,
+  toPendingBookmark,
+  type BookmarkFields,
+} from './notices.repository';
 import { logBookmarkSave, logBookmarkUnsave } from '@/platform/analytics';
 import { logHandledError } from '@/platform/crashlytics';
 import { DEV_ALWAYS_SHOW } from '@/features/feedback/feedback.constants';
@@ -17,6 +21,50 @@ export type ToggleOutcome = 'saved' | 'removed' | 'auth-required' | 'failed';
 
 export interface UseBookmarkOptions {
   onReviewEligible?: (count: number) => void;
+}
+
+const MIN_BOOKMARKS_FOR_REVIEW_PROMPT = 2;
+
+interface BookmarkTarget {
+  sourceId: string;
+  articleNo: number;
+}
+
+type WriteSettlement = 'confirmed' | 'queued' | 'rejected';
+
+async function settleBookmarkWrite(
+  write: () => Promise<void>,
+  onRejected: { revert: () => void; errorLabel: string },
+): Promise<WriteSettlement> {
+  try {
+    await write();
+    return 'confirmed';
+  } catch (err) {
+    if (classifyBookmarkToggleError(err) === 'transient') return 'queued';
+    onRejected.revert();
+    logHandledError(onRejected.errorLabel, err);
+    return 'rejected';
+  }
+}
+
+async function removeSavedBookmark(
+  uid: string,
+  target: BookmarkTarget,
+  prior: BookmarkEntry,
+): Promise<ToggleOutcome> {
+  const key = bookmarkKey(target.sourceId, target.articleNo);
+  useBookmarkStore.getState().applyLocal(key, null);
+  const settlement = await settleBookmarkWrite(() => removeBookmark(uid, key), {
+    revert: () => useBookmarkStore.getState().applyLocal(key, prior),
+    errorLabel: 'bookmarks/unsave-permanent',
+  });
+  if (settlement === 'rejected') return 'failed';
+  if (settlement === 'confirmed') logBookmarkUnsave(target);
+  return 'removed';
+}
+
+function afterBookmarkIconFlip(run: () => void): void {
+  requestAnimationFrame(run);
 }
 
 export function useBookmark(
@@ -39,51 +87,27 @@ export function useBookmark(
       if (auth.isAnonymous || !auth.uid) return 'auth-required';
       const uid = auth.uid;
 
-      const store = useBookmarkStore.getState();
-      const priorEntry = store.entries[key] ?? null;
+      const priorEntry = useBookmarkStore.getState().entries[key] ?? null;
+      if (priorEntry) return removeSavedBookmark(uid, { sourceId, articleNo }, priorEntry);
 
-      if (priorEntry) {
-        store.applyLocal(key, null);
-        try {
-          await removeBookmark(uid, key);
-          logBookmarkUnsave({ sourceId, articleNo });
-          return 'removed';
-        } catch (err) {
-          if (classifyBookmarkToggleError(err) === 'permanent') {
-            useBookmarkStore.getState().applyLocal(key, priorEntry);
-            logHandledError('bookmarks/unsave-permanent', err);
-            return 'failed';
-          }
-          return 'removed';
-        }
-      } else {
-        const entry = buildBookmarkEntry(notice);
-        store.applyLocal(key, entry);
-        try {
-          await saveBookmark(uid, key, entry);
-          logBookmarkSave({ sourceId, articleNo });
-          maybeFireReviewPrompt();
-          return 'saved';
-        } catch (err) {
-          if (classifyBookmarkToggleError(err) === 'permanent') {
-            useBookmarkStore.getState().applyLocal(key, null);
-            logHandledError('bookmarks/save-permanent', err);
-            return 'failed';
-          }
-          maybeFireReviewPrompt();
-          return 'saved';
-        }
-      }
+      const fields = toBookmarkFields(notice);
+      useBookmarkStore.getState().applyLocal(key, toPendingBookmark(fields));
+      const settlement = await settleBookmarkWrite(() => saveBookmark(uid, key, fields), {
+        revert: () => useBookmarkStore.getState().applyLocal(key, null),
+        errorLabel: 'bookmarks/save-permanent',
+      });
+      if (settlement === 'rejected') return 'failed';
+      if (settlement === 'confirmed') logBookmarkSave({ sourceId, articleNo });
+      maybeFireReviewPrompt();
+      return 'saved';
 
       function maybeFireReviewPrompt() {
         const opts = optsRef.current;
         if (!opts?.onReviewEligible) return;
         const count = Object.keys(useBookmarkStore.getState().entries).length;
-        if (!DEV_ALWAYS_SHOW && count < 2) return;
+        if (!DEV_ALWAYS_SHOW && count < MIN_BOOKMARKS_FOR_REVIEW_PROMPT) return;
         const onReviewEligible = opts.onReviewEligible;
-        requestAnimationFrame(() => {
-          onReviewEligible(count);
-        });
+        afterBookmarkIconFlip(() => onReviewEligible(count));
       }
     },
     [key, sourceId, articleNo],
@@ -95,30 +119,16 @@ export function useBookmark(
     const uid = auth.uid;
     const prior = useBookmarkStore.getState().entries[key];
     if (!prior) return 'removed';
-
-    useBookmarkStore.getState().applyLocal(key, null);
-    try {
-      await removeBookmark(uid, key);
-      logBookmarkUnsave({ sourceId, articleNo });
-      return 'removed';
-    } catch (err) {
-      if (classifyBookmarkToggleError(err) === 'permanent') {
-        useBookmarkStore.getState().applyLocal(key, prior);
-        logHandledError('bookmarks/unsave-permanent', err);
-        return 'failed';
-      }
-      return 'removed';
-    }
+    return removeSavedBookmark(uid, { sourceId, articleNo }, prior);
   }, [key, sourceId, articleNo]);
 
   return { isSaved, entry, toggle, unsave };
 }
 
-function buildBookmarkEntry(notice: NoticeDetail): BookmarkEntry {
+function toBookmarkFields(notice: NoticeDetail): BookmarkFields {
   return {
     sourceId: notice.sourceId,
     articleNo: notice.articleNo,
-    savedAt: serverTimestamp(),
     title: notice.title,
     department: notice.department,
     date: notice.date,

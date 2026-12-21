@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useBookmarkStore, type BookmarkEntry } from '@skkuverse/shared';
 
+const PENDING_SERVER_TIMESTAMP_MS = Number.MAX_SAFE_INTEGER;
+
 export function useBookmarks(): { list: BookmarkEntry[]; loaded: boolean } {
   const entries = useBookmarkStore((s) => s.entries);
   const loaded = useBookmarkStore((s) => s.loaded);
@@ -21,5 +23,5 @@ function toMillis(savedAt: BookmarkEntry['savedAt']): number {
   if (savedAt && typeof savedAt === 'object' && 'toMillis' in savedAt) {
     return (savedAt as { toMillis: () => number }).toMillis();
   }
-  return Number.MAX_SAFE_INTEGER;
+  return PENDING_SERVER_TIMESTAMP_MS;
 }
