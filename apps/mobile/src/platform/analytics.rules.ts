@@ -201,8 +201,8 @@ export function notifPermValue(
 
 export const FIRST_LAUNCH_WINDOW_MS = 10 * 60_000;
 
-export function isInFirstLaunchWindow(firstLaunchAt: number, now: number): boolean {
-  return firstLaunchAt === 0 || now - firstLaunchAt < FIRST_LAUNCH_WINDOW_MS;
+export function isInFirstLaunchWindow(firstLaunchAt: number | null, now: number): boolean {
+  return firstLaunchAt === null || now - firstLaunchAt < FIRST_LAUNCH_WINDOW_MS;
 }
 
 export function firstSinceLaunch(launchedAt: number): (now: number) => number | undefined {

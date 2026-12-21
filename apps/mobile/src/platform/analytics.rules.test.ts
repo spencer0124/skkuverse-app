@@ -157,7 +157,7 @@ describe('isInFirstLaunchWindow: a runtime that starts soon after the install st
   const NOW = Date.parse('2026-12-14T03:00:00.000Z');
 
   test.each([
-    ['no stamp yet', 0, true],
+    ['no stamp yet', null, true],
     ['stamped 20 s ago, as by the runtime an update at first launch reloads from', NOW - 20_000, true],
     ['stamped just inside the window', NOW - FIRST_LAUNCH_WINDOW_MS + 1, true],
     ['stamped exactly the window ago', NOW - FIRST_LAUNCH_WINDOW_MS, false],

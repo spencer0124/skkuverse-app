@@ -1,5 +1,5 @@
-export function isInstallFirstRun(firstLaunchAt: number): boolean {
-  return firstLaunchAt === 0;
+export function isInstallFirstRun(firstLaunchAt: number | null): boolean {
+  return firstLaunchAt === null;
 }
 
 export interface OtaDecision {

@@ -17,7 +17,7 @@ export function shouldShowReviewPrompt(
   now: number,
   minInstallAgeMs: number = THREE_DAYS_MS,
 ): boolean {
-  if (state.firstLaunchAt === 0) return false;
+  if (state.firstLaunchAt === null) return false;
   if (now - state.firstLaunchAt < minInstallAgeMs) return false;
   if (state.hasGivenPositiveReview) return false;
   const h = state.reviewPromptHistory[reason];

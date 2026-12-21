@@ -15,7 +15,7 @@ async function isSettled(promise: Promise<void>): Promise<boolean> {
 
 describe('isInstallFirstRun: which launch waits for the update decision', () => {
   test('a launch that finds firstLaunchAt never stamped is the install first run', () => {
-    expect(isInstallFirstRun(0)).toBe(true);
+    expect(isInstallFirstRun(null)).toBe(true);
   });
 
   test('the runtime an update applied at first launch reloads into does not wait, though it is in the first-launch window', () => {

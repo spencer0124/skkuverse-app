@@ -10,10 +10,8 @@ export interface ReviewPromptHistoryEntry {
   lastOutcome: 'negative' | 'dismissed' | null;
 }
 
-export const FIRST_LAUNCH_UNSET = 0;
-
 export interface EngagementState {
-  firstLaunchAt: number;
+  firstLaunchAt: number | null;
   hasGivenPositiveReview: boolean;
   reviewPromptHistory: Record<string, ReviewPromptHistoryEntry>;
   injaShuttleVisitCount: number;
@@ -33,14 +31,14 @@ export type EngagementStore = EngagementState & EngagementActions;
 export const useEngagementStore = create<EngagementStore>()(
   persist(
     (set, get) => ({
-      firstLaunchAt: FIRST_LAUNCH_UNSET,
+      firstLaunchAt: null,
       hasGivenPositiveReview: false,
       reviewPromptHistory: {},
       injaShuttleVisitCount: 0,
       shuttlePromptArmed: false,
 
       initFirstLaunchIfNeeded: () => {
-        if (get().firstLaunchAt === FIRST_LAUNCH_UNSET) {
+        if (get().firstLaunchAt === null) {
           set({ firstLaunchAt: Date.now() });
         }
       },
@@ -82,7 +80,7 @@ export const useEngagementStore = create<EngagementStore>()(
     }),
     {
       name: 'engagement',
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         const next = { ...(persisted as Record<string, unknown>) };
 
@@ -111,6 +109,11 @@ export const useEngagementStore = create<EngagementStore>()(
 
           delete next.reviewPromptOutcome;
           delete next.lastReviewPromptAt;
+        }
+
+        if (version < 4) {
+          next.firstLaunchAt =
+            typeof next.firstLaunchAt === 'number' && next.firstLaunchAt > 0 ? next.firstLaunchAt : null;
         }
 
         return next as unknown as EngagementStore;

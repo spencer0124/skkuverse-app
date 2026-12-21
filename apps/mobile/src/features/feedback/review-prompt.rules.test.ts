@@ -18,7 +18,7 @@ function state(overrides: Partial<GateState> = {}): GateState {
 
 describe('shouldShowReviewPrompt', () => {
   it.each([
-    ['no first launch recorded', state({ firstLaunchAt: 0 }), 3 * DAY, false],
+    ['no first launch recorded', state({ firstLaunchAt: null }), 3 * DAY, false],
     ['an install younger than the minimum age', state({ firstLaunchAt: NOW - 2 * DAY }), 3 * DAY, false],
     ['an install exactly the minimum age', state({ firstLaunchAt: NOW - 3 * DAY }), 3 * DAY, true],
     ['a longer minimum age not yet reached', state({ firstLaunchAt: NOW - 5 * DAY }), 7 * DAY, false],
