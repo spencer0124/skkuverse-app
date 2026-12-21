@@ -1,6 +1,6 @@
 interface SdsShadowToken {
   boxShadow: string;
-  legacy: {
+  shadowProps: {
     shadowColor: string;
     shadowOffset: { width: number; height: number };
     shadowOpacity: number;
@@ -11,7 +11,7 @@ interface SdsShadowToken {
 
 const level1: SdsShadowToken = {
   boxShadow: '0px 1px 4px rgba(0, 0, 0, 0.18)',
-  legacy: {
+  shadowProps: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.18,
@@ -22,7 +22,7 @@ const level1: SdsShadowToken = {
 
 const level2: SdsShadowToken = {
   boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.1)',
-  legacy: {
+  shadowProps: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -33,7 +33,7 @@ const level2: SdsShadowToken = {
 
 const level3: SdsShadowToken = {
   boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.12)',
-  legacy: {
+  shadowProps: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
@@ -44,7 +44,7 @@ const level3: SdsShadowToken = {
 
 const glassFloat: SdsShadowToken = {
   boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.06)',
-  legacy: {
+  shadowProps: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -55,7 +55,7 @@ const glassFloat: SdsShadowToken = {
 
 const segmentedIndicator: SdsShadowToken = {
   boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.09)',
-  legacy: {
+  shadowProps: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.09,

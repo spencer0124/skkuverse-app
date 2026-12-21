@@ -49,7 +49,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   pillSolid: {
     overflow: 'hidden',
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   field: {
     flex: 1,

@@ -129,7 +129,7 @@ function SegmentedControlRoot({
           <Animated.View
             style={[
               styles.indicator,
-              SdsShadows.segmentedIndicator.legacy,
+              SdsShadows.segmentedIndicator.shadowProps,
               {
                 top: padding,
                 bottom: padding,

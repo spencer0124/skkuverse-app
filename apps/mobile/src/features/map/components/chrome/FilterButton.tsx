@@ -43,7 +43,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   glassSurface: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   fallback: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   pressable: {
     width: SIZE,

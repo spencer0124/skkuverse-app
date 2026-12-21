@@ -243,7 +243,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   solidShadow: {
     boxShadow: SdsShadows.level3.boxShadow,
-    ...SdsShadows.level3.legacy,
+    ...SdsShadows.level3.shadowProps,
   },
   surface: {
     borderCurve: 'continuous',

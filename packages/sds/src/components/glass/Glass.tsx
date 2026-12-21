@@ -16,7 +16,7 @@ export const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
 export const glassFloatShadow = {
   boxShadow: SdsShadows.glassFloat.boxShadow,
-  ...SdsShadows.glassFloat.legacy,
+  ...SdsShadows.glassFloat.shadowProps,
 } as const;
 
 export function GlassSurface({
@@ -203,7 +203,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   clip: { overflow: 'hidden' },
   fallback: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   cardClip: { overflow: 'hidden', flexShrink: 1 },
   cardSolid: { backgroundColor: color.bg.layerDefault },
@@ -227,7 +227,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   groupSolid: {
     backgroundColor: color.bg.layerDefault,
-    ...SdsShadows.level2.legacy,
+    ...SdsShadows.level2.shadowProps,
   },
   groupClip: {
     flexDirection: 'row',

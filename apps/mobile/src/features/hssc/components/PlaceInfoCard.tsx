@@ -158,7 +158,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     flexDirection: 'row',
     backgroundColor: color.bg.layerDefault,
     borderRadius: SdsRadius.r4,
-    ...SdsShadows.level3.legacy,
+    ...SdsShadows.level3.shadowProps,
     overflow: 'hidden',
   },
   accentBar: {

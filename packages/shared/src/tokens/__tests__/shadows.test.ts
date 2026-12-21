@@ -4,7 +4,7 @@ import { SdsShadows } from '../shadows';
 const LEVELS = ['level1', 'level2', 'level3'] as const;
 
 function depth(level: (typeof LEVELS)[number]): number[] {
-  const { shadowOffset, shadowRadius, shadowOpacity, elevation } = SdsShadows[level].legacy;
+  const { shadowOffset, shadowRadius, shadowOpacity, elevation } = SdsShadows[level].shadowProps;
   return [shadowOffset.height, shadowRadius, elevation, shadowOpacity];
 }
 
@@ -23,23 +23,23 @@ describe('SdsShadows', () => {
     }
   });
 
-  it('draws the same shadow through boxShadow and the legacy props', () => {
+  it('draws the same shadow through boxShadow and the shadow props', () => {
     for (const name of Object.keys(SdsShadows) as (keyof typeof SdsShadows)[]) {
-      const { boxShadow, legacy } = SdsShadows[name];
+      const { boxShadow, shadowProps } = SdsShadows[name];
       const [x, y, blur] = boxShadow.match(/-?\d+(?:\.\d+)?px/g)!.map((v) => Number.parseFloat(v));
       const alpha = Number.parseFloat(boxShadow.match(/rgba\(0, 0, 0, ([\d.]+)\)/)![1]);
       expect({ x, y, blur, alpha }).toEqual({
-        x: legacy.shadowOffset.width,
-        y: legacy.shadowOffset.height,
-        blur: legacy.shadowRadius,
-        alpha: legacy.shadowOpacity,
+        x: shadowProps.shadowOffset.width,
+        y: shadowProps.shadowOffset.height,
+        blur: shadowProps.shadowRadius,
+        alpha: shadowProps.shadowOpacity,
       });
     }
   });
 
   it('is black in both schemes: a shadow has no role', () => {
     for (const name of Object.keys(SdsShadows) as (keyof typeof SdsShadows)[]) {
-      expect(SdsShadows[name].legacy.shadowColor).toBe('#000000');
+      expect(SdsShadows[name].shadowProps.shadowColor).toBe('#000000');
     }
   });
 });

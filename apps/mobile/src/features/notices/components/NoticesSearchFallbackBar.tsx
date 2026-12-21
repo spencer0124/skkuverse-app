@@ -50,7 +50,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: CAPSULE_HEIGHT / 2,
-    ...SdsShadows.level3.legacy,
+    ...SdsShadows.level3.shadowProps,
   },
   iconLeft: {
     position: 'absolute',

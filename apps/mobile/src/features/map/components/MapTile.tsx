@@ -46,7 +46,7 @@ export function MapTile({ label, selected, onPress, badge }: MapTileProps) {
   );
 }
 
-const BADGE_SHADOW = { boxShadow: SdsShadows.level1.boxShadow, ...SdsShadows.level1.legacy } as const;
+const BADGE_SHADOW = { boxShadow: SdsShadows.level1.boxShadow, ...SdsShadows.level1.shadowProps } as const;
 
 const useStyles = createThemedStyles(({ color }) => ({
   tile: {
