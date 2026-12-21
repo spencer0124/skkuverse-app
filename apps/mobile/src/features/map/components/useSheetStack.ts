@@ -19,6 +19,7 @@ import {
   type SheetHandoff,
 } from '../sheet-handoff.rules';
 import { decideSheetMove, tabSwitchSnap, toSheetStackLayout, type SeenSheet } from '../sheet-stack.rules';
+import { NO_CARD_EXITS, stepCardExit, type CardExitEvent, type CardExits } from '../card-exit.rules';
 import { useMapLayout } from '../useMapLayout';
 import { useMapRegistry } from '../useMapRegistry';
 import { useMapTask } from '../useMapTask';
@@ -140,43 +141,25 @@ export function useSheetStack(
     if (snapTo !== null) sheetRef.current?.snapToIndex(indexOfLevel(stopsNow.current, snapTo));
   }, []);
 
-  const navigatedAway = useRef<number | null>(null);
-  const restoreOnFocus = useRef<number | null>(null);
-  const gone = useRef<number | null>(null);
-
-  const onNavigateAway = useCallback((id: number) => {
-    navigatedAway.current = id;
-    restoreOnFocus.current = id;
-  }, []);
-  const onCardGone = useCallback((id: number) => {
-    gone.current = id;
-  }, []);
-
-  const onCardDismiss = useCallback(
-    (id: number) => {
-      if (navigatedAway.current === id) {
-        navigatedAway.current = null;
-        closeSheet(tab, { kind: 'navigateAway', id });
-        return;
-      }
-      const wasGone = gone.current === id;
-      gone.current = null;
-      closeSheet(tab, wasGone ? { kind: 'dataGone', id } : { kind: 'cardDismiss', id });
-      releaseSheet();
-    },
-    [tab, releaseSheet],
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      const id = restoreOnFocus.current;
-      if (id === null) return;
-      restoreOnFocus.current = null;
-      const entry = useMapStore.getState().tasks[tab].stack.find((e) => e.id === id);
+  const cardExits = useRef<CardExits>(NO_CARD_EXITS);
+  const exitCard = useCallback(
+    (event: CardExitEvent) => {
+      const { exits, close, release, present } = stepCardExit(cardExits.current, event);
+      cardExits.current = exits;
+      if (close) closeSheet(tab, close);
+      if (release) releaseSheet();
+      if (present === null) return;
+      const entry = useMapStore.getState().tasks[tab].stack.find((e) => e.id === present);
       const ref = entry && cardRefs.get(entry.request.kind);
       if (ref) presentOverSheet(ref);
-    }, [tab, presentOverSheet, cardRefs]),
+    },
+    [tab, releaseSheet, cardRefs, presentOverSheet],
   );
+
+  const onNavigateAway = useCallback((id: number) => exitCard({ kind: 'navigateAway', id }), [exitCard]);
+  const onCardGone = useCallback((id: number) => exitCard({ kind: 'gone', id }), [exitCard]);
+  const onCardDismiss = useCallback((id: number) => exitCard({ kind: 'dismiss', id }), [exitCard]);
+  useFocusEffect(useCallback(() => exitCard({ kind: 'focus' }), [exitCard]));
 
   const snapTo = useCallback((detent: MapDetent) => {
     if (handoff.current.restoreTo !== null) return;
