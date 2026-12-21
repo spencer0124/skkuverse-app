@@ -1,14 +1,5 @@
 import { asMember } from './allowlist';
 
-export type ActionType =
-  | 'content'
-  | 'route'
-  | 'webview'
-  | 'external'
-  | 'miniapp'
-  | 'map'
-  | 'unknown';
-
 const WIRE_ACTION_TYPES = [
   'content',
   'route',
@@ -17,6 +8,8 @@ const WIRE_ACTION_TYPES = [
   'miniapp',
   'map',
 ] as const;
+
+export type ActionType = (typeof WIRE_ACTION_TYPES)[number] | 'unknown';
 
 export function parseActionType(raw: unknown): ActionType {
   if (raw === 'url') return 'external';

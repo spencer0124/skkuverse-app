@@ -14,19 +14,19 @@ const WEEKDAY_KEYS: readonly TranslationKey[] = [
   'day.sat',
 ];
 
-function kstFields(epochMs: number): Date {
+function shiftedToKst(epochMs: number): Date {
   return new Date(epochMs + KST_OFFSET_MS);
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export function formatKstTime(epochMs: number): string {
-  const d = kstFields(epochMs);
+  const d = shiftedToKst(epochMs);
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
 export function formatKstDate(epochMs: number, t: Translate): string {
-  const d = kstFields(epochMs);
+  const d = shiftedToKst(epochMs);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${t(WEEKDAY_KEYS[d.getUTCDay()])})`;
 }
 

@@ -82,11 +82,13 @@ export interface LegibleOnOptions {
   fill?: number;
 }
 
-const STEPS = 20;
+const WCAG_AA_BODY_CONTRAST = 4.5;
+
+const BISECTION_STEPS = 20;
 
 /** Input that is not six hex digits comes back unchanged. */
 export function legibleOn(color: string, background: string, options: LegibleOnOptions = {}): string {
-  const { minContrast = 4.5, fill = 0 } = options;
+  const { minContrast = WCAG_AA_BODY_CONTRAST, fill = 0 } = options;
   const fg = normalize(color);
   const ground = normalize(background);
   if (!fg || !ground) return color;
@@ -100,7 +102,7 @@ export function legibleOn(color: string, background: string, options: LegibleOnO
   const at = (t: number) => fromOklab(start.map((v, i) => v + (target[i] - v) * t) as Oklab);
   let lo = 0;
   let hi = 1;
-  for (let i = 0; i < STEPS; i++) {
+  for (let i = 0; i < BISECTION_STEPS; i++) {
     const mid = (lo + hi) / 2;
     if (reads(at(mid))) hi = mid;
     else lo = mid;

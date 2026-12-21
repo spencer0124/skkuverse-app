@@ -10,6 +10,8 @@ export interface ReviewPromptHistoryEntry {
   lastOutcome: 'negative' | 'dismissed' | null;
 }
 
+export const FIRST_LAUNCH_UNSET = 0;
+
 export interface EngagementState {
   firstLaunchAt: number;
   hasGivenPositiveReview: boolean;
@@ -31,14 +33,14 @@ export type EngagementStore = EngagementState & EngagementActions;
 export const useEngagementStore = create<EngagementStore>()(
   persist(
     (set, get) => ({
-      firstLaunchAt: 0,
+      firstLaunchAt: FIRST_LAUNCH_UNSET,
       hasGivenPositiveReview: false,
       reviewPromptHistory: {},
       injaShuttleVisitCount: 0,
       shuttlePromptArmed: false,
 
       initFirstLaunchIfNeeded: () => {
-        if (get().firstLaunchAt === 0) {
+        if (get().firstLaunchAt === FIRST_LAUNCH_UNSET) {
           set({ firstLaunchAt: Date.now() });
         }
       },
