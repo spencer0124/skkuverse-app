@@ -16,6 +16,8 @@ export interface MapHostEventPlaces {
   settled: boolean;
 }
 
+export type MapRootSheets = Readonly<Partial<Record<MapTabId, RootSheet>>>;
+
 export type FedPlaces = Readonly<Partial<Record<FedPlaceKind, ReadonlyMap<string, MapPlace>>>>;
 
 export interface MapSheetActions {
@@ -53,7 +55,7 @@ export interface MapLayout {
 
 export interface MapRegistry {
   views: Partial<MapSheetViewTable>;
-  publishRootSheet: (tab: MapTabId, root: RootSheet) => void;
+  rootSheets: MapRootSheets;
   publishCoversTabBar: (tab: MapTabId, covers: boolean) => void;
   registerSheetActions: (tab: MapTabId, actions: MapSheetActions | null) => void;
   publishLens: (tab: MapTabId, entryId: number, lens: MapOverlayLens | null) => void;

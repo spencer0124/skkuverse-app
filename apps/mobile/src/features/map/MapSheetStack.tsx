@@ -6,7 +6,6 @@ import {
   Sheet,
   SheetScrollEventsContext,
   sheetPageRamp,
-  type SheetPosition,
   type SheetRef,
 } from '@skkuverse/sds';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +24,7 @@ import type { MapSheetEntry, MapSheetKind } from './sheet-stack.types';
 import type { MapSheetViewDef } from './sheet-views.types';
 import { LOCATE_PARK, type MapDetent } from './sheet-detents.constants';
 import { bodyRevealAt, parkTopOf, sheetSurfaceOf, stopsOf, type DetentMeasure, type RootSheet } from './sheet-detents.rules';
-import { MAP_SHEET_PROFILES, type MapRootProfileName, type MapSheetProfile } from './sheet-stack.constants';
+import type { MapSheetProfile } from './sheet-stack.constants';
 import { bodyLabelOf, cardKeyOf, coversTabBarOf, presentationAt, toSheetStackLayout, topProfile, viewOf } from './sheet-stack.rules';
 import { useMapLayout } from './useMapLayout';
 import { useMapRegistry } from './useMapRegistry';
@@ -35,20 +34,13 @@ interface MapSheetStackProps {
   tab: MapTabId;
   root: {
     body: ReactNode;
-    profile: MapRootProfileName;
     label: string;
     onDetent?: (detent: MapDetent) => void;
-    legacyPosition?: SheetPosition;
   };
 }
 
-function useRootSheet(profile: MapRootProfileName, legacyPosition: SheetPosition | undefined): RootSheet {
-  return useMemo(() => ({ profile: MAP_SHEET_PROFILES[profile], legacyPosition: legacyPosition ?? null }), [profile, legacyPosition]);
-}
-
-function useSheetStops(root: MapSheetStackProps['root'], profile: MapSheetProfile | null, table: DetentMeasure) {
+function useSheetStops(rootSheet: RootSheet, profile: MapSheetProfile | null, table: DetentMeasure) {
   const { t } = useT();
-  const rootSheet = useRootSheet(root.profile, root.legacyPosition);
   const levelLabels = useMemo(
     () => ({
       min: t('map.sheet.a11y.detent.min'),
@@ -60,7 +52,7 @@ function useSheetStops(root: MapSheetStackProps['root'], profile: MapSheetProfil
   );
   const stops = useMemo(() => stopsOf(profile, rootSheet, table, levelLabels), [profile, rootSheet, table, levelLabels]);
   const rootStops = useMemo(() => stopsOf(null, rootSheet, table, levelLabels), [rootSheet, table, levelLabels]);
-  return { rootSheet, stops, rootStops };
+  return { stops, rootStops };
 }
 
 export function MapSheetStack({ tab, root }: MapSheetStackProps) {
@@ -78,7 +70,9 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   const { bodies, cards } = layout;
   const profile = topProfile(layout, registry.views);
   const { t } = useT();
-  const { rootSheet, stops, rootStops } = useSheetStops(root, profile, hostLayout.detentMeasure[tab]);
+  const rootSheet = registry.rootSheets[tab];
+  if (!rootSheet) throw new Error(`The map host was given no root sheet for the ${tab} tab`);
+  const { stops, rootStops } = useSheetStops(rootSheet, profile, hostLayout.detentMeasure[tab]);
 
   const {
     sheetRef,
@@ -124,7 +118,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   }, [registerSheetActions, tab, lowerToReveal]);
 
   const { sheetAnchor } = hostLayout;
-  const { publishRootSheet } = registry;
   const rootAnchorTop = parkTopOf(
     rootStops,
     LOCATE_PARK,
@@ -135,10 +128,6 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
   useEffect(() => {
     sheetAnchor[tab].set(rootAnchorTop);
   }, [sheetAnchor, tab, rootAnchorTop]);
-
-  useEffect(() => {
-    publishRootSheet(tab, rootSheet);
-  }, [publishRootSheet, tab, rootSheet]);
 
   const bodyLabel = bodyLabelOf(layout, registry.views);
   const label = bodyLabel ? t(bodyLabel) : root.label;

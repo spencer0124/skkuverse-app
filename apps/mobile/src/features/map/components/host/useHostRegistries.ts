@@ -3,17 +3,10 @@ import type { MapTabId } from '../../map-config.types';
 import type { FedPlaceKind, MapPlace } from '../../overlay.types';
 import type { MapOverlayLens } from '../../sheet-stack.types';
 import type { PublishedLens } from '../../sheet-lens.rules';
-import type { RootSheet } from '../../sheet-detents.rules';
 import type { MapSheetViewTable } from '../../sheet-views.types';
-import type { FedPlaces, MapRegistry, MapSheetActions } from '../../map-host.types';
+import type { FedPlaces, MapRegistry, MapRootSheets, MapSheetActions } from '../../map-host.types';
 
-export function useHostRegistries(views: Partial<MapSheetViewTable>) {
-  const [rootSheets, setRootSheets] = useState<Partial<Record<MapTabId, RootSheet>>>({});
-
-  const publishRootSheet = useCallback((forTab: MapTabId, root: RootSheet) => {
-    setRootSheets((prev) => (prev[forTab] === root ? prev : { ...prev, [forTab]: root }));
-  }, []);
-
+export function useHostRegistries(views: Partial<MapSheetViewTable>, rootSheets: MapRootSheets) {
   const [coveredTabs, setCoveredTabs] = useState<Partial<Record<MapTabId, boolean>>>({});
 
   const publishCoversTabBar = useCallback((forTab: MapTabId, covers: boolean) => {
@@ -67,14 +60,14 @@ export function useHostRegistries(views: Partial<MapSheetViewTable>) {
   const registry = useMemo<MapRegistry>(
     () => ({
       views,
-      publishRootSheet,
+      rootSheets,
       publishCoversTabBar,
       registerSheetActions,
       publishLens,
       publishPlaces,
     }),
-    [views, publishRootSheet, publishCoversTabBar, registerSheetActions, publishLens, publishPlaces],
+    [views, rootSheets, publishCoversTabBar, registerSheetActions, publishLens, publishPlaces],
   );
 
-  return { registry, rootSheets, coveredTabs, lowerToReveal, fedPlaces, lenses };
+  return { registry, coveredTabs, lowerToReveal, fedPlaces, lenses };
 }

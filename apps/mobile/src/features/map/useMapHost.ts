@@ -19,11 +19,12 @@ import { useMapStore } from './map.store';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
 import { useMapConfig } from './useMapConfig';
-import type { MapCommands, MapWorld } from './map-host.types';
+import type { MapCommands, MapRootSheets, MapWorld } from './map-host.types';
 import type { TabScope } from './layers.rules';
 
 interface UseMapHostInputs {
   sheetViews: Partial<MapSheetViewTable>;
+  rootSheets: MapRootSheets;
   tabScope: TabScope;
   tab: MapTabId;
   visibleMapCamera: boolean;
@@ -34,6 +35,7 @@ interface UseMapHostInputs {
 
 export function useMapHost({
   sheetViews,
+  rootSheets,
   tabScope,
   tab,
   visibleMapCamera,
@@ -70,7 +72,7 @@ export function useMapHost({
     mapTask,
     selectedCampus,
   });
-  const { registry, rootSheets, coveredTabs, lowerToReveal, fedPlaces, lenses } = useHostRegistries(sheetViews);
+  const { registry, coveredTabs, lowerToReveal, fedPlaces, lenses } = useHostRegistries(sheetViews, rootSheets);
   const {
     layout,
     visibleMapKnown,

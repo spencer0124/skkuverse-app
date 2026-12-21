@@ -20,6 +20,7 @@ import { MapCanvas } from './components/canvas/MapCanvas';
 import { MapCompass } from './components/MapCompass';
 import { isFacing, isTracking } from './components/useLocationTracking';
 import { openSearch } from './map.service';
+import type { MapRootSheets } from './map-host.types';
 import type { MapTabId } from './map-config.types';
 import type { MapSheetViewTable } from './sheet-views.types';
 import { useMapHost } from './useMapHost';
@@ -31,6 +32,7 @@ import type { TabScope } from './layers.rules';
 
 interface MapHostProps {
   sheetViews: Partial<MapSheetViewTable>;
+  rootSheets: MapRootSheets;
   tabScope: TabScope;
   tab: MapTabId;
   children?: ReactNode;
@@ -43,6 +45,7 @@ interface MapHostProps {
 
 export function MapHost({
   sheetViews,
+  rootSheets,
   tabScope,
   tab,
   children,
@@ -106,6 +109,7 @@ export function MapHost({
     tpl,
   } = useMapHost({
     sheetViews,
+    rootSheets,
     tabScope,
     tab,
     visibleMapCamera,

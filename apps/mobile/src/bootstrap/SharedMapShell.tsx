@@ -15,6 +15,8 @@ import { MAP_TAB_OF_ROUTE } from '@/features/map/map-tabs.constants';
 import { MapSheetViews } from '@/features/map/MapSheetViews';
 import { backOnMapTab, followFocusedRoute, popMapTaskToRoot } from '@/features/map/map.service';
 import type { MapTabId } from '@/features/map/map-config.types';
+import type { MapRootSheets } from '@/features/map/map-host.types';
+import { MAP_SHEET_PROFILES } from '@/features/map/sheet-stack.constants';
 import type { MapSheetViewTable } from '@/features/map/sheet-views.types';
 import { NoticesAccessoryShownContext, useNoticesAccessoryAllowed } from '@/features/notices/useNoticesAccessoryAllowed';
 import { TransitPlaceFeed } from '@/features/transit/TransitPlaceFeed';
@@ -39,6 +41,11 @@ import { useTabLayout } from './useTabLayout';
 import { useTabSegments } from './useTabSegments';
 
 const SHEET_VIEWS = { ...MapSheetViews, ...TransitSheetViews } satisfies MapSheetViewTable;
+
+const ROOT_SHEETS = {
+  map: { profile: MAP_SHEET_PROFILES.thisWeekRoot, legacyPosition: null },
+  transit: { profile: MAP_SHEET_PROFILES.transitRoot, legacyPosition: null },
+} satisfies MapRootSheets;
 
 // `Tabs` only finds a `<TabList>` that is its direct child, and this bar sits inside the map host.
 const TRIGGERS = TAB_ORDER.map((tab) => ({ type: 'internal' as const, name: tab, href: `/${tab}` as const }));
@@ -179,6 +186,7 @@ export function SharedMapShell() {
         <TabBarInsetContext.Provider value={barInset}>
           <MapHost
             sheetViews={SHEET_VIEWS}
+            rootSheets={ROOT_SHEETS}
             tabScope="byTab"
             tab={mapTab}
             hiddenFromScreenReader={screenReaderOn}

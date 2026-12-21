@@ -19,12 +19,11 @@ import {
   stopsOf,
   tabBarOverlapOf,
   type DetentMeasure,
-  type RootSheet,
 } from '../../sheet-detents.rules';
 import { framingDetentOf, presentationAt, profileOf } from '../../sheet-stack.rules';
 import type { MapTaskState } from '../../sheet-stack.types';
 import type { MapSheetViewTable } from '../../sheet-views.types';
-import type { MapLayout } from '../../map-host.types';
+import type { MapLayout, MapRootSheets } from '../../map-host.types';
 import type { FitSpace } from './useCameraDriver';
 import { useLocateRowStyle } from './LocateRow';
 import { useLatest } from './useLatest';
@@ -38,7 +37,7 @@ interface UseHostLayoutInputs {
   visibleMapCamera: boolean;
   mapChipRow: boolean;
   transitChipRow: boolean;
-  rootSheets: Partial<Record<MapTabId, RootSheet>>;
+  rootSheets: MapRootSheets;
   coveredTabs: MapLayout['coveredTabs'];
 }
 
