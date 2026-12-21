@@ -154,7 +154,7 @@ export function MapSheetStack({ tab, root }: MapSheetStackProps) {
     <>
       {task.stack.map((entry) => {
         const Tracking = viewOf(registry.views, entry.request.kind)?.Tracking;
-        return Tracking ? <Tracking key={entry.id} tab={tab} entry={entry} /> : null;
+        return Tracking && Tracking !== 'self' ? <Tracking key={entry.id} tab={tab} entry={entry} /> : null;
       })}
       <Sheet
         ref={sheetRef}

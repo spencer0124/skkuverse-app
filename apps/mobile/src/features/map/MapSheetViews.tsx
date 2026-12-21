@@ -24,12 +24,13 @@ export const MapSheetViews = {
     label: 'map.sheet.a11y.place',
     openingOf: (request) => (request.area ? 'max' : 'min'),
     keyOf: toMapSheetKey,
+    Tracking: 'self',
   },
   chip: { ...EVENT_LIST, View: EventListSheet, Tracking: EventListTracking },
 } satisfies Partial<MapSheetViewTable>;
 
 export const MapSheetCards = {
-  skku_building: { presentation: 'over', View: BuildingDetailSheet, keyOf: toMapSheetKey },
-  event: { presentation: 'over', View: EventMapPeekSheet, keyOf: toMapSheetKey },
-  chip: { ...EVENT_LIST, View: EventListSheetTracked },
+  skku_building: { presentation: 'over', View: BuildingDetailSheet, keyOf: toMapSheetKey, Tracking: BuildingSheetTracking },
+  event: { presentation: 'over', View: EventMapPeekSheet, keyOf: toMapSheetKey, Tracking: 'self' },
+  chip: { ...EVENT_LIST, View: EventListSheetTracked, Tracking: 'self' },
 } satisfies Partial<MapSheetViewTable>;

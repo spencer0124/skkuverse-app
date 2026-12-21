@@ -52,7 +52,7 @@ interface MapSheetKindDef<K extends MapSheetKind> {
   keyOf(request: MapSheetRequestOf<K>): string;
   fromPlace?(place: MapSheetPlace): MapSheetRequestOf<K> | null;
   layersFromFeed?: boolean;
-  Tracking?: ComponentType<MapSheetTrackingProps<K>>;
+  Tracking: ComponentType<MapSheetTrackingProps<K>> | 'self';
 }
 
 type SwapPresentation<K extends MapSheetKind> = {

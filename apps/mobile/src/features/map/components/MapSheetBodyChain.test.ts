@@ -11,9 +11,9 @@ const BuildingCard = () => null;
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 
 const VIEWS: Partial<MapSheetViewTable> = {
-  line: { presentation: 'swap', View: LineView, profile: 'route', label: 'transit.sheet.a11y.line', keyOf },
-  bus_stop: { presentation: 'swap', View: StopView, profile: 'place', label: 'transit.sheet.a11y.stop', keyOf },
-  skku_building: { presentation: 'over', View: BuildingCard, keyOf },
+  line: { presentation: 'swap', View: LineView, profile: 'route', label: 'transit.sheet.a11y.line', keyOf, Tracking: 'self' },
+  bus_stop: { presentation: 'swap', View: StopView, profile: 'place', label: 'transit.sheet.a11y.stop', keyOf, Tracking: 'self' },
+  skku_building: { presentation: 'over', View: BuildingCard, keyOf, Tracking: 'self' },
 };
 
 const LINE: MapSheetRequest = { kind: 'line', groupId: 'hssc', source: 'tab' };

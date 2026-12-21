@@ -17,8 +17,8 @@ const BOOTH: MapSheetRequest = { kind: 'event', placeId: 'eskara26-booth-3', sou
 const View = () => null;
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 const VIEWS: Partial<MapSheetViewTable> = {
-  skku_building: { presentation: 'swap', View, profile: 'place', label: 'map.sheet.a11y.list', keyOf },
-  event: { presentation: 'swap', View, profile: 'peek', label: 'map.sheet.a11y.list', keyOf },
+  skku_building: { presentation: 'swap', View, profile: 'place', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
+  event: { presentation: 'swap', View, profile: 'peek', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
 };
 
 function opened(request: MapSheetRequest, detent: MapDetent): MapTaskState {

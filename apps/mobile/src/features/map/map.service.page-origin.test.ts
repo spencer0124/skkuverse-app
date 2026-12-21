@@ -37,8 +37,8 @@ const LINE: MapSheetRequest = { kind: 'line', groupId: 'hssc', source: 'tab' };
 const View = () => null;
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 const VIEWS: Partial<MapSheetViewTable> = {
-  subway_station: { presentation: 'swap', View, profile: 'stop', label: 'map.sheet.a11y.list', keyOf },
-  line: { presentation: 'swap', View, profile: 'route', label: 'map.sheet.a11y.list', keyOf },
+  subway_station: { presentation: 'swap', View, profile: 'stop', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
+  line: { presentation: 'swap', View, profile: 'route', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
 };
 
 function opened(state: MapTaskState, request: MapSheetRequest, origin?: PageOrigin): MapTaskState {

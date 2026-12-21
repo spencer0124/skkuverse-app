@@ -502,12 +502,14 @@ const FED_VIEWS: Partial<MapSheetViewTable> = {
     View: Nothing,
     keyOf: () => 'stop',
     fromPlace: ({ placeId, source, line }: MapSheetPlace) => ({ kind: 'bus_stop', stopId: placeId, source, ...(line && { line }) }),
+    Tracking: 'self',
   },
   subway_station: {
     presentation: 'over',
     View: Nothing,
     keyOf: () => 'station',
     fromPlace: ({ placeId, source }: MapSheetPlace) => ({ kind: 'subway_station', stationId: placeId, source }),
+    Tracking: 'self',
   },
 };
 

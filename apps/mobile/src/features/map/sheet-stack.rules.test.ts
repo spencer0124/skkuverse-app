@@ -37,16 +37,16 @@ const Nothing = () => null;
 const keyOf = (request: MapSheetRequest) => JSON.stringify(request);
 
 const CARDS: Partial<MapSheetViewTable> = {
-  skku_building: { presentation: 'over', View: Nothing, keyOf },
-  event: { presentation: 'over', View: Nothing, keyOf },
-  chip: { presentation: 'swap', View: Nothing, profile: 'list', label: 'map.sheet.a11y.list', keyOf },
+  skku_building: { presentation: 'over', View: Nothing, keyOf, Tracking: 'self' },
+  event: { presentation: 'over', View: Nothing, keyOf, Tracking: 'self' },
+  chip: { presentation: 'swap', View: Nothing, profile: 'list', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
 };
 
 const BODIES: Partial<MapSheetViewTable> = {
-  skku_building: { presentation: 'swap', View: Nothing, profile: 'place', label: 'map.sheet.a11y.building', keyOf },
-  event: { presentation: 'swap', View: Nothing, profile: 'peek', label: 'map.sheet.a11y.place', keyOf },
-  chip: { presentation: 'swap', View: Nothing, profile: 'list', label: 'map.sheet.a11y.list', keyOf },
-  line: { presentation: 'swap', View: Nothing, profile: 'route', label: 'transit.sheet.a11y.line', keyOf },
+  skku_building: { presentation: 'swap', View: Nothing, profile: 'place', label: 'map.sheet.a11y.building', keyOf, Tracking: 'self' },
+  event: { presentation: 'swap', View: Nothing, profile: 'peek', label: 'map.sheet.a11y.place', keyOf, Tracking: 'self' },
+  chip: { presentation: 'swap', View: Nothing, profile: 'list', label: 'map.sheet.a11y.list', keyOf, Tracking: 'self' },
+  line: { presentation: 'swap', View: Nothing, profile: 'route', label: 'transit.sheet.a11y.line', keyOf, Tracking: 'self' },
 };
 
 const SDS = { small: 45, medium: 65 };
