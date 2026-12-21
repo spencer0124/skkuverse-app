@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router/react-navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useSettingsStore } from '@skkuverse/shared';
 import { isPageReturn } from '@/platform/analytics.rules';
-import { readNow, useNow } from '@/platform/clock';
+import { readNowOutsideRender, useNow } from '@/platform/clock';
 import { handleSduiAction } from '@/features/web/web.service';
 import { campusRoutesQueryOptions } from './campus-routes.client';
 import { routeViewSnapshots } from './campus-routes.store';
@@ -42,7 +42,7 @@ export function useRouteDetail(
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      if (isRefetchDue(dataUpdatedAt, readNow())) void refetch();
+      if (isRefetchDue(dataUpdatedAt, readNowOutsideRender())) void refetch();
       return () => setFocused(false);
     }, [dataUpdatedAt, refetch]),
   );

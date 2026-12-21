@@ -31,7 +31,7 @@ export function subscribeForeground(onActive: () => void): () => void {
   return () => subscription.remove();
 }
 
-export function readNow(): number {
+export function readNowOutsideRender(): number {
   return Date.now();
 }
 

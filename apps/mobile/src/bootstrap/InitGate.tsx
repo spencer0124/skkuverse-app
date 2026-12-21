@@ -12,7 +12,7 @@ import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
 import { anonymousSession } from '@/features/auth/auth.service';
 import { isFirstLaunch, track } from '@/platform/analytics';
-import { readNow } from '@/platform/clock';
+import { readNowOutsideRender } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
 import { reload, stageUpdate } from '@/platform/ota';
 import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
@@ -89,7 +89,7 @@ export function InitGate({ children }: { children: ReactNode }) {
         if (!(await ota.applyUpdate())) dispatch({ kind: 'reloadFailed' });
       } else if (step.effect === 'check') {
         await ota.checkAndDownload();
-        event = { kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() };
+        event = { kind: 'checked', at: readNowOutsideRender(), hasStagedBundle: stageUpdate.hasStaged() };
       }
     }
   });
@@ -108,7 +108,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     }, OTA_TIMEOUT_MS);
 
     (async () => {
-      await dispatchOta({ kind: 'launch', at: readNow() });
+      await dispatchOta({ kind: 'launch', at: readNowOutsideRender() });
       if (timedOut) return;
       clearTimeout(timeout);
       dispatch({ kind: 'otaSettled' });
@@ -120,10 +120,10 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') {
-        void dispatchOta({ kind: 'leave', at: readNow() });
+        void dispatchOta({ kind: 'leave', at: readNowOutsideRender() });
       }
       if (state === 'active') {
-        void dispatchOta({ kind: 'return', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
+        void dispatchOta({ kind: 'return', at: readNowOutsideRender(), hasStagedBundle: stageUpdate.hasStaged() });
       }
     });
 

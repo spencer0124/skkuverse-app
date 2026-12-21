@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { useQuery } from '@tanstack/react-query';
-import { readNow } from '@/platform/clock';
+import { readNowOutsideRender } from '@/platform/clock';
 import { miniAppFeedQueryOptions } from '../../web.client';
 import { isFeedRefetchDue } from '../feed.rules';
 
@@ -20,7 +20,7 @@ export function useFocusedMiniAppFeed(
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      if (refetchOnRefocus && isFeedRefetchDue(dataUpdatedAt, readNow())) void refetch();
+      if (refetchOnRefocus && isFeedRefetchDue(dataUpdatedAt, readNowOutsideRender())) void refetch();
       return () => setFocused(false);
     }, [refetchOnRefocus, refetch, dataUpdatedAt]),
   );

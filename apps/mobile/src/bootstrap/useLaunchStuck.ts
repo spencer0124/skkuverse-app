@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { isFirstLaunch, track } from '@/platform/analytics';
-import { readNow } from '@/platform/clock';
+import { readNowOutsideRender } from '@/platform/clock';
 import { launchGates } from './launch-gates.service';
 import { isBehindSplash } from './launch-stuck.rules';
 import { launchStuckWatch } from './launch-stuck.service';
@@ -23,14 +23,14 @@ export function useLaunchStuck(phase: LaunchPhase, splashUp: boolean): void {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = (active: boolean) => {
       clearTimeout(timer);
-      const now = readNow();
+      const now = readNowOutsideRender();
       launchStuckWatch.setActive(now, active);
       const left = launchStuckWatch.msLeft(now);
       if (left !== null) timer = setTimeout(fire, left);
     };
     const fire = () => {
       const params = launchStuckWatch.report({
-        now: readNow(),
+        now: readNowOutsideRender(),
         phase: phaseNow.current,
         spans: launchGates.spans(),
         firstLaunch: isFirstLaunch(),
