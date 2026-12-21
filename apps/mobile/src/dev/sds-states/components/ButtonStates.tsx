@@ -7,6 +7,7 @@ import {
   Txt,
   buttonVariantMap,
   useResolvedScheme,
+  useStaticPressFeedback,
   type ButtonDisplay,
   type ButtonSize,
   type ButtonTone,
@@ -17,7 +18,6 @@ import { Group } from './Group';
 import { Row } from './Row';
 import { useStyles } from './Section';
 import { DARK_BACKDROP_NAME, noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
 import { buttonCatalog, buttonSurfaceToken, txtSlot } from './catalog.rules';
 
 const { tone: TONES, variant: VARIANTS, size: SIZES, display: DISPLAYS } = buttonVariantMap;
@@ -117,7 +117,7 @@ function StaticPressedButton({
 }) {
   const scheme = useResolvedScheme();
   const styles = buttonCatalog.resolve(scheme, { tone, variant, size, display, disabled: false });
-  const press = useStaticPress({ bg: buttonSurfaceToken(tone, variant) });
+  const press = useStaticPressFeedback({ bg: buttonSurfaceToken(tone, variant) });
   const contentScale = display === 'full';
 
   return (

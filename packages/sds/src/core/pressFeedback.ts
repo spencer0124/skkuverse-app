@@ -54,6 +54,14 @@ export function resolvePressFeedback(input: PressFeedbackInput): PressFeedbackPo
   };
 }
 
+export function heldBgToken(
+  bg: PressableBgToken | undefined,
+  policy: PressFeedbackPolicy,
+): BgColorName | undefined {
+  if (bg === undefined) return undefined;
+  return policy.color ? pressedBgToken(bg) : bg;
+}
+
 export function scopeScales(input: Omit<PressFeedbackInput, 'disabled' | 'loading'>): boolean {
   return (
     input.insideScalingPressable ||

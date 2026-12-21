@@ -25,6 +25,7 @@ import {
 import { SdsCurves, SdsDuration, type BgColorName } from '@skkuverse/shared';
 import {
   calculateScaleFeedback,
+  heldBgToken,
   pressedBgToken,
   resolvePressFeedback,
   scopeScales,
@@ -73,6 +74,24 @@ export interface PressFeedback {
   scope: boolean;
 }
 
+type PressPolicyOptions = Pick<UsePressFeedbackOptions, 'bg' | 'feedback' | 'disabled' | 'loading'>;
+
+function usePressPolicy({ bg: requestedBg, feedback = 'both', disabled = false, loading = false }: PressPolicyOptions) {
+  const color = useSemanticColors();
+  const reducedMotion = useReduceMotion();
+  const insideScalingPressable = useContext(PressableScopeContext);
+  const surface = useSurface();
+  const bg = requestedBg === undefined ? undefined : surfaceBg(requestedBg, surface);
+
+  const context = { feedback, hasSurface: bg !== undefined, reducedMotion, insideScalingPressable };
+  return {
+    color,
+    bg,
+    policy: resolvePressFeedback({ ...context, disabled, loading }),
+    scope: scopeScales(context),
+  };
+}
+
 export function usePressFeedback({
   bg: requestedBg,
   disabledBg,
@@ -83,15 +102,7 @@ export function usePressFeedback({
   onPressOut,
   onLayout,
 }: UsePressFeedbackOptions = {}): PressFeedback {
-  const color = useSemanticColors();
-  const reducedMotion = useReduceMotion();
-  const insideScalingPressable = useContext(PressableScopeContext);
-  const surface = useSurface();
-  const bg = requestedBg === undefined ? undefined : surfaceBg(requestedBg, surface);
-
-  const context = { feedback, hasSurface: bg !== undefined, reducedMotion, insideScalingPressable };
-  const policy = resolvePressFeedback({ ...context, disabled, loading });
-  const scope = scopeScales(context);
+  const { color, bg, policy, scope } = usePressPolicy({ bg: requestedBg, feedback, disabled, loading });
   const interactive = !(disabled || loading);
   const animates = policy.color || policy.scale;
 
@@ -162,5 +173,27 @@ export function usePressFeedback({
     surfaceAnimatedStyle,
     targetAnimatedStyle,
     scope,
+  };
+}
+
+export interface StaticPressFeedback {
+  surface: string | undefined;
+  onLayout: (event: LayoutChangeEvent) => void;
+  scaleStyle: ScaleStyle | undefined;
+}
+
+/** `usePressFeedback` held at its pressed end, for a page that has to show that state without a touch. */
+export function useStaticPressFeedback(options: PressPolicyOptions = {}): StaticPressFeedback {
+  const { color, bg, policy } = usePressPolicy(options);
+  const [scale, setScale] = useState(1);
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setScale(calculateScaleFeedback(width, height));
+  }, []);
+  const held = heldBgToken(bg, policy);
+  return {
+    surface: held === undefined ? undefined : color.bg[held],
+    onLayout,
+    scaleStyle: policy.scale ? { transform: [{ scale }] } : undefined,
   };
 }

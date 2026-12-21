@@ -8,7 +8,6 @@ export { buttonSurfaceToken } from '@skkuverse/sds/src/components/button/buttonR
 export { CALLOUT_ROLES, CALLOUT_TEXT } from '@skkuverse/sds/src/components/callout/calloutRecipe';
 export { CHIP_LABEL_TEXT, chipSurface } from '@skkuverse/sds/src/components/chip/chipRecipe';
 export { chipFeedback } from '@skkuverse/sds/src/components/chip/chipState';
-export { resolvePressFeedback } from '@skkuverse/sds/src/core/pressFeedback';
 export { txtSlot } from '@skkuverse/sds/src/components/txt/txtSlot';
 /* eslint-enable no-restricted-imports */
 

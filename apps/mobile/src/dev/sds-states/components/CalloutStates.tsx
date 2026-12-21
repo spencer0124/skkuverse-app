@@ -12,12 +12,12 @@ import {
   calloutVariantMap,
   pressedBgToken,
   useResolvedScheme,
+  useStaticPressFeedback,
   type CalloutTone,
 } from '@skkuverse/sds';
 import { Caption } from './Caption';
 import { Group } from './Group';
 import { noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
 import { CALLOUT_ROLES, CALLOUT_TEXT, calloutCatalog, txtSlot } from './catalog.rules';
 
 const TONES = calloutVariantMap.tone;
@@ -102,7 +102,7 @@ function StaticPressedActionableCallout({
   const scheme = useResolvedScheme();
   const styles = calloutCatalog.resolve(scheme, { tone });
   const surface = CALLOUT_ROLES[tone].surface;
-  const press = useStaticPress({ bg: surface });
+  const press = useStaticPressFeedback({ bg: surface });
   const iconColor = typeof styles.content.color === 'string' ? styles.content.color : undefined;
   const prefixSize = typeof styles.prefixIcon.width === 'number' ? styles.prefixIcon.width : undefined;
   const suffixSize = typeof styles.suffixIcon.width === 'number' ? styles.suffixIcon.width : undefined;

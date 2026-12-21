@@ -6,6 +6,7 @@ import {
   Txt,
   createThemedStyles,
   useSemanticColors,
+  useStaticPressFeedback,
   type PressableBgToken,
   type PressFeedbackKind,
 } from '@skkuverse/sds';
@@ -14,7 +15,6 @@ import { Cell } from './Cell';
 import { Group } from './Group';
 import { Row } from './Row';
 import { noop } from './catalog.constants';
-import { useStaticPress } from './useStaticPress';
 
 const FEEDBACKS: readonly PressFeedbackKind[] = ['both', 'color', 'scale', 'none'];
 
@@ -135,7 +135,7 @@ function StaticPressedSample({
   label: string;
 }) {
   const styles = useStyles();
-  const press = useStaticPress({ bg, feedback });
+  const press = useStaticPressFeedback({ bg, feedback });
   return (
     <View
       onLayout={press.onLayout}
@@ -150,7 +150,7 @@ function StaticPressedSample({
 
 function StaticPressedWideRow() {
   const styles = useStyles();
-  const press = useStaticPress({ bg: 'layerDefault' });
+  const press = useStaticPressFeedback({ bg: 'layerDefault' });
   return (
     <View onLayout={press.onLayout} style={[styles.wideRow, { backgroundColor: press.surface }]}>
       <View style={[styles.wideContent, press.scaleStyle]}>
