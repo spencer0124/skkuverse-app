@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import type { Campus } from '@skkuverse/shared';
 import type { CameraRequestEvent, CameraRequestKind } from '../../camera-request.rules';
 import type { MapPadding } from '../../camera-move.rules';
-import { campusToFollowAtLaunch, launchCameraOf } from '../../launch-camera.rules';
+import { campusToFollowAtLaunch, launchCameraOf, launchFrameStep } from '../../launch-camera.rules';
 import { topEntry } from '../../map-task.rules';
 import type { MapChipCamera, MapConfig, MapTabId } from '../../map-config.types';
 import type { MapTaskState } from '../../sheet-stack.types';
@@ -51,13 +51,19 @@ export function useLaunchFrame({
 
   const framedVisibleMap = useRef(false);
   useEffect(() => {
-    if (!visibleMapKnown || !launch || !mapConfig || framedVisibleMap.current) return;
+    const step = launchFrameStep(framedVisibleMap.current, {
+      visibleMapKnown,
+      launch,
+      campuses: mapConfig?.campuses ?? null,
+      cameraTaken: topEntry(activeTask) !== null || cameraTaken.current,
+    });
+    if (step.kind === 'wait' || step.kind === 'done') return;
     framedVisibleMap.current = true;
-    if (topEntry(activeTask) || cameraTaken.current) return;
-    if (launch.kind === 'user') {
-      const follow = campusToFollowAtLaunch(launch, selectedCampus);
+    if (step.kind === 'leave') return;
+    if (step.launch.kind === 'user') {
+      const follow = campusToFollowAtLaunch(step.launch, selectedCampus);
       if (follow) selectCampus(follow, 'alreadyThere');
-      moveTo(launchCameraOf(launch, mapConfig.campuses, selectedCampus), { request: 'launch' });
+      moveTo(launchCameraOf(step.launch, step.campuses, selectedCampus), { request: 'launch' });
       showUserLocation();
       return;
     }

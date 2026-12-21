@@ -69,3 +69,23 @@ export function campusToFollowAtLaunch(launch: LaunchCamera, selectedCampus: Cam
   if (launch.kind !== 'user' || launch.campus === null || launch.campus === selectedCampus) return null;
   return launch.campus;
 }
+
+export type LaunchFrameStep =
+  | { kind: 'wait' }
+  | { kind: 'done' }
+  | { kind: 'leave' }
+  | { kind: 'frame'; launch: LaunchCamera; campuses: readonly CampusDef[] };
+
+export function launchFrameStep(
+  framed: boolean,
+  { visibleMapKnown, launch, campuses, cameraTaken }: {
+    visibleMapKnown: boolean;
+    launch: LaunchCamera | null;
+    campuses: readonly CampusDef[] | null;
+    cameraTaken: boolean;
+  },
+): LaunchFrameStep {
+  if (framed) return { kind: 'done' };
+  if (!visibleMapKnown || !launch || !campuses) return { kind: 'wait' };
+  return cameraTaken ? { kind: 'leave' } : { kind: 'frame', launch, campuses };
+}

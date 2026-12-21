@@ -8,7 +8,9 @@ import {
   campusToFollowAtLaunch,
   decideLaunchCamera,
   launchCameraOf,
+  launchFrameStep,
   launchNearbyOf,
+  type LaunchCamera,
 } from './launch-camera.rules';
 import { DEFAULT_CAMPUS_RADIUS_M } from './map.constants';
 import { NEAR_SERVED_PLACE_M } from './camera.constants';
@@ -203,4 +205,28 @@ describe('the map tab opening around the launch camera', () => {
       for (const layer of buildingLayers) expect(zoom).toBeGreaterThanOrEqual(layer.style?.minZoom ?? 0);
     },
   );
+});
+
+describe('launchFrameStep — the launch frames the visible map once, after everything it needs is known', () => {
+  const AT_CAMPUS: LaunchCamera = { kind: 'campus' };
+  const campuses = [campus('hssc'), campus('nsc')];
+  const ready = { visibleMapKnown: true, launch: AT_CAMPUS, campuses, cameraTaken: false };
+
+  it('waits for the visible map, the launch decision and the config, each on its own', () => {
+    expect(launchFrameStep(false, { ...ready, visibleMapKnown: false })).toEqual({ kind: 'wait' });
+    expect(launchFrameStep(false, { ...ready, launch: null })).toEqual({ kind: 'wait' });
+    expect(launchFrameStep(false, { ...ready, campuses: null })).toEqual({ kind: 'wait' });
+  });
+
+  it('frames with the launch decision and the campuses once all three are known', () => {
+    expect(launchFrameStep(false, ready)).toEqual({ kind: 'frame', launch: AT_CAMPUS, campuses });
+  });
+
+  it('leaves the camera alone when a sheet or the user has it by then, and still counts the launch as spent', () => {
+    expect(launchFrameStep(false, { ...ready, cameraTaken: true })).toEqual({ kind: 'leave' });
+  });
+
+  it('never frames twice', () => {
+    expect(launchFrameStep(true, ready)).toEqual({ kind: 'done' });
+  });
 });
