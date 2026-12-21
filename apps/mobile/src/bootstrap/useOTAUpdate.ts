@@ -7,7 +7,7 @@ interface OTAUpdateState {
   isReadyToReload: boolean;
   error: Error | null;
   checkAndDownload: () => Promise<boolean>;
-  applyUpdate: () => Promise<boolean>;
+  applyUpdate: () => Promise<void>;
 }
 
 export function useOTAUpdate(): OTAUpdateState {
@@ -47,14 +47,11 @@ export function useOTAUpdate(): OTAUpdateState {
     }
   }, []);
 
-  const applyUpdate = useCallback(async (): Promise<boolean> => {
-    if (__DEV__ || !stageUpdate.hasStaged()) return false;
+  const applyUpdate = useCallback(async () => {
+    if (__DEV__) return;
     try {
       await reload();
-      return true;
-    } catch {
-      return false;
-    }
+    } catch {}
   }, []);
 
   return {
