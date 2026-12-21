@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Documentation
 
-**Before writing or editing any document, read `docs/README.md`**, the SSOT for the writing rules: a doc holds only what the code cannot say, its frontmatter, kebab-case names, and pointing at the source of a value rather than copying it. `yarn lint:md`, chained into `yarn lint`, runs `.markdownlint.jsonc`, and the CI `prose` job runs Vale with `.vale.ini`. `docs/`, `README.md` and this file are English by fleet policy; Korean product copy carries a `conventions:allow-korean` marker on its line.
+**Before writing or editing any document, read `docs/README.md`**, the SSOT for the writing rules: a doc holds only what the code cannot say, its frontmatter, kebab-case names, and pointing at the source of a value rather than copying it. `yarn lint:md`, chained into `yarn lint`, runs `.markdownlint.jsonc`, and the CI `prose` job runs Vale with `.vale.ini`. `docs/`, `README.md` and this file are English by fleet policy; Korean product copy carries a `conventions:allow-korean` marker on its line. The exception is `docs/decisions/`, where Korean is allowed: its ADRs are Korean decision cards that start from `docs/decisions/_template.md`.
 
 Skkuverse is the SKKU campus app, a **Yarn workspaces monorepo**: the Expo app in `apps/mobile/`, and `packages/shared`, `packages/sds` and `packages/bridge` (`README.md` has the layout). Every browser surface, the pages the app loads in a web view and the admin console, lives in skkuverse-web, a repository outside this one (umbrella ADR 0005, also outside this repository).
 
