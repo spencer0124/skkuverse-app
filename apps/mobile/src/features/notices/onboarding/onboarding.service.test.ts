@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore, type Campus } from '@skkuverse/shared';
 import {
   finalizeOnboardingAccepted,
-  seedOnboardingPreferences,
+  seedOnboardingDeclined,
 } from '@/features/notifications/notifications.service';
 import { commitOnboarding } from './onboarding.service';
 
@@ -12,7 +12,7 @@ vi.mock('@skkuverse/shared', async (importOriginal) => ({
 }));
 vi.mock('@/features/notifications/notifications.service', () => ({
   finalizeOnboardingAccepted: vi.fn(),
-  seedOnboardingPreferences: vi.fn(),
+  seedOnboardingDeclined: vi.fn(),
 }));
 
 const pickerSelections = { dept: ['cse', 'ee'] };
@@ -25,7 +25,7 @@ const choices: { campus: Campus; primaryDeptId: string; interestDeptIds: string[
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(finalizeOnboardingAccepted).mockResolvedValue(undefined);
-  vi.mocked(seedOnboardingPreferences).mockResolvedValue(undefined);
+  vi.mocked(seedOnboardingDeclined).mockResolvedValue(undefined);
   useSettingsStore.setState({
     onboardingCompleted: false,
     preferredCampus: 'nsc',
@@ -39,7 +39,7 @@ describe('commitOnboarding', () => {
     await commitOnboarding({ uid: 'u1', decision: 'finalize', pickerSelections, ...choices });
 
     expect(finalizeOnboardingAccepted).toHaveBeenCalledWith('u1', pickerSelections);
-    expect(seedOnboardingPreferences).not.toHaveBeenCalled();
+    expect(seedOnboardingDeclined).not.toHaveBeenCalled();
     expect(useSettingsStore.getState()).toMatchObject({
       onboardingCompleted: true,
       preferredCampus: 'hssc',
@@ -51,10 +51,7 @@ describe('commitOnboarding', () => {
   it('seeds a declined account with notifications off and finalized in one write', async () => {
     await commitOnboarding({ uid: 'u1', decision: 'seed-declined', pickerSelections, ...choices });
 
-    expect(seedOnboardingPreferences).toHaveBeenCalledWith('u1', pickerSelections, {
-      enabled: false,
-      finalize: true,
-    });
+    expect(seedOnboardingDeclined).toHaveBeenCalledWith('u1', pickerSelections);
     expect(finalizeOnboardingAccepted).not.toHaveBeenCalled();
     expect(useSettingsStore.getState().onboardingCompleted).toBe(true);
   });
@@ -63,7 +60,7 @@ describe('commitOnboarding', () => {
     'leaves onboarding open when the %s write fails',
     async (decision) => {
       vi.mocked(finalizeOnboardingAccepted).mockRejectedValue(new Error('write failed'));
-      vi.mocked(seedOnboardingPreferences).mockRejectedValue(new Error('write failed'));
+      vi.mocked(seedOnboardingDeclined).mockRejectedValue(new Error('write failed'));
 
       await expect(
         commitOnboarding({ uid: 'u1', decision, pickerSelections, ...choices }),

@@ -1,7 +1,7 @@
 import { useSettingsStore, withRetry, type Campus } from '@skkuverse/shared';
 import {
   finalizeOnboardingAccepted,
-  seedOnboardingPreferences,
+  seedOnboardingDeclined,
 } from '@/features/notifications/notifications.service';
 import type { OnboardingCompletionDecision } from './completion.rules';
 
@@ -25,9 +25,7 @@ export async function commitOnboarding({
   if (decision === 'finalize') {
     await withRetry(() => finalizeOnboardingAccepted(uid, pickerSelections));
   } else {
-    await withRetry(() =>
-      seedOnboardingPreferences(uid, pickerSelections, { enabled: false, finalize: true }),
-    );
+    await withRetry(() => seedOnboardingDeclined(uid, pickerSelections));
   }
   useSettingsStore.getState().completeOnboarding({ campus, primaryDeptId, interestDeptIds });
 }

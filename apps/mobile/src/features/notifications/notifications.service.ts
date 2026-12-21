@@ -149,13 +149,18 @@ export async function setMiniAppSubscribed(
   await updatePrefsWithSelfHeal(uid, mutation);
 }
 
-export async function seedOnboardingPreferences(
+const ONBOARDING_SEEDS = {
+  intent: { noticesEnabled: true, finalize: false },
+  declined: { noticesEnabled: false, finalize: true },
+  accepted: { noticesEnabled: true, finalize: true },
+} as const;
+
+async function writeOnboardingPreferences(
   uid: string,
   pickerSelections: Record<string, string[]>,
-  opts: { enabled?: boolean; finalize?: boolean } = { enabled: true, finalize: true },
+  seedKind: keyof typeof ONBOARDING_SEEDS,
 ): Promise<void> {
-  const noticesEnabled = opts.enabled ?? true;
-  const finalize = opts.finalize ?? true;
+  const { noticesEnabled, finalize } = ONBOARDING_SEEDS[seedKind];
   await primeAppCheck();
 
   const existing = await getPreferences(uid);
@@ -197,6 +202,14 @@ export async function seedOnboardingPreferences(
   await updateDoc(prefsRef(uid), updates);
 }
 
+export function seedOnboardingIntent(uid: string, pickerSelections: Record<string, string[]>): Promise<void> {
+  return writeOnboardingPreferences(uid, pickerSelections, 'intent');
+}
+
+export function seedOnboardingDeclined(uid: string, pickerSelections: Record<string, string[]>): Promise<void> {
+  return writeOnboardingPreferences(uid, pickerSelections, 'declined');
+}
+
 export async function finalizeOnboardingAccepted(
   uid: string,
   pickerSelections: Record<string, string[]>,
@@ -204,10 +217,7 @@ export async function finalizeOnboardingAccepted(
   const existing = await getPreferences(uid);
   if (existing?.onboardedAt != null) return;
   if (!existing) {
-    await seedOnboardingPreferences(uid, pickerSelections, {
-      enabled: true,
-      finalize: true,
-    });
+    await writeOnboardingPreferences(uid, pickerSelections, 'accepted');
     return;
   }
   await primeAppCheck();

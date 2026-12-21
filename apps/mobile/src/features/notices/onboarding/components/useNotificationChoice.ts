@@ -7,7 +7,7 @@ import {
   authStore,
   withRetry,
 } from '@skkuverse/shared';
-import { seedOnboardingPreferences } from '@/features/notifications/notifications.service';
+import { seedOnboardingIntent } from '@/features/notifications/notifications.service';
 import { checkPermission } from '@/platform/messaging';
 import {
   registerCurrentDeviceForNotifications,
@@ -58,12 +58,7 @@ export function useNotificationChoice({
         tabsConfig,
       });
       try {
-        await withRetry(() =>
-          seedOnboardingPreferences(uid, picker, {
-            enabled: true,
-            finalize: false,
-          }),
-        );
+        await withRetry(() => seedOnboardingIntent(uid, picker));
       } catch (err) {
         logHandledError('onboarding/seed-intent', err);
         Alert.alert(t('onboarding.seedErrorTitle'), t('onboarding.seedErrorMessage'));
