@@ -4,18 +4,12 @@ import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TAB_PHOSPHOR_GLYPHS } from '../src/bootstrap/tab-glyphs.constants.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '../../..');
 const PHOSPHOR_ASSETS = resolve(REPO_ROOT, 'node_modules/@phosphor-icons/core/assets');
 const OUT_DIR = resolve(__dirname, '../assets/tab-icons');
-
-const ICONS = [
-  { tab: 'squares-four', phosphor: 'squares-four', scale: 1 },
-  { tab: 'megaphone-simple', phosphor: 'megaphone-simple', scale: 1 },
-  { tab: 'map-trifold', phosphor: 'map-trifold', scale: 1 },
-  { tab: 'bus', phosphor: 'bus', scale: 0.86 },
-];
 
 const PHOSPHOR_BOX = 256;
 
@@ -40,7 +34,7 @@ const VARIANTS = [
 ];
 
 let count = 0;
-for (const { tab, phosphor, scale } of ICONS) {
+for (const { phosphor, scale } of Object.values(TAB_PHOSPHOR_GLYPHS)) {
   for (const variant of VARIANTS) {
     const svgPath = resolve(
       PHOSPHOR_ASSETS,
@@ -53,7 +47,7 @@ for (const { tab, phosphor, scale } of ICONS) {
     for (const density of [1, 2, 3]) {
       const size = BASE_SIZE * density;
       const densitySuffix = density === 1 ? '' : `@${density}x`;
-      const outName = `${tab}${variant.suffix}${densitySuffix}.png`;
+      const outName = `${phosphor}${variant.suffix}${densitySuffix}.png`;
       const outPath = resolve(OUT_DIR, outName);
 
       const resvg = new Resvg(tinted, {
