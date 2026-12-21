@@ -10,7 +10,6 @@ import {
   logReviewPromptPositive,
   logReviewPromptShown,
 } from '@/platform/analytics';
-import { DEV_ALWAYS_SHOW } from './feedback.constants';
 import { shouldShowReviewPrompt, type ReviewPromptReason } from './review-prompt.rules';
 
 export interface UseReviewPromptOptions {
@@ -50,7 +49,7 @@ export function useReviewPrompt({
   const triggerIfEligible = useCallback(
     (count: number) => {
       const store = useEngagementStore.getState();
-      if (!DEV_ALWAYS_SHOW && !shouldShowReviewPrompt(store, reason, Date.now(), minInstallAgeMs)) {
+      if (!shouldShowReviewPrompt(store, reason, Date.now(), minInstallAgeMs)) {
         return;
       }
       markPromptShown(reason);

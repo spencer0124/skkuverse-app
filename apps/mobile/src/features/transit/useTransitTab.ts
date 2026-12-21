@@ -4,7 +4,7 @@ import { useEngagementStore, useT } from '@skkuverse/shared';
 import { handleSduiAction } from '@/features/web/web.service';
 import { firstTransitTapMs, track } from '@/platform/analytics';
 import { useReviewPrompt } from '@/features/feedback/useReviewPrompt';
-import { DEV_ALWAYS_SHOW, SEVEN_DAYS_MS } from '@/features/feedback/feedback.constants';
+import { SEVEN_DAYS_MS } from '@/features/feedback/feedback.constants';
 import { useTransitGroups } from './components/useTransitGroups';
 import { useTransitLoadError } from './components/useTransitLoadError';
 import { useTransitLayout } from './useTransitLayout';
@@ -39,9 +39,7 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
   useFocusEffect(
     useCallback(() => {
       const store = useEngagementStore.getState();
-      const eligible =
-        DEV_ALWAYS_SHOW ||
-        (store.shuttlePromptArmed && store.injaShuttleVisitCount >= SHUTTLE_VISIT_THRESHOLD);
+      const eligible = store.shuttlePromptArmed && store.injaShuttleVisitCount >= SHUTTLE_VISIT_THRESHOLD;
       if (eligible) {
         triggerShuttleReview(store.injaShuttleVisitCount);
       }

@@ -13,7 +13,6 @@ import {
 } from './notices.repository';
 import { logBookmarkSave, logBookmarkUnsave } from '@/platform/analytics';
 import { logHandledError } from '@/platform/crashlytics';
-import { DEV_ALWAYS_SHOW } from '@/features/feedback/feedback.constants';
 import { classifyBookmarkToggleError } from './bookmark-errors.rules';
 import type { NoticeDetail } from './notices.types';
 
@@ -105,7 +104,7 @@ export function useBookmark(
         const opts = optsRef.current;
         if (!opts?.onReviewEligible) return;
         const count = Object.keys(useBookmarkStore.getState().entries).length;
-        if (!DEV_ALWAYS_SHOW && count < MIN_BOOKMARKS_FOR_REVIEW_PROMPT) return;
+        if (count < MIN_BOOKMARKS_FOR_REVIEW_PROMPT) return;
         const onReviewEligible = opts.onReviewEligible;
         afterBookmarkIconFlip(() => onReviewEligible(count));
       }
