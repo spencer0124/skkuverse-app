@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useReducer, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewProps } from 'react-native-webview';
@@ -7,6 +7,7 @@ import { ResultSection, createThemedStyles } from '@skkuverse/sds';
 import { useT } from '@skkuverse/shared';
 import type { GamePage } from '../../games.types';
 import type { GamePageMessage } from '../host.rules';
+import { useLatest } from '../useLatest';
 import {
   hostedBootstrapScript,
   hostedLink,
@@ -65,10 +66,7 @@ export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
   const bootstrap = useMemo(() => hostedBootstrapScript(viewport, origin), [viewport, origin]);
   const [load, dispatchLoad] = useReducer(pageLoadAfter, initialPageLoad);
 
-  const latest = useRef({ bootstrap, onMessage, onLayout });
-  useLayoutEffect(() => {
-    latest.current = { bootstrap, onMessage, onLayout };
-  });
+  const latest = useLatest({ bootstrap, onMessage, onLayout });
   const link = useMemo(
     () =>
       hostedLink({
@@ -78,7 +76,7 @@ export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
         onMessage: (m) => latest.current.onMessage(m),
         onLayout: (rect) => latest.current.onLayout(rect),
       }),
-    [origin],
+    [origin, latest],
   );
 
   const delivered = useRef(viewport);

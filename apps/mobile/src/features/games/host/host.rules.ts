@@ -76,37 +76,50 @@ export function initialSession(): SessionState {
 const close = (s: SessionState): SessionState =>
   s.offer === 'none' || s.offer === 'unavailable' ? s : { ...s, offer: 'closed' };
 
+const hasCrashOnScreen = (s: SessionState): boolean => s.phase === 'crashed' && s.over !== null;
+
+function readyPage(s: SessionState): SessionState {
+  const pageReloadedUnderCrash = hasCrashOnScreen(s);
+  return pageReloadedUnderCrash ? close(s) : { ...s, phase: 'ready' };
+}
+
+function crashFrom(s: SessionState, over: GameOver): SessionState {
+  const repeatOfCrashOnScreen = hasCrashOnScreen(s);
+  if (repeatOfCrashOnScreen) return s;
+  return { ...s, phase: 'crashed', over, offer: over.revivesLeft > 0 ? 'open' : 'closed' };
+}
+
+function armRun(s: SessionState, run: ArmedRun): SessionState {
+  const claimedOverToAnotherAccount = s.run?.id === run.id && s.run.uid !== run.uid;
+  return claimedOverToAnotherAccount ? { ...s, run, submission: { status: 'idle' } } : { ...s, run };
+}
+
+function restartAtTitle(s: SessionState): SessionState {
+  const phase = s.phase === 'crashed' ? 'ready' : s.phase;
+  return { ...s, phase, over: null, run: null, offer: 'none', submission: { status: 'idle' } };
+}
+
 export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
   switch (e.type) {
     case 'page': {
       const m = e.message;
       switch (m.type) {
         case 'game:ready':
-          if (s.phase === 'crashed' && s.over) return close(s);
-          return { ...s, phase: 'ready' };
+          return readyPage(s);
         case 'game:phase':
           return m.phase === 'running' ? { ...s, phase: m.phase, over: null, offer: 'none' } : { ...s, phase: m.phase };
         case 'game:over': {
-          if (s.phase === 'crashed' && s.over) return s;
           const { type: _type, ...over } = m;
-          return { ...s, phase: 'crashed', over, offer: over.revivesLeft > 0 ? 'open' : 'closed' };
+          return crashFrom(s, over);
         }
         default:
           return s;
       }
     }
     case 'runArmed':
-      if (s.run?.id === e.run.id && s.run.uid !== e.run.uid) return { ...s, run: e.run, submission: { status: 'idle' } };
-      return { ...s, run: e.run };
+      return armRun(s, e.run);
     case 'restart':
-      return {
-        ...s,
-        phase: s.phase === 'crashed' ? 'ready' : s.phase,
-        over: null,
-        run: null,
-        offer: 'none',
-        submission: { status: 'idle' },
-      };
+      return restartAtTitle(s);
     case 'reviveStarted':
       return s.offer === 'open' ? { ...s, offer: 'watching' } : s;
     case 'reviveFailed':
@@ -132,6 +145,15 @@ export function sessionReducer(s: SessionState, e: SessionEvent): SessionState {
 
 export function canRetrySubmit(s: SessionState): boolean {
   return s.phase === 'crashed' && !!s.over && !!s.run && s.submission.status === 'failed' && s.submission.reason === 'network';
+}
+
+export function isSettled(s: SessionState): boolean {
+  const { status } = s.submission;
+  return status === 'submitted' || status === 'notImproved' || (status === 'failed' && !canRetrySubmit(s));
+}
+
+export function isStuckOnStep(s: SessionState, step: 'signIn' | 'setup' | null, stillNeeded: 'signIn' | 'setup' | null): boolean {
+  return s.submission.status === 'idle' && step !== null && stillNeeded === step;
 }
 
 export type PageRun = 'idle' | 'live' | 'ended';

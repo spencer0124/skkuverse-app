@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@skkuverse/shared';
 import type { FirstPartyGame, ResultDetail } from './games.types';
 
-const SUIKA_FRUIT_NAME_KEYS: readonly TranslationKey[] = [
+const SUIKA_FRUIT_NAME_KEY_BY_TIER: readonly TranslationKey[] = [
   'game.suikaGame.fruit.ginkgo',
   'game.suikaGame.fruit.strawberry',
   'game.suikaGame.fruit.grape',
@@ -15,9 +15,9 @@ const SUIKA_FRUIT_NAME_KEYS: readonly TranslationKey[] = [
   'game.suikaGame.fruit.watermelon',
 ];
 
-const BUILDING_STACK_CAMPUS_KEYS: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc'];
+const BUILDING_STACK_CAMPUS_KEY_BY_INDEX: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc'];
 
-const BIGGER_BUILDING_CAMPUS_KEYS: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc', 'game.biggerBuilding.campusBoth'];
+const BIGGER_BUILDING_CAMPUS_KEY_BY_INDEX: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc', 'game.biggerBuilding.campusBoth'];
 
 function formatTime(ms: number): string {
   const centis = Math.floor(Math.max(0, ms) / 10);
@@ -92,7 +92,7 @@ const CONFIG = {
     leaderboard: null,
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
-      const fruit = stats.biggestTier === undefined ? undefined : SUIKA_FRUIT_NAME_KEYS[stats.biggestTier];
+      const fruit = stats.biggestTier === undefined ? undefined : SUIKA_FRUIT_NAME_KEY_BY_TIER[stats.biggestTier];
       if (fruit) rows.push({ labelKey: 'game.suikaGame.biggestTier', value: t(fruit) });
       if (stats.merges !== undefined) rows.push({ labelKey: 'game.suikaGame.merges', value: t('game.suikaGame.mergesValue', stats.merges) });
       if (stats.watermelons) rows.push({ labelKey: 'game.suikaGame.watermelons', value: t('game.suikaGame.watermelonsValue', stats.watermelons) });
@@ -116,7 +116,7 @@ const CONFIG = {
       if (stats.perfects !== undefined) rows.push({ labelKey: 'game.buildingStack.perfects', value: t('game.buildingStack.perfectsValue', stats.perfects) });
       if (stats.bestCombo !== undefined) rows.push({ labelKey: 'game.buildingStack.bestCombo', value: t('game.buildingStack.bestComboValue', stats.bestCombo) });
       if (stats.stage !== undefined) rows.push({ labelKey: 'game.buildingStack.stage', value: t('game.buildingStack.stageValue', stats.stage) });
-      const campus = stats.campus === undefined ? undefined : BUILDING_STACK_CAMPUS_KEYS[stats.campus];
+      const campus = stats.campus === undefined ? undefined : BUILDING_STACK_CAMPUS_KEY_BY_INDEX[stats.campus];
       if (campus) rows.push({ labelKey: 'game.buildingStack.campus', value: t(campus) });
       return rows;
     },
@@ -135,7 +135,7 @@ const CONFIG = {
     leaderboard: null,
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
-      const campus = stats.campus === undefined ? undefined : BIGGER_BUILDING_CAMPUS_KEYS[stats.campus];
+      const campus = stats.campus === undefined ? undefined : BIGGER_BUILDING_CAMPUS_KEY_BY_INDEX[stats.campus];
       if (campus) rows.push({ labelKey: 'game.biggerBuilding.campus', value: t(campus) });
       if (stats.total !== undefined) rows.push({ labelKey: 'game.biggerBuilding.total', value: t('game.biggerBuilding.totalValue', stats.total) });
       return rows;

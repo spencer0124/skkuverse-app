@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AppState, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -33,22 +33,24 @@ import {
   isFinal,
   pageRunAfter,
   sessionReducer,
+  type GameOver,
   type GamePageMessage,
 } from './host.rules';
 import { GameShell, type GameShellHandle } from './components/GameShell';
 import { useAutoSubmit } from './components/useAutoSubmit';
+import { useAdvanceAfterDetour } from './components/useDetour';
 import { usePlayTracking } from './components/usePlayTracking';
 import { useRankPrompt } from './components/useRankPrompt';
 import { useResultLine } from './components/useResultLine';
 import { useReviveOffer } from './components/useReviveOffer';
 import { useGameScreen } from './useGameScreen';
+import { useLatest } from './useLatest';
 
 const CONTROLS_MS = 2500;
 const REARM_AFTER_MS = 10 * 60 * 1000;
 const PANEL_DELAY_MS = 600;
 const BOARD_LIMIT = 5;
 const NO_BEST = 0;
-const SETTLE_VIEW_MS = 1800;
 const ACTION_SIZE = 40;
 const RESET_ACK_MS = 1000;
 
@@ -64,16 +66,13 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const insets = useSafeAreaInsets();
   const shell = useRef<GameShellHandle>(null);
   const [session, dispatch] = useReducer(sessionReducer, undefined, initialSession);
-  const sessionRef = useRef(session);
-  useLayoutEffect(() => {
-    sessionRef.current = session;
-  });
+  const sessionRef = useLatest(session);
   const { uid, isAnonymous, email, readUid, startRun, getHighScore, setHighScore, getSoundOn, setSoundOn } = useGameScreen();
   const [hi, setHi] = useState(() => getHighScore(gameId));
   const [soundOn, setSoundOnState] = useState(getSoundOn);
   const [newBest, setNewBest] = useState(false);
   const [showControls, setShowControls] = useState(false);
-  const [panelVisible, setPanelVisible] = useState(false);
+  const [panelShownFor, setPanelShownFor] = useState<GameOver | null>(null);
   const [appActive, setAppActive] = useState(true);
 
   const profile = useUserProfile(uid && !isAnonymous ? uid : null);
@@ -167,7 +166,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
           break;
       }
     },
-    [arm, ensureArmed, gameId, game.score.order, game.sound, logGame, startPlay, endPlay, offerAgain, getHighScore, getSoundOn, setHighScore],
+    [arm, ensureArmed, gameId, game.score.order, game.sound, logGame, startPlay, endPlay, offerAgain, getHighScore, getSoundOn, setHighScore, sessionRef],
   );
 
   useEffect(() => {
@@ -176,13 +175,13 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     return () => clearTimeout(id);
   }, [showControls]);
 
-  const crashShown = session.phase === 'crashed' && !!session.over;
-  if (!crashShown && panelVisible) setPanelVisible(false);
+  const crashOnScreen = session.phase === 'crashed' ? session.over : null;
+  const panelVisible = crashOnScreen !== null && panelShownFor === crashOnScreen;
   useEffect(() => {
-    if (!crashShown) return;
-    const id = setTimeout(() => setPanelVisible(true), PANEL_DELAY_MS);
+    if (!crashOnScreen) return;
+    const id = setTimeout(() => setPanelShownFor(crashOnScreen), PANEL_DELAY_MS);
     return () => clearTimeout(id);
-  }, [crashShown, session.over]);
+  }, [crashOnScreen]);
 
   const focused = useIsFocused();
   useEffect(() => {
@@ -205,27 +204,14 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     shell.current?.send({ type: 'sound', on });
   };
 
-  const { detour, resetDetour, needsFor } = auto;
-  const toTitleLater = useEffectEvent(toTitle);
-  useEffect(() => {
-    if (detour.state !== 'back' || !focused) return;
-    if (detour.runId !== session.run?.id) {
-      resetDetour();
-      return;
-    }
-    const status = session.submission.status;
-    const settled = status === 'submitted' || status === 'notImproved' || (status === 'failed' && !canRetrySubmit(session));
-    const stuck = status === 'idle' && detour.step !== null && needsFor(session) === detour.step;
-    if (!settled && !stuck) return;
-    const id = setTimeout(
-      () => {
-        resetDetour();
-        toTitleLater();
-      },
-      settled ? SETTLE_VIEW_MS : 0,
-    );
-    return () => clearTimeout(id);
-  }, [detour, focused, session, needsFor, resetDetour]);
+  useAdvanceAfterDetour({
+    detour: auto.detour,
+    resetDetour: auto.resetDetour,
+    session,
+    needsFor: auto.needsFor,
+    focused,
+    advance: toTitle,
+  });
 
   const navigation = useNavigation();
   const settleNow = auto.settleNow;
@@ -235,7 +221,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
         const s = sessionRef.current;
         if (s.phase === 'crashed' && s.over) settleNow(isFinal(s) ? s : sessionReducer(s, { type: 'finalize' }));
       }),
-    [navigation, settleNow],
+    [navigation, settleNow, sessionRef],
   );
 
   const pauses = game.pauses;
@@ -248,7 +234,7 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
         return true;
       });
       return () => sub.remove();
-    }, [pauses]),
+    }, [pauses, sessionRef]),
   );
 
   const openBoard = () => {

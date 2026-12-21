@@ -1,8 +1,9 @@
-import { useCallback, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
+import { useCallback, useRef, useState, type Dispatch, type RefObject } from 'react';
 import { useT } from '@skkuverse/shared';
 import type { GameAction } from '@/platform/analytics.types';
 import { signInErrorMessageKey, type GoogleSignInErrorCode } from '@/features/auth/auth.service';
 import type { SessionEvent, SessionState } from '../host.rules';
+import { useLatest } from '../useLatest';
 
 interface UseRankPromptInputs {
   sessionRef: RefObject<SessionState>;
@@ -18,10 +19,7 @@ export function useRankPrompt({ sessionRef, dispatch, needsFor, signIn, pickNick
   const { t } = useT();
   const [prompt, setPrompt] = useState<{ variant: 'signIn' | 'setup'; busy: boolean; error: string | null } | null>(null);
   // `onDismiss` also fires after a close in code, with a handler from a render that still showed the sheet.
-  const promptRef = useRef(prompt);
-  useLayoutEffect(() => {
-    promptRef.current = prompt;
-  });
+  const promptRef = useLatest(prompt);
   const signInInFlight = useRef(false);
   const offeredBoard = useRef(false);
   const offerAgain = useCallback(() => {

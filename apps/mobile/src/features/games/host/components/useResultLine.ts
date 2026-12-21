@@ -19,15 +19,19 @@ interface UseResultLineInputs {
   profile: ProfileState;
 }
 
+function useFollowWhile<T>(value: T, following: boolean): T | null {
+  const [held, setHeld] = useState<T | null>(null);
+  if (following && held !== value) setHeld(value);
+  return held;
+}
+
 export function useResultLine({ gameId, session, panelVisible, myBest, uid, email, profile }: UseResultLineInputs) {
   const { t, tpl } = useT();
   const { score: { order }, leaderboard } = FIRST_PARTY_GAMES[gameId];
   const ranked = leaderboard !== null;
   const { over, submission } = session;
-  const [before, setBefore] = useState<PlacedEntry | null>(null);
-  if (session.phase === 'crashed' && submission.status === 'idle' && before !== myBest) {
-    setBefore(myBest);
-  }
+  const crashUnsettled = session.phase === 'crashed' && submission.status === 'idle';
+  const before = useFollowWhile(myBest, crashUnsettled);
   const predictedRank = useRankOf(gameId, toPredictedScore({ over, submission, before, myBest, order, ranked })).data ?? null;
 
   const [promoted, setPromoted] = useState(false);

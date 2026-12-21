@@ -1,11 +1,11 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { GameId } from './games.constants';
-import { leaderboardKey, orderOf, STALE_MS, type BoardReadOptions } from './board-query.rules';
+import { leaderboardKeyPrefix, orderOf, STALE_MS, type BoardReadOptions } from './board-query.rules';
 import type { BoardEntry } from './leaderboard.rules';
 import { myEntry, rankOf } from './games.repository';
 
 const myBestQuery = (gameId: GameId, uid: string | null, options: BoardReadOptions = {}) => ({
-  queryKey: [...leaderboardKey(gameId), 'me', uid],
+  queryKey: [...leaderboardKeyPrefix(gameId), 'me', uid],
   enabled: uid !== null,
   queryFn: async (): Promise<{ entry: BoardEntry; rank: number } | null> => {
     const entry = await myEntry(gameId, uid!);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
 import { getAuth, getIdToken } from '@react-native-firebase/auth';
 import { useAuthStore } from '@skkuverse/shared';
 import { logHandledError } from '@/platform/crashlytics';
@@ -31,6 +31,7 @@ import {
   type SubmitDecision,
 } from '../host.rules';
 import { claimRunOver, submitResult } from '../host.service';
+import { useLatest } from '../useLatest';
 import { useDetour } from './useDetour';
 
 export function useAutoSubmit(input: {
@@ -50,10 +51,7 @@ export function useAutoSubmit(input: {
 
   const attempted = useRef(new Set<string>());
   const lastSent = useRef<{ runId: string; entry: EntryFields; validator: string | null } | null>(null);
-  const sessionRef = useRef(session);
-  useLayoutEffect(() => {
-    sessionRef.current = session;
-  });
+  const sessionRef = useLatest(session);
   const [signingIn, setSigningIn] = useState(false);
 
   const decide = useCallback(
@@ -133,41 +131,41 @@ export function useAutoSubmit(input: {
     if (!sent || s.run?.id !== sent.runId || !canRetrySubmit(s) || attempted.current.has(sent.runId)) return;
     dispatch({ type: 'submitRetry', runId: sent.runId });
     void send(sent);
-  }, [dispatch, send]);
+  }, [dispatch, send, sessionRef]);
 
-  const ready = (!signedIn || !myBest.isLoading) && !signingIn;
+  const canDecide = !signingIn && (!signedIn || !myBest.isLoading);
   useEffect(() => {
-    if (!isFinal(session) || session.submission.status !== 'idle' || !ready) return;
+    if (!isFinal(session) || session.submission.status !== 'idle' || !canDecide) return;
     void act(session, decide(session));
-  }, [session, ready, decide, act]);
+  }, [session, canDecide, decide, act]);
 
   const pendingSettle = useRef<SessionState | null>(null);
   const settleNow = useCallback(
     (finalized: SessionState) => {
       if (finalized.submission.status !== 'idle') return;
-      if (!ready || profile.status === 'loading') {
+      if (!canDecide || profile.status === 'loading') {
         pendingSettle.current = finalized;
         return;
       }
       void act(finalized, decide(finalized));
     },
-    [act, decide, ready, profile.status],
+    [act, decide, canDecide, profile.status],
   );
   useEffect(() => {
     const s = pendingSettle.current;
-    if (!s || !ready || profile.status === 'loading') return;
+    if (!s || !canDecide || profile.status === 'loading') return;
     pendingSettle.current = null;
     void act(s, decide(s));
-  }, [ready, profile.status, act, decide]);
+  }, [canDecide, profile.status, act, decide]);
 
-  const runOnScreen = useCallback(() => sessionRef.current.run?.id ?? null, []);
+  const runOnScreen = useCallback(() => sessionRef.current.run?.id ?? null, [sessionRef]);
   const decideOnReturn = useCallback(() => {
     const d = decide(session);
     if (!isStalledOn('setup', d) && isFinal(session) && session.submission.status === 'idle') void act(session, d);
   }, [decide, act, session]);
   const { detour, pickNickname, backFromSignIn, resetDetour } = useDetour({
     runOnScreen,
-    canDecide: ready && profile.status !== 'loading',
+    canDecide: canDecide && profile.status !== 'loading',
     onBackFromNickname: decideOnReturn,
   });
 
@@ -205,15 +203,15 @@ export function useAutoSubmit(input: {
     } finally {
       setSigningIn(false);
     }
-  }, [pickNickname, backFromSignIn, dispatch, gameId]);
+  }, [pickNickname, backFromSignIn, dispatch, gameId, sessionRef]);
 
   const needsFor = useCallback(
     (s: SessionState): 'signIn' | 'setup' | null => {
-      if (s.phase !== 'crashed' || !s.over || profile.status === 'loading' || !ready) return null;
+      if (s.phase !== 'crashed' || !s.over || profile.status === 'loading' || !canDecide) return null;
       const d = decide(s);
       return d.kind === 'signIn' || d.kind === 'setup' ? d.kind : null;
     },
-    [decide, profile.status, ready],
+    [decide, profile.status, canDecide],
   );
 
   return {

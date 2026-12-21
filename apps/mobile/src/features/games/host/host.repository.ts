@@ -11,7 +11,9 @@ function callStartRun(gameId: GameId, runId: string): Promise<unknown> {
   return httpsCallable<{ gameId: GameId; runId: string }, { ok: true }>(functions(), 'startRun')({ gameId, runId });
 }
 
-function stamp(gameId: GameId, runId: string): Promise<void> {
+const isAlreadyExists = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 'already-exists';
+
+function stampRetryingOnce(gameId: GameId, runId: string): Promise<void> {
   return callStartRun(gameId, runId).then(
     () => undefined,
     (err: unknown) => {
@@ -19,7 +21,7 @@ function stamp(gameId: GameId, runId: string): Promise<void> {
       return callStartRun(gameId, runId).then(
         () => undefined,
         (again: unknown) => {
-          if ((again as { code?: unknown } | null)?.code === 'already-exists') return;
+          if (isAlreadyExists(again)) return;
           throw again;
         },
       );
@@ -31,7 +33,7 @@ const runWrites = new Map<string, Promise<void>>();
 
 export function startRun(uid: string, gameId: GameId, onError: (e: unknown) => void): string {
   const runId = doc(collection(getFirestore(), 'users', uid, 'gameRuns')).id;
-  const written = stamp(gameId, runId);
+  const written = stampRetryingOnce(gameId, runId);
   runWrites.set(runId, written);
   written.catch((err) => {
     runWrites.delete(runId);
@@ -45,6 +47,7 @@ export function runStamped(runId: string): Promise<void> {
 }
 
 export async function claimRun(anonIdToken: string, runId: string): Promise<void> {
+  await runStamped(runId);
   const callable = httpsCallable<{ anonIdToken: string; runId: string }, { ok: true }>(functions(), 'claimRun');
   await callable({ anonIdToken, runId });
 }
@@ -61,6 +64,7 @@ interface SubmitScoreRequest {
 }
 
 export async function submitScore(gameId: GameId, entry: EntryFields, validator: string): Promise<{ rank: number | null }> {
+  await runStamped(entry.runId);
   const callable = httpsCallable<SubmitScoreRequest, { rank?: unknown }>(functions(), 'submitScore');
   const { data } = await callable({
     gameId,

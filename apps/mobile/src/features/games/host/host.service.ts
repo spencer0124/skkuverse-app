@@ -1,6 +1,6 @@
 import { logHandledError } from '@/platform/crashlytics';
 import type { GameId } from '../games.constants';
-import { claimRun, runStamped, submitScore } from './host.repository';
+import { claimRun, submitScore } from './host.repository';
 import { submitSetbackOf, type EntryFields, type SubmitSetback } from './host.rules';
 
 export const SUBMIT_TIMEOUT_MS = 12_000;
@@ -31,10 +31,7 @@ export async function submitResult(input: {
   const { gameId, entry, validator } = input;
   if (validator === null) return { kind: 'rejected' };
   try {
-    const { rank } = await withTimeout(
-      runStamped(entry.runId).then(() => submitScore(gameId, entry, validator)),
-      SUBMIT_TIMEOUT_MS,
-    );
+    const { rank } = await withTimeout(submitScore(gameId, entry, validator), SUBMIT_TIMEOUT_MS);
     return { kind: 'submitted', rank };
   } catch (err) {
     const setback = submitSetbackOf(err);
@@ -44,7 +41,6 @@ export async function submitResult(input: {
 }
 
 export async function claimRunOver(anonIdToken: string, runId: string): Promise<boolean> {
-  await runStamped(runId);
   return claimRun(anonIdToken, runId)
     .catch(() => claimRun(anonIdToken, runId))
     .then(() => true)

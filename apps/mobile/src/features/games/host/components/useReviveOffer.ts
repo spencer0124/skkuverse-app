@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, type Dispatch, type RefObject } from 'react';
 import { AdUnitIds } from '@/platform/ads';
 import type { GameAction } from '@/platform/analytics.types';
 import { canRevive, type SessionEvent, type SessionState } from '../host.rules';
@@ -19,16 +19,19 @@ interface UseReviveOfferInputs {
 export function useReviveOffer({ revives, session, sessionRef, dispatch, shell, logGame }: UseReviveOfferInputs) {
   const ad = useRewardedRevive(AdUnitIds.gameRevive, revives);
 
+  const withdrawOfferIfAdNotReady = useEffectEvent(() => {
+    if (ad.status === 'ready') return;
+    dispatch({ type: 'offerUnavailable' });
+    logGame('offer_unavailable', ad.status);
+  });
+  const reloadFailedAd = useEffectEvent(() => {
+    if (ad.status === 'failed') ad.reload();
+  });
   useEffect(() => {
-    if (session.offer === 'open' && ad.status !== 'ready') {
-      dispatch({ type: 'offerUnavailable' });
-      logGame('offer_unavailable', ad.status);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once as the offer opens; an ad status change must not re-run it
+    if (session.offer === 'open') withdrawOfferIfAdNotReady();
   }, [session.offer]);
   useEffect(() => {
-    if (session.phase === 'crashed' && ad.status === 'failed') ad.reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- retries when the run crashes, not on every ad status change
+    if (session.phase === 'crashed') reloadFailedAd();
   }, [session.phase]);
 
   const watchdog = useRef<ReturnType<typeof setTimeout> | null>(null);

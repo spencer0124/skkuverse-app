@@ -10,6 +10,7 @@ import { boardLines, type MyLine } from '../leaderboard.rules';
 import { BoardHeader } from './BoardHeader';
 import { openLeaderboard } from '../games.service';
 import { LeaderboardList } from './LeaderboardList';
+import { ROW_MIN_HEIGHT } from './LeaderboardRow';
 import { useBoardTop } from '../useBoardTop';
 import { useMyBest } from '../useMyBest';
 import { useBoardViewer } from './useBoardViewer';
@@ -65,20 +66,20 @@ export function LeaderboardTopSection({
           size="medium"
           description={t('game.leaderboardError')}
           primaryActionProps={{ children: t('common.retry'), onPress: () => void top.refetch() }}
-          style={compact ? { minHeight: ROW_HEIGHT * compactRows } : undefined}
+          style={compact ? { minHeight: ROW_MIN_HEIGHT * compactRows } : undefined}
         />
       ) : lines.length === 0 ? (
         <Skeleton.Animate>
           <View style={styles.skeleton}>
             {Array.from({ length: compact ? compactRows : Math.min(limit, 3) }, (_, i) => (
-              <Skeleton key={i} height={ROW_HEIGHT - SKELETON_GAP} borderRadius={SdsRadius.r3} />
+              <Skeleton key={i} height={ROW_MIN_HEIGHT - SKELETON_GAP} borderRadius={SdsRadius.r3} />
             ))}
           </View>
         </Skeleton.Animate>
       ) : (
         <>
           <LeaderboardList lines={lines} format={format} />
-          {compact && lines.length < compactRows && <View style={{ height: ROW_HEIGHT * (compactRows - lines.length) }} />}
+          {compact && lines.length < compactRows && <View style={{ height: ROW_MIN_HEIGHT * (compactRows - lines.length) }} />}
         </>
       )}
       {footer}
@@ -86,7 +87,6 @@ export function LeaderboardTopSection({
   );
 }
 
-const ROW_HEIGHT = 52;
 const SKELETON_GAP = 8;
 
 const styles = StyleSheet.create({

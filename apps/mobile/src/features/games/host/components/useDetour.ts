@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
+import { isSettled, isStuckOnStep, type SessionState } from '../host.rules';
+
+const SETTLE_VIEW_MS = 1800;
 
 export interface Detour {
   state: 'none' | 'away' | 'back';
@@ -42,4 +45,33 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
   const resetDetour = useCallback(() => setDetour(NO_DETOUR), []);
 
   return { detour, pickNickname, backFromSignIn, resetDetour };
+}
+
+export function useAdvanceAfterDetour(input: {
+  detour: Detour;
+  resetDetour(): void;
+  session: SessionState;
+  needsFor(s: SessionState): 'signIn' | 'setup' | null;
+  focused: boolean;
+  advance(): void;
+}) {
+  const { detour, resetDetour, session, needsFor, focused, advance } = input;
+  const advanceLater = useEffectEvent(advance);
+  useEffect(() => {
+    if (detour.state !== 'back' || !focused) return;
+    if (detour.runId !== session.run?.id) {
+      resetDetour();
+      return;
+    }
+    const settled = isSettled(session);
+    if (!settled && !isStuckOnStep(session, detour.step, needsFor(session))) return;
+    const id = setTimeout(
+      () => {
+        resetDetour();
+        advanceLater();
+      },
+      settled ? SETTLE_VIEW_MS : 0,
+    );
+    return () => clearTimeout(id);
+  }, [detour, focused, session, needsFor, resetDetour]);
 }
