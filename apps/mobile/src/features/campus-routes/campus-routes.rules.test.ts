@@ -7,6 +7,7 @@ import {
   isRefetchDue,
   leaveText,
   legEmoji,
+  rideGlyph,
   serverNowAt,
   statusText,
   stopsSummaryText,
@@ -275,6 +276,15 @@ describe('legEmoji', () => {
     expect(legEmoji('hovercraft')).toBe(GENERIC_LEG_EMOJI);
     expect(legEmoji('constructor')).toBe(GENERIC_LEG_EMOJI);
     expect(legEmoji('subway')).not.toBe(GENERIC_LEG_EMOJI);
+  });
+});
+
+describe('rideGlyph', () => {
+  it('draws every bus as a bus, a train as a train, and a vehicle it does not know as the generic mark', () => {
+    expect(rideGlyph('subway')).toBe('train');
+    expect(['bus', 'shuttle', 'village', 'expressBus'].map(rideGlyph)).toEqual(['bus', 'bus', 'bus', 'bus']);
+    expect(rideGlyph('hovercraft')).toBe('generic');
+    expect(rideGlyph('constructor')).toBe('generic');
   });
 });
 

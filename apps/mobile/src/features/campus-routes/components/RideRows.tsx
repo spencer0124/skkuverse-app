@@ -1,9 +1,16 @@
+import type { ComponentType } from 'react';
 import { View } from 'react-native';
-import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
+import { BusIcon, CaretDownIcon, CaretUpIcon, MapPinIcon, TrainIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, useT } from '@skkuverse/shared';
-import { Badge, Pressable, Tossface, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
-import type { RideTimingView, RideView } from '../campus-routes.types';
+import { Badge, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
+import type { RideGlyph, RideTimingView, RideView } from '../campus-routes.types';
 import { MARK, PlaceLine, RailRow, useLineColor, type OnPlacePress, type RailLine } from './RailRow';
+
+const GLYPH_ICONS: Readonly<Record<RideGlyph, ComponentType<{ size: number; color: string; weight: 'fill' }>>> = {
+  train: TrainIcon,
+  bus: BusIcon,
+  generic: MapPinIcon,
+};
 
 export function RideRows({
   ride,
@@ -26,13 +33,14 @@ export function RideRows({
   const line: RailLine = { kind: 'solid', color: fill };
   const canExpand = ride.stops.length > 0;
   const Caret = expanded ? CaretUpIcon : CaretDownIcon;
+  const Glyph = GLYPH_ICONS[ride.glyph];
 
   return (
     <>
       <RailRow
         mark={
           <View style={[styles.boardMark, fill ? { borderColor: fill } : null]}>
-            <Tossface size={16}>{ride.emoji}</Tossface>
+            <Glyph size={SdsSpacing.x4} color={fill ?? color.fg.neutralSubtle} weight="fill" />
           </View>
         }
         above={above}

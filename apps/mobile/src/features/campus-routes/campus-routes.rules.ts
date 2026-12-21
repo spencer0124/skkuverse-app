@@ -14,6 +14,7 @@ import type {
   CampusRoutesAnswer,
   NotRunningOption,
   OptionView,
+  RideGlyph,
   RideTimingView,
   RideView,
   RouteLeg,
@@ -21,7 +22,7 @@ import type {
   RunView,
   TimelineItemView,
 } from './campus-routes.types';
-import { ROUTES_SERVER_MAX_AGE_MS } from './campus-routes.constants';
+import { RIDE_GLYPHS, ROUTES_SERVER_MAX_AGE_MS } from './campus-routes.constants';
 import { GENERIC_LEG_EMOJI, LEG_EMOJI } from './emoji.constants';
 
 export function serverNowAt(answer: Pick<CampusRoutesAnswer, 'serverNowMs' | 'receivedAtMs'> | undefined, deviceNow: number): number {
@@ -82,6 +83,10 @@ export function legEmoji(icon: string): string {
   return Object.hasOwn(LEG_EMOJI, icon) ? (LEG_EMOJI[icon] ?? GENERIC_LEG_EMOJI) : GENERIC_LEG_EMOJI;
 }
 
+export function rideGlyph(icon: string): RideGlyph {
+  return Object.hasOwn(RIDE_GLYPHS, icon) ? (RIDE_GLYPHS[icon] ?? 'generic') : 'generic';
+}
+
 export function isRefetchDue(dataUpdatedAt: number, now: number): boolean {
   return dataUpdatedAt !== 0 && now - dataUpdatedAt >= ROUTES_SERVER_MAX_AGE_MS;
 }
@@ -101,7 +106,7 @@ function toRideTiming(leg: RideLeg, now: number, lang: AppLanguage): RideTimingV
 function toRideView(leg: RideLeg, now: number, lang: AppLanguage): RideView {
   return {
     label: leg.label,
-    emoji: legEmoji(leg.icon),
+    glyph: rideGlyph(leg.icon),
     ...(leg.color === undefined ? {} : { color: leg.color }),
     board: leg.from,
     alight: leg.to,
