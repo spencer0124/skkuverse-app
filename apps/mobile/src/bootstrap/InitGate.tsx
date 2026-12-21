@@ -22,7 +22,7 @@ import { reportAppReady } from './app-ready.service';
 import { launchGates } from './launch-gates.service';
 import { createOtaDecision } from './ota-decision.rules';
 import { LAUNCH_START, splashLifts, stepLaunch, waitsForSplashLogo } from './launch-splash.rules';
-import { IntroScreen } from '@/features/tour/IntroScreen';
+import { IntroScreen } from '@/features/tour/IntroGate';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { useLaunchStuck } from './useLaunchStuck';
 import { ScreenViewTracker } from './ScreenViewTracker';
