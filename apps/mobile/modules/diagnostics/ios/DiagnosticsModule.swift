@@ -14,10 +14,8 @@ public final class DiagnosticsModule: Module {
         self?.sendEvent("onReport", report)
       }
       self.subscriber = subscriber
-      let manager = MXMetricManager.shared
-      manager.add(subscriber)
-      subscriber.didReceive(manager.pastPayloads)
-      subscriber.didReceive(manager.pastDiagnosticPayloads)
+      MXMetricManager.shared.add(subscriber)
+      subscriber.replayPastReports()
     }
 
     OnStopObserving("onReport") {
@@ -45,6 +43,12 @@ private final class MetricKitSubscriber: NSObject, MXMetricManagerSubscriber {
 
   init(onReport: @escaping ([String: Any]) -> Void) {
     self.onReport = onReport
+  }
+
+  func replayPastReports() {
+    let manager = MXMetricManager.shared
+    didReceive(manager.pastPayloads)
+    didReceive(manager.pastDiagnosticPayloads)
   }
 
   func didReceive(_ payloads: [MXMetricPayload]) {

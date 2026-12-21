@@ -71,7 +71,7 @@ function withLocalizedAppNameAndroid(config) {
       );
 
       for (const [locale, name] of Object.entries(LOCALIZED_NAMES)) {
-        if (locale === "ko") continue;
+        if (name === config.name) continue;
 
         const suffix = locale === "zh" ? "zh-rCN" : locale;
         const valuesDir = path.join(resDir, `values-${suffix}`);

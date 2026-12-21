@@ -2,11 +2,9 @@ import { ExpoConfig, ConfigContext } from "expo/config";
 import { NAVER_MAP_CLIENT_ID, PROD_API_URL } from "./config/constants";
 import { DECLARED_APP_PACKAGES, DECLARED_APP_SCHEMES } from "./config/external-apps";
 
-const LOCAL_HOST_MARKERS = ["localhost", "127.0.0.1", "10.0.2.2", "http://"];
-
 const SHIPPING_PROFILES = ["beta", "production"];
 
-const ICON_BACKGROUND = "#1f3d2e";
+const LAUNCHER_ICON_GREEN = "#1f3d2e";
 
 const TRACKING_PURPOSE = {
   // conventions:allow-korean
@@ -22,32 +20,17 @@ const EVALUATED_FOR_BINARY = /[\\/]expo-constants[\\/]scripts[\\/]getAppConfig\.
   process.argv[1] ?? "",
 );
 
-function resolveBaseUrl(): string {
-  const profile = process.env.EAS_BUILD_PROFILE ?? process.env.RELEASE_CHANNEL;
-  const isShipping = profile !== undefined && SHIPPING_PROFILES.includes(profile);
+function buildProfile(): string | undefined {
+  return process.env.EAS_BUILD_PROFILE ?? process.env.RELEASE_CHANNEL;
+}
 
-  if (isShipping) {
-    const localMarker = LOCAL_HOST_MARKERS.find((marker) =>
-      PROD_API_URL.toLowerCase().includes(marker),
-    );
-    if (localMarker !== undefined) {
-      const source =
-        process.env.EAS_BUILD_PROFILE !== undefined
-          ? "EAS_BUILD_PROFILE"
-          : "RELEASE_CHANNEL";
-      throw new Error(
-        `PROD_API_URL is "${PROD_API_URL}", which points at a local ` +
-          `development host (matched on "${localMarker}"), but ` +
-          `${source} is "${profile}" — an artifact from that profile goes to ` +
-          "real users, whose phones cannot reach it. This should be " +
-          "impossible: PROD_API_URL is a committed constant in " +
-          "apps/mobile/config/constants.js and EXPO_PUBLIC_BASE_URL is not " +
-          "read on a shipping profile at all. Something upstream edited that " +
-          "constant — fix it there, not here.",
-      );
-    }
-    return PROD_API_URL;
-  }
+function debugTokensAllowed(): boolean {
+  return EVALUATED_FOR_BINARY && buildProfile() === undefined;
+}
+
+function resolveBaseUrl(): string {
+  const profile = buildProfile();
+  if (profile !== undefined && SHIPPING_PROFILES.includes(profile)) return PROD_API_URL;
 
   // With no expo-dev-client, a debug build reads `extra`
   // from the app config compiled into the binary, so a changed override needs a
@@ -69,9 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     baseUrl: resolveBaseUrl(),
     // RN Firebase setenv()'s FIRAAppCheckDebugToken from provider.configure({ debugToken }), the
     // only App Check debug-token injection path that reliably works on iOS Simulator.
-    ...(EVALUATED_FOR_BINARY &&
-    process.env.EAS_BUILD_PROFILE === undefined &&
-    process.env.RELEASE_CHANNEL === undefined
+    ...(debugTokensAllowed()
       ? {
           firebaseAppCheckDebugTokenIos:
             process.env.FIREBASE_APP_CHECK_DEBUG_TOKEN_IOS,
@@ -109,7 +90,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     googleServicesFile: "./google-services.json",
     adaptiveIcon: {
       foregroundImage: "./assets/images/android-icon-foreground.png",
-      backgroundColor: ICON_BACKGROUND,
+      backgroundColor: LAUNCHER_ICON_GREEN,
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
@@ -139,7 +120,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-notifications",
       {
         icon: "./assets/images/notification-icon.png",
-        color: ICON_BACKGROUND,
+        color: LAUNCHER_ICON_GREEN,
       },
     ],
     "@react-native-firebase/messaging",

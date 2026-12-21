@@ -6,15 +6,18 @@ import { defineConfig } from 'hot-updater';
 
 // The hot-updater CLI loads this file in its own process with no global options, so the
 // command is argv[2]; Expo (prebuild, `expo config`) loads it with its own argv.
-const [, cliEntry = '', cliCommand] = process.argv;
-if (/[\\/]hot-updater(?:[\\/]|$)/.test(cliEntry) && cliCommand === 'deploy') {
-  throw new Error(
-    'hot-updater deploy is disabled in apps/mobile. OTA updates are published only by the ' +
-      "maintainers' publish tooling, outside this repository. This config has no signer, because " +
-      'bundles are signed only there with the Cloud KMS key, so a deploy from here would upload ' +
-      'an unsigned bundle that every device rejects.',
-  );
+function refuseDeploy([, cliEntry = '', cliCommand]: string[]): void {
+  if (/[\\/]hot-updater(?:[\\/]|$)/.test(cliEntry) && cliCommand === 'deploy') {
+    throw new Error(
+      'hot-updater deploy is disabled in apps/mobile. OTA updates are published only by the ' +
+        "maintainers' publish tooling, outside this repository. This config has no signer, because " +
+        'bundles are signed only there with the Cloud KMS key, so a deploy from here would upload ' +
+        'an unsigned bundle that every device rejects.',
+    );
+  }
 }
+
+refuseDeploy(process.argv);
 
 if (existsSync('.env.hotupdater')) process.loadEnvFile('.env.hotupdater');
 
