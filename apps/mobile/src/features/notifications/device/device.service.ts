@@ -41,8 +41,7 @@ async function registerDevice(
 
 export async function unregisterDevice(
   deviceId: string,
-  signal?: AbortSignal,
-  onIssued?: () => void,
+  { signal, onIssued }: { signal?: AbortSignal; onIssued?: () => void } = {},
 ): Promise<void> {
   await primeAppCheck();
   if (signal?.aborted) return;

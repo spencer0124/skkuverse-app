@@ -262,7 +262,7 @@ function startAnonDevicePreUnregister(scope: AuthFlowScope, deviceId: string | n
   if (!deviceId || !mayHaveDoc || !signedIn) return NO_PRE_UNREGISTER;
   return startPreUnregister({
     run: (signal, onIssued) =>
-      unregisterDevice(deviceId, signal, onIssued).catch((err) => {
+      unregisterDevice(deviceId, { signal, onIssued }).catch((err) => {
         logHandledError(`${scope}/pre-unregister-anon-device`, err);
       }),
     timeoutMs: PRE_UNREGISTER_WAIT_AFTER_SHEET_MS,

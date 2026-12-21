@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotificationStore, useSettingsStore } from '@skkuverse/shared';
 import { logHandledError } from '@/platform/crashlytics';
 import { getDeviceToken, requestPermission } from '@/platform/messaging';
-import { moveDeviceToCurrentUid, registerPushAtLaunch, registerRefreshedToken } from './device.service';
+import { moveDeviceToCurrentUid, registerPushAtLaunch, registerRefreshedToken, unregisterDevice } from './device.service';
 
 const sdk = vi.hoisted(() => ({
   uid: null as string | null,
   docs: new Map<string, Record<string, unknown>>(),
   deviceWrites: [] as { path: string; data: Record<string, unknown> }[],
+  deviceUpdates: [] as { path: string; data: Record<string, unknown> }[],
 }));
 
 vi.mock('@react-native-firebase/auth', () => ({
@@ -24,7 +25,9 @@ vi.mock('@react-native-firebase/firestore', () => ({
     if (ref.path.startsWith('devices/')) sdk.deviceWrites.push({ path: ref.path, data });
     sdk.docs.set(ref.path, { ...sdk.docs.get(ref.path), ...data });
   },
-  updateDoc: async () => undefined,
+  updateDoc: async (ref: { path: string }, data: Record<string, unknown>) => {
+    if (ref.path.startsWith('devices/')) sdk.deviceUpdates.push({ path: ref.path, data });
+  },
   onSnapshot: () => () => undefined,
   serverTimestamp: () => 'server-ts',
   arrayUnion: (value: string) => value,
@@ -45,6 +48,7 @@ beforeEach(() => {
   sdk.uid = 'u1';
   sdk.docs.clear();
   sdk.deviceWrites.length = 0;
+  sdk.deviceUpdates.length = 0;
   vi.mocked(logHandledError).mockClear();
   vi.mocked(requestPermission).mockReset();
   vi.mocked(getDeviceToken).mockReset();
@@ -148,5 +152,33 @@ describe('moveDeviceToCurrentUid', () => {
 
     expect(sdk.deviceWrites).toStrictEqual([]);
     expect(logHandledError).toHaveBeenCalledWith('notifications/auth-transition', expect.any(Error));
+  });
+});
+
+describe('unregisterDevice', () => {
+  it('marks the device inactive and reports the write as issued', async () => {
+    const onIssued = vi.fn();
+
+    await unregisterDevice('dev1', { signal: new AbortController().signal, onIssued });
+
+    expect(sdk.deviceUpdates).toStrictEqual([{ path: 'devices/dev1', data: { active: false } }]);
+    expect(onIssued).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes nothing once the sign-in it served has given up on it', async () => {
+    const controller = new AbortController();
+    const onIssued = vi.fn();
+    controller.abort();
+
+    await unregisterDevice('dev1', { signal: controller.signal, onIssued });
+
+    expect(sdk.deviceUpdates).toStrictEqual([]);
+    expect(onIssued).not.toHaveBeenCalled();
+  });
+
+  it('marks the device inactive on a plain sign-out, with no signal', async () => {
+    await unregisterDevice('dev1');
+
+    expect(sdk.deviceUpdates).toStrictEqual([{ path: 'devices/dev1', data: { active: false } }]);
   });
 });
