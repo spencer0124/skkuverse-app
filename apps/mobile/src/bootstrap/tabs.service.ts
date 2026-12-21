@@ -1,5 +1,3 @@
 import { resolveInitialTabRouteName, useSettingsStore } from '@skkuverse/shared';
 
-export function initialTabRouteName(): string {
-  return resolveInitialTabRouteName(useSettingsStore.getState().lastTab);
-}
+export const INITIAL_TAB_ROUTE_NAME = resolveInitialTabRouteName(useSettingsStore.getState().lastTab);
