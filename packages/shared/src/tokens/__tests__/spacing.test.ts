@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SdsSpacing } from '../spacing';
+import { SDS_SPACING_STEPS, SdsSpacing } from '../spacing';
 
 const ALIASES = {
   xxs: 'x0_5',
@@ -55,6 +55,10 @@ describe('SdsSpacing', () => {
     for (let i = 1; i < steps.length; i++) {
       expect(steps[i][1], `${steps[i][0]} vs ${steps[i - 1][0]}`).toBeGreaterThan(steps[i - 1][1]);
     }
+  });
+
+  it('lists the steps and no alias, smallest first', () => {
+    expect(SDS_SPACING_STEPS).toEqual(steps.map(([name]) => name));
   });
 
   it('points each semantic spacing at its step', () => {

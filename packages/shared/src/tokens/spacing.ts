@@ -20,6 +20,10 @@ const scale = {
   x16: 64,
 } as const;
 
+export type SdsSpacingStep = keyof typeof scale;
+
+export const SDS_SPACING_STEPS = Object.keys(scale) as readonly SdsSpacingStep[];
+
 export const SdsSpacing = {
   ...scale,
   gutter: scale.x5,

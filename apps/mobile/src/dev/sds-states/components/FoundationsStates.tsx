@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import {
+  SDS_SPACING_STEPS,
   SdsRadius,
   SdsSpacing,
   SdsTypeScale,
@@ -19,9 +20,6 @@ const COLOR_GROUPS: readonly { group: ColorGroup; note: string }[] = [
   { group: 'stroke', note: 'stroke — lines (a 2pt outline)' },
 ];
 
-const SPACING_KEYS = (Object.keys(SdsSpacing) as (keyof typeof SdsSpacing)[]).filter((key) =>
-  /^x\d/.test(key),
-);
 const RADIUS_KEYS = (Object.keys(SdsRadius) as (keyof typeof SdsRadius)[]).filter(
   (key) => /^r\d/.test(key) || key === 'full',
 );
@@ -123,7 +121,7 @@ function SpacingBars() {
   const styles = useStyles();
   return (
     <View style={styles.stack}>
-      {SPACING_KEYS.map((key) => (
+      {SDS_SPACING_STEPS.map((key) => (
         <View key={key} style={styles.barRow}>
           <View style={styles.barLabel}>
             <Caption>{`${key} · ${SdsSpacing[key]}`}</Caption>
