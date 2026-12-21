@@ -1,9 +1,12 @@
-import { useBookmarkStore, useSettingsStore, type BookmarkEntry, type PreferencesDocument } from '@skkuverse/shared';
-import { DEPT_TAB_KEY } from './notices.constants';
 import {
-  assembleOnboardingPickerSelections,
   deptSelectionFromPickerSeed,
-} from './onboarding/picker-selections.rules';
+  useBookmarkStore,
+  useSettingsStore,
+  type BookmarkEntry,
+  type PreferencesDocument,
+} from '@skkuverse/shared';
+import { DEPT_TAB_KEY } from './notices.constants';
+import { assembleOnboardingPickerSelections } from './onboarding/picker-selections.rules';
 import { onBookmarksChanged } from './notices.repository';
 
 export { externalNoticeLinkQueue as pendingExternalNoticeLink } from './notices.store';

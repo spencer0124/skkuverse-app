@@ -96,6 +96,11 @@ export {
 } from './utils/sdui-action.rules';
 export { parseMapPlaceRef, type MapPlaceRef, type PlaceKind } from './utils/map-place-ref.rules';
 export { parseI18nText } from './utils/i18n-text.rules';
+export {
+  MAX_INTEREST_DEPTS,
+  SKIPPED_PRIMARY_DEPT_ID,
+  deptSelectionFromPickerSeed,
+} from './utils/dept-selection.rules';
 
 export { hexToColor } from './utils/hex-color.rules';
 export { legibleOn, type LegibleOnOptions } from './utils/contrast';

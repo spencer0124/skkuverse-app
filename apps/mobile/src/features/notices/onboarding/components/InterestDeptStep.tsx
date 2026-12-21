@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
 import { SearchField, Toast, Txt, createThemedStyles } from '@skkuverse/sds';
 import {
+  MAX_INTEREST_DEPTS,
   useT,
   type Campus,
   SdsRadius,
   SdsSpacing,
   withAlpha,
 } from '@skkuverse/shared';
-import { MAX_INTEREST_DEPTS, isOnCampus } from '../onboarding.rules';
+import { isOnCampus } from '../onboarding.rules';
 import { DeptRow } from '../DeptRow';
 import { logOnboardingStep } from '@/platform/analytics';
 import { isUnsupportedSource } from '../../source-filters.rules';

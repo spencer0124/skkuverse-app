@@ -2,8 +2,6 @@ import type { OnboardingStepKey } from '@/platform/analytics.types';
 
 export const UNSUPPORTED_DEPT_SURVEY_URL = 'https://forms.gle/2ivj12dpZ7SRKZN9A';
 
-export const SKIPPED_PRIMARY_DEPT_ID = '';
-
 export const ANY_CAMPUS = 'both';
 
 export const ONBOARDING_STEP = {

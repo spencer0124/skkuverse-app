@@ -1,9 +1,7 @@
-import type { Campus } from '@skkuverse/shared';
+import { SKIPPED_PRIMARY_DEPT_ID, type Campus } from '@skkuverse/shared';
 import { DEPT_TAB_KEY } from '../notices.constants';
 import { computeOnboardingPickerSeed } from '../picker.rules';
 import type { NoticeTabsConfig } from '../notices.types';
-import { SKIPPED_PRIMARY_DEPT_ID } from './onboarding.constants';
-import { MAX_INTEREST_DEPTS } from './onboarding.rules';
 
 export function assembleOnboardingPickerSelections(args: {
   campus: Campus;
@@ -44,15 +42,4 @@ export function assembleOnboardingPickerSelections(args: {
   }
 
   return pickerSelections;
-}
-
-export function deptSelectionFromPickerSeed(seedDeptIds: readonly string[]): {
-  primaryDeptId: string | null;
-  interestDeptIds: string[];
-} {
-  const first = seedDeptIds.at(0);
-  return {
-    primaryDeptId: first === undefined || first === SKIPPED_PRIMARY_DEPT_ID ? null : first,
-    interestDeptIds: seedDeptIds.slice(1, 1 + MAX_INTEREST_DEPTS),
-  };
 }

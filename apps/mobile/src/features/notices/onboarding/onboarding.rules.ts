@@ -1,9 +1,7 @@
-import type { Campus } from '@skkuverse/shared';
+import { MAX_INTEREST_DEPTS, type Campus } from '@skkuverse/shared';
 import type { TabSource } from '../notices.types';
 import { ANY_CAMPUS, ONBOARDING_STEP } from './onboarding.constants';
 import type { OnboardingAction, OnboardingState, OnboardingStep } from './onboarding.types';
-
-export const MAX_INTEREST_DEPTS = 4;
 
 export function isOnCampus(source: Pick<TabSource, 'campus'>, campus: Campus): boolean {
   return source.campus == null || source.campus === ANY_CAMPUS || source.campus === campus;

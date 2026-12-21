@@ -24,6 +24,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import {
   authStore,
+  deptSelectionFromPickerSeed,
   useNotificationStore,
   useSettingsStore,
   withRetry,
@@ -339,13 +340,7 @@ export async function classifyAndRestoreOnboarding(
   }
 
   if (prefs?.onboardedAt != null) {
-    const restoredDeptIds = prefs?.pickerSelections?.dept ?? [];
-    const restoredPrimary = restoredDeptIds[0] || null;
-    const restoredInterests = restoredDeptIds.slice(1, 5);
-    useSettingsStore.getState().restoreOnboardingFromRemote({
-      primaryDeptId: restoredPrimary,
-      interestDeptIds: restoredInterests,
-    });
+    useSettingsStore.getState().restoreOnboardingFromRemote(deptSelectionFromPickerSeed(prefs.pickerSelections?.dept ?? []));
     return { kind: 'restored' };
   }
 
