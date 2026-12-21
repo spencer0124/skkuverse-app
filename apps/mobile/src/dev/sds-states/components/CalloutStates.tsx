@@ -5,6 +5,7 @@ import { CaretRightIcon, InfoIcon } from 'phosphor-react-native';
 import {
   ActionableCallout,
   Button,
+  CALLOUT_RUN_SEPARATOR,
   Callout,
   DismissibleCallout,
   Txt,
@@ -17,7 +18,7 @@ import { Caption } from './Caption';
 import { Group } from './Group';
 import { noop } from './catalog.constants';
 import { useStaticPress } from './useStaticPress';
-import { CALLOUT_RUN_SEPARATOR, CALLOUT_ROLES, CALLOUT_TEXT, calloutCatalog, txtSlot } from './catalog.rules';
+import { CALLOUT_ROLES, CALLOUT_TEXT, calloutCatalog, txtSlot } from './catalog.rules';
 
 const TONES = calloutVariantMap.tone;
 

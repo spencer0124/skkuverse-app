@@ -16,7 +16,7 @@ export const calloutVariantMap = useCalloutRecipe.variantMap;
 
 type CalloutStyles = ReturnType<typeof useCalloutRecipe>;
 
-const RUN_SEPARATOR = '  ';
+export const CALLOUT_RUN_SEPARATOR = '  ';
 
 export interface CalloutLinkProps {
   children: ReactNode;
@@ -73,7 +73,7 @@ function CalloutParagraph({
           style={txtSlot(styles.title)}
         >
           {title}
-          {RUN_SEPARATOR}
+          {CALLOUT_RUN_SEPARATOR}
         </Txt>
       ) : null}
       <Txt
@@ -85,7 +85,7 @@ function CalloutParagraph({
       </Txt>
       {link ? (
         <>
-          {RUN_SEPARATOR}
+          {CALLOUT_RUN_SEPARATOR}
           <Txt
             typography={CALLOUT_TEXT.link.typography}
             fontWeight={CALLOUT_TEXT.link.fontWeight}

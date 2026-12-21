@@ -16,4 +16,3 @@ export const buttonCatalog = createRecipe(buttonRecipe);
 export const chipCatalog = createRecipe(chipRecipe);
 export const calloutCatalog = createRecipe(calloutRecipe);
 
-export const CALLOUT_RUN_SEPARATOR = '  ';

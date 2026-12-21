@@ -3,6 +3,7 @@ export {
   ActionableCallout,
   DismissibleCallout,
   calloutVariantMap,
+  CALLOUT_RUN_SEPARATOR,
   type CalloutProps,
   type ActionableCalloutProps,
   type DismissibleCalloutProps,
