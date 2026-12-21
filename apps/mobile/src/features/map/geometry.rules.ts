@@ -1,5 +1,5 @@
 import type { LatLng } from '@skkuverse/shared';
-import type { MapOverlay } from './overlay.types';
+import type { LinearRing, LineString, MapOverlay } from './overlay.types';
 
 const MIN_LINE_POSITIONS = 2;
 const MIN_RING_POSITIONS = 4;
@@ -24,19 +24,29 @@ export function toLatLngs(raw: unknown, min: number): LatLng[] | null {
   return out;
 }
 
-export function toLine(raw: unknown): LatLng[] | null {
-  return toLatLngs(raw, MIN_LINE_POSITIONS);
+function isLineString(points: LatLng[]): points is LineString {
+  return points.length >= MIN_LINE_POSITIONS;
 }
 
-export function toRings(raw: unknown): LatLng[][] | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-  const rings: LatLng[][] = [];
+function isLinearRing(points: LatLng[]): points is LinearRing {
+  return points.length >= MIN_RING_POSITIONS;
+}
+
+export function toLine(raw: unknown): LineString | null {
+  const points = toLatLngs(raw, MIN_LINE_POSITIONS);
+  return points !== null && isLineString(points) ? points : null;
+}
+
+export function toRings(raw: unknown): [LinearRing, ...LinearRing[]] | null {
+  if (!Array.isArray(raw)) return null;
+  const rings: LinearRing[] = [];
   for (const ring of raw) {
     const points = toLatLngs(ring, MIN_RING_POSITIONS);
-    if (points === null) return null;
+    if (points === null || !isLinearRing(points)) return null;
     rings.push(points);
   }
-  return rings;
+  const [exterior, ...holes] = rings;
+  return exterior ? [exterior, ...holes] : null;
 }
 
 export function overlayAnchor(overlay: MapOverlay): LatLng {
@@ -44,15 +54,13 @@ export function overlayAnchor(overlay: MapOverlay): LatLng {
     case 'marker':
       return { lat: overlay.lat, lng: overlay.lng };
     case 'polygon':
-      return bboxCenter(overlay.rings[0] ?? []);
+      return bboxCenter(overlay.rings[0]);
     case 'path':
       return bboxCenter(overlay.line);
   }
 }
 
-function bboxCenter(points: readonly LatLng[]): LatLng {
-  if (points.length === 0) return { lat: 0, lng: 0 };
-
+function bboxCenter(points: readonly [LatLng, ...LatLng[]]): LatLng {
   let minLat = Infinity;
   let maxLat = -Infinity;
   let minLng = Infinity;

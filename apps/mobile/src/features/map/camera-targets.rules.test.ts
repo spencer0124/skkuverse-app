@@ -107,7 +107,18 @@ describe('toPlaceCamera: a place opened from a link or a list row', () => {
     ],
     [
       "a zone, at its exterior ring's centre",
-      { ...BASE, kind: 'polygon', rings: [[{ lat: 37.29, lng: 126.97 }, { lat: 37.3, lng: 126.98 }]] },
+      {
+        ...BASE,
+        kind: 'polygon',
+        rings: [
+          [
+            { lat: 37.29, lng: 126.97 },
+            { lat: 37.3, lng: 126.98 },
+            { lat: 37.29, lng: 126.98 },
+            { lat: 37.29, lng: 126.97 },
+          ],
+        ],
+      },
       { lat: 37.295, lng: 126.975 },
     ],
   ])('frames %s, at the marker zoom with its campus attitude', (_, place, at) => {

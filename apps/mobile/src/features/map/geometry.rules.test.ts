@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { toLatLng, toLatLngs, toRings, overlayAnchor } from './geometry.rules';
-import type { MapOverlay } from './overlay.types';
+import type { LinearRing, LineString, MapOverlay } from './overlay.types';
 
 const SUSEON = { lat: 37.587361, lng: 126.994479 };
 
@@ -28,13 +28,13 @@ const marker = (lat: number, lng: number): MapOverlay => ({
   locationAccuracy: 'exact',
 });
 
-const polygon = (rings: { lat: number; lng: number }[][]): MapOverlay => ({
+const polygon = (rings: [LinearRing, ...LinearRing[]]): MapOverlay => ({
   ...base,
   kind: 'polygon',
   rings,
 });
 
-const path = (line: { lat: number; lng: number }[]): MapOverlay => ({
+const path = (line: LineString): MapOverlay => ({
   ...base,
   kind: 'path',
   line,
@@ -87,7 +87,7 @@ describe('overlayAnchor — one point per overlay, whatever its geometry', () =>
   });
 
   it('centres a polygon on its exterior ring', () => {
-    const ring = [
+    const ring: LinearRing = [
       { lat: 10, lng: 20 },
       { lat: 10, lng: 40 },
       { lat: 30, lng: 40 },
@@ -98,7 +98,7 @@ describe('overlayAnchor — one point per overlay, whatever its geometry', () =>
   });
 
   it('is not skewed by the repeated position that closes a ring', () => {
-    const square = [
+    const square: LinearRing = [
       { lat: 0, lng: 0 },
       { lat: 0, lng: 10 },
       { lat: 10, lng: 10 },
@@ -109,13 +109,13 @@ describe('overlayAnchor — one point per overlay, whatever its geometry', () =>
   });
 
   it('ignores holes, which cannot move where a zone is', () => {
-    const outer = [
+    const outer: LinearRing = [
       { lat: 0, lng: 0 },
       { lat: 0, lng: 10 },
       { lat: 10, lng: 10 },
       { lat: 0, lng: 0 },
     ];
-    const hole = [
+    const hole: LinearRing = [
       { lat: 100, lng: 100 },
       { lat: 100, lng: 101 },
       { lat: 101, lng: 101 },
@@ -125,7 +125,7 @@ describe('overlayAnchor — one point per overlay, whatever its geometry', () =>
   });
 
   it('centres a path on its extent, not on its middle vertex', () => {
-    const line = [
+    const line: LineString = [
       { lat: 0, lng: 0 },
       { lat: 1, lng: 1 },
       { lat: 2, lng: 2 },

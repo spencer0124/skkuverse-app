@@ -198,7 +198,8 @@ describe('drawsWhenDimmed', () => {
 
   it('keeps a dimmed layer’s text labels and leaves out its icons, zones and lines', () => {
     const label = marker('1', 'building_labels');
-    const zone: TaskOverlay = { ...label, kind: 'polygon', rings: [] } as TaskOverlay;
+    const corner = { lat: 37.29, lng: 126.97 };
+    const zone: TaskOverlay = { ...label, kind: 'polygon', rings: [[corner, corner, corner, corner]] } as TaskOverlay;
 
     expect(drawsWhenDimmed(label, layer('textLabel'))).toBe(true);
     expect(drawsWhenDimmed(label, layer('numberCircle'))).toBe(false);

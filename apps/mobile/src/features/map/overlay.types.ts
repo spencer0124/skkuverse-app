@@ -10,6 +10,10 @@ export type MarkerTap =
 
 export type LocationAccuracy = 'exact' | 'area';
 
+export type LineString = [LatLng, LatLng, ...LatLng[]];
+
+export type LinearRing = [LatLng, LatLng, LatLng, LatLng, ...LatLng[]];
+
 export interface OpeningWindow {
   startAt: string;
   endAt: string | null;
@@ -54,11 +58,11 @@ export type MapOverlay =
     })
   | (OverlayBase & {
       kind: 'polygon';
-      rings: LatLng[][];
+      rings: [LinearRing, ...LinearRing[]];
     })
   | (OverlayBase & {
       kind: 'path';
-      line: LatLng[];
+      line: LineString;
     });
 
 export type MarkerOverlay = Extract<MapOverlay, { kind: 'marker' }>;

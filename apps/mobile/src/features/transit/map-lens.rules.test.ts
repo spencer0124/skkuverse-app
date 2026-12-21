@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseOrThrow, type LatLng } from '@skkuverse/shared';
 import { FOCUSED_PLACE_LAYER } from '@/features/map/map.constants';
-import type { MapOverlay } from '@/features/map/overlay.types';
+import type { LineString, MapOverlay } from '@/features/map/overlay.types';
 import jongro07Directions from './__fixtures__/bus-config-realtime-jongro07-directions.json';
 import {
   isolatedDirection,
@@ -387,7 +387,7 @@ describe('routeFramePoints: what a line is framed on', () => {
     station(17, '가상 정류장', undefined, null, null),
     station(21, '성균관대운동장', 'seoul-01617', STADIUM, null),
   ];
-  const path = (layerId: string, line: LatLng[]): MapOverlay => ({
+  const path = (layerId: string, line: LineString): MapOverlay => ({
     kind: 'path',
     id: `${layerId}-1`,
     layerId,
@@ -403,7 +403,7 @@ describe('routeFramePoints: what a line is framed on', () => {
     orderByOption: {},
     tap: null,
   });
-  const LOOP: LatLng[] = [HYEHWA, { lat: 37.59, lng: 127.003 }, STADIUM];
+  const LOOP: LineString = [HYEHWA, { lat: 37.59, lng: 127.003 }, STADIUM];
 
   it('frames the served route path when the overlays hold it, so the frame covers the whole line and not just its stops', () => {
     expect(routeFramePoints([path('jongro07_route', LOOP)], 'jongro07', stations)).toBe(LOOP);
