@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import {
+  BUTTON_SIZE_TYPOGRAPHY,
   Button,
   ColorSchemeProvider,
   Txt,
@@ -17,7 +18,7 @@ import { Row } from './Row';
 import { useStyles } from './Section';
 import { DARK_BACKDROP_NAME, noop } from './catalog.constants';
 import { useStaticPress } from './useStaticPress';
-import { BUTTON_SIZE_TYPOGRAPHY, buttonCatalog, buttonSurfaceToken, txtSlot } from './catalog.rules';
+import { buttonCatalog, buttonSurfaceToken, txtSlot } from './catalog.rules';
 
 const { tone: TONES, variant: VARIANTS, size: SIZES, display: DISPLAYS } = buttonVariantMap;
 

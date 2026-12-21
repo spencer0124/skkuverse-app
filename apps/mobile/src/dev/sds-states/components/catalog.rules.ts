@@ -16,11 +16,4 @@ export const buttonCatalog = createRecipe(buttonRecipe);
 export const chipCatalog = createRecipe(chipRecipe);
 export const calloutCatalog = createRecipe(calloutRecipe);
 
-export const BUTTON_SIZE_TYPOGRAPHY = {
-  xsmall: 't3',
-  small: 't5',
-  medium: 't8',
-  large: 't8',
-} as const;
-
 export const CALLOUT_RUN_SEPARATOR = '  ';
