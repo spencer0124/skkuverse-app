@@ -27,8 +27,8 @@ export function RouteDetailScreen({ routeId, source }: { routeId: string | undef
     >
       <Stack.Screen options={{ title: vm.status === 'ready' ? vm.title : '' }} />
       {vm.status === 'ready' ? (
-        vm.options.map((option, i) => (
-          <OptionCard key={i} option={option} rides={vm.ridesOf(i)} onPlacePress={vm.onPlacePress} />
+        vm.options.map((option) => (
+          <OptionCard key={option.id} option={option} rides={vm.ridesOf(option.id)} onPlacePress={vm.onPlacePress} />
         ))
       ) : vm.status === 'notFound' ? (
         <ResultSection asset={asset} title={t('campusRoutes.notFound')} />

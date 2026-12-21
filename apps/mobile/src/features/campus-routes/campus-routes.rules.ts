@@ -21,7 +21,7 @@ import type {
   RunView,
   TimelineItemView,
 } from './campus-routes.types';
-import { ROUTES_STALE_MS } from './campus-routes.constants';
+import { ROUTES_SERVER_MAX_AGE_MS } from './campus-routes.constants';
 import { GENERIC_LEG_EMOJI, LEG_EMOJI } from './emoji.constants';
 
 export function serverNowAt(answer: Pick<CampusRoutesAnswer, 'serverNowMs' | 'receivedAtMs'> | undefined, deviceNow: number): number {
@@ -83,7 +83,7 @@ export function legEmoji(icon: string): string {
 }
 
 export function isRefetchDue(dataUpdatedAt: number, now: number): boolean {
-  return dataUpdatedAt !== 0 && now - dataUpdatedAt >= ROUTES_STALE_MS;
+  return dataUpdatedAt !== 0 && now - dataUpdatedAt >= ROUTES_SERVER_MAX_AGE_MS;
 }
 
 type RideLeg = Extract<RouteLeg, { kind: 'ride' }>;
@@ -136,9 +136,10 @@ function toBarSegment(leg: RouteLeg): BarSegmentView {
 export function toOptionView(option: RouteOption, now: number, lang: AppLanguage): OptionView {
   const warnings = option.warnings.map((w) => w.message);
   if (option.status === 'notRunning') {
-    return { status: 'notRunning', name: option.name, statusLine: statusText(option, now, lang), warnings };
+    return { id: option.id, status: 'notRunning', name: option.name, statusLine: statusText(option, now, lang), warnings };
   }
   return {
+    id: option.id,
     status: 'running',
     name: option.name,
     minutes: wholeMinutes(option.arriveAt - option.leaveAt),

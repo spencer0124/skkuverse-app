@@ -7,4 +7,4 @@ export const CAMPUS_ROUTE_IDS = {
 
 export const ROUTES_REFETCH_MS = 30_000;
 
-export const ROUTES_STALE_MS = 15_000;
+export const ROUTES_SERVER_MAX_AGE_MS = 15_000;

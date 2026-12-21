@@ -125,6 +125,7 @@ export type TimelineItemView =
 
 export type OptionView =
   | {
+      id: string;
       status: 'running';
       name: string;
       minutes: number;
@@ -134,6 +135,7 @@ export type OptionView =
       timeline: TimelineItemView[];
     }
   | {
+      id: string;
       status: 'notRunning';
       name: string;
       statusLine: string;

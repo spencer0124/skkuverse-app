@@ -26,7 +26,7 @@ export function useRouteDetail(
 ): RouteDetailState & {
   onRetry: () => void;
   onPlacePress: (action: PlaceAction) => void;
-  ridesOf: (option: number) => RideExpansion;
+  ridesOf: (optionId: string) => RideExpansion;
   initialScrollY: number;
   settled: boolean;
   onScroll: (y: number) => void;
@@ -55,20 +55,17 @@ export function useRouteDetail(
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(saved?.expanded));
   const scrollY = useRef(saved?.scrollY ?? 0);
   const ridesOf = useCallback(
-    (option: number): RideExpansion => {
-      const optionId = route?.options[option]?.id ?? String(option);
-      return {
-        isExpanded: (index) => expanded.has(rideKey(optionId, index)),
-        toggle: (index) =>
-          setExpanded((open) => {
-            const next = new Set(open);
-            const key = rideKey(optionId, index);
-            if (!next.delete(key)) next.add(key);
-            return next;
-          }),
-      };
-    },
-    [expanded, route],
+    (optionId: string): RideExpansion => ({
+      isExpanded: (index) => expanded.has(rideKey(optionId, index)),
+      toggle: (index) =>
+        setExpanded((open) => {
+          const next = new Set(open);
+          const key = rideKey(optionId, index);
+          if (!next.delete(key)) next.add(key);
+          return next;
+        }),
+    }),
+    [expanded],
   );
 
   const state: RouteDetailState = data

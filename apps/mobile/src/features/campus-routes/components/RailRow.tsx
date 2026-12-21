@@ -8,7 +8,7 @@ import type { PlaceAction, RoutePlace } from '../campus-routes.types';
 export const MARK = SdsSpacing.x7;
 const RAIL = SdsSpacing.x8;
 const SOLID = 4;
-const DASHED = 2;
+const DASHED_RAIL_WIDTH = 2;
 
 export type OnPlacePress = (action: PlaceAction) => void;
 
@@ -47,8 +47,13 @@ function RailSegment({ line, style }: { line: RailLine; style: object }) {
   const styles = useStyles();
   const color = useSemanticColors();
   if (!line) return null;
-  if (line.kind === 'dashed') return <View style={[styles.dashed, style]} />;
+  if (line.kind === 'dashed') return <DashedRail style={style} />;
   return <View style={[styles.solid, style, { backgroundColor: line.color ?? color.stroke.neutralWeak }]} />;
+}
+
+function DashedRail({ style }: { style: object }) {
+  const styles = useStyles();
+  return <View style={[styles.dashedRail, style]} />;
 }
 
 export function PlaceLine({
@@ -125,10 +130,10 @@ const useStyles = createThemedStyles(({ color }) => ({
     left: (RAIL - SOLID) / 2,
     width: SOLID,
   },
-  dashed: {
+  dashedRail: {
     position: 'absolute',
-    left: (RAIL - DASHED) / 2,
-    width: DASHED,
+    left: (RAIL - DASHED_RAIL_WIDTH) / 2,
+    width: DASHED_RAIL_WIDTH,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: color.stroke.neutralWeak,

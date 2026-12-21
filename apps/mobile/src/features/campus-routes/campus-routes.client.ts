@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiEndpoints, parseOrThrow, safeGet } from '@skkuverse/shared';
-import { ROUTES_STALE_MS } from './campus-routes.constants';
+import { ROUTES_SERVER_MAX_AGE_MS } from './campus-routes.constants';
 import { campusRoutesMetaSchema, campusRoutesSchema } from './campus-routes.schema';
 import type { CampusRoutesAnswer } from './campus-routes.types';
 
@@ -17,6 +17,6 @@ export function campusRoutesQueryOptions() {
       if (!result.ok) throw result.failure;
       return { ...result.data, receivedAtMs: Date.now() };
     },
-    staleTime: ROUTES_STALE_MS,
+    staleTime: ROUTES_SERVER_MAX_AGE_MS,
   });
 }

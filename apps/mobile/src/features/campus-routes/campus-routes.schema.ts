@@ -42,23 +42,27 @@ const callSchema = z
 
 const UNKNOWN_CALL: BoardCall = { isHeadwayGuess: true, isLastRun: false };
 
-const upcomingCallSchema = z
-  .object({
-    expectedDepartureAt: optionalInstant,
-    scheduledDepartureAt: optionalInstant,
-    expectedArrivalAt: optionalInstant,
-    scheduledArrivalAt: optionalInstant,
-  })
-  .and(callSchema)
-  .transform((call, ctx): UpcomingCall => {
-    const listed = call.expectedDepartureAt ?? call.scheduledDepartureAt ?? call.expectedArrivalAt ?? call.scheduledArrivalAt;
-    if (listed === undefined) {
-      ctx.addIssue({ code: 'custom', message: 'a call with no time' });
-      return z.NEVER;
-    }
-    const at = call.expectedArrivalAt !== undefined && call.expectedArrivalAt > listed ? call.expectedArrivalAt : listed;
-    return { at, isHeadwayGuess: call.isHeadwayGuess, isLastRun: call.isLastRun };
-  });
+const callTimesSchema = z.object({
+  expectedDepartureAt: optionalInstant,
+  scheduledDepartureAt: optionalInstant,
+  expectedArrivalAt: optionalInstant,
+  scheduledArrivalAt: optionalInstant,
+});
+
+function toBoardTime(call: z.infer<typeof callTimesSchema>): number | undefined {
+  const listed = call.expectedDepartureAt ?? call.scheduledDepartureAt ?? call.expectedArrivalAt ?? call.scheduledArrivalAt;
+  if (listed === undefined) return undefined;
+  return call.expectedArrivalAt !== undefined && call.expectedArrivalAt > listed ? call.expectedArrivalAt : listed;
+}
+
+const upcomingCallSchema = callTimesSchema.and(callSchema).transform((call, ctx): UpcomingCall => {
+  const at = toBoardTime(call);
+  if (at === undefined) {
+    ctx.addIssue({ code: 'custom', message: 'a call with no time' });
+    return z.NEVER;
+  }
+  return { at, isHeadwayGuess: call.isHeadwayGuess, isLastRun: call.isLastRun };
+});
 
 const legBase = {
   from: placeSchema,
