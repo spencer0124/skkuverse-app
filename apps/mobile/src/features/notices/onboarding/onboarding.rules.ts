@@ -21,6 +21,13 @@ export const initialState: OnboardingState = {
 };
 
 export function reducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
+  const next = reduceWizard(state, action);
+  const picksChanged =
+    next.primaryDeptId !== state.primaryDeptId || next.interestDeptIds !== state.interestDeptIds;
+  return picksChanged ? { ...next, seededPickerSelections: null } : next;
+}
+
+function reduceWizard(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case 'SET_CAMPUS':
       return { ...state, campus: action.campus };
@@ -30,11 +37,10 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
         ...state,
         primaryDeptId: action.deptId,
         interestDeptIds: state.interestDeptIds.filter((id) => id !== action.deptId),
-        seededPickerSelections: null,
       };
 
     case 'SKIP_PRIMARY_DEPT':
-      return { ...state, primaryDeptId: null, seededPickerSelections: null };
+      return { ...state, primaryDeptId: null };
 
     case 'TOGGLE_INTEREST_DEPT': {
       const exists = state.interestDeptIds.includes(action.deptId);
@@ -42,19 +48,17 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
         return {
           ...state,
           interestDeptIds: state.interestDeptIds.filter((id) => id !== action.deptId),
-          seededPickerSelections: null,
         };
       }
       if (state.interestDeptIds.length >= MAX_INTEREST_DEPTS) return state;
       return {
         ...state,
         interestDeptIds: [...state.interestDeptIds, action.deptId],
-        seededPickerSelections: null,
       };
     }
 
     case 'CLEAR_INTEREST_DEPTS':
-      return { ...state, interestDeptIds: [], seededPickerSelections: null };
+      return { ...state, interestDeptIds: [] };
 
     case 'SET_USER':
       return { ...state, userName: action.name };
