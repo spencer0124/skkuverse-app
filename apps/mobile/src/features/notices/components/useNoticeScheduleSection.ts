@@ -186,7 +186,7 @@ export function useNoticeScheduleSection({ schedule, now, onFoldExpand }: Inputs
     };
 
     const foldLabel = (fold: NoticeScheduleFold, hiddenCount: number, isExpanded: boolean): string =>
-      fold === 'past'
+      fold === 'earlier'
         ? tpl('notices.schedule.fold.past', hiddenCount)
         : tpl(isExpanded ? 'notices.schedule.fold.less' : 'notices.schedule.fold.more', hiddenCount);
 

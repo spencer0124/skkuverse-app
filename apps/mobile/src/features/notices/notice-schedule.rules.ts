@@ -243,7 +243,7 @@ function toFolded(
   const isExpanded = expandedFolds.has(fold);
   const expander: NoticeScreenScheduleRow = { kind: 'expander', fold, hiddenCount: hidden.length, isExpanded };
   if (!isExpanded) return [expander];
-  return fold === 'past' ? [expander, ...hidden] : [...hidden, expander];
+  return fold === 'earlier' ? [expander, ...hidden] : [...hidden, expander];
 }
 
 function splitAtFirstLive(rows: readonly ScheduleItemRow[]): {
@@ -260,9 +260,9 @@ export function toScheduleWindow({ schedule, now, expandedFolds }: ToScheduleWin
   const { leadingPast, fromFirstLive } = splitAtFirstLive(rows);
   const foldedPastCount = Math.max(0, leadingPast.length - SCHEDULE_KEPT_PAST_ROWS);
   return [
-    ...toFolded('past', leadingPast.slice(0, foldedPastCount), expandedFolds),
+    ...toFolded('earlier', leadingPast.slice(0, foldedPastCount), expandedFolds),
     ...leadingPast.slice(foldedPastCount),
     ...fromFirstLive.slice(0, SCHEDULE_KEPT_AHEAD_ROWS),
-    ...toFolded('more', fromFirstLive.slice(SCHEDULE_KEPT_AHEAD_ROWS), expandedFolds),
+    ...toFolded('later', fromFirstLive.slice(SCHEDULE_KEPT_AHEAD_ROWS), expandedFolds),
   ];
 }

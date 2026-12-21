@@ -1,6 +1,6 @@
 import { KST_OFFSET_MS } from '@skkuverse/shared';
 import { isSmallImage, toMarkdownImages, type MarkdownImage } from './markdown-image.rules';
-import { formatDisplayDate, startOfLocalDay } from './notice-date.rules';
+import { formatDisplayDate, startOfKstDay } from './notice-date.rules';
 import type {
   NoticeBrief,
   NoticeBriefBoard,
@@ -13,7 +13,7 @@ import type { NoticeDetail } from './notices.types';
 const KST_DATE_LENGTH = 10;
 
 function toKstDate(ms: number): string {
-  return new Date(startOfLocalDay(new Date(ms)) + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_LENGTH);
+  return new Date(startOfKstDay(new Date(ms)) + KST_OFFSET_MS).toISOString().slice(0, KST_DATE_LENGTH);
 }
 
 function toPostedKstDate(postedAt: string): string | null {

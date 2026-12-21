@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tpl } from '@skkuverse/shared';
-import { diffDays, formatDisplayDate, formatListDate, startOfLocalDay, startOfNextLocalDay } from './notice-date.rules';
+import { diffDays, formatDisplayDate, formatListDate, startOfKstDay, startOfNextKstDay } from './notice-date.rules';
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -20,14 +20,14 @@ describe('localDate', () => {
   });
 
   it('starts a day at local midnight', () => {
-    const start = startOfLocalDay(new Date(2026, 9, 14, 15, 30));
+    const start = startOfKstDay(new Date(2026, 9, 14, 15, 30));
 
     expect(start).toBe(new Date(2026, 9, 14).getTime());
   });
 
   it('counts whole days between two midnights', () => {
-    const from = startOfLocalDay(new Date(2026, 9, 14, 9));
-    const to = startOfLocalDay(new Date(2026, 9, 25, 22));
+    const from = startOfKstDay(new Date(2026, 9, 14, 9));
+    const to = startOfKstDay(new Date(2026, 9, 25, 22));
 
     const days = diffDays(from, to);
 
@@ -35,21 +35,21 @@ describe('localDate', () => {
   });
 
   it('turns an unparsable instant into NaN instead of throwing', () => {
-    const start = startOfLocalDay(new Date('not a date'));
+    const start = startOfKstDay(new Date('not a date'));
 
     expect(start).toBeNaN();
   });
 });
 
-describe('startOfNextLocalDay', () => {
+describe('startOfNextKstDay', () => {
   it('names the coming KST midnight', () => {
-    const edge = startOfNextLocalDay(Date.parse('2026-11-20T23:59:00+09:00'));
+    const edge = startOfNextKstDay(Date.parse('2026-11-20T23:59:00+09:00'));
 
     expect(edge).toBe(Date.parse('2026-11-21T00:00:00+09:00'));
   });
 
   it('names a whole day ahead from midnight itself', () => {
-    const edge = startOfNextLocalDay(Date.parse('2026-11-20T00:00:00+09:00'));
+    const edge = startOfNextKstDay(Date.parse('2026-11-20T00:00:00+09:00'));
 
     expect(edge).toBe(Date.parse('2026-11-21T00:00:00+09:00'));
   });

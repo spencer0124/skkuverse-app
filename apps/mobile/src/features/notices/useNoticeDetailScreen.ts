@@ -25,8 +25,8 @@ import type { NoticeScheduleMapTarget } from './components/useNoticeScheduleSect
 import { useLatest } from './components/useLatest';
 
 const SCHEDULE_FOLD_CONTENT = {
-  past: 'detail_schedule_past',
-  more: 'detail_schedule_more',
+  earlier: 'detail_schedule_past',
+  later: 'detail_schedule_more',
 } as const satisfies Record<NoticeScheduleFold, NoticesContentType>;
 
 export const noticeInAppBrowserOptions: WebBrowser.WebBrowserOpenOptions = {

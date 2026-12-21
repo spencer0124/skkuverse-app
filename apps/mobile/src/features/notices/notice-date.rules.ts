@@ -4,7 +4,7 @@ const MS_PER_DAY = 86_400_000;
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const LAST_RELATIVE_DAY = 6;
 
-export function startOfLocalDay(d: Date): number {
+export function startOfKstDay(d: Date): number {
   const t = d.getTime();
   return t - ((((t + KST_OFFSET_MS) % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY);
 }
@@ -27,22 +27,22 @@ function parseDay(date: string): { year: number; month: Month; day: number; star
   const noon = new Date(Date.UTC(year, month - 1, day, 12));
   const isReal =
     isMonth(month) && noon.getUTCFullYear() === year && noon.getUTCMonth() === month - 1 && noon.getUTCDate() === day;
-  return isReal ? { year, month, day, startMs: startOfLocalDay(noon) } : null;
+  return isReal ? { year, month, day, startMs: startOfKstDay(noon) } : null;
 }
 
-export function startOfNextLocalDay(nowMs: number): number {
-  return startOfLocalDay(new Date(nowMs)) + MS_PER_DAY;
+export function startOfNextKstDay(nowMs: number): number {
+  return startOfKstDay(new Date(nowMs)) + MS_PER_DAY;
 }
 
 export function formatListDate(date: string, now: Date, tpl: Tpl): string {
   const posted = parseDay(date);
   if (posted === null) return '';
-  const daysAgo = diffDays(posted.startMs, startOfLocalDay(now));
+  const daysAgo = diffDays(posted.startMs, startOfKstDay(now));
   if (daysAgo === 0) return tpl('notices.relativeToday');
   if (daysAgo === 1) return tpl('notices.relativeYesterday');
   if (daysAgo > 1 && daysAgo <= LAST_RELATIVE_DAY) return tpl('notices.relativeDaysAgo', daysAgo);
   const monthName = tpl(`notices.schedule.month${posted.month}`);
-  const thisYear = new Date(startOfLocalDay(now) + KST_OFFSET_MS).getUTCFullYear();
+  const thisYear = new Date(startOfKstDay(now) + KST_OFFSET_MS).getUTCFullYear();
   return posted.year === thisYear
     ? tpl('notices.schedule.dayOfMonth', monthName, posted.day)
     : tpl('notices.dateWithYear', posted.year, posted.month, monthName, posted.day);
