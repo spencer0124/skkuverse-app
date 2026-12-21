@@ -136,7 +136,8 @@ export function consumeNotificationResponse(
 }
 
 /**
- * an app can never raise an existing channel's importance or sound.
+ * Android never lets an app raise an existing channel's importance or sound, so a behaviour change
+ * ships under a new channel id and the old one is retired here.
  */
 const RETIRED_CHANNELS: readonly { from: string; to: string }[] = [
   { from: 'miniapp_general', to: NotificationChannelId.MINIAPP },
