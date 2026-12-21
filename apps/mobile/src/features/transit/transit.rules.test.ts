@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_SHEET_PROFILES } from '@/features/map/sheet-stack.constants';
 import { isRootPullDown, sectionsForCampus, toInfoUrl, withoutSectionTitles } from './transit.rules';
-import type { TransitSection } from './transit.types';
+import type { TransitRowItem, TransitSection } from './transit.types';
 
 describe('isRootPullDown: the transit root pulled down from its opening level toward the map', () => {
   const opening = MAP_SHEET_PROFILES.transitRoot.opening;
@@ -31,12 +31,21 @@ describe('isRootPullDown: the transit root pulled down from its opening level to
 
 });
 
+const row = (id: string): TransitRowItem => ({
+  kind: 'link',
+  id,
+  title: id,
+  subtitle: null,
+  action: { actionType: 'external', actionValue: 'https://x.test/' },
+  icon: { type: 'shuttle', color: '003626', text: '' },
+});
+
 const section = (id: string, campus: TransitSection['campus']): TransitSection => ({
   type: 'item_list',
   id,
   title: null,
   campus,
-  items: [],
+  items: [row(`${id}-row`)],
 });
 
 const SERVED = [section('campus', null), section('hssc', 'hssc'), section('nsc', 'nsc')];
@@ -76,10 +85,15 @@ describe('sectionsForCampus', () => {
 });
 
 describe('withoutSectionTitles', () => {
-  const titled = (id: string, title: string | null, campus: TransitSection['campus'], itemIds: string[]): TransitSection => ({
+  const titled = (
+    id: string,
+    title: string | null,
+    campus: TransitSection['campus'],
+    [firstId, ...restIds]: [string, ...string[]],
+  ): TransitSection => ({
     ...section(id, campus),
     title,
-    items: itemIds.map((itemId) => ({ kind: 'link', id: itemId }) as unknown as TransitSection['items'][number]),
+    items: [row(firstId), ...restIds.map(row)],
   });
   const SERVED_TITLED = [
     titled('campus', null, null, ['shuttle']),

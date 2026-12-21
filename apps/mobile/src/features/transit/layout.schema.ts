@@ -51,7 +51,10 @@ const sectionSchema = z
     campus: campusSchema,
     items: openUnionArray('kind', { ...rowSchemas, group: groupSchema }, 'transit.items').refine((items) => items.length > 0),
   })
-  .transform((section) => ({ type: 'item_list', ...section }) satisfies TransitSection);
+  .transform(
+    ({ items: [first, ...rest], ...section }) =>
+      ({ type: 'item_list', ...section, items: [first, ...rest] }) satisfies TransitSection,
+  );
 
 export const transitLayoutSchema = z.object({
   version: z.number(),

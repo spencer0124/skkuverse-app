@@ -397,7 +397,7 @@ export interface TransitSection {
   id: string;
   title: string | null;
   campus: Campus | null;
-  items: TransitItem[];
+  items: [TransitItem, ...TransitItem[]];
 }
 
 export interface TransitLayout {
