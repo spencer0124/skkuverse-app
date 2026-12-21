@@ -49,7 +49,7 @@ export function followScroll(
   previousY: SharedValue<number>,
   event: ScrollReport,
   topInset: number,
-  drives = true,
+  drives: boolean,
 ): void {
   'worklet';
   const y = clampedScrollY({
@@ -66,13 +66,14 @@ export function followScroll(
 }
 
 export function useMinimizeOnScroll({ topInset = 0 }: { topInset?: number } = {}) {
+  const drives = use(MinimizeContext) !== null;
   const state = useTabBarMinimize();
   const previousY = useSharedValue(0);
 
   return useAnimatedScrollHandler(
     {
-      onScroll: (event) => followScroll(state, previousY, event, topInset),
+      onScroll: (event) => followScroll(state, previousY, event, topInset, drives),
     },
-    [topInset, state],
+    [topInset, state, drives],
   );
 }
