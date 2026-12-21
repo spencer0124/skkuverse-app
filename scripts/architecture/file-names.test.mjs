@@ -84,7 +84,7 @@ test('a data role under platform/ names the two allowed shapes', () => {
   assert.match(reason, /wrapper named by its resource, or a pure companion/);
 });
 
-test('every file under apps/mobile/src follows ADR 0020 D4, or is allowlisted', () => {
+test('every file under apps/mobile/src is named from the file-name vocabulary, or is allowlisted', () => {
   const files = repoFiles().filter((path) => path.startsWith(SCOPE) && !isUncheckedSource(path));
 
   const reasons = new Map(

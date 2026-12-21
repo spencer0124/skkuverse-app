@@ -162,7 +162,7 @@ test('a sub-sub-feature holding a role file, hook or .tsx is a violation; compon
   ]);
 });
 
-test('every folder follows ADR 0020 D2, or is allowlisted', () => {
+test('every folder follows the folder shape, or is allowlisted', () => {
   const files = repoFiles().filter((path) => !isUncheckedSource(path) && !path.includes('/__tests__/'));
 
   const errors = [

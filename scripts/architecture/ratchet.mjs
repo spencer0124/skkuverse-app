@@ -46,7 +46,7 @@ export function compareAllowlist({ rule, violations, allowlist, baseList, basePa
   }
   for (const key of [...listed].sort()) {
     if (!basePaths.has(pathOf(key))) {
-      errors.push(`${rule}: ${key} names a file this change adds. A new file follows ADR 0020 and is never listed.`);
+      errors.push(`${rule}: ${key} names a file this change adds. A new file follows the architecture rules and is never listed.`);
     }
   }
   return { errors, regenerated };
