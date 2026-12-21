@@ -26,12 +26,12 @@ export function useMiniAppFeedSection({ miniAppId, title }: { miniAppId: string;
 
   const push = useMiniAppPush(miniAppId);
   const permissionStatus = useNotificationStore((s) => s.permissionStatus);
-  const optedInHere = useSettingsStore((s) => s.miniAppOptIns.includes(miniAppId));
+  const optimisticOptIn = useSettingsStore((s) => s.miniAppOptIns.includes(miniAppId));
 
   const latest = data?.[0];
   const sentAt = latest?.sentAt;
   const freshEdge = useCallback((at: number) => toFreshEdge(sentAt, at), [sentAt]);
-  const freshNow = useClock(freshEdge);
+  const glowNow = useClock(freshEdge);
 
   const heading = toFeedSectionTitle(miniAppId, title, t);
   const card = decideFeedCard({
@@ -40,10 +40,10 @@ export function useMiniAppFeedSection({ miniAppId, title }: { miniAppId: string;
     miniAppSendsPush: hasMiniAppPush(miniAppId, now),
     deviceReceivesPush: push.isOn,
     permissionStatus,
-    optedInHere,
+    optimisticOptIn,
     latest,
-    now,
-    freshNow,
+    ageLabelNow: now,
+    glowNow,
     t,
     tpl,
   });

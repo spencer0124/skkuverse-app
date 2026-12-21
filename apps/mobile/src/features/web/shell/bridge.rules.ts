@@ -2,6 +2,8 @@ import {
   parseMessage,
   type HapticStyle,
   type HostMessage,
+  type MiniappNotifyMethod,
+  type PageMessage,
   type ShellPatch,
 } from '@skkuverse/miniapp/protocol';
 
@@ -33,9 +35,15 @@ export function pageOrigin(url: string | undefined): string | null {
   }
 }
 
+type MiniappNotification = Extract<PageMessage, { method: MiniappNotifyMethod }>;
+
+function isGranted(msg: PageMessage, granted: readonly MiniappNotifyMethod[]): msg is MiniappNotification {
+  return granted.some((method) => method === msg.method);
+}
+
 export function dispatchMiniAppMessage(
   event: PageEvent,
-  granted: readonly string[],
+  granted: readonly MiniappNotifyMethod[],
   effects: MiniAppEffects,
 ): DispatchOutcome {
   const msg = parseMessage(event.data);
@@ -60,35 +68,32 @@ export function dispatchMiniAppMessage(
     return code;
   }
 
-  if (!granted.includes(msg.method)) return 'dropped';
+  if (!isGranted(msg, granted)) return 'dropped';
 
   switch (msg.method) {
     case 'haptic.impact':
       effects.haptic(msg.params.style);
-      break;
+      return 'handled';
     case 'link.open':
       effects.openLink(msg.params);
-      break;
+      return 'handled';
     case 'map.openPlace':
       effects.performAction('map', msg.params.place);
-      break;
+      return 'handled';
     case 'miniapp.open':
       effects.performAction('miniapp', msg.params.target);
-      break;
+      return 'handled';
     case 'share.open':
       effects.share(msg.params);
-      break;
+      return 'handled';
     case 'analytics.track':
       effects.track(msg.params.event, msg.params.params);
-      break;
+      return 'handled';
     case 'app.ready':
       effects.ready();
-      break;
+      return 'handled';
     case 'shell.set':
       effects.setShell(msg.params);
-      break;
-    default:
-      return 'dropped';
+      return 'handled';
   }
-  return 'handled';
 }

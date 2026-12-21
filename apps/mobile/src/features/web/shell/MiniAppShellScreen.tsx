@@ -36,7 +36,7 @@ export function MiniAppShellScreen(params: { id?: string; path?: string; source?
   const color = useSemanticColors();
   const headerOptions = useDefaultHeaderOptions();
   const insets = useSafeAreaInsets();
-  const bottomBarHeight =
+  const bottomBarAboveSafeArea =
     BAR_PAD_TOP + BAR_H + Math.max(insets.bottom, BAR_MIN_PAD_BOTTOM) - insets.bottom;
   const {
     miniAppPush,
@@ -70,9 +70,9 @@ export function MiniAppShellScreen(params: { id?: string; path?: string; source?
     openMore,
     handleMenuRefresh,
     onShouldStartLoad,
-  } = useMiniAppShell(params, { insets, bottomBarHeight });
+  } = useMiniAppShell(params, { insets, bottomBarAboveSafeArea });
   const floatingHeaderButtons = isOverlay && !GLASS_AVAILABLE;
-  const headerOverContent = isOverlay || Platform.OS === 'ios';
+  const headerCannotMoveFrame = isOverlay || Platform.OS === 'ios';
   const pillTone = pillLabelTone(shell.statusBar, GLASS_AVAILABLE);
 
 
@@ -149,7 +149,7 @@ export function MiniAppShellScreen(params: { id?: string; path?: string; source?
       style={[
         styles.container,
         { backgroundColor: shell.background },
-        headerOverContent && !isOverlay && { paddingTop: headerHeight },
+        headerCannotMoveFrame && !isOverlay && { paddingTop: headerHeight },
       ]}
     >
       <StatusBar style={shell.statusBar === 'light' ? 'light' : 'dark'} />
@@ -160,7 +160,7 @@ export function MiniAppShellScreen(params: { id?: string; path?: string; source?
           title: '',
           ...(isOverlay
             ? { headerTransparent: true, headerStyle: { backgroundColor: 'transparent' } }
-            : headerOverContent
+            : headerCannotMoveFrame
               ? { headerTransparent: true, headerStyle: { backgroundColor: shell.background } }
               : {}),
           ...headerItems,
@@ -211,7 +211,7 @@ export function MiniAppShellScreen(params: { id?: string; path?: string; source?
           title={detail.noticeBanner.title}
           subtitle={detail.noticeBanner.subtitle}
           onDismiss={dismissNotice}
-          headerOverContent={headerOverContent}
+          headerOverContent={headerCannotMoveFrame}
           headerHeight={headerHeight}
         />
       )}

@@ -18,7 +18,7 @@ export function WebBrowserScreen({ title, url }: { title?: string; url?: string 
     webViewRef,
     startUrl,
     headerTitle,
-    canGoBack,
+    backSwipeOwner,
     loading,
     failed,
     onNavigationStateChange,
@@ -35,7 +35,7 @@ export function WebBrowserScreen({ title, url }: { title?: string; url?: string 
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: headerTitle, gestureEnabled: !canGoBack }} />
+      <Stack.Screen options={{ title: headerTitle, gestureEnabled: backSwipeOwner === 'screen' }} />
 
       <View style={styles.content}>
         <WebView
@@ -53,7 +53,7 @@ export function WebBrowserScreen({ title, url }: { title?: string; url?: string 
           onHttpError={onHttpError}
           javaScriptEnabled
           domStorageEnabled
-          allowsBackForwardNavigationGestures={canGoBack}
+          allowsBackForwardNavigationGestures={backSwipeOwner === 'page'}
         />
 
         {loading && !failed ? (

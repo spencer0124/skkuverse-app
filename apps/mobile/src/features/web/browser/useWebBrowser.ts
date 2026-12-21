@@ -7,7 +7,7 @@ import type {
   WebViewProps,
 } from 'react-native-webview';
 import { getBridgeOrigins, getMiniAppOrigins, toBrowserUrl } from '@skkuverse/shared';
-import { parseWebMessage } from '@skkuverse/bridge';
+import { parseWebMessage, type WebToAppMessage } from '@skkuverse/bridge';
 import { resolveWebviewCapabilities } from '../capabilities.rules';
 import { handOffAppLinks, openAppFirst, performWebAction } from '../web.service';
 import { OPENABLE_APP_SCHEMES } from '../../../../config/external-apps';
@@ -22,6 +22,13 @@ function hostOf(url: string): string {
   }
 }
 
+function parseGrantedMessage({ nativeEvent }: WebViewMessageEvent): WebToAppMessage | null {
+  const msg = parseWebMessage(nativeEvent.data);
+  if (!msg) return null;
+  const granted = resolveWebviewCapabilities(nativeEvent.url, getBridgeOrigins(), getMiniAppOrigins());
+  return granted.includes(msg.type) ? msg : null;
+}
+
 export function useWebBrowser({ title, url }: { title?: string; url?: string }) {
   const webViewRef = useRef<WebView>(null);
 
@@ -34,6 +41,7 @@ export function useWebBrowser({ title, url }: { title?: string; url?: string }) 
   const startUrl = toBrowserUrl(url);
 
   const headerTitle = title || pageTitle || hostOf(startUrl ?? '');
+  const backSwipeOwner = canGoBack ? 'page' : 'screen';
 
   const onNavigationStateChange = useCallback((nav: WebViewNavigation) => {
     if (nav.title) setPageTitle(nav.title);
@@ -54,15 +62,8 @@ export function useWebBrowser({ title, url }: { title?: string; url?: string }) 
   }, []);
 
   const handleMessage = useCallback((event: WebViewMessageEvent) => {
-    const msg = parseWebMessage(event.nativeEvent.data);
+    const msg = parseGrantedMessage(event);
     if (!msg) return;
-
-    const granted = resolveWebviewCapabilities(
-      event.nativeEvent.url,
-      getBridgeOrigins(),
-      getMiniAppOrigins(),
-    );
-    if (!granted.includes(msg.type)) return;
 
     switch (msg.type) {
       case 'web:open-url':
@@ -70,8 +71,6 @@ export function useWebBrowser({ title, url }: { title?: string; url?: string }) 
         break;
       case 'web:haptic':
         playWebHaptic(msg.style);
-        break;
-      case 'web:map-select':
         break;
       case 'web:action':
         performWebAction(msg.actionType, msg.actionValue, 'webview');
@@ -95,7 +94,7 @@ export function useWebBrowser({ title, url }: { title?: string; url?: string }) 
     webViewRef,
     startUrl,
     headerTitle,
-    canGoBack,
+    backSwipeOwner,
     loading,
     failed,
     onNavigationStateChange,

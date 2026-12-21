@@ -3,7 +3,7 @@ import { miniAppFeedQueryOptions } from '../web.client';
 import type { MiniAppFeedEntry } from '../web.types';
 import { hasFeedEntry, toFeedPush } from './feed.rules';
 
-const RETRY_AFTER_MS = 5_000;
+const AFTER_SERVER_FEED_CACHE_MS = 5_000;
 
 async function refetchMiniAppFeed(miniAppId: string): Promise<MiniAppFeedEntry[] | undefined> {
   const { queryKey } = miniAppFeedQueryOptions(miniAppId);
@@ -18,7 +18,7 @@ export function refreshMiniAppFeedOnPush(data: Record<string, unknown> | undefin
   void refetchMiniAppFeed(miniAppId)
     .then((entries) => {
       if (entryId === null || hasFeedEntry(entries, entryId)) return;
-      setTimeout(() => void refetchMiniAppFeed(miniAppId), RETRY_AFTER_MS);
+      setTimeout(() => void refetchMiniAppFeed(miniAppId), AFTER_SERVER_FEED_CACHE_MS);
     })
     .catch(() => undefined);
 }

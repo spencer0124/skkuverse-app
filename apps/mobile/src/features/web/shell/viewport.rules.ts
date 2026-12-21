@@ -4,7 +4,7 @@ export interface ViewportInput {
   shell: Pick<ShellConfig, 'bar' | 'header'>;
   insets: Insets;
   headerHeight: number;
-  bottomBarHeight: number;
+  bottomBarAboveSafeArea: number;
   glassAvailable: boolean;
 }
 
@@ -15,7 +15,7 @@ export function computeViewport({
   shell,
   insets,
   headerHeight,
-  bottomBarHeight,
+  bottomBarAboveSafeArea,
   glassAvailable,
 }: ViewportInput): Viewport {
   const overlay = shell.header === 'overlay';
@@ -31,7 +31,7 @@ export function computeViewport({
     },
     contentSafeArea: {
       top: overlay ? nonNegative(headerHeight - top) : 0,
-      bottom: bottomBar ? nonNegative(bottomBarHeight) : 0,
+      bottom: bottomBar ? nonNegative(bottomBarAboveSafeArea) : 0,
       left: 0,
       right: 0,
     },

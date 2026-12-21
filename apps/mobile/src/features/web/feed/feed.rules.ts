@@ -98,10 +98,10 @@ export function toFeedScreenTitle(
   return appName ? `${appName} ${t('miniappFeed.title')}` : t('miniappFeed.title');
 }
 
-const UNSAFE_ROUTE_RE = /\/\/|\\|[\s\u0000-\u001f\u007f]/;
+const MALFORMED_ROUTE_RE = /\/\/|\\|[\s\u0000-\u001f\u007f]/;
 
-function isWellShapedValue(actionType: Exclude<ActionType, 'unknown'>, value: string): boolean {
-  if (actionType === 'route') return value.startsWith('/') && !UNSAFE_ROUTE_RE.test(value);
+function isWellShapedTrustedValue(actionType: Exclude<ActionType, 'unknown'>, value: string): boolean {
+  if (actionType === 'route') return value.startsWith('/') && !MALFORMED_ROUTE_RE.test(value);
   if (actionType === 'webview' || actionType === 'external') return toBrowserUrl(value) !== null;
   if (actionType === 'miniapp') return !isGameId(parseMiniAppTarget(value)?.id ?? '');
   return true;
@@ -111,7 +111,7 @@ export function decideEntryAction(entry: MiniAppFeedEntry, miniAppId: string): M
   if (!entry.actionType || !entry.actionValue) return { kind: 'list' };
   if (entry.actionType === 'route' && entry.actionValue === toFeedRoute(miniAppId)) return { kind: 'list' };
   const actionType = parseActionType(entry.actionType);
-  if (actionType === 'unknown' || !isWellShapedValue(actionType, entry.actionValue)) return { kind: 'list' };
+  if (actionType === 'unknown' || !isWellShapedTrustedValue(actionType, entry.actionValue)) return { kind: 'list' };
   return { kind: 'action', actionType, actionValue: entry.actionValue };
 }
 
@@ -147,19 +147,19 @@ export interface DecideFeedCardInputs {
   miniAppSendsPush: boolean;
   deviceReceivesPush: boolean;
   permissionStatus: PushPermissionStatus;
-  optedInHere: boolean;
+  optimisticOptIn: boolean;
   latest: MiniAppFeedEntry | undefined;
-  now: number;
-  freshNow: number;
+  ageLabelNow: number;
+  glowNow: number;
   t: Translate;
   tpl: Template;
 }
 
 export function decideFeedCard(inputs: DecideFeedCardInputs): MiniAppFeedSectionCard {
-  const { miniAppId, title, miniAppSendsPush, deviceReceivesPush, permissionStatus, optedInHere, latest } = inputs;
-  const { now, freshNow, t, tpl } = inputs;
+  const { miniAppId, title, miniAppSendsPush, deviceReceivesPush, permissionStatus, optimisticOptIn, latest } = inputs;
+  const { ageLabelNow, glowNow, t, tpl } = inputs;
   const granted = permissionStatus === 'authorized' || permissionStatus === 'provisional';
-  if (miniAppSendsPush && !(deviceReceivesPush || (granted && optedInHere))) {
+  if (miniAppSendsPush && !(deviceReceivesPush || (granted && optimisticOptIn))) {
     const askTitle = t(granted ? 'miniappFeed.enableTitle' : 'miniappFeed.allowTitle');
     return { kind: 'askPush', title: askTitle, body: t('miniappFeed.allowBody'), a11yLabel: `${title}. ${askTitle}` };
   }
@@ -171,9 +171,9 @@ export function decideFeedCard(inputs: DecideFeedCardInputs): MiniAppFeedSection
     kind: 'latest',
     entryId: latest.id,
     title: latest.title,
-    body: `${toFeedAgeText(latest.sentAt, now, t, tpl)} · ${latest.body}`,
+    body: `${toFeedAgeText(latest.sentAt, ageLabelNow, t, tpl)} · ${latest.body}`,
     a11yLabel: `${title}. ${latest.title}. ${latest.body}`,
-    fresh: isFreshEntry(latest.sentAt, freshNow),
+    fresh: isFreshEntry(latest.sentAt, glowNow),
     action: decideEntryAction(latest, miniAppId),
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { NOTIFY_METHODS, type HostMessage } from '@skkuverse/miniapp/protocol';
+import { NOTIFY_METHODS, type HostMessage, type MiniappNotifyMethod } from '@skkuverse/miniapp/protocol';
 import { resolveMiniAppCapabilities } from '../capabilities.rules';
 import { dispatchMiniAppMessage, type MiniAppEffects } from './bridge.rules';
 
@@ -26,7 +26,7 @@ function recorder() {
   return { calls, effects };
 }
 
-const send = (msg: unknown, granted: readonly string[] = NOTIFY_METHODS, url: string | undefined = PAGE) => {
+const send = (msg: unknown, granted: readonly MiniappNotifyMethod[] = NOTIFY_METHODS, url: string | undefined = PAGE) => {
   const { calls, effects } = recorder();
   const outcome = dispatchMiniAppMessage({ data: JSON.stringify(msg), url }, granted, effects);
   return { calls, outcome };
@@ -156,7 +156,7 @@ test('drops a request with a malformed id rather than answering it', () => {
   expect(calls).toStrictEqual([]);
 });
 
-test('drops every game method: a mini-app origin is granted none, and the shell handles none', () => {
+test('drops every game method: a mini-app origin is granted none', () => {
   const over = { score: 999, ticks: 1, hit: null, revives: 0, revivesLeft: 0, validator: 'apple-game@1' };
   const granted = resolveMiniAppCapabilities(PAGE, [ORIGIN], { [ORIGIN]: 'eskara-2026' }, 'eskara-2026');
   expect(granted).toStrictEqual(NOTIFY_METHODS);
@@ -169,9 +169,6 @@ test('drops every game method: a mini-app origin is granted none, and the shell 
     expect(send(msg, granted).outcome, msg.method).toBe('dropped');
     expect(send(msg, granted).calls, msg.method).toStrictEqual([]);
   }
-  const { calls, outcome } = send({ method: 'game.over', params: over }, [...NOTIFY_METHODS, 'game.over']);
-  expect(outcome).toBe('dropped');
-  expect(calls).toStrictEqual([]);
 });
 
 const VALID_NOTIFICATION: Record<string, unknown> = {

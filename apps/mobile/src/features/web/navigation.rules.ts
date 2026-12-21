@@ -44,15 +44,25 @@ function originOf(url: string): string | null {
   }
 }
 
+function toMiniAppOriginParts(
+  startUrl: string,
+  miniAppId: string | undefined,
+  miniAppOrigins: Readonly<Record<string, string>>,
+): { mapped: readonly string[]; unmappedStart: string | null } {
+  const start = originOf(startUrl);
+  return {
+    mapped: Object.keys(miniAppOrigins).filter((origin) => miniAppOrigins[origin] === miniAppId),
+    unmappedStart: start && !Object.hasOwn(miniAppOrigins, start) ? start : null,
+  };
+}
+
 export function toMiniAppOwnOrigins(
   startUrl: string,
   miniAppId: string | undefined,
   miniAppOrigins: Readonly<Record<string, string>>,
 ): readonly string[] {
-  const own = Object.keys(miniAppOrigins).filter((origin) => miniAppOrigins[origin] === miniAppId);
-  const start = originOf(startUrl);
-  if (start && !Object.hasOwn(miniAppOrigins, start)) own.push(start);
-  return own;
+  const { mapped, unmappedStart } = toMiniAppOriginParts(startUrl, miniAppId, miniAppOrigins);
+  return unmappedStart ? [...mapped, unmappedStart] : mapped;
 }
 
 export function toMiniAppPinnedOrigins(
@@ -60,7 +70,7 @@ export function toMiniAppPinnedOrigins(
   miniAppId: string | undefined,
   miniAppOrigins: Readonly<Record<string, string>>,
 ): readonly string[] {
-  return toMiniAppOwnOrigins(startUrl, miniAppId, miniAppOrigins).filter((origin) => Object.hasOwn(miniAppOrigins, origin));
+  return toMiniAppOriginParts(startUrl, miniAppId, miniAppOrigins).mapped;
 }
 
 // Pinning holds on iOS only: Android lets a load through when JS has not answered in 250 ms.
@@ -107,7 +117,8 @@ function fromIntentUri(url: string, apps: AppAllowlist): NavDecision {
     : { kind: 'open', url: open };
 }
 
-const PAGE_OPEN_SCHEMES = new Set(['http', 'https', ...OS_SCHEMES, 'maps']);
+const APPLE_MAPS_SCHEME = 'maps';
+const PAGE_OPEN_SCHEMES = new Set(['http', 'https', ...OS_SCHEMES, APPLE_MAPS_SCHEME]);
 
 export function isOpenableUrl(url: string, appSchemes: readonly string[]): boolean {
   const scheme = schemeOf(url);

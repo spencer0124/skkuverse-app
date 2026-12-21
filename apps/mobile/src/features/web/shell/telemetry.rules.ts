@@ -1,7 +1,12 @@
-import { parseMessage } from '@skkuverse/miniapp/protocol';
+import { NOTIFY_METHODS, parseMessage, type MiniappNotifyMethod } from '@skkuverse/miniapp/protocol';
 import type { DispatchOutcome } from './bridge.rules';
 
-export type MiniAppLoadOutcome = 'ready' | 'load_end' | 'error' | 'http_error' | 'terminated' | 'abandoned';
+type AppReadyCalled = 'ready';
+type LoadedWithoutAppReady = 'load_end';
+type WebViewFailed = 'error' | 'http_error' | 'terminated';
+type ClosedBeforeLoad = 'abandoned';
+
+export type MiniAppLoadOutcome = AppReadyCalled | LoadedWithoutAppReady | WebViewFailed | ClosedBeforeLoad;
 
 export type MiniAppLoadParams = {
   miniapp_id: string;
@@ -10,15 +15,20 @@ export type MiniAppLoadParams = {
   status?: number;
 };
 
+type MethodParam<M extends string> = M extends `${infer Namespace}.${infer Verb}` ? `m_${Namespace}_${Verb}` : `m_${M}`;
+
 export type MiniAppBridgeParams = { miniapp_id: string; calls: number; rejected: number } & {
-  [method: `m_${string}`]: number;
+  [M in MiniappNotifyMethod as MethodParam<M>]?: number;
 };
 
 export function bridgeMethodOf(data: unknown): string | null {
   return parseMessage(data)?.method ?? null;
 }
 
-const methodKey = (method: string) => `m_${method.replace(/[^a-zA-Z0-9]/g, '_')}` as const;
+const isMiniAppMethod = (method: string | null): method is MiniappNotifyMethod =>
+  NOTIFY_METHODS.some((m) => m === method);
+
+const methodParam = <M extends MiniappNotifyMethod>(method: M) => `m_${method.replace('.', '_')}` as MethodParam<M>;
 
 export class MiniAppSession {
   private readonly miniAppId: string;
@@ -27,14 +37,14 @@ export class MiniAppSession {
   private settled = false;
   private calls = 0;
   private rejected = 0;
-  private readonly handled = new Map<string, number>();
+  private readonly handled = new Map<MiniappNotifyMethod, number>();
 
   constructor(miniAppId: string, now: number) {
     this.miniAppId = miniAppId;
     this.openedAt = now;
   }
 
-  load(outcome: Exclude<MiniAppLoadOutcome, 'abandoned'>, now: number, status?: number): MiniAppLoadParams | null {
+  load(outcome: Exclude<MiniAppLoadOutcome, ClosedBeforeLoad>, now: number, status?: number): MiniAppLoadParams | null {
     if (this.settled) return null;
     if (outcome === 'load_end') {
       this.loadEndMs ??= now - this.openedAt;
@@ -46,7 +56,7 @@ export class MiniAppSession {
 
   bridge(method: string | null, outcome: DispatchOutcome): void {
     this.calls++;
-    if (outcome !== 'handled' || method === null) {
+    if (outcome !== 'handled' || !isMiniAppMethod(method)) {
       this.rejected++;
       return;
     }
@@ -65,7 +75,7 @@ export class MiniAppSession {
     let bridge: MiniAppBridgeParams | null = null;
     if (this.calls > 0) {
       bridge = { miniapp_id: this.miniAppId, calls: this.calls, rejected: this.rejected };
-      for (const [method, n] of this.handled) bridge[methodKey(method)] = n;
+      for (const [method, n] of this.handled) bridge[methodParam(method)] = n;
     }
     return { load, bridge };
   }

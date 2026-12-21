@@ -3,7 +3,7 @@ import type { ShellBar, ShellHeader } from '@skkuverse/miniapp/protocol';
 import { computeViewport } from './viewport.rules';
 
 const INSETS = { top: 62, bottom: 34, left: 0, right: 0 };
-const BASE = { insets: INSETS, headerHeight: 116, bottomBarHeight: 62 };
+const BASE = { insets: INSETS, headerHeight: 116, bottomBarAboveSafeArea: 62 };
 
 const HEADERS: ShellHeader[] = ['opaque', 'overlay'];
 const BARS: ShellBar[] = ['top', 'bottom', 'none'];
@@ -48,7 +48,7 @@ test('never reports a negative or non-finite inset', () => {
     shell: { header: 'overlay', bar: 'bottom' },
     insets: { top: 62, bottom: Number.NaN, left: -1, right: 0 },
     headerHeight: 0,
-    bottomBarHeight: -5,
+    bottomBarAboveSafeArea: -5,
     glassAvailable: false,
   });
   expect(vp.contentSafeArea.top).toBe(0);
@@ -62,7 +62,7 @@ test('rounds fractional insets to whole CSS pixels', () => {
     shell: { header: 'overlay', bar: 'top' },
     insets: { top: 47.33, bottom: 34, left: 0, right: 0 },
     headerHeight: 91.67,
-    bottomBarHeight: 0,
+    bottomBarAboveSafeArea: 0,
     glassAvailable: false,
   });
   expect(vp.safeArea.top).toBe(47);

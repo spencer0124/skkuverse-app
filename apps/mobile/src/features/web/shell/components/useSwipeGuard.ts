@@ -4,7 +4,7 @@ import { useHeaderHeight, type ParamListBase } from 'expo-router/react-navigatio
 import type { WebView } from 'react-native-webview';
 import { scrollToRestore, stableHeaderHeight } from './swipe-guard.rules';
 
-const RESTORE_DELAY_MS = 150;
+const FABRIC_LAYOUT_SETTLE_MS = 150;
 
 export function useSwipeGuard(webRef: RefObject<WebView | null>) {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
@@ -52,7 +52,7 @@ export function useSwipeGuard(webRef: RefObject<WebView | null>) {
         if (loads.current !== before.loads) return;
         const y = scrollToRestore(before.y, scrollY.current);
         if (y !== null) webRef.current?.injectJavaScript(`window.scrollTo(0, ${y}); true;`);
-      }, RESTORE_DELAY_MS);
+      }, FABRIC_LAYOUT_SETTLE_MS);
     });
     return () => {
       offStart();

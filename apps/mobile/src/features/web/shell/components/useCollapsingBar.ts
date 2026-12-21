@@ -12,7 +12,7 @@ import { BAR_H, CENTER_DROP, COMPACT_H, COMPACT_W, DROP, GAP, PULL, SIDE_PAD } f
 const COLLAPSE_TIMING = { duration: 240, easing: Easing.out(Easing.cubic) } as const;
 
 export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
-  const collapsed = useSharedValue(0);
+  const collapseProgress = useSharedValue(0);
   const lastY = useRef(0);
   const [leftW, setLeftW] = useState(44);
   const [rightW, setRightW] = useState(44);
@@ -20,7 +20,7 @@ export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
   const expandedW = Math.max(120, screenW - centerInset(leftW) - centerInset(rightW));
 
   const leftStyle = useAnimatedStyle(() => {
-    const c = collapsed.value;
+    const c = collapseProgress.value;
     return {
       opacity: interpolate(c, [0, 1], [1, 0], Extrapolation.CLAMP),
       transform: [
@@ -32,7 +32,7 @@ export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
     };
   });
   const rightStyle = useAnimatedStyle(() => {
-    const c = collapsed.value;
+    const c = collapseProgress.value;
     return {
       opacity: interpolate(c, [0, 1], [1, 0], Extrapolation.CLAMP),
       transform: [
@@ -44,7 +44,7 @@ export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
     };
   });
   const centerStyle = useAnimatedStyle(() => {
-    const c = collapsed.value;
+    const c = collapseProgress.value;
     return {
       width: interpolate(c, [0, 1], [expandedW, COMPACT_W], Extrapolation.CLAMP),
       height: interpolate(c, [0, 1], [BAR_H, COMPACT_H], Extrapolation.CLAMP),
@@ -53,28 +53,28 @@ export function useCollapsingBar(screenW: number, isBottomBar: boolean) {
   });
 
   const expand = useCallback(() => {
-    collapsed.set(withTiming(0, COLLAPSE_TIMING));
+    collapseProgress.set(withTiming(0, COLLAPSE_TIMING));
     lastY.current = 0;
-  }, [collapsed]);
+  }, [collapseProgress]);
 
   const onScroll = useCallback(
     (y: number) => {
       if (!isBottomBar) return;
       if (y < 10) {
-        collapsed.set(withTiming(0, COLLAPSE_TIMING));
+        collapseProgress.set(withTiming(0, COLLAPSE_TIMING));
         lastY.current = y;
         return;
       }
       const dy = y - lastY.current;
       if (y < 0 || Math.abs(dy) < 6) return;
       if (dy > 0) {
-        collapsed.set(withTiming(1, COLLAPSE_TIMING));
+        collapseProgress.set(withTiming(1, COLLAPSE_TIMING));
       } else {
-        collapsed.set(withTiming(0, COLLAPSE_TIMING));
+        collapseProgress.set(withTiming(0, COLLAPSE_TIMING));
       }
       lastY.current = y;
     },
-    [collapsed, isBottomBar],
+    [collapseProgress, isBottomBar],
   );
 
   return { leftW, setLeftW, rightW, setRightW, centerInset, leftStyle, rightStyle, centerStyle, expand, onScroll };

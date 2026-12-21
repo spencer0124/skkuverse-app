@@ -24,9 +24,15 @@ import { useSwipeGuard } from './components/useSwipeGuard';
 
 const NO_CLOCK_EDGE = (): null => null;
 
+function useFirstNonEmpty(value: string): string {
+  const [first, setFirst] = useState(value);
+  if (!first && value) setFirst(value);
+  return first || value;
+}
+
 export function useMiniAppShell(
   params: { id?: string; path?: string; source?: string },
-  layout: { insets: EdgeInsets; bottomBarHeight: number },
+  layout: { insets: EdgeInsets; bottomBarAboveSafeArea: number },
 ) {
   const miniAppId = params.id;
   const pushMiniAppId = miniAppId ?? '';
@@ -73,26 +79,24 @@ export function useMiniAppShell(
 
   const startUrl = detail?.startUrl ? normalizeWebUrl(detail.startUrl).url : '';
   const resolvedUrl = startUrl ? resolveMiniAppUrl(startUrl, params.path) : '';
-  const [pinnedUrl, setPinnedUrl] = useState('');
-  if (!pinnedUrl && resolvedUrl) setPinnedUrl(resolvedUrl);
-  const initialUrl = pinnedUrl || resolvedUrl;
+  const initialUrl = useFirstNonEmpty(resolvedUrl);
   const serviceName = entry?.name ?? '';
   const shellLogo = entry?.shellLogo ?? null;
 
   const webRef = useRef<WebView>(null);
 
   const { headerHeight, onScrollY, onLoadStart } = useSwipeGuard(webRef);
-  const { insets, bottomBarHeight } = layout;
+  const { insets, bottomBarAboveSafeArea } = layout;
   const viewport = useMemo(
     () =>
       computeViewport({
         shell,
         insets: { top: insets.top, bottom: insets.bottom, left: insets.left, right: insets.right },
         headerHeight,
-        bottomBarHeight,
+        bottomBarAboveSafeArea,
         glassAvailable: GLASS_AVAILABLE,
       }),
-    [shell, insets.top, insets.bottom, insets.left, insets.right, headerHeight, bottomBarHeight],
+    [shell, insets.top, insets.bottom, insets.left, insets.right, headerHeight, bottomBarAboveSafeArea],
   );
 
   const [navigatedUrl, setNavigatedUrl] = useState('');

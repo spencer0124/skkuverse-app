@@ -5,7 +5,6 @@ export type WebMessageType = WebToAppMessage['type'];
 
 export const FIRST_PARTY_CAPABILITIES: readonly WebMessageType[] = [
   'web:open-url',
-  'web:map-select',
   'web:action',
   'web:haptic',
 ];
