@@ -36,10 +36,10 @@ export function useNotificationChoice({
 }: UseNotificationChoiceInputs) {
   const { t } = useT();
 
-  const prepareCategoryStepInFlight = useRef(false);
-  const prepareCategoryStep = useCallback(async () => {
-    if (prepareCategoryStepInFlight.current) return;
-    prepareCategoryStepInFlight.current = true;
+  const seedAndAdvanceInFlight = useRef(false);
+  const seedAcceptedPreferencesAndAdvance = useCallback(async () => {
+    if (seedAndAdvanceInFlight.current) return;
+    seedAndAdvanceInFlight.current = true;
     try {
       const uid = authStore.getState().uid;
       if (!uid || !campus || !tabsConfig) {
@@ -72,7 +72,7 @@ export function useNotificationChoice({
       dispatch({ type: 'ACCEPT_NOTIFICATIONS', pickerSelections: picker });
       dispatch({ type: 'NEXT' });
     } finally {
-      prepareCategoryStepInFlight.current = false;
+      seedAndAdvanceInFlight.current = false;
     }
   }, [campus, primaryDeptId, interestDeptIds, tabsConfig, t, dispatch]);
 
@@ -87,14 +87,14 @@ export function useNotificationChoice({
         action: granted ? 'permission_grant' : 'permission_deny',
       });
       if (granted) {
-        void prepareCategoryStep();
+        void seedAcceptedPreferencesAndAdvance();
       } else {
         decline();
       }
     },
   });
 
-  const handleSkipNotifications = useCallback(async () => {
+  const skipNotificationsAndRegisterDevice = useCallback(async () => {
     logOnboardingStep({ step: 'notification', action: 'skip' });
     try {
       const status = await checkPermission();
@@ -110,5 +110,5 @@ export function useNotificationChoice({
     decline();
   }, [decline]);
 
-  return { handleEnable, handleSkipNotifications };
+  return { handleEnable, skipNotificationsAndRegisterDevice };
 }

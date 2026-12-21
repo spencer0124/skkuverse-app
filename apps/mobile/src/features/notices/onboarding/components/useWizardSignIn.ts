@@ -9,7 +9,9 @@ import {
 import { logOnboardingStep } from '@/platform/analytics';
 import type { OnboardingAction } from '../onboarding.types';
 
-const ONBOARDING_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, string>> = {
+type SignInErrorFunnelDetail = 'domain_not_allowed' | 'cancelled';
+
+const ONBOARDING_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, SignInErrorFunnelDetail>> = {
   DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
   CANCELLED: 'cancelled',
 };

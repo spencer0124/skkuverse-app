@@ -31,8 +31,8 @@ export function OnboardingScreen() {
     handleLeave,
     handleSignIn,
     handleSkipInterests,
-    handleSkipNotifications,
-    handleUnsupportedDept,
+    skipNotificationsAndRegisterDevice,
+    openDeptSurveyAndSkipPrimaryDept,
     ctaDisabled,
     ctaLabel,
     onCtaPress,
@@ -131,11 +131,11 @@ export function OnboardingScreen() {
         }
         secondaryAction={
           state.step === ONBOARDING_STEP.primaryDept
-            ? { label: t('onboarding.primaryDeptUnsupportedHelp'), onPress: handleUnsupportedDept }
+            ? { label: t('onboarding.primaryDeptUnsupportedHelp'), onPress: openDeptSurveyAndSkipPrimaryDept }
             : state.step === ONBOARDING_STEP.interestDept
             ? { label: t('onboarding.skip'), onPress: handleSkipInterests }
             : state.step === ONBOARDING_STEP.notification
-            ? { label: t('onboarding.notificationSkip'), onPress: handleSkipNotifications }
+            ? { label: t('onboarding.notificationSkip'), onPress: skipNotificationsAndRegisterDevice }
             : undefined
         }
       >

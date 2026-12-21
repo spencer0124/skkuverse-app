@@ -18,6 +18,7 @@ import { assembleOnboardingPickerSelections } from './picker-selections.rules';
 import { commitOnboarding } from './onboarding.service';
 import { fillProfileIfMissing } from '@/features/profile/profile.service';
 import { openInAppBrowser } from '@/platform/handoff';
+import { DEPT_TAB_KEY } from '../notices.constants';
 import { useNoticeTabs } from '../useNoticeTabs';
 import type { TabSource } from '../notices.types';
 import { useNotificationChoice } from './components/useNotificationChoice';
@@ -57,7 +58,7 @@ export function useOnboarding() {
     refetch: refetchTabs,
   } = useNoticeTabs();
   const deptList: TabSource[] = useMemo(() => {
-    const deptTab = tabsConfig?.tabs.find((t) => t.key === 'dept');
+    const deptTab = tabsConfig?.tabs.find((t) => t.key === DEPT_TAB_KEY);
     return deptTab?.picker?.sources ?? [];
   }, [tabsConfig]);
 
@@ -66,7 +67,7 @@ export function useOnboarding() {
     dispatch,
   );
   const { loginLoading, loginError, handleSignIn } = useWizardSignIn(dispatch);
-  const { handleEnable, handleSkipNotifications } = useNotificationChoice({
+  const { handleEnable, skipNotificationsAndRegisterDevice } = useNotificationChoice({
     campus: state.campus,
     primaryDeptId: state.primaryDeptId,
     interestDeptIds: state.interestDeptIds,
@@ -146,7 +147,7 @@ export function useOnboarding() {
     dispatch({ type: 'NEXT' });
   }, []);
 
-  const handleUnsupportedDept = useCallback(async () => {
+  const openDeptSurveyAndSkipPrimaryDept = useCallback(async () => {
     logOnboardingStep({ step: 'primary_dept', action: 'go_dept_survey' });
     await openInAppBrowser(UNSUPPORTED_DEPT_SURVEY_URL, {
       presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
@@ -201,8 +202,8 @@ export function useOnboarding() {
     handleLeave,
     handleSignIn,
     handleSkipInterests,
-    handleSkipNotifications,
-    handleUnsupportedDept,
+    skipNotificationsAndRegisterDevice,
+    openDeptSurveyAndSkipPrimaryDept,
     ctaDisabled,
     ctaLabel,
     onCtaPress,

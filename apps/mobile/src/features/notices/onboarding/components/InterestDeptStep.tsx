@@ -8,7 +8,7 @@ import {
   SdsSpacing,
   withAlpha,
 } from '@skkuverse/shared';
-import { MAX_INTEREST_DEPTS } from '../onboarding.rules';
+import { MAX_INTEREST_DEPTS, isOnCampus } from '../onboarding.rules';
 import { DeptRow } from '../DeptRow';
 import { logOnboardingStep } from '@/platform/analytics';
 import { isUnsupportedSource } from '../../source-filters.rules';
@@ -47,9 +47,7 @@ export function InterestDeptStep({
 
   const candidates = useMemo(() => {
     const filtered = sourceDepartments.filter(
-      (d) =>
-        d.id !== primaryDeptId &&
-        (d.campus === campus || d.campus === 'both' || d.campus == null),
+      (d) => d.id !== primaryDeptId && isOnCampus(d, campus),
     );
     if (!query.trim()) return filtered;
     return filtered.filter((d) => d.name.includes(query.trim()));

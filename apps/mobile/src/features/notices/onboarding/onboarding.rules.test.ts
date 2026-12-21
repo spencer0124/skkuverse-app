@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, reducer } from './onboarding.rules';
+import { initialState, isOnCampus, reducer } from './onboarding.rules';
 import { ONBOARDING_STEP } from './onboarding.constants';
 import type { OnboardingState, OnboardingStep } from './onboarding.types';
 
@@ -64,6 +64,17 @@ describe('reducer — declining notifications', () => {
   it('PREV from the landing page returns to the notification page', () => {
     const declined = reducer(at(ONBOARDING_STEP.notification), { type: 'DECLINE_NOTIFICATIONS' });
     expect(reducer(declined, { type: 'PREV' }).step).toBe(ONBOARDING_STEP.notification);
+  });
+});
+
+describe('isOnCampus', () => {
+  it.each([
+    ['the same campus', 'hssc', true],
+    ['the other campus', 'nsc', false],
+    ['both campuses', 'both', true],
+    ['no campus at all', null, true],
+  ])('%s', (_case, sourceCampus, expected) => {
+    expect(isOnCampus({ campus: sourceCampus }, 'hssc')).toBe(expected);
   });
 });
 
