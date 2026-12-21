@@ -1,27 +1,9 @@
 #!/usr/bin/env node
-// sds-7: the legacy SDS components' look props, moved to ADR 0015's
-// vocabulary in one pass over every caller.
-//
-//   node scripts/codemods/sds/prop-vocabulary.mjs [--write] [--allow-dirty] [--only=Button,Loader] [paths]
-//
-// A look is `tone` (meaning) or `variant` (treatment), never `type`, and a
-// size is a word step (`xsmall` < `small` < `medium` < `large`). RENAMES
-// lists, per component, the props that move and each old value's new one.
-// Sizes map by pixel height, in order, not by name: the Button's `large`
-// (48pt) is SEED's `medium` step, its `big` (56pt) SEED's `large`.
-//
-// An element counts when its tag's root is bound to the component's import
-// from `@skkuverse/sds`, or, inside packages/sds, from a relative path. Each
-// listed attribute is renamed. A string value, a `{'…'}` value and each
-// string branch of a `cond ? '…' : '…'` value are mapped; a value the table
-// has no entry for, or any other expression, keeps its text and is reported,
-// so the typecheck on the new union decides it.
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 import { runCodemod } from './codemod.mjs';
 
-/** Component (tag) → old prop → `{ to, values }`. */
 export const RENAMES = {
   Button: {
     type: { to: 'tone', values: { primary: 'brand', danger: 'critical', dark: 'neutral' } },
@@ -55,10 +37,8 @@ export const RENAMES = {
 
 const ROOTS = new Set(Object.keys(RENAMES).map((tag) => tag.split('.')[0]));
 
-/** `--only=A,B` keeps the run to those components (one commit per API surface). */
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',');
 
-/** Local name → imported name, for the SDS components this file imports. */
 function sdsBindings(sf, file) {
   const bindings = new Map();
   const insideSds = file.startsWith('packages/sds/');
@@ -74,7 +54,6 @@ function sdsBindings(sf, file) {
       }
     }
     if (st.importClause.name && insideSds) {
-      // `import Badge from './Badge'` inside the package.
       const local = st.importClause.name.text;
       if (ROOTS.has(local)) bindings.set(local, local);
     }
@@ -82,7 +61,6 @@ function sdsBindings(sf, file) {
   return bindings;
 }
 
-/** The component key a tag names (`ListRow.Texts`), or null. */
 function tagKey(tagName, bindings) {
   const parts = [];
   let n = tagName;
@@ -96,7 +74,6 @@ function tagKey(tagName, bindings) {
   return RENAMES[key] ? key : null;
 }
 
-/** The string literals a value maps through: the literal itself, or each branch of a conditional. */
 function stringLeaves(expr) {
   while (ts.isParenthesizedExpression(expr)) expr = expr.expression;
   if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) return [expr];

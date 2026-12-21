@@ -1,6 +1,3 @@
-// The import reading the cross-feature structure rules share (feature-cycles, type-seams):
-// which feature a path is in, whether a declaration carries only types, and the repository
-// path an import specifier names. Parsed with the TypeScript compiler, never by regex.
 import { createRequire } from 'node:module';
 import { dirname, join, normalize } from 'node:path';
 
@@ -10,18 +7,15 @@ export const ts = require('typescript');
 export const MOBILE_SRC = 'apps/mobile/src/';
 export const FEATURES = `${MOBILE_SRC}features/`;
 
-/** The feature a repository path belongs to, or null outside features/. */
 export function featureOf(path) {
   if (!path.startsWith(FEATURES)) return null;
   return path.slice(FEATURES.length).split('/')[0];
 }
 
-/** A parsed source file, TSX by its extension. */
 export function parse(path, source) {
   return ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 }
 
-/** Whether an import or re-export declaration only carries types. */
 export function isTypeOnly(node) {
   if (ts.isImportDeclaration(node)) {
     const clause = node.importClause;
@@ -39,7 +33,6 @@ export function isTypeOnly(node) {
   return false;
 }
 
-/** The module specifiers a file imports or re-exports at runtime. */
 export function runtimeSpecifiers(path, source) {
   const file = parse(path, source);
   const specifiers = [];
@@ -51,7 +44,6 @@ export function runtimeSpecifiers(path, source) {
   return specifiers;
 }
 
-/** The repository path a specifier names, from `from`, or null for a package. `exists` checks a candidate. */
 export function resolveSpecifier(specifier, from, exists) {
   let base;
   if (specifier.startsWith('@/')) base = `${MOBILE_SRC}${specifier.slice(2)}`;

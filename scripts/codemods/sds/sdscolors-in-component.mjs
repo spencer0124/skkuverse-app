@@ -1,47 +1,4 @@
 #!/usr/bin/env node
-// K3 and the V color batches: `SdsColors` reads, and color literals with a TDS
-// value, inside a component, a hook or a themed sheet to roles.
-//
-//   node scripts/codemods/sds/sdscolors-in-component.mjs [--write] [--allow-dirty]
-//     [--classes exact,C3,C4,C5] [--context <file.json>] [paths]
-//
-// A site moves when migration-map.json gives its use (fg, bg, stroke, … as
-// the scanner reads it from the receiving key) one role, and that mapping's
-// class is one of `--classes` (default `exact`, the K3 run):
-//
-// - exact: the role has the old light value, so nothing changes on screen.
-// - C3: the role is within CIEDE2000 2 of it (a grey line becomes an alpha
-//   stroke). The V1 batch.
-// - C4: the role moves further (the brand text green, a grey icon). V2.
-// - C5: the mapping is an inventory decision (`decision`, D-grey500-text and
-//   the like) or depends on what the site draws (`byContext`). V3. A context
-//   comes from `--context` (`{ "<file>:<line>": "surface" }`) or, for a grey
-//   fill and a white fill, from the style's name, as the inventory read it:
-//   a screen or section ground is a surface, a button or chip a control, and
-//   a fill in a sheet, modal or popover floats.
-//
-// A color literal moves under the same rules when its value is a TDS name's
-// light value (`#FFFFFF` reads as `background`); its class is measured from
-// the literal itself.
-//
-// - `<Txt color={SdsColors.grey600}>` becomes `<Txt color="neutralSubtle">`:
-//   Txt resolves a role name itself, so the component needs no hook.
-// - in a component or hook any other read becomes `color.fg.neutralSubtle`,
-//   with `const color = useSemanticColors();` as the first line of the
-//   outermost component or hook. The name is `semantic` when `color` is
-//   already taken there, and an existing `useSemanticColors()` binding is
-//   reused. A read inside a useMemo, useCallback or effect adds the binding
-//   to its dependency list.
-// - in a createThemedStyles factory the read becomes `color.fg.…`, and a
-//   factory that takes no argument gets `({ color })`.
-// - an `SdsColors` import nothing reads any more is removed.
-//
-// What it leaves, listed in its report: a read whose use has no role in the
-// classes asked for, a context nobody named, a read at module scope, in a
-// StyleSheet, a helper or a class (K4, H1 or by hand), a parameter default, a
-// component with an expression body, a hook callback whose dependency list
-// is not an array literal, and every site on an always-dark surface (the
-// video and photo viewers), which H2 moves under a dark-only scheme by hand.
 import { readFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -68,38 +25,28 @@ const FUNC_KINDS = new Set([
 ]);
 const SDS_THEME = 'packages/sds/src/core/theme';
 export const COLOR_CLASSES = ['exact', 'C3', 'C4', 'C5'];
-/** Surfaces that stay dark in both modes: H2 moves them under a dark-only scheme by hand. */
 const DARK_SURFACE = /VideoGalleryScreen|VideoPlayerScreen|BoardingPhotoViewer|PlaceGallery/;
-// The inventory's reading of a fill by its style name (D-grey-fill).
 const SURFACE_RE = /container|screen|root|page|safe|scroll|content|wrapper|wrap\b|body|list|section|layout|background|bg|sheet|modal|main|frame|outer|ground|area|stage|panel/i;
 const CONTROL_RE = /chip|pill|badge|tag|button|btn|input|search|field|capsule|segment|track|skeleton|placeholder|thumb|avatar|icon|key|toggle|tab|bar|cell|box|card|tile|count|dot|circle|bubble|label|filter|option|action|pressed/i;
 
-/** The light value a mapping's `next` names. */
 function lightValue(next) {
   const [family, key, more] = next.split('.');
   if (family === 'SdsPalette' && key === 'static') return TOKENS.SdsPalette.static[more];
   return TOKENS.SdsSemanticColors.light[family]?.[key];
 }
 
-/** The migration-map entry for one TDS name put to one use (with the use fallbacks), or undefined. */
 function entryFor(name, group) {
   const c = BY_PREVIOUS.get(`SdsColors.${name}`);
   if (!c) return undefined;
   return c.by[group] ?? (FALLBACK[group] ? c.by[FALLBACK[group]] : undefined);
 }
 
-/**
- * The batch class of moving `value` (a color string; the TDS name's own value
- * by default) to `next` under `entry`: C5 for a decided or context mapping,
- * else by distance: exact under 0.5, C3 under 2, C4 above.
- */
 function classOf(entry, next, value) {
   if (entry.byContext || entry.decision) return 'C5';
   const d = deltaE(parseColor(value), parseColor(lightValue(next)));
   return d < 0.5 ? 'exact' : d < 2 ? 'C3' : 'C4';
 }
 
-/** The class of a TDS name put to a use, or null when the map names no replacement for it. */
 export function colorClass(name, group) {
   const e = entryFor(name, group);
   if (!e || (!e.next && !e.byContext)) return null;
@@ -107,12 +54,6 @@ export function colorClass(name, group) {
   return classOf(e, e.next, TOKENS.SdsColors[name]);
 }
 
-/**
- * The role one TDS name put to one use moves to, when its class is one of
- * `classes`: `{ next, cls }` (`fg.neutral`, 'exact'), or null. A context
- * mapping needs `context`; `value` is the color the site draws now (a
- * literal), the TDS name's light value by default.
- */
 export function roleFor(name, group, { classes = ['exact'], context, value } = {}) {
   const e = entryFor(name, group);
   if (!e) return null;
@@ -123,10 +64,6 @@ export function roleFor(name, group, { classes = ['exact'], context, value } = {
   return { next, cls };
 }
 
-/**
- * The migration-map entry for one TDS name put to one use, when it moves with
- * no change on screen: `{ next }` (`fg.neutral`), or null.
- */
 export function exactRole(name, group) {
   const e = entryFor(name, group);
   if (!e || e.byContext) return null;
@@ -134,12 +71,10 @@ export function exactRole(name, group) {
   return r && { next: r.next };
 }
 
-/** Whether the map's mapping for this name and use depends on a context. */
 function needsContext(name, group) {
   return !!entryFor(name, group)?.byContext;
 }
 
-/** The context the style's name gives a grey or white fill, or undefined. */
 export function contextFromName(name, group, record) {
   const label = `${record.styleKey ?? ''} ${record.sheetVar ?? ''}`.trim() || record.consumer || '';
   if (group === 'bg' && (name === 'grey100' || name === 'greyBackground')) {
@@ -153,7 +88,6 @@ export function contextFromName(name, group, record) {
   return undefined;
 }
 
-/** Where `useSemanticColors` comes from: the package in the app, the theme module inside SDS. */
 export function themeModuleFor(file) {
   if (!file.startsWith('packages/sds/src/')) return '@skkuverse/sds';
   let rel = relative(dirname(file), SDS_THEME);
@@ -176,14 +110,12 @@ const unwrapParens = (n) => {
   return n;
 };
 
-/** The outermost function around `node`. */
 function outerFunction(node) {
   let outer = null;
   for (let p = node.parent; p; p = p.parent) if (FUNC_KINDS.has(p.kind)) outer = p;
   return outer;
 }
 
-/** Every identifier name bound or read in `fn` (property names after a dot and object keys aside). */
 function namesIn(fn) {
   const names = new Set();
   (function visit(n) {
@@ -199,7 +131,6 @@ function namesIn(fn) {
   return names;
 }
 
-/** The name an existing top-level `const x = useSemanticColors()` in the body binds, or null. */
 function existingBinding(body) {
   for (const st of body.statements) {
     if (!ts.isVariableStatement(st)) continue;
@@ -210,7 +141,6 @@ function existingBinding(body) {
   return null;
 }
 
-/** The innermost React hook call with a dependency list whose callback holds `node`, or null. */
 function depsHookOf(node, fn) {
   for (let p = node.parent; p && p !== fn; p = p.parent) {
     if (!FUNC_KINDS.has(p.kind)) continue;
@@ -222,7 +152,6 @@ function depsHookOf(node, fn) {
   return null;
 }
 
-/** Whether `node` is the whole value of a Txt `color` attribute. */
 function txtColorAttr(node, sf, txtNames) {
   const top = unwrapParens(node);
   const expr = top.parent;
@@ -233,7 +162,6 @@ function txtColorAttr(node, sf, txtNames) {
   return txtNames.has(el.tagName.getText(sf)) ? attr : null;
 }
 
-/** The local names `Txt` is imported under, and the SdsColors import specifiers. */
 function bindings(sf, file) {
   const txt = new Set();
   const sdsColors = [];
@@ -252,12 +180,10 @@ function bindings(sf, file) {
   return { txt, sdsColors };
 }
 
-/** Edits that drop `el` from its import, or the whole import when it was the only name. */
 function removeSpecifier(sf, decl, el) {
   const nb = decl.importClause.namedBindings;
   const els = nb.elements;
   if (els.length === 1 && !decl.importClause.name) {
-    // Take the line break before it, so an import added after it still has a point to land on.
     const text = sf.getFullText();
     const start = decl.getStart(sf);
     if (start > 0 && text[start - 1] === '\n') return [{ start: start - 1, end: decl.getEnd(), text: '' }];
@@ -269,7 +195,6 @@ function removeSpecifier(sf, decl, el) {
   return [{ start: els[i - 1].getEnd(), end: el.getEnd(), text: '' }];
 }
 
-/** The createThemedStyles factory `node` sits in, or null. */
 function themedFactoryOf(node) {
   for (let p = node.parent; p; p = p.parent) {
     if (ts.isCallExpression(p) && ts.isIdentifier(p.expression) && p.expression.text === 'createThemedStyles') {
@@ -280,11 +205,6 @@ function themedFactoryOf(node) {
   return null;
 }
 
-/**
- * How a themed factory reaches the semantic colors: `{ prefix, edit }`, where
- * `prefix` is what a role read starts with (`color`, `theme.color`) and
- * `edit` is the parameter change it needs, or null when it cannot tell.
- */
 function factoryAccess(sf, f) {
   if (f.parameters.length === 0) {
     if (referencesIn(f, 'color')) return null;
@@ -304,31 +224,20 @@ function factoryAccess(sf, f) {
   return { prefix: 'color', edit: { start: last.getEnd(), end: last.getEnd(), text: ', color' } };
 }
 
-/** Whether `name` is read or bound anywhere in `root` (property names after a dot and keys aside). */
 function referencesIn(root, name) {
   return namesIn(root).has(name);
 }
 
-/** The JSX attribute a string literal is the whole value of (`color="#FFF"`), or null. */
 function bareAttr(node) {
   return node.parent && ts.isJsxAttribute(node.parent) && node.parent.initializer === node ? node.parent : null;
 }
 
-/** Whether `node` is the whole value of a Txt `color` attribute, as `{…}` or a bare string. */
 function txtAttrOf(node, sf, txtNames) {
   const bare = bareAttr(node);
   if (bare) return bare.name.getText(sf) === 'color' && txtNames.has(bare.parent.parent.tagName.getText(sf)) ? bare : null;
   return txtColorAttr(node, sf, txtNames);
 }
 
-/**
- * The TDS name a literal reads as: the one with its exact light value, else
- * the nearest within CIEDE2000 2 of the same opacity (an opaque literal
- * never reads as an alpha name, nor a translucent one as an opaque name), or
- * null. A translucent color has to stay that close laid over black too, so
- * a white veil never reads as a grey tint, and a fully clear one reads as
- * nothing.
- */
 export function tdsNameOf(hex) {
   const c = parseColor(hex);
   if (!c || c.a === 0) return null;
@@ -345,10 +254,6 @@ export function tdsNameOf(hex) {
   return best?.name ?? null;
 }
 
-/**
- * The sites this run may move: each SdsColors read and each color literal
- * with a TDS value, as `{ r, name, label, isLiteral }`.
- */
 function sitesOf(records) {
   const sites = [];
   for (const r of records.sdsColors) sites.push({ r, name: r.name, label: `SdsColors.${r.name}`, isLiteral: false });
@@ -359,11 +264,6 @@ function sitesOf(records) {
   return sites;
 }
 
-/**
- * The transform runCodemod calls for one file. `options.classes` are the
- * mapping classes to move (default exact) and `options.contexts` maps
- * `<file>:<line>` to a byContext key.
- */
 export function transform(file, text, records, options = {}) {
   const classes = options.classes ?? ['exact'];
   const contexts = options.contexts ?? {};
@@ -371,9 +271,9 @@ export function transform(file, text, records, options = {}) {
   const edits = [];
   const unresolved = [];
   const { txt, sdsColors } = bindings(sf, file);
-  const perFunction = new Map(); // fn → { name, inject, reads }
-  const factories = new Map(); // themed factory → access
-  const depsAdds = new Map(); // deps array → Set(name)
+  const perFunction = new Map();
+  const factories = new Map();
+  const depsAdds = new Map();
   let movedSds = 0;
   for (const { r, name, label, isLiteral, value } of sitesOf(records)) {
     if (r.disabled) continue;
@@ -479,7 +379,6 @@ export function transform(file, text, records, options = {}) {
   }
   if (!edits.length) return { edits, unresolved };
   if (needsHook) edits.push(...addNamedImports(sf, ['useSemanticColors'], themeModuleFor(file)));
-  // Drop the SdsColors import once nothing reads it.
   for (const { decl, el } of sdsColors) {
     const local = el.name.text;
     let reads = 0;
@@ -492,7 +391,6 @@ export function transform(file, text, records, options = {}) {
   return { edits, unresolved };
 }
 
-/** The options a command line gives: `--classes a,b` and `--context <file.json>`. */
 export function optionsFrom(argv) {
   const at = (flag) => {
     const i = argv.indexOf(flag);

@@ -1,6 +1,3 @@
-// K3's SdsColors-in-component codemod: an exact read becomes a role name on
-// Txt or a `useSemanticColors()` read, and every other read is reported and
-// left alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

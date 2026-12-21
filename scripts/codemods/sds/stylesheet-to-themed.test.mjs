@@ -1,6 +1,3 @@
-// K4's StyleSheet-to-createThemedStyles codemod: a color sheet read only in
-// components becomes a themed hook each of them calls, its exact colors
-// become roles, and a sheet it cannot move is reported and left alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

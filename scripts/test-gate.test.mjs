@@ -1,6 +1,3 @@
-// The mapping behind `yarn test:gate`: which test suites own a set of edited
-// paths. The Claude Code commit gate runs it with the paths a commit holds, so a
-// path must reach exactly the suites that own it, each once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,7 +9,6 @@ import { suitesFor } from './test-gate.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** A throwaway repository root: `files` maps a relative path to its JSON. */
 function fixture(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'test-gate-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

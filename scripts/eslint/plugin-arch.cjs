@@ -1,12 +1,3 @@
-// The local ESLint plugin `arch`: the import rules of the app's architecture
-// (docs/decisions/0020-app-architecture.md). The root eslint.config.js
-// registers it as `arch`. One rule ID per concern, so bulk suppressions
-// (eslint-suppressions.json, docs/decisions/0016) keep a count per concern.
-//
-// Every rule reads import declarations and resolves their sources to
-// repository paths: `@/x` is apps/mobile/src/x, a relative source is resolved
-// from the importing file, and anything else is a package. A type-only import
-// is erased at compile time and never crosses a runtime boundary, so it passes.
 'use strict';
 
 const { existsSync } = require('node:fs');
@@ -26,15 +17,10 @@ const repoRoot = resolve(dirname(require.resolve('./plugin-arch.cjs')), '../..')
 const MOBILE_SRC = 'apps/mobile/src/';
 const ADR = ' See docs/decisions/0020-app-architecture.md.';
 
-/** The repository-relative, `/`-separated form of an absolute path. */
 function toRepoPath(absolute) {
   return relative(repoRoot, absolute).split(sep).join('/');
 }
 
-/**
- * The repository path an import source names, with its extension, or null for
- * a package. An unresolvable path is guessed: a PascalCase base is a `.tsx`.
- */
 function resolveSource(source, filename) {
   let base;
   if (source.startsWith('@/')) base = join(repoRoot, MOBILE_SRC, source.slice(2));
@@ -47,14 +33,12 @@ function resolveSource(source, filename) {
   return toRepoPath(`${base}${/^[A-Z]/.test(last) ? '.tsx' : '.ts'}`);
 }
 
-/** Whether a declaration carries only types. */
 function isTypeOnly(node) {
   if (node.importKind === 'type' || node.exportKind === 'type') return true;
   const specifiers = node.specifiers ?? [];
   return specifiers.length > 0 && specifiers.every((s) => s.importKind === 'type' || s.exportKind === 'type');
 }
 
-/** Calls `check(node, targetPath, source)` for every runtime import with a source. */
 function forEachRuntimeImport(context, check) {
   const filename = context.filename;
   const visit = (node) => {
@@ -66,7 +50,6 @@ function forEachRuntimeImport(context, check) {
 
 const FEATURE = /^apps\/mobile\/src\/features\/([^/]+)\/(.+)$/;
 
-/** `{ feature, pathInFeature }` for a path under features/, or null. */
 function featureOf(path) {
   const match = path && FEATURE.exec(path);
   return match ? { feature: match[1], pathInFeature: match[2] } : null;
@@ -74,29 +57,21 @@ function featureOf(path) {
 
 const DOOR_FILE = roleFile(DOOR_ROLES);
 
-/** Whether a file name is door-shaped: a component, a `use*` hook, a `.service` or a `.constants`. */
 function isDoorName(name) {
   return name.endsWith('.tsx') || HOOK_FILE.test(name) || DOOR_FILE.test(name);
 }
 
-/** Whether a path sits one level down in a folder D2 bans (`hooks/`, `utils/`, …), which is no sub-feature. */
 function inBannedFolder(pathInFeature) {
   const parts = pathInFeature.split('/');
   return parts.length === 2 && BANNED_FOLDERS.includes(parts[0]);
 }
 
-/**
- * Whether another feature, or a route, may import this file of a feature (D3):
- * a door-shaped file at the feature's root or at a sub-feature's root one level
- * down. `components/` is private at any depth, and a banned folder is no sub-feature.
- */
 function isFeatureDoor(pathInFeature) {
   const parts = pathInFeature.split('/');
   if (parts.length > 2 || parts.includes('components') || inBannedFolder(pathInFeature)) return false;
   return isDoorName(parts[parts.length - 1]);
 }
 
-/** A door-shaped file in a banned folder: `arch/banned-folder-door` reports it, so the other door rules skip it. */
 function isBannedFolderDoor(pathInFeature) {
   return inBannedFolder(pathInFeature) && isDoorName(pathInFeature.split('/')[1]);
 }
@@ -115,7 +90,6 @@ const featureDoor = {
   create(context) {
     const path = toRepoPath(context.filename);
     const self = featureOf(path);
-    // WHY: bootstrap/, components/, dev/ and platform/ stay (D2), so every app file is checked.
     if (!path.startsWith(MOBILE_SRC)) return {};
     return forEachRuntimeImport(context, (node, target, source) => {
       const other = featureOf(target);
@@ -126,11 +100,6 @@ const featureDoor = {
   },
 };
 
-/**
- * The first-level sub-feature a path sits in, or null at the feature's root
- * (D2). `components/` is the feature's own private folder, and a banned or
- * underscore folder (`hooks/`, `__fixtures__/`) is no sub-feature.
- */
 function subFeatureOf(pathInFeature) {
   const parts = pathInFeature.split('/');
   if (parts.length < 2) return null;
@@ -193,7 +162,6 @@ const DATA_FILE = roleFile(DATA_ROLES);
 const DATA_PACKAGE = /^(@react-native-firebase\/(firestore|functions)|react-native-mmkv|axios)(\/|$)/;
 const NON_UI_FILE = roleFile(NON_UI_ROLES);
 
-/** `route`, `view` (a .tsx under features/ or components/), `nonUi` (a service, data or pure role file), or null. */
 function layerOf(path) {
   if (path.startsWith('apps/mobile/app/')) return 'route';
   if (/^apps\/mobile\/src\/(features|components)\/.+\.tsx$/.test(path)) return 'view';
@@ -235,7 +203,6 @@ const layerImports = {
       }
     });
     if (!path.endsWith('.types.ts')) return runtime;
-    // WHY: a runtime import of a .tsx is the `ui` report above; this adds the type-only ones (D4).
     const typeOnly = (node) => {
       if (!node.source || typeof node.source.value !== 'string' || !isTypeOnly(node)) return;
       const target = resolveSource(node.source.value, context.filename);
@@ -253,14 +220,9 @@ const layerImports = {
   },
 };
 
-/**
- * The rank of each non-UI role in D1's order: a file imports only a rank
- * below its own, or its own rank's same role.
- */
 const DATA_RANK = { store: 1, client: 2, repository: 2, service: 3 };
 const RANKED_FILE = roleFile(NON_UI_ROLES);
 
-/** The non-UI role a path's suffix names, or null. */
 function roleOf(path) {
   return (path && RANKED_FILE.exec(path)?.[1]) ?? null;
 }
@@ -285,7 +247,6 @@ const dataDirection = {
   create(context) {
     const path = toRepoPath(context.filename);
     const importer = path.startsWith(MOBILE_SRC) ? roleOf(path) : null;
-    // WHY: a pure file reaching up is arch/pure-files' `io` report already.
     if (!importer || !Object.hasOwn(DATA_RANK, importer)) return {};
     return forEachRuntimeImport(context, (node, target, source) => {
       const role = roleOf(target);
@@ -329,18 +290,14 @@ const storeAccess = {
   },
 };
 
-/** Whether an import source is the shared package or one of its files. */
 function isSharedPackage(source) {
   return source === '@skkuverse/shared' || source.startsWith('@skkuverse/shared/');
 }
 
-/** The exported name a named import specifier reads. */
 function importedName(specifier) {
   return specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value;
 }
 
-// The shared package's exports that do I/O: the request wrappers, the axios
-// client and the MMKV cache (packages/shared/src/index.ts).
 const SHARED_IO = /^(safe[A-Z][A-Za-z0-9]*|firePost|(get|create|reset)ApiClient|(read|write|clear)Cache)$/;
 const STORE_OBJECT = /^(?!use[A-Z])[a-z][A-Za-z0-9]*Store$/;
 
@@ -369,7 +326,6 @@ const sharedIo = {
         for (const specifier of node.specifiers) {
           if (specifier.type !== 'ImportSpecifier' || specifier.importKind === 'type') continue;
           const name = importedName(specifier);
-          // WHY: a view's use*Store is arch/store-access' report already.
           const store = STORE_OBJECT.test(name) || (pure && STORE_HOOK.test(name));
           if (!store && !SHARED_IO.test(name)) continue;
           const messageId = `${pure ? 'pure' : 'view'}${store ? 'Store' : 'Io'}`;
@@ -413,7 +369,6 @@ const PURE_FILE = roleFile(PURE_ROLES);
 const IMPURE_PACKAGE = /^(react|react-native|axios|react-native-mmkv|@react-native-firebase\/.*|expo(-[^/]*)?)(\/|$)/;
 const IMPURE_ROLE_FILE = roleFile(IMPURE_ROLES);
 
-/** Whether a repository path does I/O or renders: a service, data or `.tsx` file. */
 function isImpureFile(path) {
   return IMPURE_ROLE_FILE.test(path) || path.endsWith('.tsx');
 }
@@ -432,7 +387,6 @@ const pureFiles = {
     const path = toRepoPath(context.filename);
     if (!PURE_FILE.test(path)) return {};
     const imports = forEachRuntimeImport(context, (node, target, source) => {
-      // WHY: a platform wrapper does I/O, but its pure companion (`analytics.rules.ts`) is held to this rule itself.
       const platformWrapper = target?.startsWith(`${MOBILE_SRC}platform/`) && !PURE_FILE.test(target);
       const io = target ? isImpureFile(target) || platformWrapper : IMPURE_PACKAGE.test(source);
       if (io) context.report({ node, messageId: 'io', data: { source } });
@@ -449,7 +403,6 @@ const pureFiles = {
   },
 };
 
-/** Each cross-cutting SDK, and the one platform wrapper that may import it at runtime. */
 const PLATFORM_SDKS = {
   '@react-native-firebase/analytics': 'platform/analytics.ts',
   '@react-native-firebase/crashlytics': 'platform/crashlytics.ts',
@@ -516,7 +469,6 @@ const zodUsage = {
   },
 };
 
-/** The identifier a member or call chain starts from (`z` in `z.string().array()`), or null. */
 function chainRoot(node) {
   let current = node;
   while (current.type === 'MemberExpression' || current.type === 'CallExpression') {
@@ -526,7 +478,6 @@ function chainRoot(node) {
 }
 
 const SCHEMA_FILE = /^(apps\/mobile\/src|packages\/shared\/src)\/.+\.schema\.ts$/;
-// WHY: the helpers parse the raw list as z.array(z.unknown()) and filter it themselves.
 const TOLERANT_HELPERS = 'packages/shared/src/schema/tolerant.ts';
 const CLOSED_ENUM = new Set(['enum', 'nativeEnum']);
 
@@ -562,7 +513,6 @@ const tolerantSchema = {
   },
 };
 
-/** Whether a cast names `const`: `as const` freezes a literal, it asserts nothing about input. */
 function isConstCast(node) {
   const type = node.typeAnnotation;
   return type.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'const';
@@ -588,7 +538,6 @@ const schemaCast = {
   create(context) {
     if (!SCHEMA_FILE.test(toRepoPath(context.filename))) return {};
     const reportCast = (node) => {
-      // WHY: `<T>(x as unknown)` and `x as unknown as T` are one cast, reported once, at the outer one.
       if (CAST.has(node.parent.type)) return;
       context.report({ node, messageId: 'cast' });
     };
@@ -607,15 +556,9 @@ const schemaCast = {
   },
 };
 
-// WHY: the structure rules check a file's shape and name, never its size, and useMapHost grew
-// to 842 code lines unnoticed. A ratchet on size: over-limit files are recorded per step and
-// may only shrink, and a new file starts within its budget.
-// SEE: docs/decisions/0025-ratchet-file-size.md
 const SIZE_LIMITS = { hook: 250, file: 400 };
 const SIZE_STEP = 50;
 
-// WHY: comment lines count, as the server's max-lines counts them, so a comment costs budget like the code it explains.
-/** The line numbers that hold code or a comment, in order. Blank lines are left out. */
 function nonBlankLineNumbers(sourceCode) {
   const lines = new Set();
   for (const token of [...sourceCode.ast.tokens, ...sourceCode.getAllComments()]) {
@@ -626,7 +569,6 @@ function nonBlankLineNumbers(sourceCode) {
 
 const HOOK_NAME = /^use[A-Z]/;
 
-/** The names of the functions a program exports, and of its default export when it is a named function. */
 function exportedFunctions(program) {
   const names = [];
   let byDefault = null;
@@ -646,7 +588,6 @@ function exportedFunctions(program) {
   return { names, byDefault };
 }
 
-/** Whether a file is a hook: named `use*`, default-exporting a `use*` function, or exporting only `use*` functions. */
 function isHookFile(path, program) {
   if (HOOK_FILE.test(path.split('/').pop())) return true;
   const { names, byDefault } = exportedFunctions(program);
@@ -671,7 +612,6 @@ const fileSize = {
   create(context) {
     const path = toRepoPath(context.filename);
     if (!path.startsWith(MOBILE_SRC) && !path.startsWith('apps/mobile/app/')) return {};
-    // WHY: a pure file is split by subject, not by size (ADR 0020 D2), and a generated one is not edited.
     if (PURE_FILE.test(path) || path.endsWith('.generated.ts')) return {};
     const hook = isHookFile(path, context.sourceCode.ast);
     const limit = hook ? SIZE_LIMITS.hook : SIZE_LIMITS.file;
@@ -682,7 +622,6 @@ const fileSize = {
       'Program:exit'() {
         const lines = nonBlankLineNumbers(context.sourceCode);
         for (let passed = limit; passed < lines.length; passed += SIZE_STEP) {
-          // WHY line 1: the Nth code line moves with every edit above it, so a disable there would go stale.
           context.report({
             loc: { line: 1, column: 0 },
             messageId: 'size',
@@ -712,6 +651,5 @@ module.exports = {
     'view-data': viewData,
     'zod-usage': zodUsage,
   },
-  // For the rule tests.
   _internal: { SIZE_LIMITS, SIZE_STEP, resolveSource, featureOf, isFeatureDoor, isBannedFolderDoor, toRepoPath, repoRoot },
 };

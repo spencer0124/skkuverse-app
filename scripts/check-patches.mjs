@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-// Fails when a patch in patches/ is not applied to the package it patches in
-// node_modules. Run from anywhere after `yarn install`:
-//
-//   node scripts/check-patches.mjs          # check
-//   node scripts/check-patches.mjs --fix    # run patch-package, then check
-//   node scripts/check-patches.mjs --root DIR
-//
-// The root `postinstall` runs patch-package, but yarn v1 runs only the
-// lifecycle scripts of the manifest it was invoked for. `yarn add` or
-// `yarn remove` inside a workspace (`yarn workspace mobile add x`, or
-// `yarn add x` in apps/mobile) re-links node_modules, which restores every
-// patched file from the cache, and never runs the root postinstall; a root
-// `yarn remove` skips it too. On 2026-10-24 that left the tree without the
-// bottom-sheet patch that fixes the TestFlight 3.6.2 scroll-lock crash.
-// patch-package itself exits 0 on a patch that fails to apply unless CI is set.
-//
-// Each patch is checked with `git apply --check --reverse`, which needs no git
-// repository: it succeeds only when every hunk is already in place.
-//
-// Exit 0 when every patch is applied, 1 when one is not.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,9 +7,6 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = 'npx patch-package';
 
-/** @typedef {'applied' | 'unapplied' | 'conflict' | 'not-installed' | 'version-mismatch'} PatchState */
-
-/** What each state that is not `applied` means and how to leave it. */
 const ADVICE = {
   unapplied: () => `not applied. Fix: ${FIX}`,
   conflict: (p) =>
@@ -39,11 +16,6 @@ const ADVICE = {
     `installed ${p.installed}, but the patch is for ${p.version}. Regenerate it for ${p.installed} (npx patch-package ${p.name}) in the same change as the bump`,
 };
 
-/**
- * `@scope+name+1.2.3.patch` → { name: '@scope/name', version: '1.2.3' }.
- * A nested (`a++b`) or sequenced patch-package name stops the check rather
- * than being skipped, since none exists here and each needs its own lookup.
- */
 export function parsePatchName(file) {
   const parts = file.replace(/\.patch$/, '').split('+');
   if (parts.length < 2 || parts.includes('') || !/^\d/.test(parts.at(-1))) {
@@ -57,7 +29,6 @@ function gitApplies(root, patchFile, reverse) {
   return spawnSync('git', args, { cwd: root, stdio: 'ignore' }).status === 0;
 }
 
-/** @returns {{ state: PatchState, installed?: string }} */
 function stateOf(root, patchFile, { name, version }) {
   const manifest = path.join(root, 'node_modules', name, 'package.json');
   if (!fs.existsSync(manifest)) return { state: 'not-installed' };

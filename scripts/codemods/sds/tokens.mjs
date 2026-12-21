@@ -1,9 +1,3 @@
-// The SDS token tables, read from their TypeScript source in
-// packages/shared/src/tokens/ so the codemods never carry a copy of a value.
-// Each file is transpiled to CommonJS in memory and evaluated; a relative
-// import resolves to the sibling .ts file. Only the standalone token files
-// (and semanticColors.ts, which imports colors.ts) are loaded, never one that
-// imports react-native.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,16 +25,10 @@ function load(path) {
   return module.exports;
 }
 
-/** One token file's exports by its basename: `tokenFile('spacing').SdsSpacing`. */
 export function tokenFile(name) {
   return load(resolve(TOKENS, `${name}.ts`));
 }
 
-/**
- * The tables the scanner, the mapping and the codemods read:
- * SdsColors (TDS names, light values), SdsPalette, the semantic role steps,
- * SdsSpacing, SdsRadius, SdsTypeScale and the SdsTypo style names.
- */
 export function loadTokens() {
   const { SdsColors, SdsPalette } = tokenFile('colors');
   const { semanticColorSteps, SdsSemanticColors } = tokenFile('semanticColors');

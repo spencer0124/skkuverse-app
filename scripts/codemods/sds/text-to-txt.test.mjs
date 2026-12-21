@@ -1,6 +1,3 @@
-// V4's Text-to-Txt codemod: a Text whose style resolves to a step becomes a
-// Txt with the step and weight as props, and every Text it cannot move is
-// reported and left alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

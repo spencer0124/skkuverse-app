@@ -1,9 +1,3 @@
-// Color parsing and distance for the SDS codemods: what a literal is, which
-// TDS name (SdsColors) holds the same light value, and how far two colors are
-// apart (CIEDE2000 on the light values, an alpha color composited on white).
-// The inventory's visual-risk bands come from that distance: none < 0.5,
-// low < 2, medium < 5, high above.
-
 const NAMED = {
   white: '#FFFFFF', black: '#000000', transparent: '#00000000', red: '#FF0000', blue: '#0000FF',
   green: '#008000', gray: '#808080', grey: '#808080', yellow: '#FFFF00', orange: '#FFA500',
@@ -13,7 +7,6 @@ const NAMED = {
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const RGB_RE = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+%?)\s*)?\)$/i;
 
-/** `{ r, g, b, a, kind }` for a hex, rgb() or rgba() string (a CSS name only when `allowNamed`), else null. */
 export function parseColor(s, allowNamed = false) {
   if (typeof s !== 'string') return null;
   const t = s.trim();
@@ -41,7 +34,6 @@ function overWhite(c) {
   return { r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a), a: 1 };
 }
 
-/** `#RRGGBB`, with an alpha byte when the color is translucent. */
 export function hex6(c) {
   const h = (v) => Math.round(v).toString(16).padStart(2, '0').toUpperCase();
   return '#' + h(c.r) + h(c.g) + h(c.b) + (c.a < 1 ? h(c.a * 255) : '');
@@ -65,7 +57,6 @@ function toLab(c) {
   return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
 }
 
-/** CIEDE2000 between two parsed colors, each composited on white first. */
 export function deltaE(c1, c2) {
   const [L1, a1, b1] = toLab(overWhite(c1));
   const [L2, a2, b2] = toLab(overWhite(c2));
@@ -112,7 +103,6 @@ export function deltaE(c1, c2) {
   return Math.sqrt(Math.pow(dLp / Sl, 2) + Math.pow(dCp / Sc, 2) + Math.pow(dHp / Sh, 2) + Rt * (dCp / Sc) * (dHp / Sh));
 }
 
-/** The inventory's visual-risk band for a distance. */
 export function riskOf(dE) {
   if (dE == null) return '';
   if (dE < 0.5) return 'none';
@@ -121,11 +111,8 @@ export function riskOf(dE) {
   return 'high';
 }
 
-// When several TDS names share a light value, the literal reads as the first
-// of these (white is `background`, not `grey00`).
 const NAME_PREF = ['background', 'grey900', 'grey800', 'grey700', 'grey600', 'grey500', 'grey400', 'grey300', 'grey200', 'grey100', 'grey50', 'brand', 'brandLight', 'brandDark'];
 
-/** Lookups over the token tables: the TDS name of a value and the nearest palette step. */
 export function colorIndex({ SdsColors, SdsPalette }) {
   const byHex = new Map();
   for (const [name, value] of Object.entries(SdsColors)) {
@@ -141,12 +128,10 @@ export function colorIndex({ SdsColors, SdsPalette }) {
   }
   const statics = Object.entries(SdsPalette.static).map(([k, v]) => ({ name: `static.${k}`, hex: v }));
   return {
-    /** The SdsColors name whose light value is exactly this color, or null. */
     sdsNameForColor(c) {
       const names = byHex.get(hex6(c).toUpperCase());
       return names ? [...names].sort((a, b) => rank(a) - rank(b))[0] : null;
     },
-    /** The nearest palette step (static alphas for a translucent color): `{ name, hex, d }`. */
     nearestPalette(c) {
       const pool = c.a < 1 ? statics.filter((s) => parseColor(s.hex).a < 1) : palette.concat(statics.filter((s) => parseColor(s.hex).a === 1));
       let best = null;

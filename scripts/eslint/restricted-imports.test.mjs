@@ -1,7 +1,3 @@
-// The root config's no-restricted-imports. Flat config replaces a rule's
-// options per file, so a second block for the same rule would silently drop
-// the useColorScheme ban wherever it matched; these cases pin that the ban
-// holds in app code, beside the deep-import and deprecated-part bans.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -13,7 +9,6 @@ const { ESLint } = require('eslint');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const eslint = new ESLint({ cwd: root });
 
-/** The no-restricted-imports reports for `code` linted as `file`. */
 async function restricted(code, file) {
   const [result] = await eslint.lintText(code, { filePath: resolve(root, file) });
   return result.messages.filter((m) => m.ruleId === 'no-restricted-imports').length;

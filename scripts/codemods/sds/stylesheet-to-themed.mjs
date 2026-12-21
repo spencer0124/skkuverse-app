@@ -1,28 +1,4 @@
 #!/usr/bin/env node
-// K4: a module StyleSheet that holds colors to createThemedStyles.
-//
-//   node scripts/codemods/sds/stylesheet-to-themed.mjs [--write] [--allow-dirty] [paths]
-//
-// A sheet moves when it is created at module level, is not exported, holds
-// at least one color (an SdsColors read or a color literal), and every
-// reference to it sits in a component or a hook with a block body:
-//
-//   const styles = StyleSheet.create({ … })
-//     → const useStyles = createThemedStyles(({ color }) => ({ … }))
-//
-// and each component or hook that reads it starts with
-// `const styles = useStyles();`. A sheet named `fooStyles` gets `useFooStyles`,
-// and a sheet with no role to read yet gets a factory with no argument.
-// Inside the sheet, an SdsColors read whose use has an exact role (as in K3)
-// becomes `color.fg.neutral` and the like; every other color stays as it is,
-// for a V batch to move inside the themed sheet. A reference inside a
-// useMemo, useCallback or effect adds the sheet to its dependency list. A
-// StyleSheet or SdsColors import nothing reads any more is removed.
-//
-// What it leaves, listed in its report: an exported sheet, one created inside
-// a function, one read at module scope, in a helper or a class, a sheet whose
-// hook name or `color` is already taken, and a component that already binds
-// the sheet's name.
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
@@ -41,7 +17,6 @@ const FUNC_KINDS = new Set([
 ]);
 const DEPS_HOOKS = new Set(['useMemo', 'useCallback', 'useEffect', 'useLayoutEffect', 'useImperativeHandle', 'useInsertionEffect']);
 
-/** The name a function is known by: its own, or the variable it is assigned to through calls (memo, forwardRef). */
 function functionName(f) {
   if ((ts.isFunctionDeclaration(f) || ts.isFunctionExpression(f)) && f.name) return f.name.text;
   if (ts.isMethodDeclaration(f) || ts.isConstructorDeclaration(f) || ts.isGetAccessor(f) || ts.isSetAccessor(f)) return null;
@@ -65,7 +40,6 @@ function inClass(node) {
 
 const isComponentOrHook = (name) => !!name && (/^[A-Z]/.test(name) || /^use[A-Z0-9]/.test(name));
 
-/** Identifier references to `name` (not a property name after a dot, an object key or a JSX attribute name). */
 function referencesTo(root, name, skip) {
   const out = [];
   (function visit(n) {
@@ -81,7 +55,6 @@ function referencesTo(root, name, skip) {
   return out;
 }
 
-/** Whether `fn` declares `name` itself (a parameter or a local), so a new binding would clash. */
 function declares(fn, name) {
   let found = false;
   (function visit(n) {
@@ -104,10 +77,8 @@ function depsHookOf(node, fn) {
   return null;
 }
 
-/** `use` + the sheet name with a capital: styles → useStyles, brandStyles → useBrandStyles. */
 export const hookNameFor = (sheetVar) => `use${sheetVar[0].toUpperCase()}${sheetVar.slice(1)}`;
 
-/** Edits that drop an import specifier, or its whole import when it was the only name. */
 function dropSpecifier(sf, decl, el) {
   const text = sf.getFullText();
   const nb = decl.importClause.namedBindings;
@@ -123,7 +94,6 @@ function dropSpecifier(sf, decl, el) {
   return { start: els[i - 1].getEnd(), end: el.getEnd(), text: '' };
 }
 
-/** Removes the named value imports (`StyleSheet`, `SdsColors`) that `text` no longer reads. */
 export function dropUnusedImports(file, text, names) {
   const sf = parse(file, text);
   const edits = [];
@@ -142,14 +112,13 @@ export function dropUnusedImports(file, text, names) {
   return applyEdits(text, edits);
 }
 
-/** The transform runCodemod calls for one file. */
 export function transform(file, text, records) {
   const sf = parse(file, text);
   const edits = [];
   const unresolved = [];
   const colorSheets = new Set([...records.sdsColors, ...records.colorLit].filter((r) => r.scope === 'stylesheet-module' && r.sheetVar).map((r) => r.sheetVar));
-  const injections = new Map(); // fn → [line]
-  const depsAdds = new Map(); // deps array → Set(name)
+  const injections = new Map();
+  const depsAdds = new Map();
   let converted = 0;
   for (const st of sf.statements) {
     if (!ts.isVariableStatement(st)) continue;
@@ -208,7 +177,6 @@ export function transform(file, text, records) {
         leave('nothing reads it');
         continue;
       }
-      // The sheet itself. With no role to read yet, the factory takes no argument.
       const roles = [];
       for (const r of records.sdsColors) {
         if (r.disabled || r.scope !== 'stylesheet-module' || r.sheetVar !== sheetVar) continue;

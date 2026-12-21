@@ -1,7 +1,3 @@
-// The migration scanner's binding resolution: a site is found by what its
-// identifier was imported as and from where, and a style reference by the
-// sheet it names in the same file. Each fixture is a small source file
-// scanned as if it lived in the app.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -88,10 +84,8 @@ const styles = StyleSheet.create({
   assert.equal(a.lineHeight, 22);
   assert.equal(a.fontWeight, '700');
   assert.equal(a.unresolved, '');
-  // A style from another file is left unresolved, never guessed.
   assert.equal(b.styleRefs, '?shared.row');
   assert.equal(b.unresolved, 'shared.row');
-  // The sheet's own sites know their sheet and the elements that use the entry.
   const pad = R.spacing.find((r) => r.prop === 'paddingHorizontal');
   assert.deepEqual([pad.value, pad.scope, pad.sheetVar, pad.objKey, pad.hosts], [16, 'stylesheet-module', 'styles', 'title', 'Text']);
   const color = R.sdsColors[0];

@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// K5, CM3: a Txt style's size and weight lifted into Txt's props.
-//
-//   node scripts/codemods/sds/txt-style-lift.mjs [--write] [--allow-dirty] [paths]
-//
-// A style entry (in a StyleSheet or a createThemedStyles sheet of the same
-// file) moves when only Txt elements read it, each unconditionally, and
-// nothing else in their style sets the same keys:
-//
-// - `fontSize` on the type scale (migration-map.json, exact) becomes the
-//   `typography` prop, together with its `lineHeight`, when the line height
-//   each Txt drew stays the same: the style's own, or with none, the one of
-//   the Txt's `typography` (`t7` by default);
-// - a `fontWeight` literal that names a Txt weight exactly becomes the
-//   `fontWeight` prop.
-//
-// What it leaves, listed in its report: an entry another element reads or
-// reads conditionally, a size off the scale, a line height that is not the
-// step's (H3, where most Txt overrides are), and an entry next to another
-// style that sets the same keys.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -49,7 +30,6 @@ function entriesOf(obj) {
   return m;
 }
 
-/** Sheet binding name → (entry key → object literal), for StyleSheet.create and createThemedStyles sheets. */
 function sheetsOf(sf) {
   const sheets = new Map();
   const hooks = new Map();
@@ -77,7 +57,6 @@ function sheetsOf(sf) {
   return sheets;
 }
 
-/** The parts of a style expression: `{ ref, conditional }` for `x.k`, `{ inline }` for an object, `{ other }` otherwise. */
 function partsOf(expr, conditional = false) {
   expr = unwrap(expr);
   if (!expr) return [];
@@ -100,10 +79,6 @@ function txtNames(sf) {
   return names;
 }
 
-/**
- * An edit that removes property `p` with its trailing comma, and the whole
- * line when nothing else is on it. Two removals never overlap.
- */
 export function removeProp(sf, p) {
   const text = sf.getFullText();
   let start = p.getStart(sf);
@@ -119,14 +94,12 @@ export function removeProp(sf, p) {
   return { start, end, text: '' };
 }
 
-/** An edit that sets a string attribute on a JSX element, replacing it if present. */
 function setAttr(sf, el, name, value) {
   const attr = el.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === name);
   if (attr) return { start: attr.getStart(sf), end: attr.getEnd(), text: `${name}="${value}"` };
   return { start: el.tagName.getEnd(), end: el.tagName.getEnd(), text: ` ${name}="${value}"` };
 }
 
-/** The transform runCodemod calls for one file. */
 export function transform(file, text) {
   const sf = parse(file, text);
   const edits = [];
@@ -135,7 +108,6 @@ export function transform(file, text) {
   if (!txt.size) return { edits, unresolved };
   const sheets = sheetsOf(sf);
   const line = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
-  // Every Txt element whose style reads an entry, keyed by `sheet.key`.
   const uses = new Map();
   const styleRefs = new Set();
   (function visit(n) {
@@ -164,7 +136,6 @@ export function transform(file, text) {
     if (!props.size) continue;
     const at = line(obj);
     const leave = (reason) => unresolved.push({ line: at, reason: `${id}: ${reason}` });
-    // Every read of the entry has to be one of these Txt styles.
     let elsewhere = 0;
     (function visit(n) {
       if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === sheet && n.name.text === key && !styleRefs.has(n)) elsewhere++;
@@ -191,7 +162,6 @@ export function transform(file, text) {
       continue;
     }
     const entryEdits = [];
-    // Size and line height.
     const size = props.get('fontSize');
     const lh = props.get('lineHeight');
     if (size) {
@@ -213,7 +183,6 @@ export function transform(file, text) {
         }
       }
     } else if (lh) leave('a line height with no size stays (H3)');
-    // Weight.
     const weight = props.get('fontWeight');
     if (weight) {
       const value = literalOf(weight.initializer);

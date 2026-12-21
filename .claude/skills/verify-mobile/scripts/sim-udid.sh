@@ -1,6 +1,4 @@
 #!/bin/bash
-# Print the UDID of the booted iOS 26+ iPhone simulator. Exit 1 when none is booted.
-# Usage: .claude/skills/verify-mobile/scripts/sim-udid.sh
 set -euo pipefail
 udid=$(xcrun simctl list devices booted -j | python3 -c '
 import json, sys

@@ -1,25 +1,4 @@
 #!/usr/bin/env node
-// Fails when the contents of a .env file in apps/mobile reach a JS bundle.
-// Run from anywhere after `yarn install`:
-//
-//   node scripts/check-bundle-secrets.mjs
-//
-// In development Expo's virtual env module reads the project root through
-// `require.context(projectRoot, false, /^\.\/\.env/)` (@expo/metro-config's
-// transform worker). Only the standard names go through the dotenv parser that
-// drops non-public keys; any other `.env*` name Metro watches would be
-// bundled verbatim, secrets included. apps/mobile/metro.config.js blocks every
-// .env file from Metro.
-//
-// The check writes a canary file under each .env name that does not exist yet,
-// bundles iOS in development and in production mode, and searches the output
-// for each canary's key and value. It never overwrites or deletes a file it did
-// not write, so a real .env or .env.ota.local is left as it is (that name is
-// then checked through `.env.leakcheck.local`, which is caught by the same
-// rule). It prints counts and file names, never bundle text.
-//
-// Exit 0 when no canary reached a bundle, 1 when one did, 2 when a bundle
-// could not be built.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -30,6 +9,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MOBILE = path.join(ROOT, 'apps/mobile');
 
+// In development Expo's virtual env module reads the project root through
+// `require.context(projectRoot, false, /^\.\/\.env/)` (@expo/metro-config's
+// transform worker). Only the standard names go through the dotenv parser that
+// drops non-public keys; any other `.env*` name Metro watches would be bundled
+// verbatim, secrets included.
 // The standard names, plus names outside the dotenv parser's list whose last
 // extension Metro watches (`watcher.additionalExts`: env, local, development).
 const NAMES = [

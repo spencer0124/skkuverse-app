@@ -1,6 +1,3 @@
-// K2's spacing and radius codemod: on-scale literals become their step, a
-// screen-edge 20 becomes the gutter, a pill becomes `full`, and everything it
-// cannot move unchanged is reported and left alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,6 +1,3 @@
-// The screenshot comparison: PNG decoding through every row filter, a pixel
-// count with its bounding box in points, and the masks that leave live
-// regions out. Capturing needs a simulator and is not tested here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -8,7 +5,6 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { decodePng, diffImages, loadManifest } from './shots.mjs';
 
-/** A PNG of `pixels` (rows of [r, g, b, a]), each row written with the given filter type. */
 function encodePng(pixels, filters) {
   const height = pixels.length;
   const width = pixels[0].length;

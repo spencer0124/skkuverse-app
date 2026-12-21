@@ -1,5 +1,3 @@
-# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-# Pull requests target dev, which is not the default branch, so auto review names it.
 inheritance: true
 reviews:
   auto_review:

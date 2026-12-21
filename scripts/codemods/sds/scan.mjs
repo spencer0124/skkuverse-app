@@ -1,49 +1,4 @@
 #!/usr/bin/env node
-// The SDS migration scanner: one pass over the UI code with the TypeScript
-// compiler API that records every site the migration moves, with what a
-// codemod needs to rewrite it. Moved from the inventory research
-// (an earlier inventory script); the
-// mapping it fed now lives in migration-map.json.
-//
-//   node scripts/codemods/sds/scan.mjs                 counts per category
-//   node scripts/codemods/sds/scan.mjs --json <out>    every record as JSON
-//   node scripts/codemods/sds/scan.mjs --compare       per rule against eslint-suppressions.json
-//   … [paths]                                          only these files
-//
-// Read-only. What it resolves, from the syntax tree rather than by name:
-//
-// - import bindings: a component or token is found by what it was imported
-//   as and from where, so `Text as RNText`, `SdsColors as C` and a name from
-//   a multi-name import are caught, and a local `Text` or react-native-svg's
-//   is not. Type-only imports are skipped.
-// - same-file styles: `styles.key` resolves to its entry in a StyleSheet.create
-//   or createThemedStyles in the same file, through arrays, conditionals,
-//   `&&`, `??` and StyleSheet.flatten/compose.
-// - the consumer of a value (which key or prop receives it) and its scope
-//   (module StyleSheet, component, hook, helper, class).
-//
-// What it leaves unresolved, recorded as such so a codemod leaves it alone:
-// a style imported from another file, a style built by a call, a spread.
-//
-// --compare: the documented gaps. The scanner counts by syntax site and the
-// lint rules (scripts/eslint/plugin-sds.cjs) by their own definition, so the
-// totals agree except for these differences, each of which the comparison
-// reports by file:
-//
-// 1. no-rn-text counts every reference to the binding (Animated.createAnimatedComponent(Text),
-//    a component table); the scanner counts JSX elements.
-// 2. no-color-literal allows 'transparent' and reads a CSS color name only
-//    directly under a color key; the scanner records 'transparent' and a name
-//    passed through a call (`toCssColor(c, 'black')`) as color literals too.
-// 3. no-type-size-literal and the scale rules also read JSX attributes
-//    (`<Tossface fontSize={20}>`, `gap={8}`); the scanner reads object properties.
-// 4. no-type-size-literal reads a { typography, … } prop table too; the scanner
-//    skips it as a Txt prop config, not a style.
-// 5. no-rn-pressable reports Touchable* from @gorhom/bottom-sheet and RN's
-//    Button, and lets a file that calls usePressFeedback keep RN's Pressable;
-//    the scanner applies both, so a remaining gap is a reference outside JSX.
-// 6. Exceptions: entries in scripts/eslint/sds-exceptions.cjs and line-level
-//    disables are dropped from the scan before comparing.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -70,14 +25,12 @@ const SHADOW_KEYS = new Set(['shadowColor', 'shadowOffset', 'shadowOpacity', 'sh
 const TOKEN_APIS = new Set(['SdsSpacing', 'SdsRadius', 'SdsTypo', 'SdsShadows', 'SdsDuration', 'SdsCurves', 'SdsTypeScale']);
 const SHEET_RE = /sheet|modal|dialog|popup|popover|menu|floating|overlay/i;
 const PRIMITIVES = ['Switch', 'ActivityIndicator', 'TextInput', 'Modal', 'RefreshControl', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'StatusBar'];
-/** What sds/no-rn-pressable bans, by module. */
 const PRESSABLES = {
   'react-native': ['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'TouchableNativeFeedback', 'Button'],
   'react-native-gesture-handler': ['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'],
   '@gorhom/bottom-sheet': ['TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'],
 };
 
-/** Our own modules, where SdsColors and the tokens come from (as sds/no-sds-colors reads them). */
 export const isOwnModule = (mod) => mod === '@skkuverse/shared' || mod.startsWith('@skkuverse/shared/') || mod === '@skkuverse/sds' || mod.startsWith('@skkuverse/sds/') || mod.startsWith('.');
 
 export const CATEGORIES = [
@@ -92,7 +45,6 @@ function areaOf(f) {
   return 'src';
 }
 
-/** Rule IDs disabled per line by `eslint-disable-next-line` / `eslint-disable-line`, and for the whole file. */
 function disabledRules(lines) {
   const byLine = new Map();
   const whole = new Set();
@@ -113,7 +65,6 @@ function disabledRules(lines) {
 }
 
 let defaultContext;
-/** The token tables and color lookups the scanner needs, loaded once. */
 export function scanContext() {
   if (!defaultContext) {
     const tokens = loadTokens();
@@ -122,11 +73,6 @@ export function scanContext() {
   return defaultContext;
 }
 
-/**
- * Every record in one file's source. `file` is repository-relative; it sets
- * the area and the TSX parse. Returns `{ [category]: record[] }`; a record
- * carries `file`, `line`, `area`, `snippet` and its category's fields.
- */
 export function scanSource(file, text, context = scanContext()) {
   const { colors } = context;
   const R = Object.fromEntries(CATEGORIES.map((c) => [c, []]));
@@ -140,8 +86,7 @@ export function scanSource(file, text, context = scanContext()) {
   const textOf = (n) => n.getText(sf).replace(/\s+/g, ' ');
   const base = (n) => ({ file, line: lineOf(n), area, snippet: snip(n), start: n.getStart(sf), end: n.getEnd() });
 
-  // ── import bindings ──
-  const imports = new Map(); // local name → { mod, imported } ('default', '*' or the exported name)
+  const imports = new Map();
   for (const st of sf.statements) {
     if (!ts.isImportDeclaration(st) || !st.importClause || st.importClause.isTypeOnly) continue;
     const mod = st.moduleSpecifier.text;
@@ -152,12 +97,10 @@ export function scanSource(file, text, context = scanContext()) {
       else for (const el of ic.namedBindings.elements) if (!el.isTypeOnly) imports.set(el.name.text, { mod, imported: (el.propertyName || el.name).text });
     }
   }
-  /** The own-module export a local identifier is bound to (`SdsColors`), or null. */
   const ownExport = (name) => {
     const b = imports.get(name);
     return b && isOwnModule(b.mod) ? b.imported : null;
   };
-  // import graph edges (dead-file detection)
   (function edges(n) {
     let spec = null;
     if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) spec = n.moduleSpecifier.text;
@@ -170,8 +113,7 @@ export function scanSource(file, text, context = scanContext()) {
     (file.startsWith('packages/sds/src/components') && mod.startsWith('.') && !/core|foundation|utils/.test(mod)) ||
     (file.startsWith('packages/sds/src') && /\.\.\/components\//.test(mod));
 
-  // ── style registries ──
-  const sheets = new Map(); // var → { entries, moduleLevel, line, themed, exported }
+  const sheets = new Map();
   const localObjects = new Map();
   function propName(n) {
     if (!n) return null;
@@ -204,7 +146,7 @@ export function scanSource(file, text, context = scanContext()) {
   };
   const isThemedFactory = (call) => ts.isIdentifier(call.expression) && ownExport(call.expression.text) === 'createThemedStyles';
 
-  const themedHooks = new Map(); // useStyles → entries
+  const themedHooks = new Map();
   (function visitDecl(n) {
     if (ts.isVariableDeclaration(n) && n.initializer && ts.isIdentifier(n.name)) {
       const init = unwrap(n.initializer);
@@ -226,7 +168,6 @@ export function scanSource(file, text, context = scanContext()) {
     }
     ts.forEachChild(n, visitDecl);
   })(sf);
-  // const styles = useStyles()
   (function bindThemed(n) {
     if (ts.isVariableDeclaration(n) && n.initializer && ts.isIdentifier(n.name)) {
       const init = unwrap(n.initializer);
@@ -237,7 +178,6 @@ export function scanSource(file, text, context = scanContext()) {
     ts.forEachChild(n, bindThemed);
   })(sf);
 
-  /** The object literals a style expression resolves to, or `{ unresolved }` for each part it cannot follow. */
   function resolveStyle(expr, depth = 0) {
     expr = unwrap(expr);
     if (!expr || depth > 8) return [];
@@ -304,7 +244,6 @@ export function scanSource(file, text, context = scanContext()) {
     return null;
   }
 
-  // ── scope ──
   function fnName(f) {
     if (ts.isFunctionDeclaration(f)) return f.name ? f.name.text : 'default';
     if (ts.isMethodDeclaration(f) || ts.isConstructorDeclaration(f) || ts.isGetAccessor(f) || ts.isSetAccessor(f)) {
@@ -344,7 +283,6 @@ export function scanSource(file, text, context = scanContext()) {
     if (el && (ts.isJsxOpeningElement(el) || ts.isJsxSelfClosingElement(el))) return el.tagName.getText(sf);
     return '?';
   }
-  // ── the consumer of a value expression: which key, prop or variable receives it ──
   function consumerOf(node, depth = 0) {
     let cur = node;
     const via = [];
@@ -488,7 +426,6 @@ export function scanSource(file, text, context = scanContext()) {
     return { kind: 'deep', via };
   }
   function usesOf(decl, name) {
-    // references of a const within its enclosing block or file
     let scopeNode = decl;
     while (scopeNode && !(ts.isBlock(scopeNode) || ts.isSourceFile(scopeNode))) scopeNode = scopeNode.parent;
     const out = [];
@@ -498,7 +435,6 @@ export function scanSource(file, text, context = scanContext()) {
     })(scopeNode || sf);
     return out.slice(0, 6);
   }
-  /** What a color value draws: fg, bg, stroke, line (a thin View's fill), placeholder, shadow, gradient, svgFill, mixed or unknown. */
   function groupOf(c) {
     if (!c) return 'unknown';
     if (c.kind === 'var' && c.uses && c.uses.length) {
@@ -558,7 +494,6 @@ export function scanSource(file, text, context = scanContext()) {
     if (c.via && c.via.length) s += ` [via ${[...new Set(c.via)].join(',')}]`;
     return s;
   }
-  /** The color fields every color record carries: what it draws and where it sits. */
   function colorFields(n, c) {
     let group = groupOf(c);
     if (group === 'bg' && pressedCtx(n)) group = 'bgPressed';
@@ -567,10 +502,9 @@ export function scanSource(file, text, context = scanContext()) {
   }
 
   const adaptiveVars = new Set();
-  const styleUse = new Map(); // 'styles.key' → Set(tag)
+  const styleUse = new Map();
 
   function visit(n) {
-    // ─ SdsColors.X, the token APIs, useAdaptive() reads ─
     if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression)) {
       const local = n.expression.text;
       const name = n.name.text;
@@ -588,7 +522,6 @@ export function scanSource(file, text, context = scanContext()) {
         R.tokenUse.push({ ...base(n), api: exp, name, key: c.kind === 'prop' ? c.key : c.kind === 'jsx' ? c.attr : c.kind });
       }
     }
-    // semantic reads: x.fg.y / x.bg.y / x.stroke.y
     if (ts.isPropertyAccessExpression(n) && ts.isPropertyAccessExpression(n.expression) && ['fg', 'bg', 'stroke'].includes(n.expression.name.text)) {
       const steps = context.tokens.semanticColorSteps[n.expression.name.text];
       if (steps && steps[n.name.text] !== undefined) {
@@ -596,12 +529,10 @@ export function scanSource(file, text, context = scanContext()) {
         R.semanticUse.push({ ...base(n), token: `${n.expression.name.text}.${n.name.text}`, consumer: consumerText(c), scope: scopeOf(n).scope, consumerRaw: rawOf(c) });
       }
     }
-    // useAdaptive()
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'useAdaptive') {
       if (ts.isVariableDeclaration(n.parent) && ts.isIdentifier(n.parent.name)) adaptiveVars.add(n.parent.name.text);
       R.adaptive.push({ ...base(n), kind: 'call', name: '', consumer: '', group: '' });
     }
-    // ─ string literals: colors and scheme-fixed values ─
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
       const parent = n.parent;
       const isImport = ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent) || (ts.isCallExpression(parent) && parent.expression.getText(sf) === 'require');
@@ -637,12 +568,10 @@ export function scanSource(file, text, context = scanContext()) {
         }
       }
     }
-    // template literals with embedded colors (CSS and JS strings)
     if (ts.isTemplateExpression(n)) {
       const hexes = n.getText(sf).match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)/g) || [];
       if (hexes.length) R.colorEmbedded.push({ ...base(n), count: hexes.length, values: [...new Set(hexes)].slice(0, 8).join(' ') });
     }
-    // ─ property assignments: typography, spacing, radius, shadow, duration, opacity ─
     if (ts.isPropertyAssignment(n)) {
       const k = propName(n.name);
       if (k) {
@@ -656,7 +585,6 @@ export function scanSource(file, text, context = scanContext()) {
           if (pa && ts.isJsxExpression(pa)) return 'inline';
           return '';
         };
-        // A Txt prop table ({ typography: 't4', fontWeight: 'bold' }) is not a style.
         const isPropConfig = ts.isObjectLiteralExpression(n.parent) && n.parent.properties.some((q) => ts.isPropertyAssignment(q) && propName(q.name) === 'typography');
         if (TYPO_KEYS.has(k) && (nl !== null || (sl !== null && !/^t\d+$/.test(sl))) && !isPropConfig) {
           const sc = scopeOf(n);
@@ -683,7 +611,6 @@ export function scanSource(file, text, context = scanContext()) {
             valueKind = 'expr';
             value = v.getText(sf).replace(/\s+/g, ' ').slice(0, 60);
           }
-          // pill: radius is half of a literal height (or of a square's width) in the same object
           let pill = '';
           if (kindK === 'radius' && valueKind === 'literal' && ts.isObjectLiteralExpression(n.parent)) {
             const { m } = propsOf([{ obj: n.parent }]);
@@ -715,7 +642,6 @@ export function scanSource(file, text, context = scanContext()) {
         }
       }
     }
-    // ─ JSX ─
     if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
       const tag = n.tagName.getText(sf);
       const [rootId, member] = tag.split('.');
@@ -732,7 +658,6 @@ export function scanSource(file, text, context = scanContext()) {
           }
         }
       }
-      // A1: React Native's Text, by binding: `Text`/`Text as X`, `RN.Text` from a namespace import, Animated.Text
       const isRNText = imp && imp.mod === 'react-native' && ((!member && imp.imported === 'Text') || (member === 'Text' && imp.imported === '*'));
       const isAnimText =
         member === 'Text' && imp && ((imp.mod === 'react-native' && imp.imported === 'Animated') || (imp.mod === 'react-native-reanimated' && (imp.imported === 'default' || imp.imported === '*')));
@@ -774,11 +699,9 @@ export function scanSource(file, text, context = scanContext()) {
           disabled: isDisabled(lineOf(n), 'sds/no-rn-text'),
         });
       }
-      // A6: primitives
       if (imp && imp.mod === 'react-native' && PRIMITIVES.includes(imp.imported)) R.primitives.push({ ...base(n), primitive: imp.imported, module: 'react-native', attrs: [...attrs.keys()].join(' ') });
       if (imp && imp.mod.startsWith('@expo/vector-icons')) R.primitives.push({ ...base(n), primitive: tag, module: imp.mod, attrs: [...attrs.keys()].join(' ') });
       if (imp && imp.mod === 'expo-status-bar') R.primitives.push({ ...base(n), primitive: 'StatusBar(expo)', module: imp.mod, attrs: [...attrs.values()].map((a) => a.getText(sf)).join(' ') });
-      // Pressables, by binding (what sds/no-rn-pressable bans)
       if (imp && !member && PRESSABLES[imp.mod]?.includes(imp.imported)) {
         const sa = attrs.get('style');
         let fb = 'none';
@@ -786,7 +709,6 @@ export function scanSource(file, text, context = scanContext()) {
         if (attrs.has('android_ripple')) fb += '+ripple';
         R.pressables.push({ ...base(n), module: imp.mod, primitive: imp.imported, feedback: fb, disabled: isDisabled(lineOf(n), 'sds/no-rn-pressable') });
       }
-      // A5: press feedback built in a style function
       for (const [, a] of styleAttrs) {
         if (!a.initializer || !ts.isJsxExpression(a.initializer) || !a.initializer.expression) continue;
         const ex = a.initializer.expression;
@@ -797,7 +719,6 @@ export function scanSource(file, text, context = scanContext()) {
       else if (imp && imp.imported === 'TouchableOpacity') R.press.push({ ...base(n), tag, kind: 'activeOpacity(default)', prop: 'opacity', value: '0.2', mechanism: 'TouchableOpacity' });
       if (attrs.has('underlayColor')) R.press.push({ ...base(n), tag, kind: 'underlayColor', prop: 'backgroundColor', value: attrs.get('underlayColor').initializer.getText(sf), mechanism: 'TouchableHighlight' });
       if (attrs.has('android_ripple')) R.press.push({ ...base(n), tag, kind: 'android_ripple', prop: 'ripple', value: attrs.get('android_ripple').initializer.getText(sf).replace(/\s+/g, ' ').slice(0, 60), mechanism: 'ripple' });
-      // B4: styles that fight an SDS component
       if (imp && isSdsMod(imp.mod)) {
         for (const [k, a] of styleAttrs) {
           if (!a.initializer || !ts.isJsxExpression(a.initializer) || !a.initializer.expression) continue;
@@ -816,7 +737,6 @@ export function scanSource(file, text, context = scanContext()) {
           });
         }
       }
-      // B6: inline style
       for (const [k, a] of styleAttrs) {
         if (!a.initializer || !ts.isJsxExpression(a.initializer) || !a.initializer.expression) continue;
         const objs = resolveStyle(a.initializer.expression).filter((o) => o.ref === 'inline');
@@ -872,11 +792,9 @@ export function scanSource(file, text, context = scanContext()) {
 
   visit(sf);
 
-  // A file that calls usePressFeedback may keep RN's Pressable as the trigger (SDS.md).
   const callsPressFeedback = /\busePressFeedback\s*\(/.test(text);
   for (const p of R.pressables) p.feedbackHook = callsPressFeedback && p.primitive === 'Pressable';
 
-  // ── module StyleSheets (B3) ──
   for (const [v, s] of sheets) {
     if (s.themed) continue;
     const refs = [];
@@ -899,13 +817,11 @@ export function scanSource(file, text, context = scanContext()) {
       styleUse: [...s.entries.keys()].map((k) => `${k}:${[...(styleUse.get(`${v}.${k}`) || [])].join('/')}`).join(' '),
     });
   }
-  // the elements that use each typography and spacing object
   for (const t of R.typoLit) if (t.sheetVar && t.objKey) t.hosts = [...(styleUse.get(`${t.sheetVar}.${t.objKey}`) || [])].join('/');
   for (const t of R.spacing) if (t.sheetVar && t.objKey) t.hosts = [...(styleUse.get(`${t.sheetVar}.${t.objKey}`) || [])].join('/');
   return R;
 }
 
-/** Scan `files` (repository-relative, default every scanned file) and merge the records. */
 export function scanRepo(files = scanFiles(), { root = repoRoot, context = scanContext() } = {}) {
   const R = Object.fromEntries(CATEGORIES.map((c) => [c, []]));
   for (const file of files) {
@@ -916,13 +832,6 @@ export function scanRepo(files = scanFiles(), { root = repoRoot, context = scanC
   return R;
 }
 
-// ── the comparison with the lint record ──
-
-/**
- * Per-file counts of the scanner's records under the lint rules they
- * correspond to, with exceptions (line disables, registry entries) dropped.
- * `{ [rule]: { [file]: count } }`.
- */
 export function countsByRule(R, registry = []) {
   const excepted = (rule, file) => registry.some((e) => e.rules.includes(rule) && e.files.includes(file));
   const out = {};
@@ -945,7 +854,6 @@ export function countsByRule(R, registry = []) {
   return out;
 }
 
-/** Rows `{ rule, scan, record, files: [{ file, scan, record }] }` for the rules the scanner covers. */
 export function compareWithRecord(counts, record, { skipFiles = [] } = {}) {
   const rows = [];
   for (const rule of Object.keys(counts).sort()) {

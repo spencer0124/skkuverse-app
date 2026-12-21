@@ -1,8 +1,5 @@
 {
-  // markdownlint-cli2 config - the docs convention gate (see docs/README.md).
   "config": {
-    // The rules live in .markdownlint.jsonc and the paths below, so the rule
-    // set can be shared with another repository unchanged.
     "extends": ".markdownlint.jsonc"
   },
   "globs": ["**/*.md"],

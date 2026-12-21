@@ -1,7 +1,3 @@
-// The file-level exceptions registry (scripts/eslint/sds-exceptions.cjs) and
-// its wiring into the root ESLint config. An entry whose file is gone keeps a
-// rule switched off for nothing and reads as a live exception in the audit,
-// and an entry without a reason is an exception nobody can review.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
@@ -16,7 +12,6 @@ const plugin = require('./plugin-sds.cjs');
 
 const GLOB = /[*?[\]{}!]/;
 
-/** Every way `entry` is malformed, as messages; [] when it is sound. */
 function problemsOf(entry, { root, ruleIds }) {
   const problems = [];
   const isStringArray = (value) => Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string');
@@ -79,7 +74,6 @@ describe('the registry check', () => {
 describe('the root ESLint config', () => {
   const { ESLint } = require('eslint');
   const eslint = new ESLint({ cwd: root });
-  // Any file the config lints: the guard applies everywhere.
   const sample = 'apps/mobile/app/_layout.tsx';
 
   test('runs sds/require-disable-reason at error and fails a stale disable', async () => {

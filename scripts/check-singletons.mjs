@@ -1,33 +1,10 @@
 #!/usr/bin/env node
-// Fails when a library the app must load exactly once is installed more than
-// once. Run from anywhere after `yarn install`:
-//
-//   node scripts/check-singletons.mjs
-//
-// A second copy of a library that holds React context or global state splits
-// that state with no error: a provider mounted from one copy is invisible to a
-// hook imported from the other. On 10/5 the hot-updater CLI hoisted
-// @tanstack/react-query 5.104.1 to the root while apps/mobile's ^5.95.2 kept a
-// nested 5.95.2, so @skkuverse/shared's hooks and the app's QueryClientProvider
-// read different contexts and a fresh install opened on "No QueryClient set".
-//
-// Two checks against the installed tree, which is what Metro bundles:
-//   A. Every workspace that depends on a singleton resolves the same copy.
-//   B. Each singleton has one physical copy anywhere under node_modules.
-//
-// Exit 0 when every singleton is single, 1 when one is not, 2 when the tree
-// is not installed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// A library belongs here when two installed copies break the app rather than
-// just make it bigger: it holds React context, module-level state (a store, a
-// client, a cache), or a native module or view that registers once per
-// process. `@scope/*` covers every package in the scope. An entry that matches
-// nothing installed fails the check, so a typo cannot switch a library off.
 const SINGLETONS = [
   'react',
   'react-native',
@@ -49,8 +26,6 @@ const SINGLETONS = [
   '@react-native-firebase/*',
 ];
 
-// A workspace shares its consumers' copy of anything it declares here.
-// devDependencies are its own build and test tooling.
 const RUNTIME_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 
 const matches = (entry, name) =>
@@ -79,9 +54,6 @@ function versionOf(dir) {
   }
 }
 
-// The root manifest plus every `workspaces` member. Only `dir/*` patterns are
-// expanded, which is all this repo uses; any other pattern stops the check
-// rather than quietly leaving members out.
 function loadWorkspaces() {
   const rootManifest = readJson(path.join(ROOT, 'package.json'));
   const patterns = Array.isArray(rootManifest.workspaces)
@@ -100,8 +72,6 @@ function loadWorkspaces() {
   return workspaces;
 }
 
-// name -> [{ ws, field, range }], devDependencies included so the report can
-// say how each workspace declares the package.
 function collectDeclarations(workspaces) {
   const declarations = new Map();
   for (const ws of workspaces) {
@@ -116,9 +86,6 @@ function collectDeclarations(workspaces) {
   return declarations;
 }
 
-// name -> [dir] for every physical copy, nested node_modules included.
-// Symlinks are skipped: yarn links each workspace into the root node_modules,
-// and every workspace's own node_modules is walked once, directly.
 function collectCopies(workspaces) {
   const copies = new Map();
   const visit = (dir, name) => {
@@ -145,9 +112,6 @@ function collectCopies(workspaces) {
   return copies;
 }
 
-// The copy Node would load for `name` from `dir`: the first node_modules/<name>
-// walking up. Done by hand because some packages' `exports` hide package.json
-// from require.resolve.
 function resolveFrom(dir, name) {
   for (let d = dir; ; d = path.dirname(d)) {
     const candidate = path.join(d, 'node_modules', name);
@@ -156,10 +120,6 @@ function resolveFrom(dir, name) {
   }
 }
 
-// A copy directly in a workspace's own node_modules belongs to that workspace
-// alone when it declares the package only in devDependencies: the workspace
-// builds or tests with it and shares nothing through it. A web page a
-// workspace builds into a string, with its own React, would be the case.
 function devOnlyOwner(dir, name, workspaces) {
   return workspaces.find(
     (ws) =>
@@ -177,9 +137,6 @@ function checkPackage(name, copyDirs, declared, workspaces) {
     owner: devOnlyOwner(dir, name, workspaces),
   }));
   const counted = copies.filter((copy) => !copy.owner);
-  // A declared package that resolves to nothing is left to the bundler and
-  // typecheck: yarn installs no peer dependency, and Metro's nodeModulesPaths
-  // can still find a copy Node's lookup misses.
   const resolutions = declared
     .filter((d) => RUNTIME_FIELDS.includes(d.field))
     .map((d) => ({ ...d, real: resolveFrom(d.ws.dir, name) }))

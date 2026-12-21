@@ -1,6 +1,3 @@
-// sync-server-fixtures.mjs against a local fixture server: an equal copy, a
-// differing one and its --write, a server path that does not exist, and a
-// server that cannot be reached or cuts a body short.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

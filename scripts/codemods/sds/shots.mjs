@@ -1,34 +1,4 @@
 #!/usr/bin/env node
-// Screenshots for the SDS migration batches: capture the main screens on the
-// iOS simulator the same way every time, and compare two captures pixel by
-// pixel. A batch meant to change nothing on screen must compare identical.
-//
-//   node scripts/codemods/sds/shots.mjs capture <dir> [screen...]
-//   node scripts/codemods/sds/shots.mjs diff <before-dir> <after-dir> [screen...]
-//
-// capture drives the simulator through shots.json: each screen is a list of
-// steps (relaunch, open a deep link, tap an element by its accessibility
-// label, tap a point, swipe, wait), after which the dev-build warning toast is
-// closed and <dir>/<screen>.png is written. A tap step may name the label it
-// expects to appear (`until`); it is retried until that label shows. A
-// screen that continues from another names it (`from`), and capturing it
-// alone replays that screen's steps first. The status bar is pinned to 9:41
-// with full signal and battery, and the appearance to light, before the first
-// screen. It runs on the booted simulator shots.json `simulator` names, signed
-// in, with a dev build and Metro serving the working tree. AXe drives the
-// taps; XcodeBuildMCP bundles it (found under ~/.npm/_npx, or set
-// AXE=/path/to/axe). shots.json `omitted` lists the screens it cannot reach.
-//
-// diff compares the PNGs of the same name and ignores each screen's masks in
-// shots.json: regions whose pixels change on their own (live data, a pager,
-// an animation). A screen with a translucent layer over something that
-// animates may also set `tolerance.channel`, a per-channel difference too
-// small to be a design change. It prints the differing pixel count and bounding box per
-// screen, in points, and exits 1 when any screen differs.
-//
-// The game-result shot plays one run, which records a run under the signed-in account, and live data
-// outside the masks changes by day: capture before and after in one session. A change inside a mask goes
-// unseen, so check a masked part by hand when a batch touches it.
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
@@ -41,9 +11,6 @@ import { repoRoot } from './tokens.mjs';
 
 const MANIFEST = resolve(repoRoot, 'scripts/codemods/sds/shots.json');
 
-// ── PNG ──
-
-/** `{ width, height, channels, rows }` of an 8-bit, non-interlaced RGB or RGBA PNG; `rows[y]` is a Buffer. */
 export function decodePng(buf) {
   if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error('not a PNG');
   let off = 8;
@@ -93,11 +60,6 @@ export function decodePng(buf) {
   return { width, height, channels, rows };
 }
 
-/**
- * The pixels that differ between two decoded images outside `masks`
- * (rectangles in points, `scale` pixels per point) by more than `tolerance`
- * in some channel. Returns `{ count, box }`, `box` in points or null.
- */
 export function diffImages(a, b, { masks = [], scale = 1, tolerance = 0 } = {}) {
   if (a.width !== b.width || a.height !== b.height) return { count: a.width * a.height, box: null, sizeMismatch: true };
   const masked = (x, y) => masks.some((m) => x >= m.x * scale && x < (m.x + m.w) * scale && y >= m.y * scale && y < (m.y + m.h) * scale);
@@ -125,8 +87,6 @@ export function diffImages(a, b, { masks = [], scale = 1, tolerance = 0 } = {}) 
   return { count, box: count ? { x: pt(x0), y: pt(y0), w: pt(x1 - x0 + 1), h: pt(y1 - y0 + 1) } : null };
 }
 
-// ── simulator ──
-
 function run(cmd, args, { allowFail = false } = {}) {
   const out = spawnSync(cmd, args, { encoding: 'utf8', timeout: 60_000, maxBuffer: 256 * 1024 * 1024 });
   if (out.status !== 0 && !allowFail) throw new Error(`${cmd} ${args.join(' ')} failed: ${(out.error?.message ?? out.stderr ?? '').slice(0, 500)}`);
@@ -144,7 +104,6 @@ function findAxe() {
   throw new Error('AXe not found: set AXE=/path/to/axe (XcodeBuildMCP bundles it)');
 }
 
-/** The UDID of the one booted simulator called `name`. */
 function bootedUdid(name) {
   const devices = JSON.parse(run('xcrun', ['simctl', 'list', 'devices', 'booted', '-j']).stdout).devices;
   const matches = Object.values(devices).flat().filter((d) => d.name === name);
@@ -152,13 +111,11 @@ function bootedUdid(name) {
   return matches[0].udid;
 }
 
-/** Pins the status bar and the light appearance, so the chrome is the same in every capture. */
 function prepare(udid) {
   run('xcrun', ['simctl', 'ui', udid, 'appearance', 'light']);
   run('xcrun', ['simctl', 'status_bar', udid, 'override', '--time', '9:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', '--cellularMode', 'active', '--cellularBars', '4', '--batteryState', 'charged', '--batteryLevel', '100']);
 }
 
-/** Every element of the AX tree with a label, flattened. */
 function elements(axe, udid) {
   const out = [];
   const walk = (n) => {
@@ -169,7 +126,6 @@ function elements(axe, udid) {
   return out;
 }
 
-/** Whether an element labelled `label` appears within `seconds`. */
 function waitForLabel(axe, udid, label, seconds) {
   const deadline = Date.now() + seconds * 1000;
   while (Date.now() < deadline) {
@@ -179,7 +135,6 @@ function waitForLabel(axe, udid, label, seconds) {
   return false;
 }
 
-/** Closes the dev build's "Open debugger to view warnings" toast, which covers the tab bar, by its close button. */
 function closeWarningToast(axe, udid) {
   for (let i = 0; i < 3; i++) {
     const toast = elements(axe, udid).find((e) => /Open debugger to view (warnings|errors)/.test(e.label));
@@ -200,8 +155,6 @@ function runStep(step, { axe, udid, bundleId }) {
   } else if (step.tap) {
     const args = ['tap', '--label', step.tap, '--wait-timeout', String(step.timeout ?? 20), '--udid', udid];
     if (step.type) args.push('--element-type', step.type);
-    // A tap that lands while the app is still settling can be swallowed, so a
-    // step that names what it opens (`until`) taps again until that appears.
     for (let attempt = 1; ; attempt++) {
       closeWarningToast(axe, udid);
       run(axe, args);
@@ -231,8 +184,6 @@ function capture(dir, names) {
   prepare(udid);
   const byName = new Map(manifest.screens.map((s) => [s.name, s]));
   let last = null;
-  // A screen that continues from another (`from`) first replays that one's
-  // steps when it was not the screen just captured, so any subset runs.
   const reach = (screen) => {
     if (screen.from && last !== screen.from) reach(byName.get(screen.from));
     for (const step of screen.steps) runStep(step, ctx);

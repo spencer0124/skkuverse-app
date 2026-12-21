@@ -1,7 +1,3 @@
-// The guard pass (scripts/eslint/disable-guard.mjs): sds/require-disable-reason
-// with inline config off, over the root config's files and parsers. Each
-// bypass below passes the main lint pass, because the comment that breaks the
-// meta rule also silences the meta rule's report about it; here it fails.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 

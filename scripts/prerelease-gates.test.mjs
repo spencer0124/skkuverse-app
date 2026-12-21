@@ -1,9 +1,3 @@
-// The release gates are where the one list says, and no product feature reads
-// the prerelease rule around it.
-//
-// `PRERELEASE_GATES` (apps/mobile/src/platform/ota.rules.ts) names what a store
-// build leaves out, and every site reads `isGateOpen('<gate>')`, so a gate with
-// no site is a list that lies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -18,13 +12,11 @@ function sourceFiles(dir) {
     if (entry.name === 'node_modules' || entry.name.startsWith('.')) return [];
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);
-    // Tests drive the code under test however they like; they ship nothing.
     if (/\.test\.m?ts$/.test(entry.name)) return [];
     return /\.(tsx?|mts)$/.test(entry.name) ? [path] : [];
   });
 }
 
-/** Source with its comments blanked, so a doc comment naming the route is not a link to it. */
 function code(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 }
@@ -33,7 +25,6 @@ const sources = new Map(
   SOURCE_DIRS.flatMap((dir) => sourceFiles(join(root, dir))).map((path) => [relative(root, path), code(readFileSync(path, 'utf8'))]),
 );
 
-/** The repository paths whose source matches `pattern`, sorted. */
 function filesMatching(pattern) {
   return [...sources].filter(([, source]) => pattern.test(source)).map(([path]) => path).sort();
 }

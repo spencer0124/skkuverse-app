@@ -1,28 +1,4 @@
 #!/usr/bin/env node
-// K2: spacing and radius literals to SdsSpacing and SdsRadius.
-//
-//   node scripts/codemods/sds/spacing-radius.mjs [--write] [--allow-dirty] [paths]
-//
-// What it rewrites, in a style object (a StyleSheet or createThemedStyles
-// entry, a style or *Style attribute, a variable, key or type named for a
-// style, a recipe) and in a JSX attribute the lint rules read (`gap={8}`):
-//
-// - a non-zero padding, margin or gap on the scale, to its step from
-//   migration-map.json (`-SdsSpacing.x1` for a negative one);
-// - a horizontal inset of 20 (paddingHorizontal, marginLeft, …) to
-//   `SdsSpacing.gutter` when it is a screen-edge inset, which is every one but
-//   those in NOT_GUTTER: the same 20, under the name SPACE-02 asks for
-//   (docs/decisions/0017);
-// - a radius on the scale to its step, and a pill to `SdsRadius.full`: a
-//   `borderRadius` of 999 or more, or of half a literal height (or of a square's
-//   width) in the same object. React Native shrinks a uniform radius larger
-//   than the box to half its shorter side, so both draw the same shape. A
-//   per-corner radius is not shrunk that way, so a half-height one keeps its
-//   step.
-//
-// What it leaves, listed in its report: an off-scale value (the H3 batch), a
-// literal outside a style object, and every literal in a file a plain-Node
-// test imports, where the package import would load React Native.
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -37,10 +13,9 @@ const HORIZONTAL_INSET = /^(?:padding|margin)(?:Horizontal|Left|Right|Start|End|
 const STYLE_CALL = /^(?:StyleSheet\.(?:create|flatten|compose)|createThemedStyles)$|Recipe$/;
 const STYLE_NAME = /style/i;
 
-/** Horizontal 20s that are not a screen-edge inset: padding inside a control or a card. `file#styleKey`. */
 export const NOT_GUTTER = new Set([
-  'apps/mobile/app/webview.tsx#retryButton', // a button's own padding
-  'apps/mobile/src/features/home/components/HeroBanner.tsx#card', // inside the banner card, which has its own margin
+  'apps/mobile/app/webview.tsx#retryButton',
+  'apps/mobile/src/features/home/components/HeroBanner.tsx#card',
 ]);
 
 const GUTTER = 'SdsSpacing.gutter';
@@ -57,7 +32,6 @@ function numberOf(n) {
   return null;
 }
 
-/** Whether a property sits in a style: walks out to the first thing that says so, or to a statement that says not. */
 function inStyle(node, sf) {
   for (let p = node.parent; p; p = p.parent) {
     if (ts.isCallExpression(p) && STYLE_CALL.test(p.expression.getText(sf))) return true;
@@ -70,7 +44,6 @@ function inStyle(node, sf) {
   return false;
 }
 
-/** The key of the style entry a property belongs to (`row` in `row: { padding: 8 }`), or ''. */
 function styleKeyOf(prop) {
   const obj = prop.parent;
   const holder = obj && obj.parent;
@@ -79,7 +52,6 @@ function styleKeyOf(prop) {
   return '';
 }
 
-/** Half of a literal height, or of a square's width, in the same object. */
 function isHalfOfSide(prop, size) {
   const sides = {};
   for (const q of prop.parent.properties) {
@@ -92,10 +64,6 @@ function isHalfOfSide(prop, size) {
   return !!w && w === size * 2 && (h === undefined || h === w);
 }
 
-/**
- * The replacement for one literal, `{ text, api }`, or `{ reason }` to leave it.
- * `prop` is the PropertyAssignment, or null for a JSX attribute.
- */
 export function replacementFor({ file, key, value, prop }) {
   const size = Math.abs(value);
   const sign = value < 0 ? '-' : '';
@@ -112,7 +80,6 @@ export function replacementFor({ file, key, value, prop }) {
   return { text: `${sign}${step.next}`, api: 'SdsRadius' };
 }
 
-/** The transform runCodemod calls for one file. */
 export function transform(file, text) {
   const sf = parse(file, text);
   const edits = [];

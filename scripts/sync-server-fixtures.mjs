@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Keeps the app's copies of the server's contract fixtures equal to the server.
-//
-//   node scripts/sync-server-fixtures.mjs --check   fail when a copy differs from the pinned server commit
-//   node scripts/sync-server-fixtures.mjs --write   rewrite each copy from that commit
-//
-// apps/mobile/server-fixtures.json lists each copy, the server path it comes
-// from and the key it fills (`data` unless named). server-fixtures.lock.json
-// pins the public server commit, which Renovate moves to the head of `main`.
-// Each file is read from raw.githubusercontent.com under the owner in
-// repo-links.json; SERVER_FIXTURES_BASE replaces that host in tests.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +40,6 @@ async function fetchServerFile({ base, lock }, path) {
   return JSON.parse(body);
 }
 
-/** One result per entry: `equal`, `differs` or `missing` (no such file at the pinned commit). */
 export async function compare(config) {
   const servers = await Promise.all(config.entries.map((e) => fetchServerFile(config, e.server)));
   return config.entries.map((entry, i) => {
@@ -61,7 +50,6 @@ export async function compare(config) {
   });
 }
 
-/** Rewrites every copy with a `differs` result from the server, and its `_about` from every source it has. */
 export function write(config, results) {
   const byLocal = Map.groupBy(results, (r) => r.entry.local);
   const written = [];

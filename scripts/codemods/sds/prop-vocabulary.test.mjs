@@ -1,6 +1,3 @@
-// sds-7's prop-vocabulary codemod: an SDS component's legacy look props move
-// to ADR 0015's names, sizes by height, and what the table cannot map is
-// reported rather than guessed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,7 +1,3 @@
-// migration-map.json is the one place a migration mapping is decided, so
-// every replacement it names has to exist in the token files, and every
-// `exact` has to be true to the values: a K batch trusts it to change nothing
-// on screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,7 +10,6 @@ const t = loadTokens();
 const USES = new Set(['fg', 'bg', 'bgPressed', 'stroke', 'line', 'placeholder']);
 const WEIGHTS = new Set(['regular', 'medium', 'semibold', 'bold']);
 
-/** The light value a color `next` names, or undefined when it names nothing. */
 function colorValue(next) {
   const [group, key, more] = next.split('.');
   if (group === 'SdsPalette' && key === 'static') return t.SdsPalette.static[more];
@@ -22,7 +17,6 @@ function colorValue(next) {
   return t.SdsSemanticColors.light[group][key];
 }
 
-/** Every replacement an entry names: `next` and each `byContext` candidate. */
 const targets = (entry) => [entry.next, ...Object.values(entry.byContext ?? {})].filter((n) => n !== null);
 
 function checkEntry(where, entry) {

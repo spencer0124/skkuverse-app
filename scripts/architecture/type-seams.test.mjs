@@ -1,17 +1,3 @@
-// A feature that knows another only through `import type` never names that feature's kinds at
-// run time (ADR 0020 D3). Such a feature cannot import the other at run time (usually the
-// other imports it, and feature-cycles forbids the loop), so it cannot ask the owner either;
-// switching on the owner's `kind` literals makes it decide the owner's cases itself. That was
-// map review F6: the map's reducer branched on transit's `bus_stop`, `subway_station` and `line`.
-//
-// A seam is a pair of features A → B where every import from B is type-only. Its kinds are the
-// `kind` literals of the types A imports from B, resolved by the type checker through aliases,
-// unions, intersections and B's other files; a type whose kinds cannot be resolved is reported,
-// never skipped. A kind A's own `.types.ts` files write as a type is A's own and stays nameable
-// (map's marker taps include `bus_stop`). A violation is a forbidden kind in a value position of
-// any non-test file of A, `.types.ts` included. A type position (`Extract<K, 'line'>`) is a type,
-// not a decision, and a table key, quoted or not, is not a literal. Today's violations are on
-// allowlists/type-seams.json, which only shrinks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,7 +5,6 @@ import { dirname, join, relative, sep } from 'node:path';
 import { FEATURES, featureOf, isTypeOnly, parse, resolveSpecifier, ts } from './imports.mjs';
 import { isUncheckedSource, ratchetAllowlist, repoFiles, repoRoot } from './ratchet.mjs';
 
-/** The names a declaration imports as types: all of them for `import type`, else the `type` specifiers. */
 function typeImportNames(node) {
   const bindings = node.importClause?.namedBindings;
   if (!bindings || !ts.isNamedImports(bindings)) return [];
@@ -29,12 +14,6 @@ function typeImportNames(node) {
 
 const ANY = ts.TypeFlags.Any | ts.TypeFlags.Unknown;
 
-/**
- * A type checker over `sources` alone (plus TypeScript's own lib), so a kind is
- * resolved through aliases, unions, intersections, `Extract` and other files of
- * the owner. An import from outside `sources` resolves to nothing, which reads as
- * `any`; a `kind` that comes out `any` is unresolvable and reported, never skipped.
- */
 function checkerFor(sources, roots) {
   const options = {
     noEmit: true,
@@ -61,11 +40,6 @@ function checkerFor(sources, roots) {
   return { program, checker: program.getTypeChecker() };
 }
 
-/**
- * The `kind` literals of the type `name` exported by `target`: the kind of each
- * member of a union, and of the type itself otherwise. Throws when they cannot
- * be resolved, so a seam is never skipped silently.
- */
 function kindsOf({ program, checker }, target, name) {
   const file = program.getSourceFile(join(repoRoot, target));
   const exported = file && checker.getSymbolAtLocation(file)?.exports?.get(name);
@@ -88,7 +62,6 @@ function kindsOf({ program, checker }, target, name) {
   return kinds;
 }
 
-/** The string literals a file writes as types, in any position: the kinds its own types declare. */
 function typeLiterals(file) {
   const literals = new Set();
   const visit = (node) => {
@@ -99,7 +72,6 @@ function typeLiterals(file) {
   return literals;
 }
 
-/** Each string literal in a value position: not a type, not a module specifier, not a property name. */
 function valueLiterals(file) {
   const literals = [];
   const visit = (node) => {
@@ -112,17 +84,10 @@ function valueLiterals(file) {
   return literals;
 }
 
-/**
- * The seam keys for a set of files: `sources` maps a repository path to its text. A key reads
- * `<file> names '<kind>', a kind of <feature>'s <Type>`, once per file and kind, or
- * `<owner file> <Type>: its kinds cannot be resolved (<why>)` for a type the check cannot read.
- */
 export function typeSeamViolations(sources) {
   const exists = (path) => sources.has(path);
   const files = new Map([...sources].map(([path, source]) => [path, parse(path, source)]));
-  /** `A>B` -> whether A imports B at run time */
   const runtime = new Map();
-  /** `A>B` -> [{ target, name }] the types A imports from B */
   const typeImports = new Map();
   for (const [path, file] of files) {
     const from = featureOf(path);
@@ -147,9 +112,7 @@ export function typeSeamViolations(sources) {
   for (const [pair, imported] of seams) {
     const [from, to] = pair.split('>');
     const fromFiles = [...files].filter(([path]) => featureOf(path) === from);
-    /** What the importer's own types declare is its own to name. */
     const own = new Set(fromFiles.filter(([path]) => path.endsWith('.types.ts')).flatMap(([, file]) => [...typeLiterals(file)]));
-    /** kind -> the type that declares it */
     const kinds = new Map();
     for (const { target, name } of imported) {
       let declared;
@@ -174,7 +137,6 @@ const TRANSIT_TYPES = "export type TransitSheetRequest =\n  | { kind: 'line'; gr
 const TRANSIT_SERVICE = "import { openSheet } from '@/features/map/map.service';\nexport const open = openSheet;\n";
 
 test('typeSeamViolations finds a kind of a type-only import named at run time, and nothing else', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     ['apps/mobile/src/features/transit/transit.service.ts', TRANSIT_SERVICE],
@@ -187,17 +149,14 @@ test('typeSeamViolations finds a kind of a type-only import named at run time, a
     ],
   ]);
 
-  // Act
   const keys = typeSeamViolations(sources);
 
-  // Assert
   assert.deepEqual(keys, [
     "apps/mobile/src/features/map/map-task.rules.ts names 'bus_stop', a kind of transit's TransitSheetRequest",
   ]);
 });
 
 test('a type position and a table key are not a decision', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     [
@@ -208,12 +167,10 @@ test('a type position and a table key are not a decision', () => {
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), []);
 });
 
 test('a feature that imports the other at run time is not across a seam', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     ['apps/mobile/src/features/transit/transit.service.ts', 'export const pending = 1;\n'],
@@ -225,12 +182,10 @@ test('a feature that imports the other at run time is not across a seam', () => 
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), []);
 });
 
 test('kinds resolve through aliases, unions and another file of the owner', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/stop.types.ts', "export type StopReq = { kind: 'bus_stop'; stopId: string };\n"],
     [
@@ -243,7 +198,6 @@ test('kinds resolve through aliases, unions and another file of the owner', () =
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), [
     "apps/mobile/src/features/map/map-task.rules.ts names 'bus_stop', a kind of transit's TransitSheetRequest",
     "apps/mobile/src/features/map/map-task.rules.ts names 'line', a kind of transit's TransitSheetRequest",
@@ -251,22 +205,18 @@ test('kinds resolve through aliases, unions and another file of the owner', () =
 });
 
 test('an imported type whose kinds cannot be resolved fails loudly rather than being skipped', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', "import type { Mystery } from 'somewhere-else';\nexport type TransitSheetRequest = Mystery;\n"],
     ['apps/mobile/src/features/map/map-task.rules.ts', "import type { TransitSheetRequest } from '@/features/transit/transit.types';\nexport const a = 1;\n"],
   ]);
 
-  // Act
   const keys = typeSeamViolations(sources);
 
-  // Assert
   assert.equal(keys.length, 1);
   assert.match(keys[0], /^apps\/mobile\/src\/features\/transit\/transit\.types\.ts TransitSheetRequest: its kinds cannot be resolved/);
 });
 
 test("a value in the importer's .types.ts is checked like any other", () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     [
@@ -275,14 +225,12 @@ test("a value in the importer's .types.ts is checked like any other", () => {
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), [
     "apps/mobile/src/features/map/sheet-stack.types.ts names 'bus_stop', a kind of transit's TransitSheetRequest",
   ]);
 });
 
 test("a kind the importer declares in its own types is its own to name", () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     ['apps/mobile/src/features/map/overlay.types.ts', "export type MarkerTap = { kind: 'bus_stop'; placeId: string } | { kind: 'event'; placeId: string };\n"],
@@ -292,14 +240,12 @@ test("a kind the importer declares in its own types is its own to name", () => {
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), [
     "apps/mobile/src/features/map/map-task.rules.ts names 'line', a kind of transit's TransitSheetRequest",
   ]);
 });
 
 test('a quoted table key passes as an unquoted one does', () => {
-  // Arrange
   const sources = new Map([
     ['apps/mobile/src/features/transit/transit.types.ts', TRANSIT_TYPES],
     [
@@ -308,12 +254,10 @@ test('a quoted table key passes as an unquoted one does', () => {
     ],
   ]);
 
-  // Act & Assert
   assert.deepEqual(typeSeamViolations(sources), []);
 });
 
 test('no feature names the kinds of a feature it knows only by type, or the file is allowlisted', () => {
-  // Arrange
   const sources = new Map(
     repoFiles()
       .filter((path) => path.startsWith(FEATURES) && !isUncheckedSource(path))
@@ -321,11 +265,9 @@ test('no feature names the kinds of a feature it knows only by type, or the file
       .map((path) => [path, readFileSync(join(repoRoot, path), 'utf8')]),
   );
 
-  // Act
   const errors = ratchetAllowlist('type-seams', typeSeamViolations(sources), () =>
     "a feature that may not import another at run time does not decide that feature's cases. Let the request carry what you need (its key, a table row keyed by kind), or ask the owner through the view table it supplies",
   );
 
-  // Assert
   assert.deepEqual(errors, [], errors.join('\n'));
 });

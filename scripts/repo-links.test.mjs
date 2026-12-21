@@ -1,11 +1,3 @@
-// Every GitHub link to a skkuverse repository names the owner and a public
-// repository from repo-links.json, so moving the repositories to another owner
-// is one edit there plus the rewrite command the failure prints. A link to a
-// private repository, or an `owner/repo#NN` issue reference to one, answers
-// 404 to a reader who is signed out.
-//
-// Every URL the check refuses is built from parts below: a literal one would
-// make this file match its own cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -23,7 +15,6 @@ const PATTERNS = [
   { kind: 'issue', re: new RegExp(`(?<![\\w./-])([\\w-]+)/(skkuverse[\\w.-]*)#\\d+`, 'g') },
 ];
 
-/** Each reference in `text` that leaves the configured owner or its public repositories. */
 function badReferences(text, { owner, public: open }) {
   return text.split('\n').flatMap((line, i) =>
     PATTERNS.flatMap(({ kind, re }) =>

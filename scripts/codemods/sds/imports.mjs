@@ -1,21 +1,13 @@
-// Import edits the codemods share: adding a named import from a module, and
-// knowing which files a package import would break.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 import { repoRoot } from './tokens.mjs';
 
-/** The TypeScript source file for `text`, parsed as TSX when `file` is one. */
 export function parse(file, text) {
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 }
 
-/**
- * The edits that make `names` importable from `module` in `sf`, or [] when
- * each one already is. A name joins the first value import from `module`;
- * with none, a new import line follows the last import.
- */
 export function addNamedImports(sf, names, module) {
   const text = sf.getFullText();
   const decls = sf.statements.filter((s) => ts.isImportDeclaration(s) && s.moduleSpecifier.text === module);
@@ -43,7 +35,6 @@ export function addNamedImports(sf, names, module) {
     const end = imports[imports.length - 1].getEnd();
     return [{ start: end, end, text: `\n${line}` }];
   }
-  // No imports: after any leading comment block, before the first statement.
   const first = sf.statements[0];
   const at = first ? first.getStart(sf) : text.length;
   return [{ start: at, end: at, text: `${line}\n\n` }];
@@ -62,11 +53,6 @@ function walk(dir, out) {
 }
 
 let nodeTested;
-/**
- * Repository paths a `node --experimental-strip-types` test imports. Those
- * files resolve their imports in plain Node, where `@skkuverse/shared` loads
- * React Native, so a codemod must not give them a package import.
- */
 export function nodeTestedFiles(root = repoRoot) {
   if (nodeTested) return nodeTested;
   nodeTested = new Set();

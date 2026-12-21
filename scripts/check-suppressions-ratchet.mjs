@@ -1,28 +1,4 @@
 #!/usr/bin/env node
-// Fails when the ESLint bulk-suppressions record grows:
-//
-//   node scripts/check-suppressions-ratchet.mjs [base]    (base defaults to HEAD)
-//
-// `eslint-suppressions.json` holds, per file and rule, how many existing
-// violations ESLint lets through. ESLint itself fails a file that goes over
-// its count, fails a count the file no longer reaches until `yarn lint:prune`
-// lowers it, and starts every unrecorded file at zero. What it cannot see is
-// the record growing: running `--suppress-all` or `--suppress-rule` again
-// writes today's violations down as the new allowance, and ESLint calls that
-// clean. So this compares the working tree's record with the one at <base>
-// (the last commit when run by `yarn lint`, the pushed or merged base in CI)
-// and fails when
-//   1. a (file, rule) count rose,
-//   2. a (file, rule) entry appeared that is not a git rename of an entry
-//      that carried it (`git diff -M` against <base>),
-//   3. an entry names a file that does not exist.
-// A rule ID the base record never mentions may appear: that is a rule being
-// switched on, with its first record in the same commit. CI lists such IDs in
-// the job summary so none slips through unread. A missing record is empty.
-//
-// Exit 0 when the record did not grow, 1 when it did, 2 when <base> does not
-// resolve to a commit or a record is not valid JSON. With $GITHUB_STEP_SUMMARY
-// set, the outcome and the new rule IDs are appended to the job summary.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -35,19 +11,12 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 class UsageError extends Error {}
 
-/** The total of every count in a record. */
 export function total(record) {
   let sum = 0;
   for (const rules of Object.values(record)) for (const { count } of Object.values(rules)) sum += count;
   return sum;
 }
 
-/**
- * Compares two records. `renames` maps a path in the working tree to the path
- * it was renamed from since the base; `exists` says whether a path names a
- * file. Returns the violations of the three rules above and the rule IDs that
- * appear for the first time.
- */
 export function compareRecords({ before, after, renames, exists }) {
   const rulesInBase = new Set(Object.values(before).flatMap((rules) => Object.keys(rules)));
   const errors = [];
@@ -100,7 +69,6 @@ function parseRecord(text, where) {
   }
 }
 
-/** The base's record, or an empty one when the base has none. */
 function recordAt(commit, base) {
   try {
     git(['cat-file', '-e', `${commit}:${RECORD}`]);
@@ -110,7 +78,6 @@ function recordAt(commit, base) {
   return parseRecord(git(['show', `${commit}:${RECORD}`]), `${base}:${RECORD}`);
 }
 
-/** Working-tree path → the path git saw it renamed from since `commit`. */
 function renamesSince(commit) {
   const renames = new Map();
   const fields = git(['diff', '-M', '--name-status', '-z', commit, '--']).split('\0');
@@ -175,7 +142,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    // Exit 1 means the record grew; anything that stops the comparison is 2.
     console.error(`suppressions ratchet: ${error instanceof UsageError ? error.message : error.stack}`);
     process.exitCode = 2;
   }

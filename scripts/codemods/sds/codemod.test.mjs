@@ -1,5 +1,3 @@
-// The codemod driver: a dry run writes nothing, --write applies the edits,
-// and an excluded file is never handed to the transform.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,7 +25,6 @@ function fixtureRepo() {
   return root;
 }
 
-// Rewrites an on-scale padding and reports an off-scale margin.
 function transform(file, text, records) {
   const edits = [];
   const unresolved = [];

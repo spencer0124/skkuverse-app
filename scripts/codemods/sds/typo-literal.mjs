@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-// K5, CM2: a font-size literal in a WantedSans style to a step of the type scale.
-//
-//   node scripts/codemods/sds/typo-literal.mjs [--write] [--allow-dirty] [--allow-added-line-height] [paths]
-//
-// A style object moves when it already draws WantedSans (it spreads
-// `wantedSans(…)` or an `SdsTypo` style, and sets no literal `fontFamily`),
-// its `fontSize` literal maps exactly to a step (migration-map.json), and it
-// sets no `fontWeight` literal. `fontSize: 11` becomes `...SdsTypeScale.t1`
-// in its place:
-//
-// - a `lineHeight` literal equal to the step's goes with it, and nothing
-//   changes on screen;
-// - with no line height set before the size (literal or from a spread), the
-//   step adds one. That changes the line box, so it moves only with
-//   --allow-added-line-height, and the report names the site for a
-//   screenshot.
-//
-// What it leaves, listed in its report: a style with no WantedSans family of
-// its own (React Native's Text in the system font, which V4 moves to Txt, or
-// a Txt style, which txt-style-lift.mjs reads), an
-// off-scale or approximate size, a line height that differs from the step's
-// (H3), a literal family (a monospace view), and a `fontWeight` literal.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -40,16 +18,13 @@ function numberOf(n) {
   return n && ts.isNumericLiteral(n) ? Number(n.text) : null;
 }
 
-/** The step a spread sets the line height of (`...SdsTypo.t5Regular`, `...SdsTypeScale.t5`), or null. */
 function spreadStep(spread, sf) {
   const m = /^(?:SdsTypo\.(t\d+)[A-Z]\w*|SdsTypeScale\.(t\d+))$/.exec(spread.expression.getText(sf));
   return m ? (m[1] ?? m[2]) : null;
 }
 
-/** Whether a spread sets the WantedSans family. */
 const setsFamily = (spread, sf) => /^(?:wantedSans\(|SdsTypo\.)/.test(spread.expression.getText(sf));
 
-/** The transform for one file; `allowAddedLineHeight` lets a step add a line height. */
 export function makeTransform({ allowAddedLineHeight = false } = {}) {
   return function transform(file, text) {
     const sf = parse(file, text);
@@ -78,7 +53,6 @@ export function makeTransform({ allowAddedLineHeight = false } = {}) {
             const step = entry.next;
             const target = SdsTypeScale[step].lineHeight;
             const sizeAt = props.indexOf(size);
-            // The line height in force where the size sits, and whether a later one overrides the step's.
             let before = null;
             for (const p of props.slice(0, sizeAt)) {
               if (ts.isSpreadAssignment(p) && spreadStep(p, sf)) before = SdsTypeScale[spreadStep(p, sf)].lineHeight;

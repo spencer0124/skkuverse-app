@@ -1,10 +1,3 @@
-// The context every agent session carries stays short.
-//
-// The root CLAUDE.md loads in every session and .claude/rules/sds-ui.md in
-// every session that reads UI code, so each line there is paid for again and
-// again. The design-system section of CLAUDE.md is a pointer to the usage
-// guide, and the rules file holds only the hard rules: the guide, SDS.md and
-// the token files hold the detail and the values.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,11 +12,6 @@ const SECTION_LIMIT = 10;
 const RULES_FILE = '.claude/rules/sds-ui.md';
 const RULES_LIMIT = 30;
 
-/**
- * The lines of the section under `heading`, up to the next heading of any
- * level, with the blank lines at either end trimmed. Null when the heading
- * is missing.
- */
 export function sectionLines(markdown, heading) {
   const lines = markdown.split('\n');
   const start = lines.indexOf(heading);
@@ -36,7 +24,6 @@ export function sectionLines(markdown, heading) {
   return body;
 }
 
-/** A value a token file owns: a color, or a length or duration with its unit. */
 const TOKEN_VALUE = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\b\d+(?:\.\d+)?\s?(?:px|pt|dp|ms)\b/i;
 
 test('sectionLines stops at the next heading and trims blank ends', () => {

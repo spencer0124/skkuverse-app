@@ -1,7 +1,3 @@
-// K5's two codemods. typo-literal moves a font size in a WantedSans style to
-// a step of the scale; txt-style-lift moves a Txt style's size and weight into
-// its props. Neither changes a line height unless told to, and each reports
-// what it leaves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

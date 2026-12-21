@@ -1,22 +1,14 @@
-// https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require("eslint-config-expo/flat");
 const sds = require("./scripts/eslint/plugin-sds.cjs");
 const sdsExceptions = require("./scripts/eslint/sds-exceptions.cjs");
 const arch = require("./scripts/eslint/plugin-arch.cjs");
 
-// The React Native UI code the sds/* design rules govern: the app's screens
-// and SDS itself. Token files, bridge, native config and build scripts fall
-// outside these globs.
 const APP_UI = ["apps/mobile/app/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"];
 const SDS_UI = [...APP_UI, "packages/sds/src/**/*.{ts,tsx}"];
-// Tests spell the values they assert.
 const NOT_UI_CODE = ["**/__tests__/**", "**/*.test.*", "**/*.typetest.*"];
-// The app and the shared package, where zod parses server responses.
 const APP_AND_SHARED = [...APP_UI, "packages/shared/src/**/*.{ts,tsx}"];
 
-// The OS's scheme. A block that sets no-restricted-imports for its own files
-// must list this too, or the ban drops there.
 const USE_COLOR_SCHEME = {
   name: "react-native",
   importNames: ["useColorScheme"],
@@ -27,9 +19,6 @@ const USE_COLOR_SCHEME = {
 module.exports = defineConfig([
   expoConfig,
   {
-    // `.claude/**` holds agent worktrees (whole checkouts), which the root
-    // glob would otherwise lint twice; markdownlint skips them through
-    // `gitignore: true`, since `.claude/*` is gitignored.
     ignores: ["**/dist/**", "**/.expo/**", "**/*.generated.ts", ".claude/**"],
   },
   {
@@ -38,11 +27,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // Every way the app hands the screen to something else goes through
-    // apps/mobile/src/platform/handoff.ts, which marks it first. On Android
-    // each one backgrounds the app, and an unmarked one makes the
-    // app_foreground that follows look like the user left
-    // (src/platform/handoff.rules.ts).
     ignores: ["apps/mobile/src/platform/handoff.ts"],
     rules: {
       "no-restricted-properties": [
@@ -62,14 +46,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // One source for light or dark: SDSProvider resolves the app's policy
-    // against the OS once (packages/sds/src/core/ColorSchemeProvider.tsx, the
-    // one file allowed to ask), and everything reads that answer. SDS and
-    // shared internals are not API, and the deprecated SDS parts stay out.
-    //
-    // Every restricted import lives in this one array. A second
-    // no-restricted-imports block would replace these options for the files
-    // it matches, so it would have to repeat USE_COLOR_SCHEME.
     rules: {
       "no-restricted-imports": [
         "error",
@@ -101,14 +77,8 @@ module.exports = defineConfig([
     },
   },
   {
-    // Style code only: a test asserting what the resolver returns has to
-    // spell the face names it expects.
     ignores: ["**/__tests__/**", "**/*.test.*"],
     rules: {
-      // A WantedSans weight is a font *file* on Android, so the family and
-      // the weight have to move together (packages/shared/src/tokens/fontFace.ts).
-      // Either pattern below renders in the system font on Android only,
-      // with nothing on iOS to notice it by.
       "no-restricted-syntax": [
         "error",
         {
@@ -122,8 +92,6 @@ module.exports = defineConfig([
           message:
             "Spell WantedSans through `...wantedSans('<weight>')` (or an SdsTypo token), which picks the Android font file.",
         },
-        // The TDS names survive in spacing.ts and radius.ts only for the
-        // copies the umbrella vendors into the web repos (docs/decisions/0013).
         {
           selector:
             "MemberExpression[object.name='SdsSpacing'][property.name=/^(xxs|xs|sm|md|base|lg|xl|xxl)$/]",
@@ -137,14 +105,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // The local sds plugin (scripts/eslint/plugin-sds.cjs). Its rules run at
-    // error over a recorded backlog: eslint-suppressions.json holds today's
-    // violations per file and rule, and scripts/check-suppressions-ratchet.mjs
-    // keeps that record from growing (docs/decisions/0016). An sds/* rule is
-    // switched off only by its `files` scope here, an entry in
-    // scripts/eslint/sds-exceptions.cjs, or a line-level disable with a reason,
-    // which sds/require-disable-reason enforces. A stale disable is an error
-    // rather than the default warning, so it fails whatever --max-warnings is.
     linterOptions: { reportUnusedDisableDirectives: "error" },
     plugins: { sds },
     rules: {
@@ -152,8 +112,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // The SDS design rules on the React Native UI code. Each message names
-    // the replacement and the usage rule (packages/sds/SDS.md "Lint rules").
     files: SDS_UI,
     ignores: NOT_UI_CODE,
     rules: {
@@ -179,8 +137,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // App code only: SDS defines the roles, and its internals may name them;
-    // SDS's own components are the parts a hand-built one should have used.
     files: APP_UI,
     ignores: NOT_UI_CODE,
     rules: {
@@ -189,8 +145,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // SDS's own components: the TDS adaptive hook is gone, and stays gone.
-    // A color prop takes a role by its type (ADR 0015), not by a rule.
     files: ["packages/sds/src/components/**/*.{ts,tsx}"],
     ignores: NOT_UI_CODE,
     rules: {
@@ -198,17 +152,12 @@ module.exports = defineConfig([
     },
   },
   {
-    // A recipe's node --test loads it with the types stripped.
     files: ["packages/sds/src/components/**/*Recipe.ts"],
     rules: {
       "sds/recipe-type-imports": "error",
     },
   },
   {
-    // The app architecture's import rules (scripts/eslint/plugin-arch.cjs,
-    // docs/decisions/0020-app-architecture.md). Like the sds/* rules they run
-    // at error over a backlog recorded in eslint-suppressions.json
-    // (docs/decisions/0016), one rule ID per concern.
     files: APP_UI,
     ignores: NOT_UI_CODE,
     plugins: { arch },
@@ -223,15 +172,10 @@ module.exports = defineConfig([
       "arch/sibling-import": "error",
       "arch/store-access": "error",
       "arch/view-data": "error",
-      // WHY: arch/file-size counts lines of code, so joining statements on one
-      // line would dodge it (docs/decisions/0025-ratchet-file-size.md).
       "max-statements-per-line": ["error", { max: 1 }],
     },
   },
   {
-    // Analytics, Crashlytics, App Check and hot-updater are reached only
-    // through their platform wrappers (ADR 0020 D2); index.ts loads crashlytics
-    // before any route, so it is in scope too. Its record is empty.
     files: [...APP_UI, "apps/mobile/index.ts"],
     ignores: NOT_UI_CODE,
     plugins: { arch },
@@ -240,8 +184,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // Server responses parse tolerantly wherever zod is used, and are checked
-    // rather than cast (ADR 0020 D6).
     files: APP_AND_SHARED,
     ignores: NOT_UI_CODE,
     plugins: { arch },
@@ -251,7 +193,6 @@ module.exports = defineConfig([
       "arch/zod-usage": "error",
     },
   },
-  // Last, so an exception overrides the rule block it switches off.
   ...sdsExceptions.map(({ files, rules }) => ({
     files,
     rules: Object.fromEntries(rules.map((rule) => [rule, "off"])),
