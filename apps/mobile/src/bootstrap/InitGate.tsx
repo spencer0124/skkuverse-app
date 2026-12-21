@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import {
@@ -11,14 +11,14 @@ import {
 import { useAppInit } from '@/bootstrap/useAppInit';
 import { useOTAUpdate } from '@/bootstrap/useOTAUpdate';
 import { anonymousSession } from '@/features/auth/auth.service';
-import { isFirstLaunch, jsStartedAt, track } from '@/platform/analytics';
+import { isFirstLaunch, track } from '@/platform/analytics';
 import { readNow } from '@/platform/clock';
 import { openExternalUrl } from '@/platform/handoff';
 import { reload, stageUpdate } from '@/platform/ota';
 import { OTA_SESSION_START, OTA_TIMEOUT_MS, stepOtaSession, type OtaEvent } from '@/platform/ota.rules';
 import { hideNativeSplash } from '@/platform/splash';
 import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
-import { createAppReadyReport } from './app-ready.rules';
+import { reportAppReady } from './app-ready.service';
 import { launchGates } from './launch-gates.service';
 import { createOtaDecision } from './ota-decision.rules';
 import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
@@ -29,7 +29,7 @@ import { ScreenViewTracker } from './ScreenViewTracker';
 import { ForceUpdateScreen } from './ForceUpdateScreen';
 import { ResultSection, Txt, createThemedStyles } from '@skkuverse/sds';
 
-const reportAppReady = createAppReadyReport(jsStartedAt);
+type IntroState = 'undecided' | 'showing' | 'done';
 
 export function InitGate({ children }: { children: ReactNode }) {
   const styles = useStyles();
@@ -76,20 +76,24 @@ export function InitGate({ children }: { children: ReactNode }) {
   const authInitialized = useAuthStore((s) => s.isInitialized);
   const isAnonymous = useAuthStore((s) => s.isAnonymous);
   const seenIntro = useSettingsStore((s) => s.seen.intro === true);
-  const [showIntro, setShowIntro] = useState<boolean | null>(null);
+  const [intro, setIntro] = useState<IntroState>('undecided');
 
-  const dispatchOta = async (event: OtaEvent): Promise<void> => {
-    const step = stepOtaSession(otaSession.current, event);
-    otaSession.current = step.session;
-    if (step.effect === 'reload') {
-      setShowSplash(true);
-      setPhase('ota');
-      await ota.applyUpdate();
-    } else if (step.effect === 'check') {
-      await ota.checkAndDownload();
-      await dispatchOta({ kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() });
+  const dispatchOta = useEffectEvent(async (first: OtaEvent): Promise<void> => {
+    let event: OtaEvent | null = first;
+    while (event) {
+      const step = stepOtaSession(otaSession.current, event);
+      otaSession.current = step.session;
+      event = null;
+      if (step.effect === 'reload') {
+        setShowSplash(true);
+        setPhase('ota');
+        await ota.applyUpdate();
+      } else if (step.effect === 'check') {
+        await ota.checkAndDownload();
+        event = { kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() };
+      }
     }
-  };
+  });
 
   useEffect(() => {
     if (otaDone.current) return;
@@ -112,7 +116,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     })();
 
     return () => clearTimeout(timeout);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the launch sequence runs once, on mount
+  }, []);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -125,7 +129,7 @@ export function InitGate({ children }: { children: ReactNode }) {
     });
 
     return () => sub.remove();
-  }, [isReady]); // eslint-disable-line react-hooks/exhaustive-deps -- one AppState listener per readiness change; it reads refs, not render values
+  }, []);
 
   useEffect(() => {
     if (phase !== 'init') return;
@@ -146,8 +150,8 @@ export function InitGate({ children }: { children: ReactNode }) {
     })();
   }, [phase, isReady, error]);
 
-  if (showIntro === null && phase === 'ready' && authInitialized) {
-    setShowIntro(isAnonymous && !seenIntro);
+  if (intro === 'undecided' && phase === 'ready' && authInitialized) {
+    setIntro(isAnonymous && !seenIntro ? 'showing' : 'done');
   }
 
   if (phase === 'forceUpdate') {
@@ -181,14 +185,14 @@ export function InitGate({ children }: { children: ReactNode }) {
   return (
     <>
       <ScreenViewTracker
-        ready={phase === 'ready' && authInitialized && showIntro !== null}
-        overlay={showIntro ? 'intro' : null}
+        ready={phase === 'ready' && authInitialized && intro !== 'undecided'}
+        overlay={intro === 'showing' ? 'intro' : null}
       />
-      {showIntro ? (
+      {intro === 'showing' ? (
         <IntroScreen
           onDone={() => {
             useSettingsStore.getState().markSeen('intro');
-            setShowIntro(false);
+            setIntro('done');
           }}
         />
       ) : (

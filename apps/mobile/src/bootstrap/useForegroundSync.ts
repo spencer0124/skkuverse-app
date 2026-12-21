@@ -11,6 +11,10 @@ import { takeHandoff } from '@/platform/handoff';
 import type { HandoffKind } from '@/platform/handoff.rules';
 import { resolveAppLanguage, toNotificationLocale } from './language.rules';
 
+function trimImageMemoryBeforeSuspension(): void {
+  void Image.clearMemoryCache();
+}
+
 export function useForegroundSync(): void {
   useEffect(() => {
     // Control Center and the notification pull-down pass through 'inactive', which is not leaving the app.
@@ -23,7 +27,7 @@ export function useForegroundSync(): void {
         if (state === 'background') {
           backgroundedAt = Date.now();
           handoff = takeHandoff(backgroundedAt) ?? handoff;
-          void Image.clearMemoryCache();
+          trimImageMemoryBeforeSuspension();
         }
         if (state === 'active') {
           if (backgroundedAt > 0) {

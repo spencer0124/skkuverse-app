@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { createThemedStyles } from '@skkuverse/sds';
 
@@ -11,10 +11,10 @@ interface Props {
 export function SKKUverseSplash({ isReady = false, onDismiss, onLogoShown }: Props) {
   const s = useS();
 
+  const dismiss = useEffectEvent(() => onDismiss?.());
   useEffect(() => {
-    if (!isReady) return;
-    onDismiss?.();
-  }, [isReady]); // eslint-disable-line react-hooks/exhaustive-deps -- dismisses once when ready, whatever onDismiss the parent passes
+    if (isReady) dismiss();
+  }, [isReady]);
 
   return (
     <View style={s.root}>

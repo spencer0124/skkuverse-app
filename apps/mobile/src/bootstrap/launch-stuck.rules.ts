@@ -1,8 +1,10 @@
 import type { EventMap } from '@/platform/analytics.types';
+import { OTA_TIMEOUT_MS } from '@/platform/ota.rules';
+import { API_TIMEOUT_MS } from '@skkuverse/shared';
 import { gateMs, pendingGates, type GateSpans } from './launch-gates.rules';
 import type { LaunchPhase } from './launch-splash.rules';
 
-export const LAUNCH_STUCK_AFTER_MS = 15_000;
+export const LAUNCH_STUCK_AFTER_MS = OTA_TIMEOUT_MS + API_TIMEOUT_MS.boot;
 
 export type LaunchStuckPhase = Exclude<LaunchPhase, 'forceUpdate' | 'error'>;
 
