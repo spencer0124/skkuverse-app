@@ -5,12 +5,11 @@
  *
  * The expo-notifications handler must answer within 3 seconds or the notification is dropped.
  */
+import './src/platform/crashlytics-init';
 import { registerBackgroundMessageHandler, setNotificationHandler } from './src/platform/notifications';
 import { backgroundMessageHandler } from './src/bootstrap/background-message.service';
-import { initCrashlytics } from './src/platform/crashlytics';
 import 'expo-router/entry';
 
-initCrashlytics();
 registerBackgroundMessageHandler(backgroundMessageHandler);
 setNotificationHandler({
   handleNotification: async () => ({
