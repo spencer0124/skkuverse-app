@@ -441,6 +441,13 @@ describe('parseNoticeDetail', () => {
       date,
       sourceUrl: `https://x/${sourceId}`,
     });
+    const parsedCopy = (sourceId: string, rawPostedAt: string) => ({
+      sourceId,
+      articleNo: 7,
+      sourceName: `${sourceId} board`,
+      rawPostedAt,
+      sourceUrl: `https://x/${sourceId}`,
+    });
     const raw = envelope({
       sourceId: 'a',
       articleNo: 1,
@@ -450,7 +457,10 @@ describe('parseNoticeDetail', () => {
       alsoPostedOn: [copy('b', '2026-04-01 09:30'), { sourceId: 'bad' }, copy('c', '2026-04-02')],
     });
 
-    expect(parseNoticeDetail(raw).alsoPostedOn).toEqual([copy('b', '2026-04-01 09:30'), copy('c', '2026-04-02')]);
+    expect(parseNoticeDetail(raw).alsoPostedOn).toEqual([
+      parsedCopy('b', '2026-04-01 09:30'),
+      parsedCopy('c', '2026-04-02'),
+    ]);
   });
 
   it('reads a missing or non-list alsoPostedOn as no copies', () => {

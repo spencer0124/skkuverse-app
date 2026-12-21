@@ -61,7 +61,7 @@ const alsoPostedOnSchema = z
     date: z.string(),
     sourceUrl: z.string(),
   })
-  .transform((copy): NoticeCopy => copy);
+  .transform(({ date, ...copy }): NoticeCopy => ({ ...copy, rawPostedAt: date }));
 
 export const noticeDetailSchema = z
   .object({

@@ -39,7 +39,7 @@ export interface NoticeAttachment {
   url: string;
 }
 
-export type ExcludeReasonKey =
+export type BundledExcludeReasonKey =
   | 'loginRequired'
   | 'noWebsite'
   | 'externalSystem'
@@ -82,13 +82,11 @@ export interface NoticeTabsConfig {
   tabs: NoticeTab[];
 }
 
-type DateOrDateTimeText = string;
-
 export interface NoticeCopy {
   sourceId: string;
   articleNo: number;
   sourceName: string;
-  date: DateOrDateTimeText;
+  rawPostedAt: string;
   sourceUrl: string;
 }
 

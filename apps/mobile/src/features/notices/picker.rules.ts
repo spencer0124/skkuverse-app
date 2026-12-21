@@ -1,5 +1,5 @@
 import type { Campus } from '@skkuverse/shared';
-import type { ExcludeReasonKey, NoticeTab } from './notices.types';
+import type { BundledExcludeReasonKey, NoticeTab } from './notices.types';
 
 export type PickerRung = 'stored' | 'defaults' | 'first-source' | 'none';
 
@@ -71,7 +71,7 @@ export function computeOnboardingPickerSeed(
   return merged.slice(0, picker.maxSelection);
 }
 
-const KNOWN_EXCLUDE_REASONS: ReadonlySet<ExcludeReasonKey> = new Set<ExcludeReasonKey>([
+const KNOWN_EXCLUDE_REASONS: ReadonlySet<BundledExcludeReasonKey> = new Set<BundledExcludeReasonKey>([
   'loginRequired',
   'noWebsite',
   'externalSystem',
@@ -79,6 +79,6 @@ const KNOWN_EXCLUDE_REASONS: ReadonlySet<ExcludeReasonKey> = new Set<ExcludeReas
   'temporarilyUnavailable',
 ]);
 
-export function hasBundledExcludeReasonCopy(key: string | null): key is ExcludeReasonKey {
-  return key !== null && KNOWN_EXCLUDE_REASONS.has(key as ExcludeReasonKey);
+export function hasBundledExcludeReasonCopy(key: string | null): key is BundledExcludeReasonKey {
+  return key !== null && KNOWN_EXCLUDE_REASONS.has(key as BundledExcludeReasonKey);
 }

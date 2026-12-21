@@ -251,11 +251,11 @@ describe('the dummy notices', () => {
 });
 
 describe('toAlsoPostedOnBoards', () => {
-  const copy = (sourceId: string, sourceName: string, date: string) => ({
+  const copy = (sourceId: string, sourceName: string, rawPostedAt: string) => ({
     sourceId,
     articleNo: 9,
     sourceName,
-    date,
+    rawPostedAt,
     sourceUrl: `https://x/${sourceId}`,
   });
 

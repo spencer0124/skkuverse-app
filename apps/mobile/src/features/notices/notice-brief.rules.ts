@@ -115,7 +115,7 @@ export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown'
 export function toAlsoPostedOnBoards({ alsoPostedOn }: Pick<NoticeDetail, 'alsoPostedOn'>): NoticeBriefBoard[] {
   return alsoPostedOn.map((copy) => ({
     boardName: copy.sourceName,
-    postedAt: copy.date.slice(0, 10),
+    postedAt: copy.rawPostedAt.slice(0, 10),
     url: copy.sourceUrl,
   }));
 }
