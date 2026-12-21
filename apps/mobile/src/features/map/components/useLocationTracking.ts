@@ -7,6 +7,10 @@ import { logHandledError } from '@/platform/crashlytics';
 import { NO_PINCH, stepPinchLock } from '../pinch-lock.rules';
 import { markHandoff, openAppSettings } from '@/platform/handoff';
 
+type LocationPermission = 'unchecked' | 'granted' | 'denied';
+
+const permissionOf = (granted: boolean): LocationPermission => (granted ? 'granted' : 'denied');
+
 export function isTracking(mode: LocationTrackingMode): boolean {
   return mode !== 'None';
 }
@@ -25,14 +29,14 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
 
   const requesting = useRef(false);
 
-  const [permissionGranted, setPermissionGranted] = useState<boolean | null>(null);
+  const [locationPermission, setLocationPermission] = useState<LocationPermission>('unchecked');
 
   useEffect(() => {
     let cancelled = false;
     const check = () => {
       getForegroundLocationPermission()
         .then((r) => {
-          if (!cancelled) setPermissionGranted(r.granted);
+          if (!cancelled) setLocationPermission(permissionOf(r.granted));
         })
         .catch((e) => logHandledError('useLocationTracking/checkPermission', e));
     };
@@ -74,13 +78,13 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     requesting.current = true;
     try {
       const current = await getForegroundLocationPermission();
-      setPermissionGranted(current.granted);
+      setLocationPermission(permissionOf(current.granted));
       if (current.granted) return true;
 
       if (current.canAskAgain) {
         markHandoff('permission');
         const asked = await requestForegroundLocationPermission();
-        setPermissionGranted(asked.granted);
+        setLocationPermission(permissionOf(asked.granted));
         return asked.granted;
       }
 
@@ -134,7 +138,7 @@ export function useLocationTracking(mapRef: React.RefObject<NaverMapViewRef | nu
     mode,
     scrollLocked,
     mapTouchHandlers,
-    permissionGranted,
+    locationPermission,
     requestPermission: ensurePermission,
     handleOptionChanged,
     handleMapInitialized,

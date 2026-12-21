@@ -93,7 +93,7 @@ export function MapHost({
     handleChipClear,
     trackingMode,
     cameraBearing,
-    permissionGranted,
+    locationPermission,
     requestPermission,
     resetNorth,
     suggestion,
@@ -225,7 +225,7 @@ export function MapHost({
       </View>
 
       <LocateRow style={locateStyle}>
-        {permissionGranted === false ? (
+        {locationPermission === 'denied' ? (
           <CampusSuggestionCard
             message={t('map.campus.permission.message')}
             actionLabel={t('map.campus.permission.action')}
