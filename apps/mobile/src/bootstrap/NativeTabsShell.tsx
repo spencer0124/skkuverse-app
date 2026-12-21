@@ -1,13 +1,13 @@
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import type { NavigationState } from "expo-router/react-navigation";
 import { useT } from "@skkuverse/shared";
 import type { TabRoute } from "@skkuverse/shared";
 import { IS_NATIVE_TABS_ACTIVE } from "@/bootstrap/shell.service";
 import { NOTICES_BADGE_VISIBLE, noticesBadge } from "@/bootstrap/tab-bar.rules";
 import { TAB_GLYPHS } from "@/bootstrap/tab-icons.constants";
-import { VALID_TABS, screenToTabRoute, tabRootOfSegments, tabRouteToScreen } from "@/bootstrap/tabs.rules";
+import { VALID_TABS, tabRootOfSegments, tabRouteToScreen } from "@/bootstrap/tabs.rules";
 import { useBackMenuTitle } from "@/bootstrap/useBackMenuTitle";
+import { useTabFocusTracking } from "@/bootstrap/useTabFocusTracking";
 import { useTabLayout } from "@/bootstrap/useTabLayout";
 import { useTabSegments } from "@/bootstrap/useTabSegments";
 import { useNoticesAccessoryAllowed } from "@/features/notices/useNoticesAccessoryAllowed";
@@ -27,7 +27,7 @@ export function NativeTabsShell() {
   const iconActive = semantic.fg.neutral;
   const iconInactive = semantic.fg.placeholder;
   const { t } = useT();
-  const { lastTab, setLastTab, unreadCount } = useTabLayout();
+  const { lastTab, unreadCount } = useTabLayout();
   const { segments, tabRoute } = useTabSegments();
   const noticesAccessoryAllowed = useNoticesAccessoryAllowed();
   const showNoticesAccessory = tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
@@ -36,6 +36,7 @@ export function NativeTabsShell() {
   const initialRouteName = tabRouteToScreen(initialTab);
 
   useBackMenuTitle(tabRoute ?? initialTab);
+  useTabFocusTracking(tabRoute, logNativeTabSwitch);
 
   const badge = noticesBadge(unreadCount, NOTICES_BADGE_VISIBLE);
 
@@ -103,17 +104,6 @@ export function NativeTabsShell() {
   return (
     <Tabs
       initialRouteName={initialRouteName}
-      screenListeners={{
-        state: (e) => {
-          const state = (e.data as { state: NavigationState }).state;
-          const route = state.routes[state.index];
-          const mapped = route?.name ? screenToTabRoute(route.name) : null;
-          if (mapped) {
-            logNativeTabSwitch(mapped);
-            setLastTab(mapped);
-          }
-        },
-      }}
       screenOptions={{
         tabBarActiveTintColor: iconActive,
         tabBarInactiveTintColor: iconInactive,

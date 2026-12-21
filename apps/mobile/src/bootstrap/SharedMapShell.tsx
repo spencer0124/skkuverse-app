@@ -34,6 +34,7 @@ import {
 } from './tab-bar.rules';
 import { screenToTabRoute, tabRootOfSegments } from './tabs.rules';
 import { useBackMenuTitle } from './useBackMenuTitle';
+import { useTabFocusTracking } from './useTabFocusTracking';
 import { useTabLayout } from './useTabLayout';
 import { useTabSegments } from './useTabSegments';
 
@@ -82,7 +83,7 @@ function ShellTabScreen({ isFocused, inset, children }: ShellTabScreenProps) {
 
 export function SharedMapShell() {
   const router = useRouter();
-  const { setLastTab, unreadCount } = useTabLayout();
+  const { unreadCount } = useTabLayout();
   const { NavigationContent } = useTabsWithTriggers({ triggers: TRIGGERS, backBehavior: TAB_BACK_BEHAVIOR });
 
   const { segments, tabRoute } = useTabSegments();
@@ -99,11 +100,7 @@ export function SharedMapShell() {
 
   useBackMenuTitle(tabRoute);
 
-  useEffect(() => {
-    if (!tabRoute) return;
-    logSharedMapTabSwitch(tabRoute);
-    setLastTab(tabRoute);
-  }, [tabRoute, setLastTab]);
+  useTabFocusTracking(tabRoute, logSharedMapTabSwitch);
 
   const reduceTransparency = useReduceTransparency();
   const { glass, isNoticesAccessoryShown } = sharedMapChrome({ glassAvailable: GLASS_AVAILABLE, reduceTransparency });

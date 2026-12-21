@@ -3,7 +3,7 @@ title: The Shared Map
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-21
 audience: internal
 ---
 
@@ -141,8 +141,8 @@ The shell owes what NativeTabs gave for free (ADR 0023 D3), decided in
 - **A selection** presses the tab's own trigger, so it emits the `tabPress` that pops a Stack to its
   root. A re-tap pops a map tab's task to its root and scrolls any other tab to the top.
 - **Screen readers** get no map, and a sheet that opens at its top level and pops at once on back.
-- **Tab analytics and `lastTab`** come from the route the shell shows. `useTabFocusTracking` stays
-  out, so nothing logs twice.
+- **Tab analytics and `lastTab`** come from the route the shell shows, through
+  `useTabFocusTracking`, which both shells call and no tab screen does, so nothing logs twice.
 
 ## Related
 
