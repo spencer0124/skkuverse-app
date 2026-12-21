@@ -1,4 +1,3 @@
-// CONTRACT(skkuverse-server): skkuverse-server/src/meals/menus/ serves GET /meals and publishes its fixtures as meals-menus.dailyMeals.
 import { z } from 'zod';
 import {
   CAMPUSES,
@@ -50,7 +49,6 @@ const cafeteriaSchema = z
     name: nameSchema,
     building: opt(z.object({ skkuId: finiteNumber, name: nameSchema })).catch(undefined),
     floor: opt(nameSchema).catch(undefined),
-    // WHY: a meal code this build does not know is skipped, as a new kind would be.
     meals: openUnionArray(
       'code',
       { B: mealSchema('B'), L: mealSchema('L'), D: mealSchema('D'), S: mealSchema('S'), R: mealSchema('R') },
@@ -61,7 +59,6 @@ const cafeteriaSchema = z
 
 export const mealsDailySchema = z.object({
   date: text,
-  // WHY: a response for a campus this build does not know cannot be shown, so it fails whole.
   campus: parsedBy((value) => CAMPUSES.find((campus) => campus === value) ?? null),
   cafeterias: tolerantArray(cafeteriaSchema, 'meals.cafeterias'),
 }) satisfies z.ZodType<MealsDaily>;

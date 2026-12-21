@@ -18,7 +18,6 @@ import { Pressable, createThemedStyles } from '@skkuverse/sds';
 
 const ACTIVE_DURATION = 2700;
 const IDLE_HOLD = 5000;
-// WHY: as a carousel page, the morph waits for the slide-in to settle.
 const REPLAY_DELAY = 400;
 
 const SPREAD_START = 0.05;
@@ -28,12 +27,10 @@ const LEFT_VSWAP_END = 0.35;
 const RIGHT_VSWAP_START = 0.72;
 const RIGHT_VSWAP_END = 0.82;
 
-// WHY: the spread may overshoot, but a swap must not: its slot clips the glyphs.
-// QUIRK(reanimated): `bezierFn` returns a plain function a worklet can call; `bezier` returns a factory for `withTiming`.
+// `bezierFn` returns a plain function a worklet can call; `bezier` returns a factory for `withTiming`.
 const TOSS_SPRING = Easing.bezierFn(0.34, 1.56, 0.64, 1);
 const SMOOTH = Easing.bezierFn(0.16, 1, 0.3, 1);
 
-// WHY: one linear master clock, each style easing its own phase, so nothing drifts.
 function easedPhase(
   value: number,
   start: number,
@@ -50,18 +47,13 @@ const HEADING_FONT = 21;
 const SLOT_HEIGHT = HEADING_FONT;
 const SLOT_GAP = HEADING_FONT * 0.28;
 
-// WHY: each slot fits its final word plus a margin, so no glyph ever clips.
 const LEFT_LONG_WIDTH = HEADING_FONT * 2.7;
 const RIGHT_LONG_WIDTH = HEADING_FONT * 3.55;
 const SHORT_TEXT_WIDTH = HEADING_FONT * 1.7;
 
-// WHY: puts the two short words one space apart, the gap of the final pair.
 const LEFT_TIGHT_TRANSLATE = (RIGHT_LONG_WIDTH - SHORT_TEXT_WIDTH) / 2;
 const RIGHT_TIGHT_TRANSLATE = -(LEFT_LONG_WIDTH - SHORT_TEXT_WIDTH) / 2;
 
-// WHY: what the tab holds, as its tiles draw it: meals, games, the building map, the hall of fame.
-// Positions are percentages of the card, so the cluster follows its height; the
-// sizes are drawn for a 3:1 card about 115pt tall on a 375pt phone.
 const EMOJIS: readonly EmojiSpec[] = [
   { ch: '\u{1F371}', left: '61%', top: '27%', size: 34, rot: -12, delay: 0 },
   { ch: '\u{1F3AE}', left: '82%', top: '9%', size: 25, rot: 16, delay: 800 },
@@ -70,9 +62,7 @@ const EMOJIS: readonly EmojiSpec[] = [
 ];
 
 interface HeroBannerProps {
-  // WHY: as a carousel page, the slot sets the height, margins and clip.
   fill?: boolean;
-  // WHY: replays the morph each time it turns true; absent means it loops alone.
   active?: boolean;
 }
 
@@ -192,7 +182,6 @@ export function HeroBanner({ fill = false, active }: HeroBannerProps = {}) {
       accessibilityRole="link"
       accessibilityLabel="스꾸버스 인스타그램 열기"
     >
-      {/* WHY: no font scaling; the slots are fixed widths measured from the glyphs. */}
       <Text style={styles.subhead} allowFontScaling={false}>내 손 안에, 성균관대</Text>
 
       <View style={styles.wordmarkRow}>

@@ -56,7 +56,6 @@ export function useMeals(): {
   return {
     status: cafeterias ? 'ready' : query.isError ? 'error' : 'loading',
     campus,
-    // WHY: a re-tap of the current choice is logged nowhere, as the shuttle's DayGrid does.
     onCampusChange: (next) => {
       if (next !== campus) logMealsContentSelect({ content_type: 'meals_campus', item_id: next });
       setCampus(next);

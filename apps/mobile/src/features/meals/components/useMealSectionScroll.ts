@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 import type { MealsCode } from '../meals.types';
 
-// WHY: a tap's own scroll is not read back for a moment, so the tab does not flick through the sections between.
 const JUMP_SETTLE_MS = 600;
 
 export function useMealSectionScroll(
@@ -14,7 +13,6 @@ export function useMealSectionScroll(
   const sectionY = useRef(new Map<MealsCode, number>());
   const jumpingUntil = useRef(0);
   const landing = useRef<MealsCode | null>(null);
-  // WHY: keyed by landingKey, so a new cafeteria or day starts from its landing without an effect's setState.
   const [picked, setPicked] = useState<{ key: string; code: MealsCode }>();
   const active = picked?.key === landingKey ? picked.code : landingCode;
 

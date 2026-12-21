@@ -25,7 +25,6 @@ describe('writeWithSelfHeal', () => {
     expect(ensureCalls, 'ensure must not run when the write succeeds').toBe(0);
   });
 
-  // 네트워크 dead spot 에서 문서를 새로 만들지 않기 위한 가드.
   test('non-recoverable error rethrows immediately, ensure never called', async () => {
     let ensureCalls = 0;
     await expect(writeWithSelfHeal({
@@ -70,7 +69,6 @@ describe('writeWithSelfHeal', () => {
         ensure: async () => {},
         isRecoverable,
       }))
-      // 두 번째 에러가 더 진짜에 가깝다 — 시드는 성공했는데도 write 가 실패한 것.
       .rejects.toSatisfy((e: any) => e.code === 'invalid-argument');
     expect(writeCalls).toBe(2);
   });
@@ -87,7 +85,6 @@ describe('writeWithSelfHeal', () => {
         },
         isRecoverable,
       }))
-      // 호출자에게는 원래 write 실패가 더 의미 있다. 시드 실패는 삼키지 않고 로깅만.
       .rejects.toSatisfy((e: any) => e.code === 'permission-denied');
     expect(writeCalls, 'no retry when the seed did not happen').toBe(1);
   });

@@ -1,4 +1,3 @@
-// WHY: lineN colours the building of placeN in ELEMENT_COORDS.
 const lineColors = {
   line1: '7F3E98',
   line2: 'ECCA1A',

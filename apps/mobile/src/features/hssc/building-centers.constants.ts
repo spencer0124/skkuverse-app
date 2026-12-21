@@ -1,4 +1,3 @@
-// WHY: each center is the coordinate of one mid-floor element in ELEMENT_COORDS (or a connector midpoint).
 export const BUILDING_CENTERS: Record<string, { cx: number; cy: number }> = {
   법학관: { cx: 664.5, cy: 1663 },
   수선관: { cx: 1060, cy: 1510 },

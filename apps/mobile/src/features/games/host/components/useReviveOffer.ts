@@ -5,7 +5,6 @@ import { canRevive, type SessionEvent, type SessionState } from '../host.rules';
 import type { GameShellHandle } from './GameShell';
 import { useRewardedRevive } from './useRewardedRevive';
 
-/** WHY: a revive the ad paid for must bring the run back this soon, or the crash is final. */
 const REVIVE_WATCHDOG_MS = 3000;
 
 interface UseReviveOfferInputs {
@@ -20,8 +19,6 @@ interface UseReviveOfferInputs {
 export function useReviveOffer({ revives, session, sessionRef, dispatch, shell, logGame }: UseReviveOfferInputs) {
   const ad = useRewardedRevive(AdUnitIds.gameRevive, revives);
 
-  // WHY: no ad loaded at the crash means no offer, never a spinning button; the load keeps retrying for the next
-  // crash.
   useEffect(() => {
     if (session.offer === 'open' && ad.status !== 'ready') {
       dispatch({ type: 'offerUnavailable' });

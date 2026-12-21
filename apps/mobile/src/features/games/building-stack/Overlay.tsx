@@ -14,18 +14,10 @@ import type { StageProps } from '../games.types';
 import { PauseCard } from '../components/PauseCard';
 import { StageTitle } from '../components/StageTitle';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/building-stack/src/layout.ts holds the same INK, SOFT_INK and
- * PAUSE_FILL.
- */
 const INK = '#3A3352';
 const SOFT_INK = '#6B6585';
 const PAUSE_FILL = 'rgba(255, 255, 255, 0.94)';
 
-/**
- * WHY: sits in the sky, clear of the page's campus picker, and never takes a touch; the picker's taps and the first
- * tap belong to the page.
- */
 export function Overlay({ phase, hi }: StageProps) {
   const styles = useStyles();
   const { t, tpl } = useT();

@@ -1,8 +1,3 @@
-/**
- * On a uid transition this device's mini-app opt-ins are written again under
- * the new uid, each only after the device has moved, and each outcome is
- * logged as a re-apply. Every dependency outside the file is a double.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@skkuverse/shared';
 import { logHandledError } from '@/platform/crashlytics';
@@ -44,15 +39,12 @@ afterEach(() => {
 
 describe('reapplyMiniAppOptIns', () => {
   it('writes nothing until the device has moved', async () => {
-    // Arrange
     let moved!: () => void;
     const deviceMoved = new Promise<void>((resolve) => (moved = resolve));
 
-    // Act
     reapplyMiniAppOptIns('u1', 'u2', deviceMoved);
     await flush();
 
-    // Assert
     expect(setMiniAppSubscribed).not.toHaveBeenCalled();
     moved();
     await flush();
@@ -60,11 +52,9 @@ describe('reapplyMiniAppOptIns', () => {
   });
 
   it('logs each re-apply and re-registers the device once the derive has run', async () => {
-    // Act
     reapplyMiniAppOptIns('u1', 'u2', Promise.resolve());
     await flush();
 
-    // Assert
     expect(logPushSub).toHaveBeenCalledWith({ miniapp_id: PUSHING, op: 'reapply', source: 'uid_change', result: 'ok' });
     expect(registerCurrentDeviceForNotifications).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(15_000);
@@ -72,15 +62,12 @@ describe('reapplyMiniAppOptIns', () => {
   });
 
   it('logs a failed write as a re-apply failure', async () => {
-    // Arrange
     const err = new Error('offline');
     vi.mocked(setMiniAppSubscribed).mockRejectedValue(err);
 
-    // Act
     reapplyMiniAppOptIns('u1', 'u2', Promise.resolve());
     await flush();
 
-    // Assert
     expect(errorCode).toHaveBeenCalledWith(err);
     expect(logPushSub).toHaveBeenCalledWith({
       miniapp_id: PUSHING,
@@ -93,13 +80,11 @@ describe('reapplyMiniAppOptIns', () => {
   });
 
   it('re-applies nothing for the same uid, or once the push window has closed', async () => {
-    // Act
     reapplyMiniAppOptIns('u2', 'u2', Promise.resolve());
     vi.setSystemTime(new Date('2026-10-03T00:00:00+09:00'));
     reapplyMiniAppOptIns('u1', 'u2', Promise.resolve());
     await flush();
 
-    // Assert
     expect(setMiniAppSubscribed).not.toHaveBeenCalled();
   });
 });

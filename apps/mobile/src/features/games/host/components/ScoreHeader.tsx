@@ -87,7 +87,6 @@ export function ScoreHeader({ headline, score, best, format, unit, details, isNe
 
 const useStyles = createThemedStyles(({ color }) => ({
   scoreLine: { flexDirection: 'row', alignItems: 'flex-end', marginTop: SdsSpacing.x1_5 },
-  // WHY: the result's display figure, larger than t13, the scale's top step; no step holds it (TYPE-09).
   score: {
     ...SdsTypo.t13Bold,
     includeFontPadding: false,

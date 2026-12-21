@@ -1,5 +1,3 @@
-// WHY: no endpoint serves the mini-apps tab's layout, and GET /ui/home serves older builds' home, so it is held here,
-// in a shape that endpoint could serve as it stands (home.constants.test.ts round-trips it through the parser).
 import type { TranslationKey } from '@skkuverse/shared';
 import type { HomeLayout } from './home.types';
 
@@ -30,7 +28,6 @@ export function mockHomeLayout(t: (key: TranslationKey) => string): HomeLayout {
             icon: { kind: 'emoji', emoji: '\u{1F35A}' },
             action: { actionType: 'route', actionValue: '/meals' },
           },
-          // WHY: same ids and actions as the campus sheet's service buttons, so a tap means the same on both.
           {
             kind: 'link',
             id: 'building_map',
@@ -45,7 +42,6 @@ export function mockHomeLayout(t: (key: TranslationKey) => string): HomeLayout {
             icon: { kind: 'emoji', emoji: '\u{1F522}' },
             action: { actionType: 'route', actionValue: '/search' },
           },
-          // WHY: the registry hides it from the old auto grid; naming it here draws it.
           { kind: 'miniapp', id: 'booth-box' },
         ],
       },

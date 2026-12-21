@@ -13,7 +13,6 @@ import {
 import type { GameId } from './games.constants';
 import { rankFromCount, type BoardEntry, type ScoreOrder } from './leaderboard.rules';
 
-/** WHY: read only; an entry is written by the `submitScore` callable, never by this app. */
 const scores = (gameId: GameId) => collection(getFirestore(), 'leaderboards', gameId, 'scores');
 
 function toBoardEntry(d: Record<string, unknown> | undefined, uid: string): BoardEntry | null {
@@ -32,7 +31,6 @@ export async function topEntries(gameId: GameId, order: ScoreOrder, limit: numbe
   return snap.docs.map((d) => toBoardEntry(d.data(), d.id)).filter((e): e is BoardEntry => e !== null);
 }
 
-/** WHY: from the server, since a cached copy could be an older best. */
 export async function myEntry(gameId: GameId, uid: string): Promise<BoardEntry | null> {
   const snap = await getDocFromServer(doc(scores(gameId), uid));
   return toBoardEntry(snap.data(), uid);

@@ -42,7 +42,6 @@ export const ZoomableContainer = forwardRef<
   { contentWidth, contentHeight, onElementTap, onBackgroundTap, onReady, children },
   ref,
 ) {
-  // WHY: the window size is the first estimate so nothing flashes blank before onLayout corrects it.
   const dims = useWindowDimensions();
   const [containerW, setContainerW] = useState(dims.width);
   const [containerH, setContainerH] = useState(dims.height * 0.85);
@@ -80,7 +79,7 @@ export const ZoomableContainer = forwardRef<
   const cW = useSharedValue(containerW);
   const cH = useSharedValue(containerH);
   const minS = useSharedValue(minScale);
-  // QUIRK(react-native-reanimated): writing shared values during render trips its strict-mode warning.
+  // Writing shared values during render trips reanimated's strict-mode warning.
   useEffect(() => {
     cW.value = containerW;
     cH.value = containerH;
@@ -215,7 +214,6 @@ export const ZoomableContainer = forwardRef<
         </View>
       ) : (
         <GestureDetector gesture={composed}>
-          {/* WHY: the outer view keeps the container size, which is the reference for tap coordinates. */}
           <Animated.View style={{ flex: 1 }}>
             <Animated.View
               style={[

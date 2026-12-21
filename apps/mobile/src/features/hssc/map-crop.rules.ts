@@ -12,7 +12,6 @@ export interface Rect {
   height: number;
 }
 
-/** WHY: a region around a center, `width` units wide at `aspect` (width over height), moved inward rather than cut when the center sits at an edge. */
 export function cropRegionAround(
   center: { cx: number; cy: number },
   bounds: { width: number; height: number },

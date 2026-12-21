@@ -42,10 +42,7 @@ function stageProps(background: string, keyboard: boolean): WebViewProps {
     contentInsetAdjustmentBehavior: 'never',
     setSupportMultipleWindows: false,
     allowsLinkPreview: false,
-    // WHY: a typing game needs the text system for its input (caret, IME); any other must never select text under a
-    // long press.
     textInteractionEnabled: keyboard,
-    // QUIRK(ios): the Done bar above the keyboard takes height the game needs.
     hideKeyboardAccessoryView: keyboard,
     domStorageEnabled: false,
     androidLayerType: 'hardware',
@@ -53,11 +50,6 @@ function stageProps(background: string, keyboard: boolean): WebViewProps {
   };
 }
 
-/**
- * WHY: the route has already checked `origin` is the one `games.origins` maps to this game. The page hears
- * only `game.*` from that origin, granted per message, and may not leave it. A failed load never said ready,
- * so no run started.
- */
 export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
   { page: { entryUrl, origin }, background, keyboard, onMessage, onLayout, onLeave },
   ref,
@@ -103,12 +95,10 @@ export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
   return (
     <View style={styles.stage}>
       <WebView
-        // WHY: a failed first load leaves nothing to reload, so a retry mounts a fresh web view.
         key={load.attempt}
         ref={webRef}
         source={source}
-        // WHY: every URL reaches `allows`, which refuses all but the game's origin; a URL outside
-        // this list would instead be handed to the OS (Linking), and a game opens nothing.
+        // react-native-webview hands any URL outside `originWhitelist` to the OS (Linking).
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={(req) => link.allows(req.url)}
         onMessage={(e) => link.received(e.nativeEvent)}
@@ -116,10 +106,8 @@ export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
         injectedJavaScriptBeforeContentLoaded={bootstrap}
         onLoadEnd={link.loadEnded}
         onError={() => dispatchLoad({ type: 'error' })}
-        // QUIRK(react-native-webview): fires only for the main frame, so a missing asset never fails the page.
+        // fires only for the main frame, so a missing asset never fails the page.
         onHttpError={({ nativeEvent }) => dispatchLoad({ type: 'httpError', status: nativeEvent.statusCode })}
-        // QUIRK(react-native-webview): the page's process can be killed under memory pressure (an ad is a likely
-        // moment); a reload brings back game.ready.
         onContentProcessDidTerminate={() => webRef.current?.reload()}
         onRenderProcessGone={() => webRef.current?.reload()}
       />
@@ -143,8 +131,6 @@ const styles = StyleSheet.create({
 
 const useStyles = createThemedStyles(({ color }) => ({
   stage: { flex: 1 },
-  // WHY: the failure state is the app's, not the game's, so it sits on the app's surface over the fixed game
-  // palette.
   failed: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

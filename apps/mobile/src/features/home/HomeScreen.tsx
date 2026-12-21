@@ -19,11 +19,7 @@ import { HomeBannerCarousel } from './components/HomeBannerCarousel';
 import { homeBottomRoom } from './home.rules';
 import { useHome, type HomeScreenPressableSection } from './useHome';
 
-// QUIRK(rnscreens): iOS 26 NativeTabs set the automatic inset on a root ScrollView; under the shared map the
-// ScrollView asks for it itself, and older iOS adds the header height by hand. Exit: the native-tabs shell retires.
-// SEE: docs/explanation/ios-26-native-tabs-minimize.md
 const AUTOMATIC_INSETS = Platform.OS === 'ios' && isLiquidGlassAvailable();
-// WHY: Android's opaque header already offsets the content; adding its height there would count it twice.
 const NEEDS_MANUAL_HEADER_INSET = Platform.OS === 'ios' && !AUTOMATIC_INSETS;
 
 export function HomeScreen() {
@@ -35,18 +31,14 @@ export function HomeScreen() {
   const safeBottom = useSafeAreaInsets().bottom;
   const bottom = homeBottomRoom({ automaticInsets: AUTOMATIC_INSETS, tabBarInset, safeBottom });
 
-  // WHY: under the automatic inset the top of the content rests at minus the header height, not 0.
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollToTop = useCallback(() => {
     scrollRef.current?.scrollTo({ y: AUTOMATIC_INSETS ? -headerHeight : 0, animated: true });
   }, [headerHeight]);
   useScrollToTopOnRetap('home', scrollToTop);
 
-  // WHY: topInset tells the hook the rest offset is minus the header height; read raw, the bar never shrank (ADR 0023 d3).
   const minimizeTabBar = useMinimizeOnScroll({ topInset: AUTOMATIC_INSETS ? headerHeight : 0 });
 
-  // QUIRK(rnscreens): the ScrollView stays the first child, or the tab bar never
-  // minimizes and the inset above never applies. SEE: docs/explanation/ios-26-native-tabs-minimize.md
   return (
     <Animated.ScrollView
       ref={scrollRef}

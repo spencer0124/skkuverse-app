@@ -19,7 +19,6 @@ export function useMyBest(gameId: GameId, uid: string | null, options: BoardRead
   return useQuery(myBestQuery(gameId, uid, options));
 }
 
-/** WHY: the same reads as `useMyBest`, so the same cache. */
 export function useMyBests(gameIds: readonly GameId[], uid: string | null, options: BoardReadOptions = {}) {
   return useQueries({ queries: gameIds.map((id) => myBestQuery(id, uid, options)) });
 }

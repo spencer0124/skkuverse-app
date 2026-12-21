@@ -5,7 +5,6 @@ import type { HomeLayout, HomeLayoutSection, HomeLayoutTile, HomeScreenSection, 
 
 export interface ToHomeSectionsInputs {
   miniApps: readonly MiniAppIndexEntry[];
-  // WHY: only the games openable now, in first-party order (`useOpenableGameIds`); a placed tile for any other is dropped.
   gameIds: readonly GameId[];
   t: (key: TranslationKey) => string;
 }
@@ -13,7 +12,6 @@ export interface ToHomeSectionsInputs {
 export const UNPLACED_GAMES_KEY = 'unplaced-games';
 export const HALL_OF_FAME_KEY = 'hall-of-fame';
 
-/** QUIRK(skkuverse-server): a logo this build cannot draw arrives as null and shows 🧩. */
 function tileIcon(icon: Logo | null): Pick<HomeScreenTile, 'emoji' | 'imageSource'> {
   return icon?.kind === 'remote'
     ? { imageSource: { uri: icon.uri } }
@@ -78,7 +76,6 @@ function withHallOfFame(sections: HomeScreenSection[], hall: HomeScreenSection):
   return [...sections.slice(0, at), hall, ...sections.slice(at)];
 }
 
-// WHY: a game no grid places gets a grid of its own, so every openable game stays reachable.
 export function toHomeSections(layout: HomeLayout, inputs: ToHomeSectionsInputs): HomeScreenSection[] {
   const apps = new Map(inputs.miniApps.map((app) => [app.id, app]));
   const laidOut = layout.sections.flatMap((section) => toScreenSection(section, apps, inputs) ?? []);
@@ -95,11 +92,8 @@ export interface HomeBottomInputs {
   safeBottom: number;
 }
 
-// WHY: a docked JS tab bar reports no inset, so its clearance is a fixed spacer.
 const DOCKED_TAB_BAR_SPACER = 80;
 
-// WHY: a shell that reports its bar is the one answer (less the home indicator the automatic inset
-// clears); the platform spacer applies only without one, never both.
 export function homeBottomRoom({ automaticInsets, tabBarInset, safeBottom }: HomeBottomInputs): {
   paddingBottom: number;
   spacer: number;

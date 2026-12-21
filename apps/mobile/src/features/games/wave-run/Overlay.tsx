@@ -14,10 +14,6 @@ import type { StageProps } from '../games.types';
 import { PauseCard } from '../components/PauseCard';
 import { StageTitle } from '../components/StageTitle';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/wave-run/src/game/render/layout.ts holds the same GROUND_RATIO;
- * the sky sits above it.
- */
 const GROUND_RATIO = 0.58;
 
 const SKY_INK = '#073E32';
@@ -26,7 +22,6 @@ const INK = '#FFFFFF';
 const PAUSE_FILL = 'rgba(255,255,255,0.94)';
 const PAUSE_SOFT = '#3C5A52';
 
-/** WHY: never takes a touch; every press belongs to the page underneath. */
 export function Overlay({ phase, showControls }: StageProps) {
   const styles = useStyles();
   const { t } = useT();
@@ -115,7 +110,6 @@ const useStyles = createThemedStyles(() => ({
     right: 0,
     bottom: 0,
     alignItems: 'center',
-    // WHY: near the ground line, clear of the crowd the page draws in the field's lower half.
     justifyContent: 'flex-start',
     paddingTop: SdsSpacing.x7,
     paddingHorizontal: SdsSpacing.x4,

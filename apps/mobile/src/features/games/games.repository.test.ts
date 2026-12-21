@@ -1,9 +1,3 @@
-/**
- * The ghost line — where a result not on the board yet would rank, shown
- * before it is submitted (`useRankOf`) — is still counted on this side; only
- * the rank after a write comes from the server now. Only the Firestore SDK is
- * a double.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rankOf } from './games.repository';
 

@@ -12,7 +12,6 @@ interface Props {
   carousel: BannerCarousel;
 }
 
-// WHY: a carousel with nothing left to show still shows the app's own banner.
 const DEFAULT_ONLY: readonly BannerItem[] = [{ type: 'default' }];
 
 const SLOT_MARGIN = 16;
@@ -30,7 +29,6 @@ export function HomeBannerCarousel({ carousel }: Props) {
       return page.type === 'image' ? (
         <ImagePage item={page} />
       ) : (
-        // WHY: as the only page it is always current, so it keeps its own loop.
         <HeroBanner fill active={looping ? current : undefined} />
       );
     },
@@ -82,7 +80,6 @@ function ImagePage({ item }: { item: BannerImage }) {
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // WHY: the slot owns the margins and the clip, so every page is cut alike.
   slot: {
     marginHorizontal: SLOT_MARGIN,
     marginBottom: SdsSpacing.x3,

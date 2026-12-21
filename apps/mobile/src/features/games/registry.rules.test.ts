@@ -1,16 +1,7 @@
-/**
- * What each game's result card and board say (spec games/game-host, "Results,
- * revives, overlays and copy stay native"): the headline for every way a run
- * ends, the detail rows under the score, how a score reads, and the flags and
- * colours the host draws with. The expected values were written from the
- * registry as it stood while it still imported the game packages, so moving a
- * value into the app cannot change what a player sees.
- */
 import { describe, expect, it } from 'vitest';
 import type { TranslationKey } from '@skkuverse/shared';
 import { FIRST_PARTY_GAMES, scoreText } from './registry.rules';
 
-/** Echoes the key and its arguments, so a row pins both. */
 const tpl = (key: TranslationKey, ...args: (string | number)[]) => (args.length ? `${key}(${args.join(',')})` : key);
 const t = (key: TranslationKey) => `t:${key}`;
 const over = (hit: string | null) => ({ score: 1, ticks: 1, hit, revives: 0, revivesLeft: 0 });

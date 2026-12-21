@@ -3,7 +3,6 @@ import { ApiEndpoints, parseOrThrow, safeGet, type Campus } from '@skkuverse/sha
 import { mealsDailySchema } from './meals.schema';
 import type { MealsDaily } from './meals.types';
 
-// CONTRACT(skkuverse-server): skkuverse-server/src/meals/menus/ sends GET /meals with `Cache-Control: public, max-age=300`.
 const DAILY_STALE_TIME = 5 * 60 * 1000;
 
 export async function fetchMealsDaily(campus: Campus, date: string): Promise<MealsDaily> {
@@ -12,7 +11,6 @@ export async function fetchMealsDaily(campus: Campus, date: string): Promise<Mea
   return parseOrThrow(mealsDailySchema, result.data, 'GET /meals');
 }
 
-// WHY: no last-known-good copy. A menu is per date, and yesterday's copy answers nothing today.
 export function mealsDailyQueryOptions(campus: Campus, date: string) {
   return queryOptions({
     queryKey: ['meals', 'daily', campus, date],

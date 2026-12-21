@@ -84,7 +84,6 @@ export function MealsScreen() {
             value={scroll.activeCode ?? ''}
             onChange={(value) => {
               const code = value as MealsCode;
-              // WHY: a tap only; the scroll moves the tab through `show`, which never reaches here.
               if (code !== scroll.activeCode) vm.onMealTabSelect(code);
               scroll.onTabChange(code);
             }}

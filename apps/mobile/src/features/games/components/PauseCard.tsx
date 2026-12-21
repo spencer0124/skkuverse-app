@@ -2,7 +2,6 @@ import { View } from 'react-native';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
 
-/** WHY: it sits on the game's own canvas, so the game supplies its fill and inks from its palette. */
 export function PauseCard({ title, sub, ink, softInk, fill }: { title: string; sub: string; ink: string; softInk: string; fill: string }) {
   const styles = useStyles();
   return (

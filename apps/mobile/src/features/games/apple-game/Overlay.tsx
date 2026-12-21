@@ -14,15 +14,10 @@ import type { StageProps } from '../games.types';
 import { PauseCard } from '../components/PauseCard';
 import { StageTitle } from '../components/StageTitle';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/apple-game/src/layout.ts holds the same INK, SOFT_INK and
- * PAUSE_FILL.
- */
 const INK = '#1F5130';
 const SOFT_INK = '#4F7558';
 const PAUSE_FILL = 'rgba(255, 255, 255, 0.94)';
 
-/** WHY: never takes a touch; every press belongs to the page underneath, and the first starts the round. */
 export function Overlay({ phase, hi }: StageProps) {
   const styles = useStyles();
   const { t, tpl } = useT();

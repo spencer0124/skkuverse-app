@@ -160,7 +160,6 @@ describe('session', () => {
 });
 
 describe('retrying a submission', () => {
-  /** A final crash on r1 whose submission ended as `reason`. */
   const failed = (reason: 'network' | 'rejected' | 'otherAccount') => {
     let s = sessionReducer(crashed(), { type: 'offerExpired' });
     s = sessionReducer(s, { type: 'submitStart', runId: 'r1' });
@@ -172,7 +171,6 @@ describe('retrying a submission', () => {
     expect(canRetrySubmit(s)).toBe(true);
     s = sessionReducer(s, { type: 'submitRetry', runId: 'r1' });
     expect(s.submission).toStrictEqual({ status: 'retrying' });
-    // Not retryable again while it is in flight, and nothing to report yet.
     expect(canRetrySubmit(s)).toBe(false);
     expect(submitOutcome(s.submission)).toBe(null);
     s = sessionReducer(s, { type: 'submitted', runId: 'r1', rank: 4 });
@@ -366,7 +364,6 @@ describe('analytics params', () => {
 });
 
 describe('game_submit reports', () => {
-  /** Walk `events` from a final crash on r1 (play p1), collecting every report and the log left at the end. */
   const walk = (events: SessionEvent[], playId: string | null = 'p1') => {
     let s = sessionReducer(crashed(), { type: 'offerExpired' });
     let log: SubmitLog = initialSubmitLog;

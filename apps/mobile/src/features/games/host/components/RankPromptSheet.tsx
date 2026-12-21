@@ -13,7 +13,6 @@ interface Props {
   onLater(): void;
 }
 
-/** WHY: asked once, after "next"; the result screen never nags, and declining simply carries on. */
 export function RankPromptSheet({ open, variant, score, busy, error, onAccept, onLater }: Props) {
   const { t, tpl } = useT();
   const bottomInset = useSheetBottomInset();
@@ -33,7 +32,6 @@ export function RankPromptSheet({ open, variant, score, busy, error, onAccept, o
           </Txt>
         )}
         <View style={styles.actions}>
-          {/* WHY: the same buttons, words and colours as every other sign-in and skip in the app. */}
           <Button
             tone={signIn ? 'neutral' : 'brand'}
             size="large"

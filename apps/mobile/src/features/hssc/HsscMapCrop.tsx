@@ -7,10 +7,8 @@ import { IMAGE_LAYOUT, SVG_HEIGHT, SVG_WIDTH } from './image-layout.constants';
 import { HSSC_SVG_XML } from './map-svg.constants';
 import { cropRegionAround, intersects } from './map-crop.rules';
 
-/** WHY: how much of the map a crop shows, in map units; the whole map is 4257 wide, and this is about a building and its neighbors. */
 const CROP_UNITS = 1500;
 
-/** WHY: parsing the 200 KB drawing costs tens of milliseconds, so it is done once for every crop that mounts. */
 let parsedMap: JsxAST | null | undefined;
 function getParsedMap(): JsxAST | null {
   if (parsedMap === undefined) parsedMap = parse(HSSC_SVG_XML);
@@ -18,13 +16,11 @@ function getParsedMap(): JsxAST | null {
 }
 
 interface HsscMapCropProps {
-  /** WHY: the floor map's own building name, a key of `BUILDING_CENTERS`. */
   building: string;
   width: number;
   height: number;
 }
 
-/** WHY: drawn when the thread is idle, since the first parse would drop frames from the sheet's motion; until then the frame is the section's own surface. */
 function useWhenIdle(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {

@@ -6,10 +6,6 @@ import { Button, Txt } from '@skkuverse/sds';
 import { SdsSpacing, useT, SdsRadius } from '@skkuverse/shared';
 import { useEnableNotificationsSheet } from './useEnableNotificationsSheet';
 
-/**
- * WHY: a grant also turns the master switch on, since tapping enable is the explicit ask. Dismissal
- * marks the session flag through `onDismiss`, so a close after a grant and a backdrop skip both count.
- */
 export const EnableNotificationsSheet = forwardRef<SheetRef>(
   function EnableNotificationsSheet(_, parentRef) {
     const color = useSemanticColors();

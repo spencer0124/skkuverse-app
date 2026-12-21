@@ -1,10 +1,6 @@
 import type { TranslationKey } from '@skkuverse/shared';
 import type { FirstPartyGame, ResultDetail } from './games.types';
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/suika-game/src/game/fruits.ts orders FRUITS, which a result's
- * `biggestTier` indexes.
- */
 const SUIKA_FRUIT_NAME_KEYS: readonly TranslationKey[] = [
   'game.suikaGame.fruit.ginkgo',
   'game.suikaGame.fruit.strawberry',
@@ -19,22 +15,10 @@ const SUIKA_FRUIT_NAME_KEYS: readonly TranslationKey[] = [
   'game.suikaGame.fruit.watermelon',
 ];
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/building-stack/src/campus/school.ts orders CAMPUSES, which a
- * result's `campus` indexes.
- */
 const BUILDING_STACK_CAMPUS_KEYS: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc'];
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/bigger-building/src/campus/skku.ts orders CHOICES, which a
- * result's `campus` indexes.
- */
 const BIGGER_BUILDING_CAMPUS_KEYS: readonly TranslationKey[] = ['campus.hssc', 'campus.nsc', 'game.biggerBuilding.campusBoth'];
 
-/**
- * CONTRACT(skkuverse-mini): skkuverse-mini/games/subway-typing/src/lib/stats.ts formatTime reads the same
- * `m:ss.cc`.
- */
 function formatTime(ms: number): string {
   const centis = Math.floor(Math.max(0, ms) / 10);
   const minutes = Math.floor(centis / 6000);
@@ -43,11 +27,6 @@ function formatTime(ms: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}.${String(rest).padStart(2, '0')}`;
 }
 
-/**
- * WHY: its keys are the only game ids the app knows, and it imports no game code: every page is hosted on
- * its game origin (skkuverse-mini `games/<id>/`), so a value a page also uses is copied here beside the
- * page file it mirrors. A game is ranked exactly when it has a `leaderboard`.
- */
 const CONFIG = {
   'wave-run': {
     titleKey: 'game.waveRun.title',
@@ -67,8 +46,6 @@ const CONFIG = {
     titleKey: 'game.subwayTyping.title',
     homeEmoji: '\u{1F687}',
     headline: () => 'game.subwayTyping.arrived',
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/subway-typing/src/bound.ts holds the floor of this time,
-    // fastest first.
     score: { order: 'asc', format: formatTime },
     leaderboard: { maxEntry: 3_600_000 },
     details: (stats, tpl) => {
@@ -79,11 +56,9 @@ const CONFIG = {
       return rows;
     },
     revives: false,
-    // WHY: a typing run keeps its clock through `game.pause` (the page's Game.tsx).
     pauses: false,
     keyboard: true,
     sound: true,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/subway-typing/src/layout.ts holds the same BACKGROUND.
     background: '#FFFFFF',
     scrim: 'rgba(0,0,0,0.4)',
   },
@@ -92,7 +67,6 @@ const CONFIG = {
     homeEmoji: '\u{1F34E}',
     headline: ({ hit }) =>
       hit === 'clear' ? 'game.appleGame.hit.clear' : hit === 'stuck' ? 'game.appleGame.hit.stuck' : 'game.appleGame.hit.time',
-    // WHY: nuts cleared; a full board is 170.
     score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: null,
     details: (stats, tpl) => {
@@ -107,7 +81,6 @@ const CONFIG = {
     pauses: true,
     keyboard: false,
     sound: true,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/apple-game/src/layout.ts holds the same BACKGROUND.
     background: '#FFFFFF',
     scrim: 'rgba(0,0,0,0.4)',
   },
@@ -129,19 +102,15 @@ const CONFIG = {
     pauses: true,
     keyboard: false,
     sound: true,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/suika-game/src/layout.ts holds the same BACKGROUND.
     background: '#CC8C52',
     scrim: 'rgba(0,0,0,0.4)',
   },
   'building-stack': {
     titleKey: 'game.buildingStack.title',
     homeEmoji: '\u{1F3D7}\u{FE0F}',
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/building-stack/src/game/sim.ts names the same Loss values.
     headline: ({ hit }) => (hit === 'toppled' ? 'game.buildingStack.hit.toppled' : 'game.buildingStack.hit.missed'),
-    // WHY: buildings left standing when the last heart goes.
     score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.buildingUnit' },
     leaderboard: null,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/building-stack/src/main.ts sends these stats in game.over.
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
       if (stats.perfects !== undefined) rows.push({ labelKey: 'game.buildingStack.perfects', value: t('game.buildingStack.perfectsValue', stats.perfects) });
@@ -155,19 +124,15 @@ const CONFIG = {
     pauses: true,
     keyboard: false,
     sound: true,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/building-stack/src/layout.ts holds the same BACKGROUND.
     background: '#9FD6FF',
     scrim: 'rgba(0,0,0,0.4)',
   },
   'bigger-building': {
     titleKey: 'game.biggerBuilding.title',
     homeEmoji: '\u{1F3D9}\u{FE0F}',
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/bigger-building/src/game/run.ts names the same RunEnd values.
     headline: ({ hit }) => (hit === 'conquered' ? 'game.biggerBuilding.hit.conquered' : 'game.biggerBuilding.hit.wrong'),
-    // WHY: right answers in a row; a conquered pool scores its total less one.
     score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.correctUnit' },
     leaderboard: null,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/bigger-building/src/main.ts sends these stats in game.over.
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
       const campus = stats.campus === undefined ? undefined : BIGGER_BUILDING_CAMPUS_KEYS[stats.campus];
@@ -179,7 +144,6 @@ const CONFIG = {
     pauses: true,
     keyboard: false,
     sound: true,
-    // CONTRACT(skkuverse-mini): skkuverse-mini/games/bigger-building/src/layout.ts holds the same BACKGROUND.
     background: '#000000',
     scrim: 'rgba(0,0,0,0.4)',
   },

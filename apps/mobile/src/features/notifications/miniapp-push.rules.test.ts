@@ -15,7 +15,6 @@ const fv = {
 };
 
 describe('miniAppSubscriptionMutation', () => {
-  // C4: one write, so the two fields can never be derived out of order.
   test('turning on writes the master switch and the id in ONE mutation', () => {
     expect(miniAppSubscriptionMutation('eskara-2026', true, fv)).toStrictEqual({
       enabled: true,
@@ -23,7 +22,6 @@ describe('miniAppSubscriptionMutation', () => {
     });
   });
 
-  // Turning a mini app off must not turn notices off with it.
   test('turning off removes the id and leaves the master switch alone', () => {
     expect(miniAppSubscriptionMutation('eskara-2026', false, fv)).toStrictEqual({
       miniAppSelections: { op: 'remove', v: 'eskara-2026' },
@@ -36,12 +34,10 @@ describe('optInsToReapply — the device choice follows a uid change', () => {
     expect(optInsToReapply({ prevUid: null, uid: 'a', optIns: ['eskara-2026'] })).toStrictEqual([]);
   });
 
-  // C1: linkWithCredential keeps the uid, so the prefs doc is already right.
   test('same uid (anonymous linked to Google): nothing', () => {
     expect(optInsToReapply({ prevUid: 'a', uid: 'a', optIns: ['eskara-2026'] })).toStrictEqual([]);
   });
 
-  // C1': credential-already-in-use falls back to signIn → a different uid.
   test('uid changed: every opt-in is written again under the new uid', () => {
     expect(optInsToReapply({ prevUid: 'anon', uid: 'google', optIns: ['eskara-2026', 'inja'] })).toStrictEqual(['eskara-2026', 'inja']);
   });
@@ -55,7 +51,7 @@ describe('optInsToReapply — the device choice follows a uid change', () => {
   });
 });
 
-describe('enabledAfterOnboardingDecline (C2)', () => {
+describe('enabledAfterOnboardingDecline', () => {
   test('no mini-app subscription: decline turns the master switch off, as before', () => {
     expect(enabledAfterOnboardingDecline({ miniAppSelections: undefined, optIns: [] })).toBe(false);
     expect(enabledAfterOnboardingDecline({ miniAppSelections: [], optIns: [] })).toBe(false);
@@ -65,13 +61,12 @@ describe('enabledAfterOnboardingDecline (C2)', () => {
     expect(enabledAfterOnboardingDecline({ miniAppSelections: ['eskara-2026'], optIns: [] })).toBe(true);
   });
 
-  // The listener may not have delivered the doc yet; the device record decides.
   test('opted in on this device but the snapshot has not arrived: stays on', () => {
     expect(enabledAfterOnboardingDecline({ miniAppSelections: undefined, optIns: ['eskara-2026'] })).toBe(true);
   });
 });
 
-describe('isMiniAppPushOn — what the toggle shows (C8)', () => {
+describe('isMiniAppPushOn — what the toggle shows', () => {
   const on = { enabled: true, miniAppSelections: ['eskara-2026'] };
 
   test('subscribed, master on, OS permission granted', () => {
@@ -94,7 +89,7 @@ describe('isMiniAppPushOn — what the toggle shows (C8)', () => {
   });
 });
 
-describe('createKeyedSingleFlight (C3)', () => {
+describe('createKeyedSingleFlight', () => {
   test('concurrent calls for one key share a single run', async () => {
     const flight = createKeyedSingleFlight<string>();
     let runs = 0;
@@ -162,8 +157,6 @@ describe('shouldQueryPermissionAtLaunch — the launch-time re-registration (sel
       })).toBe(false);
   });
 
-  // C6: an anonymous festival subscriber re-registers every launch like an
-  // onboarded user, so a stale device replica heals on the next launch.
   test('not onboarded but opted into a mini app: yes', () => {
     expect(shouldQueryPermissionAtLaunch({
         onboardingCompleted: false,
@@ -188,17 +181,15 @@ describe('hasMiniAppPush — which mini apps show the subscription toggle', () =
     expect(hasMiniAppPush(undefined, during)).toBe(false);
     expect(hasMiniAppPush('', during)).toBe(false);
   });
-  test('ESKARA 2026 shows no toggle once its window closes (an issue outside this repository, D7)', () => {
-    // Arrange
+  test('ESKARA 2026 shows no toggle once its window closes (an issue outside this repository)', () => {
     const reverified = Date.parse('2026-10-22T12:00:00+09:00');
 
-    // Act & Assert
     expect(hasMiniAppPush('eskara-2026', after)).toBe(false);
     expect(hasMiniAppPush('eskara-2026', reverified)).toBe(false);
   });
 });
 
-describe('hasMiniAppPushToggle — the switch stays while it is the way off (an issue outside this repository, D7)', () => {
+describe('hasMiniAppPushToggle — the switch stays while it is the way off (an issue outside this repository)', () => {
   const during = Date.parse('2026-10-02T22:00:00+09:00');
   const after = Date.parse('2026-10-03T00:00:00+09:00');
 
@@ -208,18 +199,16 @@ describe('hasMiniAppPushToggle — the switch stays while it is the way off (an 
     ['after the window, still receiving, so it can be turned off', after, true, true],
     ['after the window, not receiving', after, false, false],
   ])('ESKARA 2026 %s', (_case, now, receives, expected) => {
-    // Act & Assert
     expect(hasMiniAppPushToggle('eskara-2026', now, receives)).toBe(expected);
   });
 
   test('a mini app that never pushes gets no toggle, whatever the device says', () => {
-    // Act & Assert
     expect(hasMiniAppPushToggle('inja', during, true)).toBe(false);
     expect(hasMiniAppPushToggle(undefined, during, true)).toBe(false);
   });
 });
 
-describe('activeMiniAppOptIns — an opt-in stops mattering when its festival ends (N4)', () => {
+describe('activeMiniAppOptIns — an opt-in stops mattering when its festival ends', () => {
   const during = Date.parse('2026-10-02T22:00:00+09:00');
   const after = Date.parse('2026-10-03T00:00:00+09:00');
   test('keeps pushing mini apps during their window', () => {

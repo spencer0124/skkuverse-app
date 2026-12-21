@@ -11,7 +11,6 @@ interface Props {
   onExpire(): void;
 }
 
-/** WHY: the button runs out on its own, so the player never has to decline it. */
 export function ReviveOffer({ offer, enabled, paused, onRevive, onExpire }: Props) {
   const { t } = useT();
   return (

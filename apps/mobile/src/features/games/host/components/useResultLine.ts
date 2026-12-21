@@ -19,17 +19,11 @@ interface UseResultLineInputs {
   profile: ProfileState;
 }
 
-/**
- * WHY: the panel opens on the player's old place and a beat later the line moves, so a new best climbs on
- * screen. One key throughout (written best, predicted best, or a ghost while it cannot be written), so it moves.
- */
 export function useResultLine({ gameId, session, panelVisible, myBest, uid, email, profile }: UseResultLineInputs) {
   const { t, tpl } = useT();
   const { score: { order }, leaderboard } = FIRST_PARTY_GAMES[gameId];
   const ranked = leaderboard !== null;
   const { over, submission } = session;
-  // WHY: the board re-reads the best once the new one is written, which would take away the line's starting
-  // place, so it is kept in step during render only while the crash is unsettled.
   const [before, setBefore] = useState<PlacedEntry | null>(null);
   if (session.phase === 'crashed' && submission.status === 'idle' && before !== myBest) {
     setBefore(myBest);

@@ -14,10 +14,6 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
   const { runOnScreen, canDecide, onBackFromNickname } = input;
   const router = useRouter();
   const isFocused = useIsFocused();
-  /**
-   * WHY: it belongs to the run on screen when it began, so a later run never inherits it; the same step on return
-   * means backed out.
-   */
   const [detour, setDetour] = useState<Detour>(NO_DETOUR);
   const [awaitingNickname, setAwaitingNickname] = useState(false);
   const leftRef = useRef(false);
@@ -31,8 +27,6 @@ export function useDetour(input: { runOnScreen(): string | null; canDecide: bool
 
   const backFromSignIn = useCallback(() => setDetour({ state: 'back', step: 'signIn', runId: runOnScreen() }), [runOnScreen]);
 
-  // WHY: decided again once, when this screen is in front and the profile and best are read for whoever is signed
-  // in now.
   useEffect(() => {
     if (!awaitingNickname) return;
     if (!isFocused) {

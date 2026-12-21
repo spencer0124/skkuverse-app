@@ -14,9 +14,8 @@ import { SdsSpacing } from '@skkuverse/shared';
 const RISE_FROM = 28;
 
 /**
- * QUIRK(react-native-reanimated): a view with `entering` mounts at opacity 0, and glass laid out under it is
+ * a view with `entering` mounts at opacity 0, and glass laid out under it is
  * never drawn, so the rise is an animated style.
- * SEE: docs/reference/design-usage.md ("Motion")
  */
 export function ResultCard({ order, children }: { order: number; children: ReactNode }) {
   const y = useSharedValue(RISE_FROM);

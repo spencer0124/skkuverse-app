@@ -1,11 +1,3 @@
-/**
- * The hosted game page (docs/explanation/in-app-games.md, "Hosting a page on
- * its game origin": grants by origin, per message, and a handshake that
- * survives a replaced document): what the
- * host hears from it, what it tells it, where it may go, and the handshake
- * driven through a fake web view that runs the real bootstrap and delivery
- * scripts.
- */
 import { describe, expect, it, test } from 'vitest';
 import {
   GAME_NOTIFY_METHODS,
@@ -117,7 +109,6 @@ describe('readHostedMessage', () => {
   });
 });
 
-/** WHY: one valid notification per method, so a method a newer SDK adds fails here by name until it has a case. */
 const VALID_GAME_NOTIFICATION: Record<string, unknown> = {
   'game.ready': {},
   'game.start': {},
@@ -163,7 +154,6 @@ describe('host commands', () => {
     [{ type: 'revive' }, { event: 'game.revive', data: {} }],
   ])('%o: one game.* event to the page', (command, hosted) => {
     expect(hostedEvent(command)).toStrictEqual(hosted);
-    // What a hosted page's SDK reads back is what was meant.
     expect(parseGameEvent(hosted)).toStrictEqual(hosted);
   });
 });
@@ -178,16 +168,8 @@ describe('hostedViewport', () => {
   });
 });
 
-// ── A fake web view ──────────────────────────────────────────────────
-
 type Listener = (e: { type: string; detail: unknown }) => void;
 
-/**
- * One document in the web view: a window with the React Native bridge, the
- * DOM parts the host's scripts touch, and `location.origin`. Scripts run for
- * real, against this window, as `injectJavaScript` would run them. A `sub`
- * frame's `window.top` is another window, as in an embedded iframe.
- */
 function fakeDocument(url: string, post: (raw: string, url: string) => void, frame: 'top' | 'sub' = 'top') {
   const listeners = new Map<string, Listener[]>();
   const css = new Map<string, string>();
@@ -222,11 +204,6 @@ function fakeDocument(url: string, post: (raw: string, url: string) => void, fra
 
 type FakeDocument = ReturnType<typeof fakeDocument>;
 
-/**
- * A game page in that document, doing what `bootGame` does: it looks for the
- * host after every script the web view runs (the SDK polls), sends
- * `game.ready` once it is there, and records the game events it receives.
- */
 function fakeGame(doc: FakeDocument, rect?: GameRect) {
   const received: GameEventMessage[] = [];
   let ready = false;
@@ -246,11 +223,6 @@ function fakeGame(doc: FakeDocument, rect?: GameRect) {
 
 const VIEWPORT: Viewport = hostedViewport({ top: 59, bottom: 34, left: 0, right: 0 });
 
-/**
- * The web view, wired to the host as `HostedPage` wires it: the before-load
- * script, `onLoadEnd`, `onMessage`, and the screen answering `game.ready`
- * with `game.init` as `GameScreen` does.
- */
 function harness(options: { dropBeforeLoad: boolean; rect?: GameRect }) {
   const heard: GamePageMessage[] = [];
   const layouts: GameRect[] = [];
@@ -276,7 +248,6 @@ function harness(options: { dropBeforeLoad: boolean; rect?: GameRect }) {
     },
   });
   const onMessage = (raw: string, url: string) => link.received({ data: raw, url });
-  /** Load `url`: the before-load bootstrap, maybe on a document then replaced, the page, then onLoadEnd. */
   const load = (url = PAGE, frame: 'top' | 'sub' = 'top') => {
     const first = fakeDocument(url, onMessage, frame);
     first.run(hostedBootstrapScript(VIEWPORT, ORIGIN));
@@ -360,8 +331,6 @@ describe('the hosted handshake', () => {
   test('delivery is gated on the game origin inside the page', () => {
     const h = harness({ dropBeforeLoad: true });
     h.load();
-    // The web view somehow holds another site's document (the host refuses navigation; this is the second gate),
-    // and that page plants its own `window.skkuverse` to hear what the host says.
     h.load('https://example.com/');
     const overheard: string[] = [];
     h.doc.window.skkuverse = { capabilities: [], receive: (json: string) => overheard.push(json) };

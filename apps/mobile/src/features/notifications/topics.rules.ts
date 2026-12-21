@@ -1,8 +1,3 @@
-/**
- * WHY: a picker tab key (`dept`, `library`, `dorm`, `general`) is its topic prefix, which the Cloud
- * Function's derive relies on. The client writes intent and never subscribes to a topic itself.
- */
-
 export const TopicPrefix = {
   CATEGORY: 'category',
   DEPT: 'dept',

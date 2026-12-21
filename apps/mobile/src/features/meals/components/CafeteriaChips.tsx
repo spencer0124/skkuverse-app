@@ -2,7 +2,6 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SdsSpacing } from '@skkuverse/shared';
 import { Chip } from '@skkuverse/sds';
 
-// WHY: the row runs edge to edge across the header's inset, so the last chip is cut at the screen edge.
 const PARENT_INSET = SdsSpacing.gutter;
 
 export function CafeteriaChips({

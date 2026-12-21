@@ -12,7 +12,6 @@ interface Props {
   eyebrowInk?: string;
 }
 
-/** WHY: where it sits is the overlay's choice, since it must land on the part of the page left clear for it. */
 export function StageTitle({ eyebrow, title, sub, best, ink, softInk, eyebrowInk }: Props) {
   return (
     <View style={styles.block}>

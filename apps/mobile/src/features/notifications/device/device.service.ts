@@ -29,7 +29,6 @@ async function registerDevice(
   data: DeviceDocument,
 ): Promise<void> {
   await primeAppCheck();
-  // WHY: serverTimestamp() avoids client clock skew.
   await setDoc(
     doc(getFirestore(), DEVICES, deviceId),
     {
@@ -40,11 +39,6 @@ async function registerDevice(
   );
 }
 
-/**
- * WHY: an aborted `signal` skips the write, which would queue behind the caller's next step (after sign-in,
- * the re-register) and undo it. `onIssued` fires once the native module's serial queue holds the write,
- * ahead of any later one.
- */
 export async function unregisterDevice(
   deviceId: string,
   signal?: AbortSignal,
@@ -66,11 +60,6 @@ interface BootstrapParams {
   osLocale: 'ko' | 'en';
 }
 
-/**
- * WHY: seeds an intent-only default for a reinstall or an anonymous-to-Google move, where onboarding does
- * not run. The device's `subscribedTopics` and `notificationsEnabled` are query replicas the Cloud
- * Function keeps in sync.
- */
 export async function initializeFirestoreNotifications(
   params: BootstrapParams,
 ): Promise<void> {
@@ -86,7 +75,6 @@ export async function initializeFirestoreNotifications(
     bootstrap.push(updateUserLocale(uid, osLocale));
   }
 
-  // WHY: a seed failure must not skip device registration, so it is rethrown after `registerDevice` for the retry.
   let prefsError: unknown = null;
   let finalPrefs: PreferencesDocument | null = prefsDoc;
   if (!prefsDoc) {
@@ -106,7 +94,7 @@ export async function initializeFirestoreNotifications(
     token,
     platform,
     appVersion,
-    lastActive: new Date(), // WHY: registerDevice writes serverTimestamp()
+    lastActive: new Date(),
     active: true,
     subscribedTopics: finalPrefs?.subscribedTopics ?? [],
     notificationsEnabled: finalPrefs?.enabled ?? false,
@@ -131,7 +119,7 @@ function registerForCurrentUid(deviceId: string, token: string, osLocale: UserDo
   );
 }
 
-/** QUIRK(ios): a request while 'notDetermined' raises the system dialog, so a user who skipped the wizard step is never asked here. */
+/** a request while 'notDetermined' raises the system dialog on iOS. */
 export async function registerPushAtLaunch(deviceId: string, osLocale: UserDocument['locale']): Promise<void> {
   const onboardingCompleted = useSettingsStore.getState().onboardingCompleted;
   const persistedStatus = useNotificationStore.getState().permissionStatus;
@@ -168,10 +156,6 @@ export function registerRefreshedToken(token: string, osLocale: UserDocument['lo
     .catch((err) => logHandledError('notifications/token-refresh', err));
 }
 
-/**
- * WHY: deviceId straight from getOrCreateDeviceId, since the auth listener can fire before setDeviceId runs. A null
- * fcmToken means no device doc to move yet; onTokenRefresh registers it under the then-current uid.
- */
 export function moveDeviceToCurrentUid(osLocale: UserDocument['locale']): Promise<void> {
   const deviceId = getOrCreateDeviceId();
   const fcmToken = useNotificationStore.getState().fcmToken;

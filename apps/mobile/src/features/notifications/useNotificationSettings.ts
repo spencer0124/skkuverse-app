@@ -29,8 +29,6 @@ export function useNotificationSettings() {
     }, [setPermissionStatus]),
   );
 
-  // WHY: settings has no master toggle, and the sheet turns it on only on a grant, so an account left at
-  // `enabled: false` with permission granted gets no notifications; entry lifts it once (idempotent).
   useEffect(() => {
     if (!uid) return;
     if (preferences.enabled === false) {
@@ -40,8 +38,6 @@ export function useNotificationSettings() {
     }
   }, [uid, preferences.enabled]);
 
-  // WHY: depends on `permissionStatus`, so a permission revoked outside the app shows the sheet on the next
-  // focus check; present() is idempotent.
   const enableSheetRef = useRef<SheetRef>(null);
   useEffect(() => {
     const notGranted =

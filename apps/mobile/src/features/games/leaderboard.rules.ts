@@ -1,4 +1,3 @@
-/** WHY: one entry per player per game (`leaderboards/{gameId}/scores/{uid}`, their best); pure, type-only imports. */
 import type { Campus } from '@skkuverse/shared';
 
 export interface BoardEntry {
@@ -9,10 +8,6 @@ export interface BoardEntry {
   score: number;
 }
 
-/**
- * WHY: every comparison of two scores goes through `isBetter`, never a bare `>`, and the board is read in this
- * order.
- */
 export type ScoreOrder = 'asc' | 'desc';
 
 export function isBetter(order: ScoreOrder, a: number, b: number): boolean {
@@ -29,7 +24,6 @@ export function rankFromCount(countAbove: number): number {
   return countAbove + 1;
 }
 
-/** WHY: either way the rank comes from the server count. */
 export type MyLine =
   | { kind: 'entry'; entry: BoardEntry; rank: number }
   | { kind: 'ghost'; uid: string; score: number; rank: number };
@@ -39,14 +33,9 @@ const uidOf = (me: MyLine) => (me.kind === 'entry' ? me.entry.uid : me.uid);
 export type BoardLine =
   | { kind: 'entry'; key: string; rank: number; entry: BoardEntry; mine: boolean }
   | { kind: 'ghost'; key: string; rank: number; score: number }
-  /** WHY: drawn blank, so a short board keeps its shape. */
   | { kind: 'empty'; key: string; rank: number }
   | { kind: 'gap'; key: 'gap' };
 
-/**
- * WHY: the player's line sits after the scores it ties and pushes lines below it down a rank; it replaces
- * any copy of them in `top` and keeps their uid as its key, so moving up animates as a move.
- */
 export function boardLines(input: {
   top: readonly BoardEntry[];
   order: ScoreOrder;
@@ -85,16 +74,10 @@ export function boardLines(input: {
   }
   if (!me || pos < limit) return lines;
 
-  // WHY: below the list every shown line scores at least as well, so a line ranked right after the last hides
-  // nothing.
   const mine = slots[pos]!.line(me.rank);
   return lines.length > 0 && me.rank > lines.length + 1 ? [...lines, { kind: 'gap', key: 'gap' }, mine] : [...lines, mine];
 }
 
-/**
- * WHY: it stops at the first character outside [a-z0-9] rather than skipping it, so what is stored is always the
- * address's own leading characters.
- */
 export function emailPrefixOf(email: string | null | undefined): string | null {
   const at = email?.indexOf('@') ?? -1;
   if (!email || at <= 0) return null;

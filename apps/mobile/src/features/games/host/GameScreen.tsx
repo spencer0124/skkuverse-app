@@ -44,23 +44,15 @@ import { useReviveOffer } from './components/useReviveOffer';
 import { useGameScreen } from './useGameScreen';
 
 const CONTROLS_MS = 2500;
-/** WHY: an older stamp is re-taken at the first tap, so a long run never starts on a stale one. */
 const REARM_AFTER_MS = 10 * 60 * 1000;
 const PANEL_DELAY_MS = 600;
 const BOARD_LIMIT = 5;
 const NO_BEST = 0;
 const SETTLE_VIEW_MS = 1800;
 const ACTION_SIZE = 40;
-/** WHY: a reset the page has not acknowledged this soon is sent once more. */
 const RESET_ACK_MS = 1000;
 
-/**
- * WHY: the page plays; this screen owns what a run is worth (the stamp, the best, revives, the board), so a game
- * supplies only its FIRST_PARTY_GAMES entry.
- */
 export function GameScreen({ gameId, page, source }: { gameId: GameId; page: GamePage; source: EntrySource }) {
-  // WHY: logged as a mini app's shell logs it, so one query on the shared registry id reads mini apps and games
-  // together.
   useViewTracking('game', gameId, source, (id) => ({
     nth: bumpUsage(`game_open:${id}`),
     nth_all: bumpUsage('game_open'),
@@ -72,7 +64,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const insets = useSafeAreaInsets();
   const shell = useRef<GameShellHandle>(null);
   const [session, dispatch] = useReducer(sessionReducer, undefined, initialSession);
-  // WHY: written in a layout effect, which runs before a page message, the watchdog, BACK or leaving can read it.
   const sessionRef = useRef(session);
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -91,8 +82,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const revive = useReviveOffer({ revives: game.revives, session, sessionRef, dispatch, shell, logGame });
   const [stageRect, setStageRect] = useState<GameRect | null>(null);
 
-  // WHY: the stamp goes out before the first tap, so it never postdates the run it belongs to. A game without a
-  // board stamps nothing.
   const armed = useRef<{ uid: string; at: number } | null>(null);
   const arm = useCallback(() => {
     const current = readUid();
@@ -101,15 +90,12 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     armed.current = { uid: current, at: Date.now() };
     dispatch({ type: 'runArmed', run: { id, uid: current } });
   }, [gameId, ranked, readUid, startRun]);
-  // WHY: re-taken at the first tap only when it cannot serve: nobody was signed in, someone else is now, or it is
-  // too old.
   const ensureArmed = useCallback(() => {
     const current = readUid();
     const a = armed.current;
     if (!a || a.uid !== current || Date.now() - a.at > REARM_AFTER_MS) arm();
   }, [arm, readUid]);
 
-  // WHY: without the page's acknowledgement it would sit on its result under the host's title with no way out.
   const awaitingReset = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearResetWait = () => {
     if (awaitingReset.current) clearTimeout(awaitingReset.current);
@@ -120,7 +106,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const toTitle = () => {
     const s = sessionRef.current;
     if (s.phase === 'crashed' && s.over) {
-      // WHY: settle from a snapshot first, since the reset below clears it.
       const finalized = isFinal(s) ? s : sessionReducer(s, { type: 'finalize' });
       auto.settleNow(finalized);
     }
@@ -146,7 +131,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     toTitle,
   });
 
-  // WHY: a result is taken only for a run the page started, and once.
   const pageRun = useRef(initialPageRun);
 
   const onMessage = useCallback(
@@ -192,7 +176,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     return () => clearTimeout(id);
   }, [showControls]);
 
-  // WHY: dropped during render, so the next crash waits for its splash again.
   const crashShown = session.phase === 'crashed' && !!session.over;
   if (!crashShown && panelVisible) setPanelVisible(false);
   useEffect(() => {
@@ -201,7 +184,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     return () => clearTimeout(id);
   }, [crashShown, session.over]);
 
-  // WHY: a sheet over the game leaves the page visible and running, so losing focus pauses a run.
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) shell.current?.send({ type: 'pause' });
@@ -223,8 +205,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     shell.current?.send({ type: 'sound', on });
   };
 
-  // WHY: back from a detour, "next" was already pressed, so the game moves on once the line has slid in, or
-  // at once if the player backed out. A retryable failure holds the screen, since the retry lives only here.
   const { detour, resetDetour, needsFor } = auto;
   const toTitleLater = useEffectEvent(toTitle);
   useEffect(() => {
@@ -247,7 +227,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     return () => clearTimeout(id);
   }, [detour, focused, session, needsFor, resetDetour]);
 
-  // WHY: a record set just before closing is not lost.
   const navigation = useNavigation();
   const settleNow = auto.settleNow;
   useEffect(
@@ -259,9 +238,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
     [navigation, settleNow],
   );
 
-  // WHY: iOS turns the edge swipe off here, and Android BACK is the same accidental exit, so mid-run it pauses
-  // a game that pauses (a second BACK leaves) and gives up one that cannot. Only while focused: the Hall of
-  // Fame over the game has BACK of its own.
   const pauses = game.pauses;
   useFocusEffect(
     useCallback(() => {
@@ -288,7 +264,6 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
   const over = session.over;
   const line = useResultLine({ gameId, session, panelVisible, myBest: auto.myBest, uid, email, profile });
 
-  // WHY: retryable only while its run is on screen; "next" or leaving drops it, and nothing is kept.
   const retrying = session.submission.status === 'retrying';
   const showRetry = retrying || canRetrySubmit(session);
   const retrySubmit = () => {
@@ -301,14 +276,10 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
 
   return (
     <View style={[styles.root, { backgroundColor: game.background }]}>
-      {/*
-        WHY: each game paints a light top in its own fixed palette in both schemes, so the clock stays dark over
-        it.
-      */}
       {/* eslint-disable-next-line sds/no-fixed-scheme -- the status bar sits on the game page's fixed light top, not on an app surface */}
       <StatusBar style="dark" />
       {/*
-        QUIRK(android): edge to edge, the window is not resized for the keyboard, so a typing game's web view
+        edge to edge, the window is not resized for the keyboard, so a typing game's web view
         shrinks itself here. iOS needs nothing, since WebKit shrinks the visual viewport.
       */}
       <KeyboardAvoidingView

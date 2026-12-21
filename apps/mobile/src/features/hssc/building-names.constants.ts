@@ -1,4 +1,3 @@
-// WHY: the aliases cover variant spellings that different API responses use for one building.
 export const SERVER_TO_HSSC_NAME: Record<string, string> = {
   법학관: '법학관',
   수선관: '수선관',

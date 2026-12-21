@@ -5,7 +5,6 @@ function readUid(): string | null {
   return authStore.getState().uid;
 }
 
-/** WHY: the functions are the modules' own, so their identity never changes between renders. */
 export function useGameScreen() {
   const uid = useAuthStore((s) => s.uid);
   const isAnonymous = useAuthStore((s) => s.isAnonymous);

@@ -1,8 +1,3 @@
-/**
- * A change of app language reaches the signed-in user's document as the
- * notification locale, and a failed write is logged, never thrown. Only the
- * Firebase SDKs, App Check and the crash log are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { logHandledError } from '@/platform/crashlytics';
 import { syncUserLocale } from './notifications.service';
@@ -39,35 +34,27 @@ beforeEach(() => {
 
 describe('syncUserLocale', () => {
   it('merges the locale into the signed-in user document', async () => {
-    // Act
     syncUserLocale('en');
     await flush();
 
-    // Assert
     expect(sdk.writes).toStrictEqual([{ path: 'users/u1', data: { locale: 'en' }, options: { merge: true } }]);
   });
 
   it('writes nothing while signed out', async () => {
-    // Arrange
     sdk.uid = null;
 
-    // Act
     syncUserLocale('ko');
     await flush();
 
-    // Assert
     expect(sdk.writes).toStrictEqual([]);
   });
 
   it('logs a failed write instead of throwing', async () => {
-    // Arrange
     sdk.fail = new Error('offline');
 
-    // Act
     syncUserLocale('ko');
     await flush();
 
-    // Assert
     expect(logHandledError).toHaveBeenCalledWith('notifications/locale-sync', sdk.fail);
   });
 });
