@@ -9,4 +9,5 @@ export {
   type DismissibleCalloutProps,
   type CalloutLinkProps,
 } from './Callout';
+export { CALLOUT_ROLES, CALLOUT_TEXT, calloutRecipe } from './calloutRecipe';
 export type { CalloutTone } from './calloutRecipe';

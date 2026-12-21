@@ -5,20 +5,23 @@ import { CaretRightIcon, InfoIcon } from 'phosphor-react-native';
 import {
   ActionableCallout,
   Button,
+  CALLOUT_ROLES,
   CALLOUT_RUN_SEPARATOR,
+  CALLOUT_TEXT,
   Callout,
   DismissibleCallout,
   Txt,
   calloutVariantMap,
   pressedBgToken,
   useResolvedScheme,
+  txtSlot,
   useStaticPressFeedback,
   type CalloutTone,
 } from '@skkuverse/sds';
 import { Caption } from './Caption';
 import { Group } from './Group';
 import { noop } from './catalog.constants';
-import { CALLOUT_ROLES, CALLOUT_TEXT, calloutCatalog, txtSlot } from './catalog.rules';
+import { calloutCatalog } from './catalog.rules';
 
 const TONES = calloutVariantMap.tone;
 

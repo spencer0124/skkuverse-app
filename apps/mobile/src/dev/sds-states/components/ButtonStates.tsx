@@ -5,7 +5,9 @@ import {
   Button,
   ColorSchemeProvider,
   Txt,
+  buttonSurfaceToken,
   buttonVariantMap,
+  txtSlot,
   useResolvedScheme,
   useStaticPressFeedback,
   type ButtonDisplay,
@@ -18,7 +20,7 @@ import { Group } from './Group';
 import { Row } from './Row';
 import { useStyles } from './Section';
 import { DARK_BACKDROP_NAME, noop } from './catalog.constants';
-import { buttonCatalog, buttonSurfaceToken, txtSlot } from './catalog.rules';
+import { buttonCatalog } from './catalog.rules';
 
 const { tone: TONES, variant: VARIANTS, size: SIZES, display: DISPLAYS } = buttonVariantMap;
 
