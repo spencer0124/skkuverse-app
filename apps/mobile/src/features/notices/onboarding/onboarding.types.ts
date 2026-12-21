@@ -1,6 +1,9 @@
 import type { Campus } from '@skkuverse/shared';
+import type { ONBOARDING_STEP } from './onboarding.constants';
 
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type OnboardingStep = (typeof ONBOARDING_STEP)[keyof typeof ONBOARDING_STEP];
+
+export type NotificationChoice = 'unanswered' | 'accepted' | 'declined';
 
 export interface OnboardingState {
   step: OnboardingStep;
@@ -8,7 +11,7 @@ export interface OnboardingState {
   primaryDeptId: string | null;
   interestDeptIds: string[];
   userName: string | null;
-  notificationsAccepted: boolean | null;
+  notificationChoice: NotificationChoice;
   seededPickerSelections: Record<string, string[]> | null;
   skipLogin: boolean;
 }

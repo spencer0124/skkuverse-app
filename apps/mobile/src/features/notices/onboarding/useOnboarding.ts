@@ -21,7 +21,7 @@ import {
   logOnboardingStep,
   logScreenView,
 } from '@/platform/analytics';
-import { STEP_KEYS, UNSUPPORTED_DEPT_SURVEY_URL } from './onboarding.constants';
+import { ONBOARDING_STEP, STEP_KEYS, UNSUPPORTED_DEPT_SURVEY_URL } from './onboarding.constants';
 import { initialState, reducer } from './onboarding.rules';
 import { decideOnboardingCompletion } from './completion.rules';
 import { assembleOnboardingPickerSelections } from './picker-selections.rules';
@@ -92,7 +92,7 @@ export function useOnboarding() {
     const uid = 'uid' in session ? session.uid : null;
     const decision = decideOnboardingCompletion({
       uid,
-      notificationsAccepted: state.notificationsAccepted,
+      notificationChoice: state.notificationChoice,
     });
 
     if (decision === 'abort-no-uid' || !uid) {
@@ -145,7 +145,7 @@ export function useOnboarding() {
     state.campus,
     state.primaryDeptId,
     state.interestDeptIds,
-    state.notificationsAccepted,
+    state.notificationChoice,
     state.seededPickerSelections,
     router,
     tabsConfig,
@@ -178,26 +178,26 @@ export function useOnboarding() {
 
   const ctaDisabled = (() => {
     switch (state.step) {
-      case 1: return state.campus === null;
-      case 2: return state.primaryDeptId === null;
-      case 3: return state.interestDeptIds.length === 0;
+      case ONBOARDING_STEP.campus: return state.campus === null;
+      case ONBOARDING_STEP.primaryDept: return state.primaryDeptId === null;
+      case ONBOARDING_STEP.interestDept: return state.interestDeptIds.length === 0;
       default: return false;
     }
   })();
 
   const ctaLabel = (() => {
     switch (state.step) {
-      case 5: return t('onboarding.notificationCta');
-      case 7: return t('onboarding.completionCta');
+      case ONBOARDING_STEP.notification: return t('onboarding.notificationCta');
+      case ONBOARDING_STEP.completion: return t('onboarding.completionCta');
       default: return t('onboarding.next');
     }
   })();
 
   const onCtaPress = (() => {
     switch (state.step) {
-      case 4: return handleSignIn;
-      case 5: return handleEnable;
-      case 7: return handleComplete;
+      case ONBOARDING_STEP.login: return handleSignIn;
+      case ONBOARDING_STEP.notification: return handleEnable;
+      case ONBOARDING_STEP.completion: return handleComplete;
       default: return handleNext;
     }
   })();

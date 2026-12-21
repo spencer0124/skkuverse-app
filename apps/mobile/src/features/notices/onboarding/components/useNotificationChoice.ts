@@ -78,8 +78,6 @@ export function useNotificationChoice({
 
   const decline = useCallback(() => {
     dispatch({ type: 'DECLINE_NOTIFICATIONS' });
-    dispatch({ type: 'NEXT' });
-    dispatch({ type: 'NEXT' });
   }, [dispatch]);
 
   const { handleEnable } = useEnableNotificationsFlow({

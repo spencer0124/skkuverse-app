@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type Dispatch } from 'react';
 import { BackHandler } from 'react-native';
 import { useRouter } from 'expo-router';
 import { logOnboardingStep } from '@/platform/analytics';
-import { STEP_KEYS } from '../onboarding.constants';
+import { ONBOARDING_STEP, STEP_KEYS } from '../onboarding.constants';
 import type { OnboardingAction, OnboardingStep } from '../onboarding.types';
 
 export function useWizardBack(step: OnboardingStep, dispatch: Dispatch<OnboardingAction>) {
@@ -15,8 +15,8 @@ export function useWizardBack(step: OnboardingStep, dispatch: Dispatch<Onboardin
         setShowExitDialog(false);
         return true;
       }
-      if (step === 7) return true;
-      if (step === 1) {
+      if (step === ONBOARDING_STEP.completion) return true;
+      if (step === ONBOARDING_STEP.campus) {
         setShowExitDialog(true);
         return true;
       }
@@ -28,7 +28,7 @@ export function useWizardBack(step: OnboardingStep, dispatch: Dispatch<Onboardin
 
   const handleBack = useCallback(() => {
     const key = STEP_KEYS[step];
-    if (step === 1) {
+    if (step === ONBOARDING_STEP.campus) {
       if (key) logOnboardingStep({ step: key, action: 'exit_cancel' });
       setShowExitDialog(true);
     } else {

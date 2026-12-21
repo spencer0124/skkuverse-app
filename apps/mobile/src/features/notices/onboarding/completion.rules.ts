@@ -1,3 +1,5 @@
+import type { NotificationChoice } from './onboarding.types';
+
 export type OnboardingCompletionDecision =
   | 'finalize'
   | 'seed-declined'
@@ -5,11 +7,11 @@ export type OnboardingCompletionDecision =
 
 export function decideOnboardingCompletion({
   uid,
-  notificationsAccepted,
+  notificationChoice,
 }: {
   uid: string | null | undefined;
-  notificationsAccepted: boolean | null;
+  notificationChoice: NotificationChoice;
 }): OnboardingCompletionDecision {
   if (!uid) return 'abort-no-uid';
-  return notificationsAccepted === true ? 'finalize' : 'seed-declined';
+  return notificationChoice === 'accepted' ? 'finalize' : 'seed-declined';
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, reducer } from './onboarding.rules';
+import { ONBOARDING_STEP } from './onboarding.constants';
 import type { OnboardingState, OnboardingStep } from './onboarding.types';
 
 function at(step: OnboardingStep, overrides: Partial<OnboardingState> = {}): OnboardingState {
@@ -36,20 +37,33 @@ describe('reducer — login step skip', () => {
 
 describe('reducer — declined-notifications skip', () => {
   it('PREV from 7 jumps to 5, bypassing the unseeded category page', () => {
-    const state = at(7, { notificationsAccepted: false });
+    const state = at(7, { notificationChoice: 'declined' });
     expect(reducer(state, { type: 'PREV' }).step).toBe(5);
   });
 
   it('PREV from 7 lands on 6 when notifications were accepted', () => {
-    const state = at(7, { notificationsAccepted: true });
+    const state = at(7, { notificationChoice: 'accepted' });
     expect(reducer(state, { type: 'PREV' }).step).toBe(6);
   });
 
   it('is not shadowed by the login skip — both can be active at once', () => {
-    const state = at(7, { notificationsAccepted: false, skipLogin: true });
+    const state = at(7, { notificationChoice: 'declined', skipLogin: true });
     const back = reducer(state, { type: 'PREV' });
     expect(back.step).toBe(5);
     expect(reducer(back, { type: 'PREV' }).step).toBe(3);
+  });
+});
+
+describe('reducer — declining notifications', () => {
+  it('records the choice and lands on completion, skipping the categories page', () => {
+    const next = reducer(at(ONBOARDING_STEP.notification), { type: 'DECLINE_NOTIFICATIONS' });
+    expect(next.notificationChoice).toBe('declined');
+    expect(next.step).toBe(ONBOARDING_STEP.completion);
+  });
+
+  it('PREV from the landing page returns to the notification page', () => {
+    const declined = reducer(at(ONBOARDING_STEP.notification), { type: 'DECLINE_NOTIFICATIONS' });
+    expect(reducer(declined, { type: 'PREV' }).step).toBe(ONBOARDING_STEP.notification);
   });
 });
 

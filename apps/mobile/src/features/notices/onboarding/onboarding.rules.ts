@@ -1,14 +1,15 @@
+import { ONBOARDING_STEP } from './onboarding.constants';
 import type { OnboardingAction, OnboardingState, OnboardingStep } from './onboarding.types';
 
 export const MAX_INTEREST_DEPTS = 4;
 
 export const initialState: OnboardingState = {
-  step: 1,
+  step: ONBOARDING_STEP.campus,
   campus: null,
   primaryDeptId: null,
   interestDeptIds: [],
   userName: null,
-  notificationsAccepted: null,
+  notificationChoice: 'unanswered',
   seededPickerSelections: null,
   skipLogin: false,
 };
@@ -55,24 +56,28 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
     case 'ACCEPT_NOTIFICATIONS':
       return {
         ...state,
-        notificationsAccepted: true,
+        notificationChoice: 'accepted',
         seededPickerSelections: action.pickerSelections,
       };
 
     case 'DECLINE_NOTIFICATIONS':
-      return { ...state, notificationsAccepted: false };
+      return { ...state, notificationChoice: 'declined', step: ONBOARDING_STEP.completion };
 
     case 'NEXT':
-      if (state.step >= 7) return state;
-      if (state.step === 3 && state.skipLogin) return { ...state, step: 5 };
+      if (state.step >= ONBOARDING_STEP.completion) return state;
+      if (state.step === ONBOARDING_STEP.interestDept && state.skipLogin) {
+        return { ...state, step: ONBOARDING_STEP.notification };
+      }
       return { ...state, step: (state.step + 1) as OnboardingStep };
 
     case 'PREV':
-      if (state.step <= 1) return state;
-      if (state.step === 7 && state.notificationsAccepted === false) {
-        return { ...state, step: 5 };
+      if (state.step <= ONBOARDING_STEP.campus) return state;
+      if (state.step === ONBOARDING_STEP.completion && state.notificationChoice === 'declined') {
+        return { ...state, step: ONBOARDING_STEP.notification };
       }
-      if (state.step === 5 && state.skipLogin) return { ...state, step: 3 };
+      if (state.step === ONBOARDING_STEP.notification && state.skipLogin) {
+        return { ...state, step: ONBOARDING_STEP.interestDept };
+      }
       return { ...state, step: (state.step - 1) as OnboardingStep };
 
     default:
