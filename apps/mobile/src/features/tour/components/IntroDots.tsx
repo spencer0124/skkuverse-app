@@ -7,8 +7,6 @@ interface Props {
   activeIndex: number;
 }
 
-// WHY: dots, not the SDS ProgressBar: the tour swipes both ways and a bar reads as irreversible
-// progress. The active dot widens, not only recolours, so a colour-blind reader sees the position.
 export function IntroDots({ count, activeIndex }: Props) {
   const styles = useStyles();
   const brandStyles = useBrandStyles();

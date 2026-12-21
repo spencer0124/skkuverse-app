@@ -16,7 +16,6 @@ export function CampusCard({ name, location, selected, onPress }: Props) {
   const brandStyles = useBrandStyles();
 
   return (
-    // WHY: the fill and outline show the selection, so a press only shrinks the card (PRESS-06).
     <Pressable
       bg={selected ? 'positiveWeak' : 'transparent'}
       feedback="scale"

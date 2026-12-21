@@ -6,7 +6,7 @@ import { isGameId } from '@/features/games/games.constants';
 import { useGamePage } from '@/features/games/useGameExposure';
 import { asEntrySource } from '@/platform/analytics.rules';
 
-// QUIRK(react-native-safe-area-context): a modal mounts in its own UIViewController and the root
+// A modal mounts in its own UIViewController and the root
 // SafeAreaProvider measures the root one, so its first paint loses the top inset. It re-mounts that
 // provider and the sheet provider, since a sheet portalled to the root provider draws under the modal.
 export default function GameRoute() {

@@ -1,4 +1,3 @@
-// WHY: pure, no runtime imports, so it loads under `node --test` as is.
 import type { Campus } from '@skkuverse/shared';
 
 export interface UserProfile {
@@ -8,14 +7,12 @@ export interface UserProfile {
 
 const CAMPUSES: readonly Campus[] = ['hssc', 'nsc'];
 
-// WHY: Hangul here means whole syllables only.
 export const NICKNAME_PATTERN = /^[가-힣a-zA-Z0-9_]{2,12}$/;
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 12;
 
 export type NicknameCheck = 'ok' | 'tooShort' | 'tooLong' | 'invalidChars';
 
-// WHY: NFC, since pasted text can carry Hangul as separate jamo.
 export function normalizeNickname(input: string): string {
   return input.normalize('NFC').trim();
 }
@@ -43,11 +40,6 @@ export function missingSteps(profile: UserProfile | null, opts: { requireNicknam
   return steps;
 }
 
-/**
- * WHY: offered only after the notices onboarding finished here, since before that
- * `preferredCampus` is the store's default; never saved unasked, because a remote
- * restore of that onboarding does not bring the campus back.
- */
 export function prefillFromDevice(settings: {
   onboardingCompleted: boolean;
   preferredCampus: Campus;

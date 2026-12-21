@@ -66,7 +66,6 @@ function LicenseRow({ item }: { item: LicenseEntry }) {
       </Txt>
       {url ? (
         <Pressable
-          // SEE: docs/reference/design-usage.md PRESS-08
           bg="transparent"
           feedback="color"
           style={styles.linkPress}

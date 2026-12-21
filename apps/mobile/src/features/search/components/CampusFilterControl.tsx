@@ -55,7 +55,6 @@ const useStyles = createThemedStyles(() => ({
     paddingHorizontal: SdsSpacing.x4,
     paddingVertical: SdsSpacing.x2,
   },
-  // WHY: x1 rather than the item's x2, so the fallback track stays near the 32pt native control it stands in for on iOS 26.
   item: {
     paddingVertical: SdsSpacing.x1,
   },

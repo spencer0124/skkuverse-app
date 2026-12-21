@@ -1,10 +1,3 @@
-/**
- * Expo config plugin: auto-set Xcode signing team on prebuild.
- *
- * Sets DEVELOPMENT_TEAM and CODE_SIGN_STYLE in every build configuration
- * of the main app target so `expo prebuild --clean` doesn't wipe the
- * signing settings.
- */
 const { withXcodeProject } = require("expo/config-plugins");
 
 const DEVELOPMENT_TEAM = "95HGXTX76L";

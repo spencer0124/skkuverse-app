@@ -1,10 +1,3 @@
-/**
- * Stops in search (ADR 0022 d4): one result per stop name, each pole a sub-row
- * told apart by its direction, matched on the names the server serves.
- * The stops are trimmed copies of production `GET /bus/stops` entries. The
- * stations are `GET /subway/stations` entries, one result each.
- */
-
 import { describe, it, expect } from 'vitest';
 import { t, tpl, type AppLanguage, type TranslationKey } from '@skkuverse/shared';
 import type { BusStop, BusStopRoute } from '@/features/transit/transit.types';
@@ -23,7 +16,6 @@ const HSSC_SHUTTLE = { ko: '인사캠 셔틀버스', en: 'HSSC Shuttle Bus', zh:
 const JONGNO_07 = { ko: '종로 07', en: 'Jongro 07', zh: '钟路 07' };
 const JONGNO_08 = { ko: '종로 08', en: 'Jongro 08', zh: '钟路 08' };
 
-/** A Jongno name: Korean in every language, as the server serves it. */
 const korean = (ko: string) => ({ ko, en: ko, zh: ko });
 
 function live(label: BusStopRoute['label'], towards: BusStopRoute['label'] | null, groupId = 'hssc'): BusStopRoute {
@@ -58,7 +50,6 @@ const HALL_600_TERMINAL = stop('seoul-01616', korean('600주년기념관'), [liv
 const HALL_600_SHUTTLE = stop('hssc-600th-hall', { ko: '600주년기념관', en: '600th Anniversary Hall', zh: '600th Anniversary Hall' }, [
   live(HSSC_SHUTTLE, { ko: '농구장', en: 'Basketball Court (Shuttle Bus Stop)', zh: 'Basketball Court (Shuttle Bus Stop)' }),
 ]);
-/** A campus shuttle drop-off: timetable routes only. */
 const N_CENTER = stop(
   'nsc-n-center',
   { ko: 'N센터 앞', en: 'N Center', zh: 'N Center' },
@@ -168,7 +159,7 @@ describe('searchStops', () => {
     ]);
   });
 
-  it('leaves out a stop served only by timetable shuttles, whose map entry ADR 0022 d6 defers', () => {
+  it('leaves out a stop served only by timetable shuttles', () => {
     expect(searchStops(ALL, 'N센터', 'ko')).toEqual([]);
   });
 
@@ -203,30 +194,24 @@ describe('searchStations', () => {
   const STATIONS = [SKKU, HYEHWA, GWANGGYO];
 
   it('finds nothing for an empty or blank query', () => {
-    // Act & Assert
     expect(searchStations(STATIONS, '')).toEqual([]);
     expect(searchStations(STATIONS, '  ')).toEqual([]);
   });
 
   it('finds a station by part of its title, one result per station', () => {
-    // Act & Assert
     expect(searchStations(STATIONS, '혜화')).toEqual([HYEHWA]);
   });
 
   it('matches the title as served, whatever case, spacing or punctuation the query uses', () => {
-    // Arrange: the English list, as the server answers Accept-Language en.
     const english = station('sungkyunkwan', 'Sungkyunkwan Univ. Station');
 
-    // Act & Assert
     expect(searchStations([english], 'sungkyunkwan univ')).toEqual([english]);
     expect(searchStations([HYEHWA], '혜 화역')).toEqual([HYEHWA]);
   });
 
   it('lists a title that starts with the query before one that only contains it, else in the served order', () => {
-    // Arrange
     const jungang = station('jungang', '중앙역');
 
-    // Act & Assert
     expect(searchStations([GWANGGYO, jungang], '중앙').map((s) => s.id)).toEqual(['jungang', 'gwanggyo-jungang']);
     expect(searchStations(STATIONS, '역').map((s) => s.id)).toEqual(['sungkyunkwan', 'hyehwa', 'gwanggyo-jungang']);
   });
@@ -246,12 +231,10 @@ describe('stationsOnCampus', () => {
   const ALL = [HYEHWA, JEONGJA, UNTAGGED];
 
   it('keeps every station under the all filter', () => {
-    // Act & Assert
     expect(stationsOnCampus(ALL, undefined)).toEqual(ALL);
   });
 
   it('keeps the stations of one campus, and one with no campus, which belongs to both', () => {
-    // Act & Assert
     expect(stationsOnCampus(ALL, 'hssc')).toEqual([HYEHWA, UNTAGGED]);
     expect(stationsOnCampus(ALL, 'nsc')).toEqual([JEONGJA, UNTAGGED]);
   });
@@ -269,20 +252,16 @@ describe('toCampusCounts', () => {
   });
 
   it('adds the buildings, spaces, stops and stations of each campus to its tab', () => {
-    // Arrange
     const stops = [name('hssc-gate', 'hssc'), name('nsc-gate', 'nsc')];
     const stations = [station('hyehwa', 'hssc'), station('jeongja', 'nsc')];
 
-    // Act & Assert
     expect(toCampusCounts(counts, stops, stations)).toEqual({ total: 11, hssc: 7, nsc: 4 });
   });
 
   it('counts a station with no campus on both tabs, and a stop with no campus in the total only', () => {
-    // Arrange
     const stops = [name('jongno', null)];
     const stations = [station('untagged', null)];
 
-    // Act & Assert
     expect(toCampusCounts(counts, stops, stations)).toEqual({ total: 9, hssc: 6, nsc: 3 });
   });
 });
@@ -292,7 +271,6 @@ describe('toDirectionLabel', () => {
     [(key: TranslationKey) => t(lang, key), (key: TranslationKey, ...args: (string | number)[]) => tpl(lang, key, ...args)] as const;
 
   it("names each direction a pole serves, and a line's last station as the terminal", () => {
-    // Act & Assert
     expect(toDirectionLabel([{ kind: 'towards', name: '혜화동로터리' }, { kind: 'terminal' }], ...inLanguage('ko'))).toBe(
       '혜화동로터리 방면 · 종점',
     );
@@ -304,14 +282,12 @@ describe('dividedSections', () => {
   const none = { buildings: false, stops: false, stations: false, spaces: false };
 
   it('draws no divider above the first section shown, whichever it is', () => {
-    // Act & Assert
     expect(dividedSections({ ...none, spaces: true }).spaces).toBe(false);
     expect(dividedSections({ ...none, stations: true, spaces: true }).stations).toBe(false);
     expect(dividedSections({ ...none, buildings: true }).buildings).toBe(false);
   });
 
   it('divides every later section from the one shown above it', () => {
-    // Act & Assert
     const stopsAndSpaces = dividedSections({ ...none, stops: true, spaces: true });
     expect([stopsAndSpaces.stops, stopsAndSpaces.spaces]).toEqual([false, true]);
     expect(dividedSections({ buildings: true, stops: true, stations: true, spaces: true })).toEqual({

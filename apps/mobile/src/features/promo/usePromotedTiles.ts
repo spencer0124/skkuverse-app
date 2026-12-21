@@ -20,7 +20,6 @@ export function usePromotedTiles(gameIds: readonly GameId[]) {
   const headerHeight = useHeaderHeight();
   const tabBarInset = useTabBarInset();
   const safeBottom = useSafeAreaInsets().bottom;
-  // WHY: one ref per promoted game for the screen's life, so a tile keeps its ref across renders.
   const [refs] = useState(() => new Map(PROMOTED_PAGE_GAMES.map((id) => [id, createRef<View>()])));
 
   const shown = useMemo(() => PROMOTED_PAGE_GAMES.filter((id) => gameIds.includes(id)), [gameIds]);
@@ -31,7 +30,6 @@ export function usePromotedTiles(gameIds: readonly GameId[]) {
     }),
     [shown, refs],
   );
-  // WHY: the native tab bar provides no inset, so the home indicator's band stands in for it.
   usePromoImpressions(entries, { top: headerHeight, bottomInset: Math.max(tabBarInset, safeBottom) });
 
   const tileOf = useCallback(

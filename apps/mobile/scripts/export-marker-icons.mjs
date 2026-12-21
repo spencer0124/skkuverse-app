@@ -1,24 +1,9 @@
 #!/usr/bin/env node
-/**
- * Bakes a task's marker images (the stop pin, the zoomed-out stop dot, the focused stop's teardrop,
- * the direction label's box) and the building circles badged with a count to PNG at @1x/@2x/@3x, from the geometry the
- * renderer draws them at (marker.constants.ts).
- *
- * The pins are black with a white ring and a white bus glyph: Naver's tint
- * blends, so black takes the tint and white stays white (the marker-dot.png
- * precedent), and one image serves any stop colour. The box is drawn
- * untinted, in its own colours.
- *
- * Run from any cwd; paths resolve relative to this file:
- *   node apps/mobile/scripts/export-marker-icons.mjs
- */
 
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// Both files import nothing, so Node loads them as-is (type stripping, on by
-// default from Node 22.18; .nvmrc pins 22).
 import { SdsColors, SdsPalette } from '../../../packages/shared/src/tokens/colors.ts';
 import { BUS_STOP_DOT, BUS_STOP_PIN, LABEL_BOX, ROUTE_STOP_DOT, BADGED_CIRCLE } from '../src/features/map/components/canvas/marker.constants.ts';
 
@@ -28,13 +13,11 @@ const OUT_DIR = resolve(__dirname, '../assets/images');
 
 const RING = 1.5;
 const GLYPH_SHARE = 0.6;
-/** The step nearest the reference box's border; baked, since the box is never tinted. */
 const BOX_BORDER = SdsColors.grey500;
 
 const busSvg = readFileSync(resolve(REPO_ROOT, 'node_modules/@phosphor-icons/core/assets/fill/bus-fill.svg'), 'utf-8');
 const BUS_PATH = busSvg.match(/<path d="([^"]+)"/)[1];
 
-/** The bus glyph, white, `size` across its 256 viewBox, centred on (cx, cy). */
 function glyph(cx, cy, size) {
   const scale = size / 256;
   return `<path fill="#FFFFFF" transform="translate(${cx - size / 2} ${cy - size / 2}) scale(${scale})" d="${BUS_PATH}"/>`;
@@ -57,7 +40,6 @@ function busStopDot() {
   );
 }
 
-/** A zoomed-out stop: a black disc in a white ring, no glyph, tinted to the route's colour. */
 function routeStopDot() {
   const { disc, ring, canvas } = ROUTE_STOP_DOT;
   const c = canvas / 2;
@@ -75,10 +57,7 @@ function busStopPin() {
   const cx = width / 2;
   const r = 16;
   const cy = r + 2;
-  // The black tip stops a ring's width short of the canvas, so the white
-  // ring's round tip lands on the bottom edge, where the anchor (y = 1) is.
   const tipY = height - RING;
-  // The tail runs along the two tangents from the tip to the head.
   const d = tipY - cy;
   const cos = r / d;
   const sin = Math.sqrt(1 - cos * cos);
@@ -95,7 +74,6 @@ function busStopPin() {
 
 function labelBox() {
   const { bakedWidth, height, radius, border } = LABEL_BOX;
-  // Inset by half the stroke, so the whole border lies inside the canvas.
   const inset = border / 2;
   return svg(
     bakedWidth,
@@ -104,13 +82,6 @@ function labelBox() {
   );
 }
 
-/**
- * A building circle with a count badge at its top-right, on a square canvas
- * centred on the circle. Baked in its colours, never tinted: the SDK's tint
- * adds to every pixel and would turn the red orange. The fill is the light
- * value of `bg.dataBrand` (pine 700) and the badge `bg.criticalSolid`'s (red
- * 700); a dark scheme's circle stays light-scheme green.
- */
 function badgedCircle(text) {
   const { circle, canvas, badge, ring, offset, textSize } = BADGED_CIRCLE;
   const c = canvas / 2;

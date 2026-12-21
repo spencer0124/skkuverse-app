@@ -10,10 +10,6 @@ export interface PromoEntry {
 }
 
 export interface PromoCreative {
-  /**
-   * WHY: a string, not a union, because the list moves to a server config and
-   * old builds must read ids they never shipped.
-   */
   id: string;
   emoji: string;
   titleKey: TranslationKey;
@@ -22,7 +18,6 @@ export interface PromoCreative {
   target: GameId;
 }
 
-/** WHY: a type alias, since `track` takes a record and only an alias is assignable to one. */
 export type PromoParams = {
   slot: PromoSlot;
   creative_id: string;

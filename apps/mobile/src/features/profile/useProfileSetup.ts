@@ -47,7 +47,6 @@ export function useProfileSetup(requireNickname: boolean) {
   const uid = useAuthStore((s) => s.uid);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-  // WHY: at mount, while the loader shows, so the preload's hidden field cannot take focus from the autofocused nickname field.
   useEffect(() => {
     KeyboardController.preload();
   }, []);
@@ -83,7 +82,6 @@ export function useSetupFlow({ uid, profile, steps }: { uid: string; profile: Us
     }),
   );
   const [saving, setSaving] = useState(false);
-  // WHY: guards every way out (CTA, skip, keyboard return, back) during a save, so the screen closes once.
   const busy = useRef(false);
 
   const isFirst = s.current === s.steps[0];
@@ -96,7 +94,6 @@ export function useSetupFlow({ uid, profile, steps }: { uid: string; profile: Us
       Alert.alert(t(session.messageKey));
       return;
     }
-    // WHY: another uid signed in meanwhile has its own profile, so close rather than write under it.
     if (session.uid !== uid) {
       router.back();
       return;
@@ -104,7 +101,7 @@ export function useSetupFlow({ uid, profile, steps }: { uid: string; profile: Us
     busy.current = true;
     setSaving(true);
     try {
-      // WHY: a write only resolves when the server answers, never offline, and a spinner must not trap the player.
+      // A write only resolves when the server answers, never offline, and a spinner must not trap the player.
       await withTimeout(withRetry(() => saveProfile(uid, answers)), SAVE_TIMEOUT_MS);
       router.back();
     } catch (err) {
@@ -120,7 +117,6 @@ export function useSetupFlow({ uid, profile, steps }: { uid: string; profile: Us
     // eslint-disable-next-line react-hooks/exhaustive-deps -- checks once, on mount: nothing to ask closes the screen
   }, []);
 
-  // WHY: the move that would finish the flow saves instead, so a failed save leaves the player on the last question.
   const advance = (action: SetupAction) => {
     if (busy.current) return;
     const nextState = setupReducer(s, action);

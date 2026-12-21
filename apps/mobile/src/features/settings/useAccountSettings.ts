@@ -29,7 +29,6 @@ export function useAccountSettings() {
 
   const handleProceedToFeedback = useCallback(() => {
     setShowDeleteDialog(false);
-    // WHY: present must run after the dialog unmounts, which `open` false does synchronously; one frame suffices.
     requestAnimationFrame(() => {
       feedbackSheetRef.current?.present?.();
     });
@@ -41,8 +40,6 @@ export function useAccountSettings() {
       try {
         await deleteAccount(feedback);
         feedbackSheetRef.current?.dismiss?.();
-        // WHY: the notices onboarding gate renders because the anonymous re-sign-in set
-        // isAnonymous and resetUserScopedState() cleared onboardingCompleted.
         router.replace('/(tabs)/notices');
       } catch {
         Alert.alert(

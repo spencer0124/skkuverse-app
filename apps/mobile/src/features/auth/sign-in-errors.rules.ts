@@ -32,7 +32,6 @@ export class GoogleAuthError extends Error {
 
 export type AuthFailureClass = 'network' | 'app_check' | 'quota' | 'user_cancel' | 'fatal' | 'transient';
 
-/** WHY: the anonymous path never has a sheet to cancel. */
 export type AnonFailureClass = Exclude<AuthFailureClass, 'user_cancel'>;
 
 export interface AnonFailure {
@@ -41,7 +40,7 @@ export interface AnonFailure {
   code?: string;
 }
 
-// QUIRK(google-signin): Android's SIGN_IN_CURRENTLY_IN_PROGRESS arrives raw, not as IN_PROGRESS.
+// Android's SIGN_IN_CURRENTLY_IN_PROGRESS arrives raw, not as IN_PROGRESS.
 const GOOGLE_IN_PROGRESS_CODES = new Set(['12502']);
 
 export type NativeStatusCodes = {
@@ -50,21 +49,16 @@ export type NativeStatusCodes = {
   PLAY_SERVICES_NOT_AVAILABLE: string;
 };
 
-// QUIRK(google-signin): '7' is Android's CommonStatusCodes.NETWORK_ERROR; the negative iOS NSURLError
-// codes come only from the profile fetch, since iOS reports AppAuth's network error as -5, a cancel.
 const GOOGLE_NETWORK_CODES = new Set(['7', '-1001', '-1003', '-1004', '-1005', '-1009', '-1020']);
 
-// QUIRK(firebase): an Android failure that is not a FirebaseNetworkException arrives as `auth/unknown`,
-// so some offline sign-ins still read as UNKNOWN.
 const FIREBASE_NETWORK_CODE = 'auth/network-request-failed';
 const FIREBASE_QUOTA_CODES = new Set(['auth/too-many-requests', 'auth/quota-exceeded']);
-// QUIRK(firebase): the code documented for a refused token, and the text iOS puts in
+// The code documented for a refused token, and the text iOS puts in
 // `auth/internal-error` (17999) instead.
 const APP_CHECK_INVALID_CODE = 'auth/firebase-app-check-token-is-invalid';
 const APP_CHECK_INVALID_TEXT = /App Check token is invalid/i;
 
 const FIREBASE_CODES: Record<string, { code: GoogleSignInErrorCode; report: boolean }> = {
-  // WHY: reported on purpose: this is the row that says a quota is biting.
   'auth/too-many-requests': { code: 'TOO_MANY_REQUESTS', report: true },
   'auth/quota-exceeded': { code: 'TOO_MANY_REQUESTS', report: true },
   'auth/user-disabled': { code: 'ACCOUNT_UNAVAILABLE', report: true },
@@ -113,12 +107,10 @@ export function appCheckSignInCode(kind: AppCheckFailureKind | 'bounded'): Googl
 
 export interface SignInClassification {
   code: GoogleSignInErrorCode;
-  /** WHY: a dismissed sheet, a double tap or a dead network is the student's situation, not a defect. */
   report: boolean;
   appCheck?: SignInAppCheck;
 }
 
-/** QUIRK(firebase): under App Check enforcement a failed probe is what Auth answers, so it makes the failure App Check's. */
 export function classifySignInError(
   err: unknown,
   statusCodes: NativeStatusCodes,
@@ -183,20 +175,14 @@ export function signInErrorClass(code: GoogleSignInErrorCode): AuthFailureClass 
 }
 
 const SIGN_IN_INSTEAD_OF_LINK = new Set([
-  // WHY: a returning student whose reinstall or sign-out left a fresh anonymous user; signing into
-  // their account is the intended outcome.
   'auth/credential-already-in-use',
   'auth/email-already-in-use',
-  // WHY: the anonymous user is gone or unusable on the server, so a plain sign-in loses nothing, and
-  // refusing would leave the dead user in place and fail every retry.
   'auth/user-not-found',
   'auth/user-disabled',
   'auth/user-token-expired',
   'auth/invalid-user-token',
 ]);
 
-// WHY: any other failure, offline above all, must not fall through: a sign-in that then succeeds for
-// a Google identity with no account mints a new uid and abandons a live anonymous one.
 export function shouldSignInInsteadOfLink(err: unknown): boolean {
   const code = codeOf(err);
   return code !== null && SIGN_IN_INSTEAD_OF_LINK.has(code);
@@ -214,8 +200,6 @@ export type SignInErrorMessageKey =
   | 'auth.deviceUnsupportedIos'
   | 'auth.unknownError';
 
-// WHY: the button stays enabled for every code, since Play services may be updated meanwhile. The
-// device-unsupported fix is Play services on Android and the app itself on iOS.
 export function signInErrorMessageKey(code: GoogleSignInErrorCode, os: 'ios' | 'android'): SignInErrorMessageKey | null {
   switch (code) {
     case 'CANCELLED':

@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Exports Phosphor SVGs to PNG assets for iOS NativeTabs.
- *
- * Phosphor ships outline (regular) + filled (fill) variants natively as
- * separate SVG files designed by hand — no string manipulation needed.
- * iOS NativeTabs Icon `src={{ default, selected }}` maps to these two PNGs.
- *
- * Colors are baked at export time (inactive = gray, active = dark) so the
- * visual is correct regardless of how iOS UITabBarItem rendering mode treats
- * the asset (template tint vs original).
- *
- * Run from any cwd — paths resolve relative to this file:
- *   node apps/mobile/scripts/export-tab-icons.mjs
- */
 
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,12 +10,6 @@ const REPO_ROOT = resolve(__dirname, '../../..');
 const PHOSPHOR_ASSETS = resolve(REPO_ROOT, 'node_modules/@phosphor-icons/core/assets');
 const OUT_DIR = resolve(__dirname, '../assets/tab-icons');
 
-// File prefix → Phosphor source name (filename minus extension).
-// Prefix is icon-shape based (not route name) for naming consistency.
-// Mirrors TAB_GLYPHS in apps/mobile/src/bootstrap/tab-icons.constants.ts,
-// scale included: a glyph that draws larger than its neighbours (the bus,
-// whose ink box is a third wider) is shrunk inside its slot by widening the
-// SVG's viewBox, so the PNG canvas stays the slot's size.
 const ICONS = [
   { tab: 'squares-four', phosphor: 'squares-four', scale: 1 },
   { tab: 'megaphone-simple', phosphor: 'megaphone-simple', scale: 1 },
@@ -37,10 +17,8 @@ const ICONS = [
   { tab: 'bus', phosphor: 'bus', scale: 0.86 },
 ];
 
-/** Phosphor's glyphs are drawn on a 256-unit box. */
 const PHOSPHOR_BOX = 256;
 
-/** Widens the viewBox so the glyph fills `scale` of the canvas, centred. */
 function scaledViewBox(svg, scale) {
   if (scale === 1) return svg;
   const box = PHOSPHOR_BOX / scale;

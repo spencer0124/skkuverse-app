@@ -15,14 +15,9 @@ const MAP_SHOT = require('../../../assets/images/screenshots/eskara-map.jpg');
 const NOTICE_SHOT = require('../../../assets/images/screenshots/notice-detail.jpg');
 
 interface Props {
-  /** WHY: the only exit, since the caller marks `seen.intro` here; hardware back never dismisses. */
   onDone: () => void;
 }
 
-/**
- * WHY: a branch of `InitGate` that replaces `children`, never a route, so nothing mounts behind it and it is
- * no deep-link surface.
- */
 export function IntroScreen({ onDone }: Props) {
   const styles = useStyles();
   const { t } = useT();
@@ -44,7 +39,6 @@ export function IntroScreen({ onDone }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <IntroDots count={pageCount} activeIndex={index} />
 
-      {/* WHY: not a pager library, a native dependency that would need a prebuild and a runtimeVersion bump. */}
       <ScrollView
         ref={scrollRef}
         horizontal

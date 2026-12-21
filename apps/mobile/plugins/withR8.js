@@ -1,21 +1,14 @@
-/**
- * Expo config plugin: build settings R8 needs, beyond expo-build-properties.
- *
- * Google Play requires R8 obfuscation, optimization and shrinking of at least
- * 25% each from 2027-02-15, read from the bundle's r8.json.
- * https://support.google.com/googleplay/android-developer/answer/18852573
- *
- * - AGP 8.12.3: React Native pins 8.12.0, whose R8 (8.12.14) writes r8.json
- *   statistics that Play ignores; 8.12.3 ships R8 8.12.22.
- *   https://developer.android.com/topic/performance/vitals/code-optimization
- * - proguard-android-optimize.txt: the default proguard-android.txt sets
- *   -dontoptimize, so Play would read 0% optimization.
- * - A 4 GB Gradle heap: R8 runs inside the Gradle daemon and runs out of memory
- *   at the template's 2 GB.
- *
- * Drop the AGP line once React Native pins 8.12.3 or later, and the ProGuard
- * line once the Expo template uses the optimize file (SDK 58).
- */
+// Google Play requires R8 obfuscation, optimization and shrinking of at least
+// 25% each from 2027-02-15, read from the bundle's r8.json.
+// https://support.google.com/googleplay/android-developer/answer/18852573
+//
+// - AGP 8.12.3: React Native pins 8.12.0, whose R8 (8.12.14) writes r8.json
+//   statistics that Play ignores; 8.12.3 ships R8 8.12.22.
+//   https://developer.android.com/topic/performance/vitals/code-optimization
+// - proguard-android-optimize.txt: the default proguard-android.txt sets
+//   -dontoptimize, so Play would read 0% optimization.
+// - A 4 GB Gradle heap: R8 runs inside the Gradle daemon and runs out of memory
+//   at the template's 2 GB.
 const {
   withAppBuildGradle,
   withGradleProperties,

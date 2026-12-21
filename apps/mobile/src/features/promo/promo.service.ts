@@ -5,10 +5,6 @@ import { markTabSwitch, track } from '@/platform/analytics';
 import { toPromoEntrySource, toPromoLink, toPromoParams } from './promo.rules';
 import type { PromoCreative, PromoSlot } from './promo.types';
 
-/**
- * WHY: one push after the tab switch, drained by the root layout's pending-link
- * consumer, never two that race; back from the game lands on the mini-app tab.
- */
 export function openPromoCreative(slot: PromoSlot, creative: PromoCreative): void {
   track('promo_tap', toPromoParams(slot, creative));
   markTabSwitch('home', 'promo');

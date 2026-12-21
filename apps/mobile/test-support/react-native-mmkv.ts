@@ -1,5 +1,3 @@
-// An in-memory react-native-mmkv for vitest (apps/mobile/vitest.config.ts):
-// the subset of the v4 MMKV interface the app uses, one store per id.
 const stores = new Map<string, Map<string, string>>();
 
 export function createMMKV({ id }: { id: string }) {
@@ -17,7 +15,6 @@ export function createMMKV({ id }: { id: string }) {
   };
 }
 
-/** Empties every store; call it in `beforeEach`. */
 export function resetMMKV(): void {
   for (const store of stores.values()) store.clear();
 }

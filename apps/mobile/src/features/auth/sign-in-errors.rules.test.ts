@@ -15,7 +15,6 @@ import {
   type GoogleSignInErrorCode,
 } from './sign-in-errors.rules';
 
-// Android's values; the classifier compares whatever the native module hands it.
 const statusCodes = {
   SIGN_IN_CANCELLED: '12501',
   IN_PROGRESS: 'ASYNC_OP_IN_PROGRESS',
@@ -23,7 +22,6 @@ const statusCodes = {
 };
 const withCode = (code: string | number, message = String(code)) => Object.assign(new Error(message), { code });
 
-// What iOS reports for a refused App Check token under enforcement (17999).
 const IOS_APP_CHECK_REFUSAL = withCode(
   'auth/internal-error',
   '[auth/internal-error] An internal error has occurred, print and inspect the error details for more information. Firebase App Check token is invalid.',
@@ -98,9 +96,7 @@ describe('classifySignInError', () => {
   });
 
   test('a GoogleAuthError thrown for a failed probe carries the probe through, unreported', () => {
-    // Arrange
     const thrown = new GoogleAuthError('APP_CHECK_THROTTLED', { kind: 'throttled', code: '-8' });
-    // Act & Assert
     expect(classifySignInError(thrown, statusCodes, probeFailed('throttled', '-8'))).toStrictEqual({
       code: 'APP_CHECK_THROTTLED',
       report: false,
@@ -246,15 +242,12 @@ describe('shouldSignInInsteadOfLink', () => {
     expect(shouldSignInInsteadOfLink(withCode('auth/email-already-in-use'))).toBe(true);
   });
 
-  // Refusing would keep the dead anonymous user and fail every retry.
   test('the anonymous user is gone or unusable', () => {
     for (const code of ['auth/user-not-found', 'auth/user-disabled', 'auth/user-token-expired', 'auth/invalid-user-token']) {
       expect(shouldSignInInsteadOfLink(withCode(code)), code).toBe(true);
     }
   });
 
-  // Falling through on these would sign a new student into a fresh uid and
-  // abandon the anonymous one.
   test('a transient or unrelated link failure does not fall back', () => {
     for (const code of ['auth/network-request-failed', 'auth/too-many-requests', 'auth/internal-error']) {
       expect(shouldSignInInsteadOfLink(withCode(code)), code).toBe(false);

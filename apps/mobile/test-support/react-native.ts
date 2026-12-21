@@ -1,7 +1,3 @@
-// A stand-in for react-native under vitest (apps/mobile/vitest.config.ts):
-// Node cannot parse the real package (Flow), and the modules a test loads only
-// read `Platform` and `AppState` at module scope. A test that needs more renders
-// nothing here.
 export const Platform = {
   OS: 'ios' as const,
   Version: '26.0',

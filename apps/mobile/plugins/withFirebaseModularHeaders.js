@@ -1,14 +1,7 @@
-/**
- * Expo config plugin: fix Firebase modular header issues on iOS.
- *
- * Fixes:
- * 1. "include of non-modular header inside framework module 'RNFBApp'"
- * 2. "declaration of 'RCTBridgeModule' must be imported from module
- *    'RNFBApp.RNFBAppModule'" (Crashlytics + New Arch + static frameworks)
- *
- * Applied in the Podfile post_install hook because errors originate in
- * CocoaPods targets which have their own build configurations.
- */
+// Fixes:
+// 1. "include of non-modular header inside framework module 'RNFBApp'"
+// 2. "declaration of 'RCTBridgeModule' must be imported from module
+//    'RNFBApp.RNFBAppModule'" (Crashlytics + New Arch + static frameworks)
 const { withDangerousMod } = require("expo/config-plugins");
 const fs = require("fs");
 const path = require("path");
@@ -23,7 +16,6 @@ module.exports = function withFirebaseModularHeaders(config) {
       );
       let podfile = fs.readFileSync(podfilePath, "utf8");
 
-      // 1. Set $RNFirebaseAsStaticFramework before targets
       const staticFrameworkSnippet = `$RNFirebaseAsStaticFramework = true\n`;
       if (!podfile.includes("$RNFirebaseAsStaticFramework")) {
         podfile = podfile.replace(
@@ -32,7 +24,6 @@ module.exports = function withFirebaseModularHeaders(config) {
         );
       }
 
-      // 2. Inject into post_install hook
       const snippet = `
     # [withFirebaseModularHeaders] Fix Firebase + New Architecture modular header issues
     installer.pods_project.build_configurations.each do |config|
@@ -51,7 +42,6 @@ module.exports = function withFirebaseModularHeaders(config) {
       end
     end`;
 
-      // Insert after post_install opening
       if (podfile.includes("post_install do |installer|")) {
         podfile = podfile.replace(
           /post_install do \|installer\|/,

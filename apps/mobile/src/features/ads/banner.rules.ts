@@ -5,7 +5,7 @@ interface Screen {
   height: number;
 }
 
-/** EVIDENCE: the formula compiled into play-services-ads-api 25.6.0 for the standard anchored adaptive size, in dp. */
+/** The formula compiled into play-services-ads-api 25.6.0 for the standard anchored adaptive size, in dp. */
 function androidAnchoredHeight(screen: Screen): number {
   const width = Math.floor(screen.width);
   const cap = Math.min(90, Math.round(screen.height * 0.15));
@@ -18,7 +18,6 @@ function androidAnchoredHeight(screen: Screen): number {
   return Math.max(50, Math.min(height, cap));
 }
 
-/** WHY: the slot is reserved before load at the height the SDK will ask for, so nothing shifts when the ad arrives. */
 export function bannerSlotHeight(os: typeof Platform.OS, screen: Screen): number {
   if (os === 'android') return androidAnchoredHeight(screen);
   if (screen.width <= 400) return 50;

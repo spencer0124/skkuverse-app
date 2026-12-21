@@ -1,10 +1,6 @@
 import type { GameId } from '@/features/games/games.constants';
 import type { PromoCreative } from './promo.types';
 
-/**
- * EVIDENCE: the AdMob review found `game_revive` the only inventory with a yield,
- * and only wave-run and suika-game revive; `decidePromoCreative` drops any other target.
- */
 export const PROMO_CREATIVES: readonly PromoCreative[] = [
   {
     id: 'wave-run',

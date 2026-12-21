@@ -29,7 +29,6 @@ const BLUR_BANDS = [
   { bottom: 0.66, intensity: 6 },
 ];
 
-// WHY: dark-only scheme; what sits on a photo (play marks, back arrow, scrim) is static.
 export function VideoGalleryScreen() {
   return (
     <ColorSchemeProvider colorMode="dark-only">
@@ -96,7 +95,7 @@ function VideoGallery() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { height: heroHeight }]}>
           <Image source={SHOW.hero} style={StyleSheet.absoluteFill} contentFit="cover" />
-          {/* QUIRK(ios): MaskedView+BlurView does not backdrop-blur, so blur bands stack. */}
+          {/* MaskedView+BlurView does not backdrop-blur, so blur bands stack. */}
           {BLUR_BANDS.map((b, i) => (
             <BlurView
               key={i}
@@ -128,7 +127,6 @@ function VideoGallery() {
             </Pressable>
           </View>
         </View>
-        {/* SEE: docs/reference/design-usage.md PRESS-08 */}
         <Pressable bg="transparent" feedback="color" style={styles.descWrap} onPress={() => setDescExpanded(e => !e)}>
           <Txt typography="t4" color="neutralMuted" numberOfLines={descExpanded ? undefined : 3}>
             {SHOW.description}

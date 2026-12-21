@@ -1,9 +1,6 @@
 import ExpoModulesCore
 import MetricKit
 
-/// WHY: it hands a report over as the system wrote it and reads nothing inside it, so what the app
-/// extracts changes over the air and only a new kind of report needs a store build.
-/// SEE: docs/explanation/diagnostics.md
 public final class DiagnosticsModule: Module {
   private var subscriber: MetricKitSubscriber?
 
@@ -12,7 +9,6 @@ public final class DiagnosticsModule: Module {
 
     Events("onReport")
 
-    // WHY: the system keeps undelivered reports, so subscribing after launch loses none.
     OnStartObserving("onReport") {
       let subscriber = MetricKitSubscriber { [weak self] report in
         self?.sendEvent("onReport", report)
@@ -20,8 +16,6 @@ public final class DiagnosticsModule: Module {
       self.subscriber = subscriber
       let manager = MXMetricManager.shared
       manager.add(subscriber)
-      // QUIRK(ios): after a JavaScript reload this process has already been handed its reports, and no
-      // document says a second subscriber gets them again. JavaScript drops the repeats.
       subscriber.didReceive(manager.pastPayloads)
       subscriber.didReceive(manager.pastDiagnosticPayloads)
     }
@@ -46,7 +40,6 @@ public final class DiagnosticsModule: Module {
   }
 }
 
-/// QUIRK(ios): MXMetricManager holds its subscribers weakly, so the module keeps this one alive.
 private final class MetricKitSubscriber: NSObject, MXMetricManagerSubscriber {
   private let onReport: ([String: Any]) -> Void
 
@@ -66,7 +59,6 @@ private final class MetricKitSubscriber: NSObject, MXMetricManagerSubscriber {
     }
   }
 
-  /// QUIRK(ios): the JSON writes its two timestamps in local time with no zone, so the window travels beside it.
   private func deliver(_ kind: String, _ from: Date, _ to: Date, _ json: Data) {
     onReport([
       "kind": kind,

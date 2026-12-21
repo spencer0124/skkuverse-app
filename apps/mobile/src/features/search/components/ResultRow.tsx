@@ -5,7 +5,6 @@ import { Badge, Pressable, Txt, createThemedStyles } from '@skkuverse/sds';
 
 export const RESULT_MARK_SIZE = 40;
 
-// WHY: one inset for every row in the results, so they keep one alignment (LIST-03).
 export const RESULT_ROW_INSET = {
   paddingHorizontal: SdsSpacing.gutter,
   paddingVertical: SdsSpacing.x3,
@@ -62,7 +61,6 @@ export function ResultRow({ mark, title, subtitle, code, onPress }: ResultRowPro
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
-  // WHY: a full-width row, so the surface turns and the content shrinks (PRESS-10).
   row: RESULT_ROW_INSET,
   rowContent: {
     flexDirection: 'row',

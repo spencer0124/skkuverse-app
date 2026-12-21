@@ -17,14 +17,14 @@ export function AdaptiveBanner({ unitId }: { unitId: string }) {
   const [opacity] = useState(() => new Animated.Value(0));
   const adsReady = useAdsReady();
 
-  // QUIRK(ios): the banner's WKWebView can suspend in the background, so a foreground reloads it.
+  // The banner's WKWebView can suspend in the background, so a foreground reloads it.
   useForeground(() => {
     Platform.OS === 'ios' && bannerRef.current?.load();
   });
 
   const handleAdLoaded = useCallback(
     (dimensions: { width: number; height: number }) => {
-      // QUIRK(google-mobile-ads): Android converts whole pixels back to dp, so a 61 dp banner can report 60.95.
+      // Android converts whole pixels back to dp, so a 61 dp banner can report 60.95.
       const height = Math.round(dimensions.height);
       if (height && height !== bannerHeight) setBannerHeight(height);
       Animated.timing(opacity, {

@@ -10,9 +10,7 @@ export type ProfileState =
 
 const SIGNED_OUT: ProfileState = { status: 'ready', profile: null };
 
-/** WHY: live rather than fetched, so whoever asked for the separate setup route sees its answer when it closes. */
 export function useUserProfile(uid: string | null): ProfileState {
-  // WHY: keyed by uid, so the render right after a sign-in never shows the previous account's answer.
   const [state, setState] = useState<{ uid: string | null; value: ProfileState }>({
     uid: null,
     value: SIGNED_OUT,
@@ -30,7 +28,6 @@ export function useUserProfile(uid: string | null): ProfileState {
     );
   }, [uid]);
 
-  // WHY: signed out is answered here, not written into state by the effect, so it holds from the render the uid goes away.
   if (!uid) return SIGNED_OUT;
   return state.uid === uid ? state.value : { status: 'loading' };
 }

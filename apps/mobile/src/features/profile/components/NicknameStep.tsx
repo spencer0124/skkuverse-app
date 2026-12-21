@@ -12,7 +12,6 @@ interface Props {
 export function NicknameStep({ value, onChange, onSubmit }: Props) {
   const { t } = useT();
   const check = validateNickname(value);
-  // WHY: too short and a lone jamo (a syllable still being typed) are not errors; a stray character is wrong whatever comes next.
   const stray = /[^가-힣a-zA-Z0-9_ㄱ-ㅎㅏ-ㅣ]/.test(value.normalize('NFC').trim());
   const composing = /[ㄱ-ㅎㅏ-ㅣ]/.test(value);
   const error =

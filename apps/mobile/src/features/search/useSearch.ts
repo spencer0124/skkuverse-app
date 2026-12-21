@@ -31,7 +31,6 @@ const NO_STOPS: StopNameResult[] = [];
 const NO_STATIONS: SubwayStation[] = [];
 const ALL_EXPANDED: Record<SearchSection, boolean> = { buildings: true, stops: true, stations: true, spaces: true };
 
-// WHY: `listsStops` and `opensBeneath` are decided where the screen is composed; a shell without a stop or station sheet lists and fetches neither.
 export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; opensBeneath: boolean }) {
   const router = useRouter();
   const lang = useSettingsStore((s) => s.appLanguage);
@@ -45,7 +44,6 @@ export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; o
   const [campusFilter, setCampusFilter] = useState<CampusFilter>('all');
   const campus = campusFilter === 'all' ? undefined : campusFilter;
   const { data } = useSearchBuildings(debouncedQuery, campus);
-  // WHY: unfiltered, for the per-campus tab badges; under 'all' it shares the query key, so no extra request.
   const { data: countData } = useSearchBuildings(debouncedQuery, undefined);
   const lastLoggedQuery = useRef<string>('');
 
@@ -69,7 +67,6 @@ export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; o
     [countData, debouncedQuery, allStopResults, allStationResults],
   );
 
-  // WHY: adjusted during render, not in an effect, so new results never paint once under the old collapse state.
   const resultsKey = `${campusFilter}\n${debouncedQuery}`;
   const [expansionKey, setExpansionKey] = useState(resultsKey);
   if (expansionKey !== resultsKey) {
@@ -79,7 +76,6 @@ export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; o
 
   useEffect(() => {
     if (!debouncedQuery || !data || debouncedQuery === lastLoggedQuery.current) return;
-    // WHY: waits for the stop list too, so its count is never a list still loading.
     if (listsStops && !stops) return;
     lastLoggedQuery.current = debouncedQuery;
     logSearchPerform({
@@ -87,7 +83,6 @@ export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; o
       buildingResults: data.buildings.length,
       spaceResults: data.spaces.reduce((sum, g) => sum + g.items.length, 0),
       ...(listsStops && { stopResults: stopResults.length }),
-      // WHY: a station list still loading, or failed, sends no count rather than a zero.
       ...(listsStops && stations && { stationResults: stationResults.length }),
       campusFilter: campusFilter,
     });

@@ -1,9 +1,3 @@
-// vitest for apps/mobile (ADR 0020 D9): new `*.test.ts(x)` files run here,
-// while the existing `*.test.mts` suites stay on node:test until their module
-// migrates. The aliases mirror tsconfig.json's paths. Native modules the shared
-// package loads at import (react-native-mmkv, react-native, expo-constants,
-// expo-localization) are swapped for the small stand-ins in test-support/,
-// since Node cannot load them; tests cover logic, never rendering.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 

@@ -8,8 +8,6 @@ import type { PromoBand, PromoParams } from './promo.types';
 
 const CHECK_MS = 500;
 
-// WHY: per slot and creative, the tab visit its impression was sent in. Module scope, because
-// the card unmounts under a pushed sheet and mounts again, inside the same visit.
 const sentInVisit = new Map<string, number>();
 
 export interface PromoImpressionEntry {
@@ -31,10 +29,6 @@ function measureBand(view: View): Promise<PromoBand> {
   });
 }
 
-/**
- * WHY: an entry has no scroll or detent events to listen to, so its place is
- * measured on a short interval until every entry is sent for the visit.
- */
 export function usePromoImpressions(entries: readonly PromoImpressionEntry[], viewport: PromoViewport): void {
   const { height: windowHeight } = useWindowDimensions();
   const covered = useLaunchStore((s) => s.splashUp);

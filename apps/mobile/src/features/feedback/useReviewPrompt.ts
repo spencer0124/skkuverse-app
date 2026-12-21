@@ -14,7 +14,6 @@ import { DEV_ALWAYS_SHOW } from './feedback.constants';
 import { shouldShowReviewPrompt } from './review-prompt.rules';
 
 export interface UseReviewPromptOptions {
-  // WHY: stable across versions, since it is the analytics `reason`, the per-surface cooldown key and the feedback `source`.
   reason: string;
   minInstallAgeMs: number;
   title: string;
@@ -27,10 +26,6 @@ export interface UseReviewPromptReturn {
   host: ReviewPromptHostProps;
 }
 
-/**
- * WHY: a positive answer on any surface sets `hasGivenPositiveReview`, a global kill-switch;
- * a negative or dismissed one only starts that surface's 90-day cooldown in `reviewPromptHistory[reason]`.
- */
 export function useReviewPrompt({
   reason,
   minInstallAgeMs,
@@ -42,7 +37,7 @@ export function useReviewPrompt({
   const helpfulSheetRef = useRef<SheetRef>(null);
   const feedbackSheetRef = useRef<SheetRef>(null);
 
-  // QUIRK(gorhom-bottom-sheet): `onDismiss` fires for a swipe-close and for the dismiss after a choice alike, so this ref stops a made choice from also recording 'dismissed'.
+  // `onDismiss` fires for a swipe-close and for the dismiss after a choice alike, so this ref stops a made choice from also recording 'dismissed'.
   const explicitOutcomeRef = useRef<'positive' | 'negative' | null>(null);
 
   const [isFeedbackSubmitting, setIsFeedbackSubmitting] = useState(false);
@@ -75,7 +70,6 @@ export function useReviewPrompt({
 
   const handleNegative = useCallback(() => {
     explicitOutcomeRef.current = 'negative';
-    // WHY: no 'negative' outcome yet, so the funnel tells a thumbs-down that submitted text from one that bailed.
     feedbackSheetRef.current?.present?.();
   }, []);
 
@@ -96,7 +90,6 @@ export function useReviewPrompt({
       })
         .then((success) => {
           if (!success) {
-            // WHY: no outcome here, so a submit that never wrote a doc does not inflate the submit count.
             setToastText(t('feedback.reviewPrompt.retry'));
             return;
           }
@@ -111,7 +104,6 @@ export function useReviewPrompt({
   );
 
   const handleFeedbackDismiss = useCallback(() => {
-    // WHY: a bail records 'negative' too, so the per-surface cooldown applies.
     const history = useEngagementStore.getState().reviewPromptHistory[reason];
     if (history?.lastOutcome == null) {
       setOutcome(reason, 'negative');

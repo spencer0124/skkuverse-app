@@ -1,9 +1,3 @@
-// Which app config carries the App Check debug tokens (app.config.ts `extra`). A dev server hands
-// `extra` to anyone who can reach it, so none may carry a token, while the binary a native debug
-// build embeds keeps both. Each command runs through `sh` with a stub `expo` that evaluates the
-// config the way the real CLI does: it loads `.env*`, a native build runs expo-constants' build
-// script as Xcode's script phase and Gradle's createExpoConfig task do, and every command but a
-// `--no-bundler` build then starts Metro, which evaluates the config in its own process.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -56,14 +50,12 @@ chmodSync(join(bin, 'expo'), 0o755);
 
 let runs = 0;
 
-/** An environment with `.env`'s tokens loaded and no shipping signal, plus `env`. */
 function environment(env) {
   const base = { ...process.env, ...TOKENS };
   for (const name of CLEARED) delete base[name];
   return { ...base, ...env };
 }
 
-/** A fresh directory holding `files`, the `.env*` files a command loads. */
 function dotenvDir(files) {
   const dir = join(work, `dotenv-${runs++}`);
   mkdirSync(dir);
@@ -71,7 +63,6 @@ function dotenvDir(files) {
   return dir;
 }
 
-/** The `extra` Metro serves and the `extra` the binary embeds when `command` runs. */
 function extrasUnder(command, { env = {}, dotenv = {} } = {}) {
   const out = join(work, `extra-${runs++}.json`);
   const run = spawnSync('sh', ['-c', command], {
@@ -89,7 +80,6 @@ function extrasUnder(command, { env = {}, dotenv = {} } = {}) {
   return JSON.parse(readFileSync(out, 'utf8'));
 }
 
-/** The `extra` a native build by any route embeds: Xcode or Gradle running the build script. */
 function embeddedByBuildScript(env = {}) {
   const out = join(work, `build-${runs++}`);
   mkdirSync(out);
@@ -98,12 +88,10 @@ function embeddedByBuildScript(env = {}) {
   return JSON.parse(readFileSync(join(out, 'app.config'), 'utf8')).extra;
 }
 
-/** The debug tokens in `extra` that carry a value. */
 function tokensIn(extra = {}) {
   return Object.fromEntries(Object.keys(EMBEDDED).filter((key) => extra[key]).map((key) => [key, extra[key]]));
 }
 
-/** The step of a script that runs `expo`, leaving out the patch check before it. */
 function expoStep(name) {
   const step = scripts[name].split('&&').map((part) => part.trim()).find((part) => /(^|\s)expo\s/.test(part));
   assert.ok(step, `${name} runs expo`);

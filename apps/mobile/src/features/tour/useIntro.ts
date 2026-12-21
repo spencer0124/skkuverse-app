@@ -18,13 +18,10 @@ import { requestProfileSetupIfMissing } from '@/features/profile/profile.service
 import { logIntroStep, logScreenView } from '@/platform/analytics';
 import type { IntroStepKey } from '@/platform/analytics.types';
 
-// WHY: the page order, and the analytics key each index reports. IntroScreen.tsx
-// renders the same four pages in the same order, so keep the two in step.
 const PAGE_KEYS: IntroStepKey[] = ['shuttle', 'map', 'notices', 'login'];
 
 const LOGIN_INDEX = PAGE_KEYS.length - 1;
 
-// WHY: these codes keep their older lower-case analytics `detail`, so the funnel's series continue.
 const INTRO_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, string>> = {
   DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
   CANCELLED: 'cancelled',
@@ -38,13 +35,10 @@ export function useIntro(onDone: () => void) {
   const [index, setIndex] = useState(0);
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
-  // WHY: a ref, not state: two taps in one render both read state as false, and Android then
-  // rejects the first flow with IN_PROGRESS while the second flow's sheet is still open.
   const signInInFlight = useRef(false);
 
   const pageKey = PAGE_KEYS[index] ?? PAGE_KEYS[0]!;
 
-  // WHY: keyed on `index`, so the funnel logs a swipe and a CTA tap alike.
   useEffect(() => {
     const key = PAGE_KEYS[index];
     if (!key) return;
@@ -61,8 +55,6 @@ export function useIntro(onDone: () => void) {
     [width],
   );
 
-  // WHY: on page 1 the OS default (background the app) applies, never onDone(), which would burn
-  // the one-shot `seen.intro` flag on an accidental back press.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (index === 0) return false;
@@ -99,8 +91,6 @@ export function useIntro(onDone: () => void) {
       logIntroStep({ step: 'login', action: 'signin_attempt' });
       const user = await signInWithDeviceMigration('intro');
       logIntroStep({ step: 'login', action: 'signin_success' });
-      // WHY: called only to restore `onboardedAt` and the dept mirror, so a returning user's notices tab skips
-      // the gate with no flicker; its `kind` never routes, the intro just closes.
       await classifyAndRestoreOnboarding(user.uid, 'intro');
       requestProfileSetupIfMissing(user.uid);
       onDone();

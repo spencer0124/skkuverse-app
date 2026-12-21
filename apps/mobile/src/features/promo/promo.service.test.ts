@@ -1,9 +1,3 @@
-/**
- * A tap on the promo card, over the real web service, games client, schema,
- * cache and app config: the app switches to the mini-app tab first, and the
- * game opens on top of it once the pending link is drained, with the slot as
- * its source. Only the HTTP client, MMKV, the router and analytics are doubles.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheAppConfigResponse, queryClient, resetAppConfigMemo } from '@skkuverse/shared';
 import { openPendingMiniAppLink, pendingMiniAppLink, resetGameOpens } from '@/features/web/web.service';
@@ -66,15 +60,12 @@ beforeEach(() => {
 
 describe('openPromoCreative', () => {
   it('switches to the mini-app tab, as the app and not the user, before it leaves the game to open', () => {
-    // Arrange
     const navigatedWhenSet: boolean[] = [];
     const unsubscribe = pendingMiniAppLink.subscribe(() => navigatedWhenSet.push(router.navigate.mock.calls.length > 0));
 
-    // Act
     openPromoCreative('transit_top', WAVE_CREATIVE!);
     unsubscribe();
 
-    // Assert
     expect(analytics.track.mock.calls).toEqual([
       ['promo_tap', { slot: 'transit_top', creative_id: 'wave-run', target: 'wave-run' }],
     ]);
@@ -85,14 +76,11 @@ describe('openPromoCreative', () => {
   });
 
   it('opens the game over the mini-app tab once the link is drained, with the slot as its source', async () => {
-    // Arrange
     http.routes.set('/games', REGISTRY);
     openPromoCreative('transit_top', WAVE_CREATIVE!);
 
-    // Act
     openPendingMiniAppLink(() => '/home');
 
-    // Assert
     await vi.waitFor(() => expect(router.push).toHaveBeenCalled());
     expect(router.push.mock.calls).toEqual([
       [{ pathname: '/games/[id]', params: { id: 'wave-run', source: 'promo:transit_top' } }],
@@ -102,15 +90,12 @@ describe('openPromoCreative', () => {
 
 describe('openPromoTile', () => {
   it('logs the tap with the page slot and opens the game with it as its source', async () => {
-    // Arrange
     http.routes.set('/games', {
       games: [{ id: 'building-stack', entryUrl: `${STACK}/`, enabled: true, minHostProtocol: 1 }],
     });
 
-    // Act
     openPromoTile('miniapp_games', 'building-stack');
 
-    // Assert
     expect(analytics.track.mock.calls).toEqual([
       ['promo_tap', { slot: 'miniapp_games', creative_id: 'building-stack', target: 'building-stack' }],
     ]);
