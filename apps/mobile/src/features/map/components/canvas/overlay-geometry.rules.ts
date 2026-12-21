@@ -23,6 +23,12 @@ export function toPolygonGeometry(
 
 const RGB_HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
+const ZONE_FILL_OPACITY = 0.12;
+
+export function zoneFillColor(css: string, opacity: number | undefined): string {
+  return withAlpha(css, opacity ?? ZONE_FILL_OPACITY);
+}
+
 export function withAlpha(css: string, opacity: number | undefined): string {
   if (opacity === undefined || !Number.isFinite(opacity)) return css;
   const match = RGB_HEX_RE.exec(css);

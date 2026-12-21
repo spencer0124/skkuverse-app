@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toNaverCoords, toPolygonGeometry, withAlpha } from './overlay-geometry.rules';
+import { toNaverCoords, toPolygonGeometry, withAlpha, zoneFillColor } from './overlay-geometry.rules';
 
 const CCW_SQUARE = [
   { lat: 0, lng: 0 },
@@ -120,5 +120,15 @@ describe('withAlpha — the fill the SDK would otherwise paint opaque black', ()
     expect(withAlpha('#3182F6', 2)).toBe('#3182F6ff');
     expect(withAlpha('#3182F6', -1)).toBe('#3182F600');
     expect(withAlpha('#3182F6', NaN)).toBe('#3182F6');
+  });
+});
+
+describe('zoneFillColor — a zone never hides what sits inside it', () => {
+  it('fills a zone whose layer sends no opacity at the campus outline opacity, not opaque', () => {
+    expect(zoneFillColor('#3182F6', undefined)).toBe('#3182F61f');
+  });
+
+  it('keeps the opacity the layer sends', () => {
+    expect(zoneFillColor('#F04452', 0.18)).toBe('#F044522e');
   });
 });

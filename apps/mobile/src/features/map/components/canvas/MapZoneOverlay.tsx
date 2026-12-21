@@ -3,7 +3,7 @@ import { useSemanticColors } from '@skkuverse/sds';
 import { NaverMapPolygonOverlay } from '@mj-studio/react-native-naver-map';
 
 import { toCssColor } from './css-color.rules';
-import { toPolygonGeometry, withAlpha } from './overlay-geometry.rules';
+import { toPolygonGeometry, zoneFillColor } from './overlay-geometry.rules';
 import type { MapLayerDef } from '../../map-config.types';
 import type { MapOverlay, MarkerTap } from '../../overlay.types';
 
@@ -24,7 +24,7 @@ export function MapZoneOverlay({ overlay, layerStyle, onOverlayTap }: MapZoneOve
 
   if (!geometry) return null;
 
-  const fill = withAlpha(toCssColor(layerStyle?.color, color.bg.dataBrand), layerStyle?.fillOpacity);
+  const fill = zoneFillColor(toCssColor(layerStyle?.color, color.bg.dataBrand), layerStyle?.fillOpacity);
 
   return (
     <NaverMapPolygonOverlay
