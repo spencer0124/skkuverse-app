@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import {
@@ -21,7 +21,7 @@ import { cachedUpdateUrl, launchForceUpdateCheck } from './app-config.client';
 import { reportAppReady } from './app-ready.service';
 import { launchGates } from './launch-gates.service';
 import { createOtaDecision } from './ota-decision.rules';
-import { waitsForSplashLogo, type LaunchPhase } from './launch-splash.rules';
+import { LAUNCH_START, splashLifts, stepLaunch, waitsForSplashLogo } from './launch-splash.rules';
 import { IntroScreen } from '@/features/tour/IntroScreen';
 import { SKKUverseSplash } from './SKKUverseSplash';
 import { useLaunchStuck } from './useLaunchStuck';
@@ -38,8 +38,9 @@ export function InitGate({ children }: { children: ReactNode }) {
   const { t } = useT();
   const ota = useOTAUpdate();
 
-  const [phase, setPhase] = useState<LaunchPhase>('ota');
-  if (phase === 'init' && error) setPhase('error');
+  const [screen, dispatch] = useReducer(stepLaunch, LAUNCH_START);
+  const { phase, splashUp: showSplash } = screen;
+  if (phase === 'init' && error) dispatch({ kind: 'initFailed' });
   useEffect(() => {
     if (phase === 'ota') return;
     otaDecision.decide();
@@ -48,7 +49,6 @@ export function InitGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isReady) launchGates.end('init');
   }, [isReady]);
-  const [showSplash, setShowSplash] = useState(true);
   useLaunchStuck(phase, showSplash);
   const waitsForLogo = waitsForSplashLogo(phase, showSplash, Platform.OS === 'android');
   useEffect(() => {
@@ -85,9 +85,8 @@ export function InitGate({ children }: { children: ReactNode }) {
       otaSession.current = step.session;
       event = null;
       if (step.effect === 'reload') {
-        setShowSplash(true);
-        setPhase('ota');
-        await ota.applyUpdate();
+        dispatch({ kind: 'reloadStarted' });
+        if (!(await ota.applyUpdate())) dispatch({ kind: 'reloadFailed' });
       } else if (step.effect === 'check') {
         await ota.checkAndDownload();
         event = { kind: 'checked', at: readNow(), hasStagedBundle: stageUpdate.hasStaged() };
@@ -105,14 +104,14 @@ export function InitGate({ children }: { children: ReactNode }) {
     let timedOut = false;
     const timeout = setTimeout(() => {
       timedOut = true;
-      setPhase('init');
+      dispatch({ kind: 'otaSettled' });
     }, OTA_TIMEOUT_MS);
 
     (async () => {
       await dispatchOta({ kind: 'launch', at: readNow() });
       if (timedOut) return;
       clearTimeout(timeout);
-      setPhase('init');
+      dispatch({ kind: 'otaSettled' });
     })();
 
     return () => clearTimeout(timeout);
@@ -141,12 +140,8 @@ export function InitGate({ children }: { children: ReactNode }) {
       const checkStartedAt = Date.now();
       const { required, updateUrl } = await launchForceUpdateCheck();
       bootCheckMs.current = Date.now() - checkStartedAt;
-      if (required) {
-        setForceUpdateUrl(updateUrl);
-        setPhase('forceUpdate');
-      } else {
-        setPhase('ready');
-      }
+      if (required) setForceUpdateUrl(updateUrl);
+      dispatch({ kind: 'bootChecked', forceUpdate: required });
     })();
   }, [phase, isReady, error]);
 
@@ -200,8 +195,8 @@ export function InitGate({ children }: { children: ReactNode }) {
       )}
       {showSplash && (
         <SKKUverseSplash
-          isReady={phase === 'ready'}
-          onDismiss={() => setShowSplash(false)}
+          isReady={splashLifts(screen)}
+          onDismiss={() => dispatch({ kind: 'splashDismissed' })}
           onLogoShown={hideNativeSplash}
         />
       )}
