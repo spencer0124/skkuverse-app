@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { syncNotificationPermission, syncTrackingStatus } from './analytics';
+import type { LogIntroStepInputs, LogOnboardingStepInputs } from './analytics.types';
 
 const firebase = vi.hoisted(() => ({ setUserProperty: vi.fn(() => Promise.resolve()) }));
 
@@ -42,5 +43,15 @@ describe('syncTrackingStatus', () => {
       .filter((call: unknown[]) => call[1] === 'att_status')
       .map((call: unknown[]) => call[2]);
     expect(sent).toEqual(['undetermined', 'granted']);
+  });
+});
+
+describe('step log inputs', () => {
+  it('take a sign-in error detail only from the closed funnel set, and any detail elsewhere', () => {
+    expectTypeOf({ step: 'login', action: 'signin_error', detail: 'play_services' } as const).toExtend<LogOnboardingStepInputs>();
+    expectTypeOf({ step: 'login', action: 'signin_error', detail: 'NETWORK' } as const).toExtend<LogIntroStepInputs>();
+    expectTypeOf({ step: 'login', action: 'signin_error', detail: 'oops' } as const).not.toExtend<LogOnboardingStepInputs>();
+    expectTypeOf({ step: 'login', action: 'signin_error' } as const).not.toExtend<LogIntroStepInputs>();
+    expectTypeOf({ step: 'primary_dept', action: 'select_primary_dept', detail: 'any-dept-id' } as const).toExtend<LogOnboardingStepInputs>();
   });
 });

@@ -228,6 +228,18 @@ export function signInErrorMessageKey(code: GoogleSignInErrorCode, os: 'ios' | '
   }
 }
 
+const FUNNEL_NAME_BY_CODE: Partial<Record<GoogleSignInErrorCode, 'domain_not_allowed' | 'cancelled' | 'play_services'>> = {
+  DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
+  CANCELLED: 'cancelled',
+  PLAY_SERVICES_UNAVAILABLE: 'play_services',
+};
+
+export type SignInFunnelDetail = GoogleSignInErrorCode | NonNullable<(typeof FUNNEL_NAME_BY_CODE)[GoogleSignInErrorCode]>;
+
+export function signInFunnelDetail(code: GoogleSignInErrorCode): SignInFunnelDetail {
+  return FUNNEL_NAME_BY_CODE[code] ?? code;
+}
+
 export function signInErrorCode(err: unknown): GoogleSignInErrorCode {
   return err instanceof GoogleAuthError ? err.code : 'UNKNOWN';
 }

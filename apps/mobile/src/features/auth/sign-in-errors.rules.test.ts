@@ -11,6 +11,7 @@ import {
   signInErrorClass,
   signInErrorCode,
   signInErrorMessageKey,
+  signInFunnelDetail,
   type AnonFailure,
   type GoogleSignInErrorCode,
 } from './sign-in-errors.rules';
@@ -307,5 +308,18 @@ describe('sessionReasonMessageKey', () => {
   test('an unavailable session is told what to update on its platform', () => {
     expect(sessionReasonMessageKey('unavailable', 'android')).toBe('auth.sessionUnavailableAndroid');
     expect(sessionReasonMessageKey('unavailable', 'ios')).toBe('auth.sessionUnavailableIos');
+  });
+});
+
+describe('signInFunnelDetail', () => {
+  test.each([
+    ['DOMAIN_NOT_ALLOWED', 'domain_not_allowed'],
+    ['CANCELLED', 'cancelled'],
+    ['PLAY_SERVICES_UNAVAILABLE', 'play_services'],
+    ['NETWORK', 'NETWORK'],
+    ['APP_CHECK', 'APP_CHECK'],
+    ['UNKNOWN', 'UNKNOWN'],
+  ] as const)('logs %s as %s', (code, detail) => {
+    expect(signInFunnelDetail(code)).toBe(detail);
   });
 });

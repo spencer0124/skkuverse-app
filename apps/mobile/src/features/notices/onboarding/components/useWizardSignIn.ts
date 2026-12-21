@@ -3,18 +3,11 @@ import { useT } from '@skkuverse/shared';
 import {
   signInErrorCode,
   signInErrorMessageKey,
-  type GoogleSignInErrorCode,
+  signInFunnelDetail,
   signInWithDeviceMigration,
 } from '@/features/auth/auth.service';
 import { logOnboardingStep } from '@/platform/analytics';
 import type { OnboardingAction } from '../onboarding.types';
-
-type SignInErrorFunnelDetail = 'domain_not_allowed' | 'cancelled';
-
-const ONBOARDING_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, SignInErrorFunnelDetail>> = {
-  DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
-  CANCELLED: 'cancelled',
-};
 
 export function useWizardSignIn(dispatch: Dispatch<OnboardingAction>) {
   const { t } = useT();
@@ -38,7 +31,7 @@ export function useWizardSignIn(dispatch: Dispatch<OnboardingAction>) {
       logOnboardingStep({
         step: 'login',
         action: 'signin_error',
-        detail: ONBOARDING_ERROR_DETAIL[code] ?? code,
+        detail: signInFunnelDetail(code),
       });
       const key = signInErrorMessageKey(code);
       if (code === 'DOMAIN_NOT_ALLOWED') setLoginError(t('onboarding.oauthErrorTitle'));

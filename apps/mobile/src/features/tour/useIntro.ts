@@ -12,19 +12,13 @@ import {
   signInWithDeviceMigration,
   signInErrorCode,
   signInErrorMessageKey,
-  type GoogleSignInErrorCode,
+  signInFunnelDetail,
 } from '@/features/auth/auth.service';
 import { requestProfileSetupIfMissing } from '@/features/profile/profile.service';
 import { logIntroStep, logScreenView } from '@/platform/analytics';
 import { INTRO_PAGE_KEYS } from './intro.constants';
 
 const LOGIN_INDEX = INTRO_PAGE_KEYS.length - 1;
-
-const LEGACY_FUNNEL_ERROR_DETAIL: Partial<Record<GoogleSignInErrorCode, string>> = {
-  DOMAIN_NOT_ALLOWED: 'domain_not_allowed',
-  CANCELLED: 'cancelled',
-  PLAY_SERVICES_UNAVAILABLE: 'play_services',
-};
 
 export function useIntro(onDone: () => void) {
   const { t } = useT();
@@ -94,7 +88,7 @@ export function useIntro(onDone: () => void) {
       onDone();
     } catch (err) {
       const code = signInErrorCode(err);
-      logIntroStep({ step: 'login', action: 'signin_error', detail: LEGACY_FUNNEL_ERROR_DETAIL[code] ?? code });
+      logIntroStep({ step: 'login', action: 'signin_error', detail: signInFunnelDetail(code) });
       const key = signInErrorMessageKey(code);
       if (key) setSignInError(t(key));
     } finally {

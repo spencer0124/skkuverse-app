@@ -101,7 +101,13 @@ export function configureGoogleSignIn() {
   });
 }
 
-export { GoogleAuthError, signInErrorAppCheck, signInErrorClass, signInErrorCode } from './sign-in-errors.rules';
+export {
+  GoogleAuthError,
+  signInErrorAppCheck,
+  signInErrorClass,
+  signInErrorCode,
+  signInFunnelDetail,
+} from './sign-in-errors.rules';
 export type { GoogleSignInErrorCode } from './sign-in-errors.rules';
 export type { SessionReason } from './anon-session.rules';
 

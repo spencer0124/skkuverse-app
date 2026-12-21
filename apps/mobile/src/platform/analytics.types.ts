@@ -11,7 +11,7 @@ import type { InstallArrival } from './diagnostics-install-move.rules';
 import type { AppCheckFailureKind } from './app-check.rules';
 import type { HandoffKind } from './handoff.rules';
 import type { AnonTrigger } from '@/features/auth/anon-session.rules';
-import type { AnonFailureClass, AuthFailureClass } from '@/features/auth/sign-in-errors.rules';
+import type { AnonFailureClass, AuthFailureClass, SignInFunnelDetail } from '@/features/auth/sign-in-errors.rules';
 import type { ServiceSource } from '@/features/transit/schedule/schedule-config.rules';
 import type { TransitItemKind } from '@/features/transit/transit.types';
 import type { PromoParams } from '@/features/promo/promo.types';
@@ -343,17 +343,13 @@ export interface LogHomeContentSelectInputs {
   item_id: string;
 }
 
-export interface LogOnboardingStepInputs {
-  step: OnboardingStepKey;
-  action: OnboardingAction;
-  detail?: string;
-}
+type LogStepInputs<Step, Action extends string> =
+  | { step: Step; action: Exclude<Action, 'signin_error'>; detail?: string }
+  | { step: Step; action: Extract<Action, 'signin_error'>; detail: SignInFunnelDetail };
 
-export interface LogIntroStepInputs {
-  step: IntroStepKey;
-  action: IntroAction;
-  detail?: string;
-}
+export type LogOnboardingStepInputs = LogStepInputs<OnboardingStepKey, OnboardingAction>;
+
+export type LogIntroStepInputs = LogStepInputs<IntroStepKey, IntroAction>;
 
 export interface LogNotificationTabToggleInputs {
   tab_key: string;
