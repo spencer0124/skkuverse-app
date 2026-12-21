@@ -53,10 +53,12 @@ export interface NoticeScheduleRrule {
 
 export type EndlessSeries = null;
 
+export type UnknownScheduleStatus = null;
+
 interface NoticeScheduleEntryFields {
   id: string;
   title: string;
-  status: NoticeScheduleStatus;
+  status: NoticeScheduleStatus | UnknownScheduleStatus;
   rrule?: NoticeScheduleRrule;
   exdate?: string[];
   place?: NoticeSchedulePlace;

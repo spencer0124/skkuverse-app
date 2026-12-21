@@ -2,7 +2,7 @@ import { View, type AccessibilityActionEvent } from 'react-native';
 import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 import { SdsRadius, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
 import { Badge, Pressable, Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
-import type { NoticeScheduleStatus } from '../notice-schedule.types';
+import type { NoticeScheduleStatus, UnknownScheduleStatus } from '../notice-schedule.types';
 import type {
   NoticeScheduleExpanderModel,
   NoticeScheduleMapTarget,
@@ -29,8 +29,8 @@ const STATUS_BADGE = {
   suspended: { color: 'neutralMuted', backgroundColor: 'neutralWeak' },
 } as const;
 
-export function StatusBadge({ status, text }: { status: NoticeScheduleStatus; text: string | null }) {
-  const badge = STATUS_BADGE[status];
+export function StatusBadge({ status, text }: { status: NoticeScheduleStatus | UnknownScheduleStatus; text: string | null }) {
+  const badge = status === null ? null : STATUS_BADGE[status];
   if (badge === null || text === null) return null;
   return (
     <Badge size="xsmall" color={badge.color} backgroundColor={badge.backgroundColor} fontWeight="bold">

@@ -17,6 +17,7 @@ import type {
   NoticeSchedulePhase,
   NoticeSchedulePlace,
   NoticeScheduleStatus,
+  UnknownScheduleStatus,
 } from '../notice-schedule.types';
 import { useNoticeScheduleText } from './useNoticeScheduleText';
 
@@ -52,7 +53,7 @@ export interface NoticeSchedulePartModel {
   id: string;
   title: string;
   meta: NoticeScheduleMetaModel | null;
-  status: NoticeScheduleStatus;
+  status: NoticeScheduleStatus | UnknownScheduleStatus;
   statusText: string | null;
   isStruck: boolean;
 }
@@ -62,7 +63,7 @@ export interface NoticeScheduleRowModel {
   title: string;
   meta: NoticeScheduleMetaModel | null;
   phase: NoticeSchedulePhase;
-  status: NoticeScheduleStatus;
+  status: NoticeScheduleStatus | UnknownScheduleStatus;
   statusText: string | null;
   isStruck: boolean;
   isExpandable: boolean;
@@ -135,7 +136,7 @@ export function useNoticeScheduleSection({ schedule, now, onFoldExpand }: Inputs
     };
 
     const statusText = (entry: NoticeScheduleEntry): string | null =>
-      entry.status === 'scheduled' ? null : t(STATUS_KEYS[entry.status]);
+      entry.status === null || entry.status === 'scheduled' ? null : t(STATUS_KEYS[entry.status]);
 
     const isStruck = (entry: NoticeScheduleEntry): boolean => entry.status === 'cancelled' || entry.status === 'suspended';
 

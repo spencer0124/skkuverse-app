@@ -97,11 +97,24 @@ describe('noticeDetailSchema schedule', () => {
     expect(detail.schedule).toEqual([goodItem]);
   });
 
+  it('keeps an item and a part whose status this build lacks, with no status', () => {
+    const raw = { ...goodItem, status: 'postponed', parts: [{ ...goodItem, id: 'p1', status: 'closed' }] };
+
+    const detail = noticeDetailSchema.parse({ ...base, schedule: [raw] });
+
+    expect(detail.schedule).toEqual([{ ...goodItem, status: null, parts: [{ ...goodItem, id: 'p1', status: null }] }]);
+  });
+
+  it('keeps an item whose frequency this build lacks, drawn from its dates without the series', () => {
+    const detail = noticeDetailSchema.parse({ ...base, schedule: [{ ...goodItem, rrule: { freq: 'monthly', byDay: ['MO'] } }] });
+
+    expect(detail.schedule).toEqual([goodItem]);
+  });
+
   it.each<[string, unknown]>([
-    ['a status this build lacks', { ...goodItem, status: 'postponed' }],
     ['neither a start nor an end', { ...goodItem, start: undefined, end: undefined }],
     ['a series with no start', { ...goodItem, start: undefined, rrule: { freq: 'weekly' } }],
-    ['a frequency this build lacks', { ...goodItem, rrule: { freq: 'monthly' } }],
+    ['a series with no start and a frequency this build lacks', { ...goodItem, start: undefined, rrule: { freq: 'monthly' } }],
     ['a malformed date', { ...goodItem, start: { date: 'tomorrow' } }],
     ['no occurrences list', { ...goodItem, occurrences: undefined }],
     ['no omitted count', { ...goodItem, omittedCount: undefined }],
@@ -134,7 +147,7 @@ describe('noticeDetailSchema schedule', () => {
       ...goodItem,
       exdate: ['2026-12-09', 'not a day'],
       occurrences: [{ start: { date: 'x' } }, goodItem.occurrences[0]],
-      parts: [{ ...goodItem, id: 'p1', status: 'postponed' }, { ...goodItem, id: 'p2', occurrences: goodItem.occurrences }],
+      parts: [{ ...goodItem, id: 'p1', omittedCount: -1 }, { ...goodItem, id: 'p2', occurrences: goodItem.occurrences }],
     };
 
     const detail = noticeDetailSchema.parse({ ...base, schedule: [raw] });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { tolerantArray } from '@skkuverse/shared';
+import { openEnum, tolerantArray } from '@skkuverse/shared';
 import { SCHEDULE_FREQUENCIES, SCHEDULE_STATUSES, SCHEDULE_WEEKDAYS } from './notice-schedule.constants';
-import type { NoticeScheduleItem } from './notice-schedule.types';
+import type { NoticeScheduleItem, NoticeScheduleRrule } from './notice-schedule.types';
 
 export function oneOf<const V extends readonly string[]>(values: V) {
   return z.custom<V[number]>((value) => typeof value === 'string' && values.includes(value));
@@ -25,17 +25,19 @@ export const schedulePlaceSchema = z.object({
   mapTarget: z.object({ skkuId: z.number(), spaceCd: z.string().nullable() }).nullable(),
 });
 
+const rruleSchema = z
+  .object({
+    freq: openEnum(SCHEDULE_FREQUENCIES),
+    byDay: tolerantArray(oneOf(SCHEDULE_WEEKDAYS), 'notices.detail.schedule.byDay').optional(),
+    until: isoDate.optional(),
+  })
+  .transform(({ freq, ...rule }): NoticeScheduleRrule | undefined => (freq === undefined ? undefined : { freq, ...rule }));
+
 const wireEntrySubset = {
   id: z.string(),
   title: z.string(),
-  status: oneOf(SCHEDULE_STATUSES),
-  rrule: z
-    .object({
-      freq: oneOf(SCHEDULE_FREQUENCIES),
-      byDay: tolerantArray(oneOf(SCHEDULE_WEEKDAYS), 'notices.detail.schedule.byDay').optional(),
-      until: isoDate.optional(),
-    })
-    .optional(),
+  status: openEnum(SCHEDULE_STATUSES).transform((status) => status ?? null),
+  rrule: rruleSchema.optional(),
   exdate: tolerantArray(isoDate, 'notices.detail.schedule.exdate').optional(),
   place: schedulePlaceSchema.optional(),
   occurrences: tolerantArray(spanSchema, 'notices.detail.schedule.occurrences'),
