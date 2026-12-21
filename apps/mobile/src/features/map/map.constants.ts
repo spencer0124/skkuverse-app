@@ -2,6 +2,8 @@ import type { CampusDef, MapCameraDefaults, MapConfig, MapTabId } from './map-co
 
 export const DEFAULT_NAVER_STYLE_ID = '91a6fcf5-9d03-4762-99a5-7e58a5674628';
 
+const NSC_GRID_BEARING_DEG = 6;
+
 export const DEFAULT_CAMERA_DEFAULTS: MapCameraDefaults = {
   markerFocus: { zoom: 17.5, tilt: 0, bearing: 0, durationMs: 500 },
   campusFocus: { durationMs: 500 },
@@ -28,7 +30,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
       centerLng: 126.974942,
       defaultZoom: 15.8,
       defaultTilt: 0,
-      defaultBearing: 6,
+      defaultBearing: NSC_GRID_BEARING_DEG,
     },
   ],
   layers: [

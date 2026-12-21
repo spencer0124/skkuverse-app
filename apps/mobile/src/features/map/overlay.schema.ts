@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { CAMPUSES, openEnum, openUnionArray, parseActionType, parseMiniAppTarget, text, tolerantArray } from '@skkuverse/shared';
-import { toLatLng, toLatLngs, toRings } from './geometry.rules';
+import { toLatLng, toLine, toRings } from './geometry.rules';
 import { fieldBearingData, i18nText, maybeNumber, numberOr, required, requiredI18n, timestamp } from './map.schema';
 import type { MapOverlay, MarkerAction, MarkerField, MarkerTap, OpeningWindow } from './overlay.types';
 
 const LOCATION_ACCURACIES = ['exact', 'area'] as const;
 const ACTION_STYLES = ['primary', 'secondary'] as const;
+const ABSOLUTE_HTTP_URL = /^https?:\/\//i;
 
 const openingWindowSchema = z.object({
   startAt: timestamp,
@@ -24,6 +25,7 @@ const actionSchema = z
     style: openEnum(ACTION_STYLES),
   })
   .refine(({ actionType, actionValue }) => actionType !== 'miniapp' || parseMiniAppTarget(actionValue) !== null)
+  .refine(({ actionType, actionValue }) => actionType !== 'webview' || ABSOLUTE_HTTP_URL.test(actionValue))
   .transform(({ style, ...action }): MarkerAction => ({ ...action, ...(style ? { style } : {}) }));
 
 const tapSchema = z
@@ -88,7 +90,7 @@ const polygonSchema = z
   .transform(({ geometry: { coordinates }, ...zone }): MapOverlay => ({ ...zone, rings: coordinates }));
 
 const pathSchema = z
-  .object({ ...overlayBase, kind: z.literal('path'), geometry: geometry('LineString', (raw) => toLatLngs(raw, 2)) })
+  .object({ ...overlayBase, kind: z.literal('path'), geometry: geometry('LineString', toLine) })
   .transform(({ geometry: { coordinates }, ...path }): MapOverlay => ({ ...path, line: coordinates }));
 
 const OVERLAY_KINDS = { marker: markerSchema, polygon: polygonSchema, path: pathSchema } satisfies Record<

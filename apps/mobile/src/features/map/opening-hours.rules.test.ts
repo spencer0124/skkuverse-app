@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import { toEpochMs } from '@skkuverse/shared';
 import type { OpeningWindow } from './overlay.types';
 import {
   currentOpenRun,
   isOpenNow,
   nextOpeningAfter,
   nextWindowBoundaryAfter,
-  toEpochMs,
 } from './opening-hours.rules';
 
 const NOON = Date.parse('2026-09-16T12:00:00.000Z');

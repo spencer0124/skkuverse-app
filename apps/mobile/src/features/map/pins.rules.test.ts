@@ -1,4 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { parseOrThrow, type ApiEnvelope } from '@skkuverse/shared';
+import eventListsLive from './__fixtures__/map-overlays-event-lists-live.json';
+import eventLive from './__fixtures__/map-overlays-event-live.json';
+import eventSynthetic from './__fixtures__/server-map-overlays.event-synthetic.json';
+import { mapOverlaysSchema } from './overlay.schema';
+import type { MarkerOverlay } from './overlay.types';
 import { resolvePinCollisions, type PinCandidate } from './pins.rules';
 
 const NOON = Date.parse('2026-09-16T12:00:00.000Z');
@@ -159,11 +165,29 @@ describe('resolvePinCollisions — step 0, the selected place wins its coordinat
     expect(ids(resolvePinCollisions([booth, bar], NOON))).toEqual(['daybooth-01']);
   });
 
-  it('matches the id that an event marker also carries as its tap placeId', () => {
-    const marker = {
-      id: 'booth-42',
-      tap: { kind: 'event' as const, placeId: 'booth-42' },
-    };
-    expect(marker.tap.placeId).toBe(marker.id);
+});
+
+describe('an event marker as a PinCandidate', () => {
+  const served = [eventLive, eventListsLive, eventSynthetic].map((fixture) =>
+    parseOrThrow(mapOverlaysSchema, (fixture as unknown as ApiEnvelope<unknown>).data, 'map.overlays'),
+  );
+
+  it.each(served.map((overlays, index) => ({ index, overlays })))(
+    'is named by the placeId its tap carries (fixture $index), the id a selection arrives as',
+    ({ overlays }) => {
+      const events = overlays.filter((o) => o.kind === 'marker' && o.tap?.kind === 'event');
+      expect(events.length).toBeGreaterThan(0);
+      for (const marker of events) expect(marker.tap).toMatchObject({ placeId: marker.id });
+    },
+  );
+
+  it('lets a selection reach the marker that shares its coordinate with another', () => {
+    const [markers] = served;
+    const [pinned] = markers.filter((o): o is MarkerOverlay => o.kind === 'marker' && o.tap?.kind === 'event');
+    const twin: MarkerOverlay = { ...pinned, id: `${pinned.id}-twin`, pinPriority: pinned.pinPriority + 1 };
+
+    const drawn = resolvePinCollisions([twin, pinned], NOON, pinned.tap?.kind === 'event' ? pinned.tap.placeId : null);
+
+    expect(drawn).toEqual([pinned]);
   });
 });

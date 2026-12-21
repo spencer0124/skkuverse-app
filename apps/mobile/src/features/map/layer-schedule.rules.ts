@@ -1,8 +1,6 @@
 import { MS_PER_DAY, MS_PER_MINUTE, msIntoKstDay, toMinutesOfDay } from '@skkuverse/shared';
 import type { DailyWindow } from './map-config.types';
 
-export { KST_OFFSET_MS, kstMinutesOfDay, toMinutesOfDay } from '@skkuverse/shared';
-
 export function isDailyWindowOpen(w: DailyWindow, minutes: number): boolean {
   const start = toMinutesOfDay(w.start);
   const end = toMinutesOfDay(w.end);

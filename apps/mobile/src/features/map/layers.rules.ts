@@ -1,5 +1,6 @@
+import { kstMinutesOfDay } from '@skkuverse/shared';
 import type { LayerLens, MapLayerDef, MapTabId } from './map-config.types';
-import { isDailyWindowOpen, kstMinutesOfDay } from './layer-schedule.rules';
+import { isDailyWindowOpen } from './layer-schedule.rules';
 import { DEFAULT_TABS } from './map.constants';
 
 export function isFestivalLayer(layer: MapLayerDef): boolean {
@@ -32,7 +33,7 @@ export function isLayerVisible(
   inputs: LayerVisibilityInputs,
   now: number,
 ): boolean {
-  if (layer.userConfigurable === false) return defaultVisibleAt(layer, now);
+  if (!layer.userConfigurable) return defaultVisibleAt(layer, now);
   return (
     inputs.stackLens[layer.id] ??
     inputs.userToggles[layer.id] ??

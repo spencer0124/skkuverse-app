@@ -1,6 +1,9 @@
 import type { LatLng } from '@skkuverse/shared';
 import type { MapOverlay } from './overlay.types';
 
+const MIN_LINE_POSITIONS = 2;
+const MIN_RING_POSITIONS = 4;
+
 export function toLatLng(raw: unknown): LatLng | null {
   if (!Array.isArray(raw) || raw.length < 2) return null;
   const [lng, lat] = raw as unknown[];
@@ -21,11 +24,15 @@ export function toLatLngs(raw: unknown, min: number): LatLng[] | null {
   return out;
 }
 
+export function toLine(raw: unknown): LatLng[] | null {
+  return toLatLngs(raw, MIN_LINE_POSITIONS);
+}
+
 export function toRings(raw: unknown): LatLng[][] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const rings: LatLng[][] = [];
   for (const ring of raw) {
-    const points = toLatLngs(ring, 4);
+    const points = toLatLngs(ring, MIN_RING_POSITIONS);
     if (points === null) return null;
     rings.push(points);
   }

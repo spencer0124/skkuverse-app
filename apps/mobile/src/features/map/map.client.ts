@@ -7,6 +7,10 @@ import type { MapOverlay } from './overlay.types';
 
 export const MAP_CONFIG_KEY = ['map', 'config'] as const;
 
+const MAP_CONFIG_STALE_MS = 5 * 60_000;
+const MAP_CONFIG_GC_MS = 30 * 60_000;
+const LAYER_OVERLAYS_STALE_MS = 60_000;
+
 export const MAP_LAYER_OVERLAYS_KEY = ['map', 'layer', 'overlays'] as const;
 
 async function fetchMapConfig(): Promise<unknown> {
@@ -25,9 +29,9 @@ export function mapConfigQueryOptions() {
       cacheKey: 'map:config:v1',
       fetch: fetchMapConfig,
       parse: (raw) => parseOrThrow(mapConfigSchema, raw, 'GET /map/config'),
-      staleTime: 5 * 60_000,
+      staleTime: MAP_CONFIG_STALE_MS,
     }),
-    gcTime: 30 * 60_000,
+    gcTime: MAP_CONFIG_GC_MS,
   });
 }
 
@@ -42,6 +46,6 @@ export function layerOverlaysQueryOptions(endpoint: string, enabled: boolean) {
       throw result.failure;
     },
     enabled,
-    staleTime: 60_000,
+    staleTime: LAYER_OVERLAYS_STALE_MS,
   });
 }

@@ -433,6 +433,24 @@ describe('parseOverlayData — the place document the card renders', () => {
     expect(out[0]?.actions).toEqual([]);
   });
 
+  it.each(['/eskara/entry', '//example.com/entry', 'example.com/entry', 'javascript:void(0)'])(
+    'drops a webview button whose value %s is not an absolute http(s) URL, and serves the place',
+    (actionValue) => {
+      const out = parseOne({
+        actions: [{ id: 'a1', label: { ko: 'X' }, actionType: 'webview', actionValue }],
+      });
+      expect(out).toHaveLength(1);
+      expect(out[0]?.actions).toEqual([]);
+    },
+  );
+
+  it('keeps a route button whose value is root-relative', () => {
+    const out = parseOne({
+      actions: [{ id: 'a1', label: { ko: 'X' }, actionType: 'route', actionValue: '/building-map' }],
+    });
+    expect(out[0]?.actions).toHaveLength(1);
+  });
+
   it('drops a button with no value, and serves the place without it', () => {
     const out = parseOne({
       actions: [{ id: 'a1', label: { ko: 'X' }, actionType: 'webview', actionValue: '' }],
@@ -451,6 +469,32 @@ describe('parseOverlayData — the place document the card renders', () => {
 });
 
 
+describe('parseMapConfig — a number is read strictly, never coerced', () => {
+  const campus = (over: Record<string, unknown>) => ({
+    id: 'hssc',
+    label: 'Seoul',
+    centerLat: 37.58,
+    centerLng: 126.99,
+    ...over,
+  });
+
+  it.each([null, '', ' ', false, [], {}, 'far', Number.NaN])('reads %s as absent, so the campus zoom falls back rather than becoming 0', (raw) => {
+    const [out] = parseMapConfig(envelope({ campuses: [campus({ defaultZoom: raw })] })).campuses;
+
+    expect(out?.defaultZoom).toBe(DEFAULT_MAP_CONFIG.campuses[0]?.defaultZoom);
+  });
+
+  it.each([null, '', false, []])('drops a campus whose centre is %s rather than centring it on 0', (raw) => {
+    expect(parseMapConfig(envelope({ campuses: [campus({ centerLat: raw })] })).campuses).toEqual([]);
+  });
+
+  it('reads a numeric string as its number', () => {
+    const [out] = parseMapConfig(envelope({ campuses: [campus({ defaultZoom: '16.5' })] })).campuses;
+
+    expect(out?.defaultZoom).toBe(16.5);
+  });
+});
+
 describe('parseMapConfig — chipGroupId, the group a chip may swap a layer within', () => {
   it('keeps a declared group verbatim', () => {
     expect(parseLayers({ chipGroupId: 'eskara-2026' }).chipGroupId).toBe('eskara-2026');
@@ -465,44 +509,44 @@ describe('parseMapConfig — chipGroupId, the group a chip may swap a layer with
 });
 
 describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => {
-  const when = (raw: unknown) =>
+  const whenBesideReadableLayer = (raw: unknown) =>
     parseMapConfig(
       envelope({
-        layers: [layer({ id: 'anchor' }), layer({ id: 'subject', defaultVisibleWhen: raw })],
+        layers: [layer({ id: 'readable' }), layer({ id: 'subject', defaultVisibleWhen: raw })],
       }),
     ).layers[1]?.defaultVisibleWhen;
 
-  const withoutTheKey = () => {
+  const whenOmittedBesideReadableLayer = () => {
     const { defaultVisibleWhen: _omitted, ...rest } = layer({ id: 'subject' });
-    return parseMapConfig(envelope({ layers: [layer({ id: 'anchor' }), rest] })).layers[1]
+    return parseMapConfig(envelope({ layers: [layer({ id: 'readable' }), rest] })).layers[1]
       ?.defaultVisibleWhen;
   };
 
   it('keeps each readable kind verbatim', () => {
-    expect(when({ kind: 'always' })).toEqual({ kind: 'always' });
-    expect(when({ kind: 'never' })).toEqual({ kind: 'never' });
-    expect(when({ kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] })).toEqual({
+    expect(whenBesideReadableLayer({ kind: 'always' })).toEqual({ kind: 'always' });
+    expect(whenBesideReadableLayer({ kind: 'never' })).toEqual({ kind: 'never' });
+    expect(whenBesideReadableLayer({ kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] })).toEqual({
       kind: 'scheduled',
       windows: [{ start: '18:00', end: '00:00' }],
     });
   });
 
   it('reads an UNKNOWN kind as unreadable — which is off, not on', () => {
-    expect(when({ kind: 'seasonal', from: '2026-08-27' })).toBeNull();
-    expect(when({ kind: 'always ' })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'seasonal', from: '2026-08-27' })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'always ' })).toBeNull();
   });
 
   it('reads an absent or malformed declaration as unreadable', () => {
-    expect(when(undefined)).toBeNull();
-    expect(when(null)).toBeNull();
-    expect(when('always')).toBeNull();
-    expect(when(7)).toBeNull();
-    expect(withoutTheKey()).toBeNull();
+    expect(whenBesideReadableLayer(undefined)).toBeNull();
+    expect(whenBesideReadableLayer(null)).toBeNull();
+    expect(whenBesideReadableLayer('always')).toBeNull();
+    expect(whenBesideReadableLayer(7)).toBeNull();
+    expect(whenOmittedBesideReadableLayer()).toBeNull();
   });
 
   it('keeps the windows that parse and drops the ones that do not', () => {
     expect(
-      when({
+      whenBesideReadableLayer({
         kind: 'scheduled',
         windows: [
           { start: '11:00', end: '18:00' },
@@ -517,10 +561,10 @@ describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => 
   });
 
   it('reads a scheduled layer whose every window failed as unreadable, NOT as always', () => {
-    expect(when({ kind: 'scheduled', windows: [{ start: '25:00', end: '99:99' }] })).toBeNull();
-    expect(when({ kind: 'scheduled', windows: [] })).toBeNull();
-    expect(when({ kind: 'scheduled' })).toBeNull();
-    expect(when({ kind: 'scheduled', windows: 'evening' })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'scheduled', windows: [{ start: '25:00', end: '99:99' }] })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'scheduled', windows: [] })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'scheduled' })).toBeNull();
+    expect(whenBesideReadableLayer({ kind: 'scheduled', windows: 'evening' })).toBeNull();
   });
 
   it('fails the parse when NO layer is readable', () => {

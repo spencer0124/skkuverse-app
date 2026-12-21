@@ -10,8 +10,10 @@ export interface PinCandidate {
   pinPriority: number;
 }
 
+const COLLISION_COORD_DECIMALS = 6;
+
 function coordKey(m: PinCandidate): string {
-  return `${m.lat.toFixed(6)},${m.lng.toFixed(6)}`;
+  return `${m.lat.toFixed(COLLISION_COORD_DECIMALS)},${m.lng.toFixed(COLLISION_COORD_DECIMALS)}`;
 }
 
 function beats(

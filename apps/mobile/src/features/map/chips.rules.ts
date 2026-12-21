@@ -11,9 +11,12 @@ export function chipsForTab(chips: readonly MapChip[], tab: MapTabId): MapChip[]
   return chips.filter((chip) => (chip.tabs ?? DEFAULT_TABS).includes(tab));
 }
 
-export function chipsFor(scope: TabScope, tab: MapTabId, chips: MapChip[]): MapChip[] {
-  if (scope === 'byTab') return chipsForTab(chips, tab);
+function chipsAsInstalledBuildsShow(chips: MapChip[]): MapChip[] {
   return chips.some(isLayersChip) ? chips.filter((chip) => !isLayersChip(chip)) : chips;
+}
+
+export function chipsFor(scope: TabScope, tab: MapTabId, chips: MapChip[]): MapChip[] {
+  return scope === 'byTab' ? chipsForTab(chips, tab) : chipsAsInstalledBuildsShow(chips);
 }
 
 export function chipOfTap(scope: TabScope, tab: MapTabId, chips: MapChip[], chipId: string): MapChip | null {
@@ -116,7 +119,7 @@ function writableGroupLayers(
   layers: readonly MapLayerDef[],
 ): MapLayerDef[] {
   return layers.filter(
-    (l) => l.chipGroupId === group && l.userConfigurable !== false,
+    (l) => l.chipGroupId === group && l.userConfigurable,
   );
 }
 
@@ -137,6 +140,6 @@ export function toChipLayers(
 
 function namedLayersOn(layerIds: readonly string[], layers: readonly MapLayerDef[]): Record<string, boolean> | null {
   const named = new Set(layerIds);
-  const on = layers.filter((l) => named.has(l.id) && l.userConfigurable !== false);
+  const on = layers.filter((l) => named.has(l.id) && l.userConfigurable);
   return on.length > 0 ? Object.fromEntries(on.map((l) => [l.id, true])) : null;
 }

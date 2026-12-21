@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  isDailyWindowOpen,
-  kstMinutesOfDay,
-  nextDailyBoundaryAfter,
-} from './layer-schedule.rules';
+import { kstMinutesOfDay } from '@skkuverse/shared';
+import { isDailyWindowOpen, nextDailyBoundaryAfter } from './layer-schedule.rules';
 
 const at = (iso: string) => Date.parse(iso);
 

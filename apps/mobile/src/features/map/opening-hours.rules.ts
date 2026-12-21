@@ -1,8 +1,6 @@
 import type { OpeningWindow } from './overlay.types';
 import { toEpochMs } from '@skkuverse/shared';
 
-export { toEpochMs } from '@skkuverse/shared';
-
 function isWindowOpen(w: OpeningWindow, now: number): boolean {
   const start = toEpochMs(w.startAt);
   const end = toEpochMs(w.endAt);
@@ -59,5 +57,3 @@ export function currentOpenRun(
   }
   return { until };
 }
-
-export const MAX_TIMEOUT_MS = 2_147_483_647;

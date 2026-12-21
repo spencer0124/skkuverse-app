@@ -55,7 +55,7 @@ export interface MapLayerDef {
   endpoint: string;
   markerStyle?: 'numberCircle' | 'numberDot' | 'textLabel' | 'placeDot';
   style?: MapLayerStyle;
-  userConfigurable?: boolean;
+  userConfigurable: boolean;
   chipGroupId: string | null;
   tabs?: readonly MapTabId[];
 }

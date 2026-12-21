@@ -56,6 +56,14 @@ describe('isFestivalLayer — the discriminator', () => {
   it('reads a layer in no chip group as permanent', () => {
     expect(isFestivalLayer(byId('building_numbers'))).toBe(false);
   });
+
+  it('reads the declared group alone, whatever endpoint the layer shares', () => {
+    const shared = '/map/overlays/shared';
+
+    expect(isFestivalLayer(layer({ id: 'a', endpoint: shared, chipGroupId: 'eskara-2026' }))).toBe(true);
+    expect(isFestivalLayer(layer({ id: 'b', endpoint: shared, chipGroupId: null }))).toBe(false);
+    expect(isFestivalLayer(layer({ id: 'c', endpoint: '/map/overlays/campus', chipGroupId: 'eskara-2026' }))).toBe(true);
+  });
 });
 
 describe('defaultVisibleAt — the last tier, and the only one that moves', () => {
