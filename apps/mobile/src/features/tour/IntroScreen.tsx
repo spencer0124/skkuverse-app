@@ -1,18 +1,50 @@
+import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, FixedBottomCTA, TextButton, Txt, createThemedStyles } from '@skkuverse/sds';
-import { useT, SdsSpacing } from '@skkuverse/shared';
+import { useT, SdsSpacing, type TranslationKey } from '@skkuverse/shared';
 
 import { GoogleIcon } from '@/components/GoogleIcon';
 import { IntroDots } from '@/features/tour/components/IntroDots';
 import { IntroEmojiField } from '@/features/tour/components/IntroEmojiField';
 import { IntroPage } from '@/features/tour/components/IntroPage';
 import { ScreenshotFigure } from '@/features/tour/components/ScreenshotFigure';
+import type { IntroStepKey } from '@/platform/analytics.types';
+import { INTRO_PAGE_KEYS } from './intro.constants';
 import { useIntro } from './useIntro';
 
 const SHUTTLE_SHOT = require('../../../assets/images/screenshots/shuttle.jpg');
 const MAP_SHOT = require('../../../assets/images/screenshots/eskara-map.jpg');
 const NOTICE_SHOT = require('../../../assets/images/screenshots/notice-detail.jpg');
+
+interface IntroPageContent {
+  titleKey: TranslationKey;
+  bodyKey: TranslationKey;
+  figure: ReactNode;
+}
+
+const INTRO_PAGES: Record<IntroStepKey, IntroPageContent> = {
+  shuttle: {
+    titleKey: 'intro.shuttleTitle',
+    bodyKey: 'intro.shuttleBody',
+    figure: <ScreenshotFigure source={SHUTTLE_SHOT} aspect={750 / 567} />,
+  },
+  map: {
+    titleKey: 'intro.mapTitle',
+    bodyKey: 'intro.mapBody',
+    figure: <ScreenshotFigure source={MAP_SHOT} aspect={750 / 1533} />,
+  },
+  notices: {
+    titleKey: 'intro.noticesTitle',
+    bodyKey: 'intro.noticesBody',
+    figure: <ScreenshotFigure source={NOTICE_SHOT} aspect={750 / 678} />,
+  },
+  login: {
+    titleKey: 'intro.loginTitle',
+    bodyKey: 'intro.loginBody',
+    figure: <IntroEmojiField />,
+  },
+};
 
 interface Props {
   onDone: () => void;
@@ -48,30 +80,10 @@ export function IntroScreen({ onDone }: Props) {
         onMomentumScrollEnd={handleMomentumEnd}
         style={styles.pager}
       >
-        <IntroPage
-          width={width}
-          title={t('intro.shuttleTitle')}
-          body={t('intro.shuttleBody')}
-          figure={<ScreenshotFigure source={SHUTTLE_SHOT} aspect={750 / 567} />}
-        />
-        <IntroPage
-          width={width}
-          title={t('intro.mapTitle')}
-          body={t('intro.mapBody')}
-          figure={<ScreenshotFigure source={MAP_SHOT} aspect={750 / 1533} />}
-        />
-        <IntroPage
-          width={width}
-          title={t('intro.noticesTitle')}
-          body={t('intro.noticesBody')}
-          figure={<ScreenshotFigure source={NOTICE_SHOT} aspect={750 / 678} />}
-        />
-        <IntroPage
-          width={width}
-          title={t('intro.loginTitle')}
-          body={t('intro.loginBody')}
-          figure={<IntroEmojiField />}
-        />
+        {INTRO_PAGE_KEYS.map((key) => {
+          const { titleKey, bodyKey, figure } = INTRO_PAGES[key];
+          return <IntroPage key={key} width={width} title={t(titleKey)} body={t(bodyKey)} figure={figure} />;
+        })}
       </ScrollView>
 
       <FixedBottomCTA>

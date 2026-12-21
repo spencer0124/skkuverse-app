@@ -31,7 +31,7 @@ export function decidePromoCreative(
   return pickWeighted(eligible, roll);
 }
 
-export function isPromoLanguage(lang: AppLanguage): boolean {
+export function isPromoAudience(lang: AppLanguage): boolean {
   return lang === 'ko';
 }
 

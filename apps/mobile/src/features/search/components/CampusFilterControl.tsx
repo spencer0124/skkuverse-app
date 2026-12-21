@@ -40,7 +40,7 @@ export function CampusFilterControl({ value, counts, onChange }: CampusFilterCon
       ) : (
         <SegmentedControl value={value} onValueChange={(v) => onChange(v as CampusFilter)}>
           {CAMPUS_FILTERS.map(({ id }, i) => (
-            <SegmentedControl.Item key={id} value={id} typography="t3" style={styles.item}>
+            <SegmentedControl.Item key={id} value={id} typography="t3" style={styles.itemMatchingNativeHeight}>
               {labels[i]}
             </SegmentedControl.Item>
           ))}
@@ -55,7 +55,7 @@ const useStyles = createThemedStyles(() => ({
     paddingHorizontal: SdsSpacing.x4,
     paddingVertical: SdsSpacing.x2,
   },
-  item: {
+  itemMatchingNativeHeight: {
     paddingVertical: SdsSpacing.x1,
   },
   native: {

@@ -19,7 +19,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const { t } = useT();
 
-  const showDevMenu = isPrereleaseBuild();
+  const showPrereleaseTools = isPrereleaseBuild();
 
   return (
     <View style={styles.container}>
@@ -58,7 +58,7 @@ export function SettingsScreen() {
             void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES);
           }}
         />
-        {showDevMenu && (
+        {showPrereleaseTools && (
           <>
             <Pressable
               style={devStyles.devButton}

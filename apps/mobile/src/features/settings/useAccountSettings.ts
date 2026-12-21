@@ -6,6 +6,8 @@ import { useAuthStore, useT } from '@skkuverse/shared';
 import { signOutFromGoogle, deleteAccount } from '@/features/auth/auth.service';
 import type { DeleteAccountFeedback } from '@/features/auth/auth.types';
 
+const ONBOARDING_GATE_TAB = '/(tabs)/notices';
+
 export function useAccountSettings() {
   const router = useRouter();
   const { t } = useT();
@@ -40,7 +42,7 @@ export function useAccountSettings() {
       try {
         await deleteAccount(feedback);
         feedbackSheetRef.current?.dismiss?.();
-        router.replace('/(tabs)/notices');
+        router.replace(ONBOARDING_GATE_TAB);
       } catch {
         Alert.alert(
           t('auth.deleteAccountErrorTitle'),

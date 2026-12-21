@@ -10,14 +10,9 @@ import { ResultRow } from './components/ResultRow';
 import { StationRow } from './components/StationRow';
 import { StopRows } from './components/StopRows';
 import { dividedSections } from './search.rules';
-import { useSearch } from './useSearch';
+import { useSearch, type SearchShellCapabilities } from './useSearch';
 
-interface SearchScreenProps {
-  listsStops: boolean;
-  opensBeneath: boolean;
-}
-
-export function SearchScreen({ listsStops, opensBeneath }: SearchScreenProps) {
+export function SearchScreen({ listsStops, opensBeneath }: SearchShellCapabilities) {
   const color = useSemanticColors();
   const styles = useStyles();
   const { t, tpl } = useT();

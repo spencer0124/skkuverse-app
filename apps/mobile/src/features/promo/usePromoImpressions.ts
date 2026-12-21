@@ -8,7 +8,7 @@ import type { PromoBand, PromoParams } from './promo.types';
 
 const CHECK_MS = 500;
 
-const sentInVisit = new Map<string, number>();
+const sentVisitSurvivingUnmount = new Map<string, number>();
 
 export interface PromoImpressionEntry {
   params: PromoParams;
@@ -54,9 +54,14 @@ export function usePromoImpressions(entries: readonly PromoImpressionEntry[], vi
           const seen = view ? isPromoSeen(await measureBand(view), band) : false;
           if (stopped) return;
           const visit = currentTabVisit();
-          const decision = decidePromoImpression({ visit, sentInVisit: sentInVisit.get(keyOf(params)), seen, covered });
+          const decision = decidePromoImpression({
+            visit,
+            sentInVisit: sentVisitSurvivingUnmount.get(keyOf(params)),
+            seen,
+            covered,
+          });
           if (decision === 'send') {
-            sentInVisit.set(keyOf(params), visit);
+            sentVisitSurvivingUnmount.set(keyOf(params), visit);
             track('promo_impression', params);
           } else if (decision === 'wait') pending += 1;
         }

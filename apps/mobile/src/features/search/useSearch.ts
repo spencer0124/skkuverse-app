@@ -31,7 +31,12 @@ const NO_STOPS: StopNameResult[] = [];
 const NO_STATIONS: SubwayStation[] = [];
 const ALL_EXPANDED: Record<SearchSection, boolean> = { buildings: true, stops: true, stations: true, spaces: true };
 
-export function useSearch({ listsStops, opensBeneath }: { listsStops: boolean; opensBeneath: boolean }) {
+export interface SearchShellCapabilities {
+  listsStops: boolean;
+  opensBeneath: boolean;
+}
+
+export function useSearch({ listsStops, opensBeneath }: SearchShellCapabilities) {
   const router = useRouter();
   const lang = useSettingsStore((s) => s.appLanguage);
   const [inputValue, setInputValue] = useState('');

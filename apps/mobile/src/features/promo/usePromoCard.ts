@@ -3,7 +3,7 @@ import { useSettingsStore, useT } from '@skkuverse/shared';
 import { REVIVING_GAME_IDS } from '@/features/games/games.constants';
 import { useOpenableGameIds } from '@/features/games/useGameExposure';
 import { PROMO_CREATIVES } from './promo.constants';
-import { decidePromoCreative, isPromoLanguage, toPromoParams } from './promo.rules';
+import { decidePromoCreative, isPromoAudience, toPromoParams } from './promo.rules';
 import { openPromoCreative } from './promo.service';
 import type { PromoParams, PromoSlot } from './promo.types';
 
@@ -20,10 +20,10 @@ export function usePromoCard(slot: PromoSlot) {
   const { t } = useT();
   const lang = useSettingsStore((s) => s.appLanguage);
   const openable = useOpenableGameIds();
-  const [creative] = useState(() =>
+  const [creativeAtMount] = useState(() =>
     decidePromoCreative(PROMO_CREATIVES, { openable, reviving: REVIVING_GAME_IDS, roll: SESSION_ROLL }),
   );
-  const shown = creative && isPromoLanguage(lang) ? creative : null;
+  const shown = creativeAtMount && isPromoAudience(lang) ? creativeAtMount : null;
 
   const params = useMemo<PromoParams | null>(() => shown && toPromoParams(slot, shown), [shown, slot]);
 

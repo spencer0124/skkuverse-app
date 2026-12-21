@@ -4,7 +4,7 @@ import { PROMO_CREATIVES } from './promo.constants';
 import {
   decidePromoCreative,
   decidePromoImpression,
-  isPromoLanguage,
+  isPromoAudience,
   isPromoSeen,
   pickWeighted,
   toPromoEntrySource,
@@ -105,13 +105,13 @@ describe('PROMO_CREATIVES', () => {
   });
 });
 
-describe('isPromoLanguage', () => {
+describe('isPromoAudience', () => {
   it.each([
     ['ko', true],
     ['en', false],
     ['zh', false],
   ] as const)('%s', (lang, expected) => {
-    expect(isPromoLanguage(lang)).toBe(expected);
+    expect(isPromoAudience(lang)).toBe(expected);
   });
 });
 
