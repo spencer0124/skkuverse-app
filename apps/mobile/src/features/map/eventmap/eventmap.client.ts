@@ -5,6 +5,8 @@ import type { PlaceDetail } from './place-detail.types';
 
 export const PLACE_DETAILS_KEY = ['eventmap', 'place', 'details'] as const;
 
+const OVERLAYS_STALE_TIME_MS = 60_000;
+
 export function placeDetailsQueryOptions(overlayEndpoint: string | null) {
   const endpoint = overlayEndpoint === null ? null : `${overlayEndpoint}/details`;
   return queryOptions<Record<string, PlaceDetail>>({
@@ -17,6 +19,6 @@ export function placeDetailsQueryOptions(overlayEndpoint: string | null) {
       throw result.failure;
     },
     enabled: endpoint !== null,
-    staleTime: 60_000,
+    staleTime: OVERLAYS_STALE_TIME_MS,
   });
 }

@@ -34,13 +34,19 @@ describe('parsePlaceDetails', () => {
     expect(Object.keys(out).sort()).toEqual(['a', 'b']);
   });
 
-  it('answers an empty record for a closed festival or a missing envelope', () => {
+  it('answers an empty record for a closed festival', () => {
     expect(parsePlaceDetails(envelope({}))).toEqual({});
-    expect(parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toEqual({});
   });
 
-  it('drops a whole detail whose kind this build does not know', () => {
-    expect(parseOne({ kind: 'spaceship' })).toBeUndefined();
+  it('fails an envelope whose data is missing, so the query keeps its last good details', () => {
+    expect(() => parsePlaceDetails({ data: null } as unknown as ApiEnvelope<unknown>)).toThrow('eventmap.details');
+  });
+
+  it('keeps a detail whose kind this build does not know, read as etc', () => {
+    expect(parseOne({ kind: 'spaceship' })).toStrictEqual(wire({ kind: 'etc' }));
+  });
+
+  it('drops a whole detail without a placeId', () => {
     expect(parseOne({ placeId: '' })).toBeUndefined();
   });
 
@@ -96,6 +102,11 @@ describe('placeDetailsSchema', () => {
     ['null', null],
     ['a string', 'details'],
     ['a list', []],
+  ])('fails a body that is %s, so the query keeps its last good details', (_name, data) => {
+    expect(() => parseData(data)).toThrow('eventmap.details');
+  });
+
+  it.each([
     ['an object without details', {}],
     ['an object whose details are null', { details: null }],
     ['an object whose details are a string', { details: 'x' }],
@@ -119,7 +130,7 @@ describe('placeDetailsSchema', () => {
     expect(out.p?.isUnion).toBe(true);
   });
 
-  it('skips an unknown kind silently and reports a detail it cannot read', () => {
+  it('keeps a detail of an unknown or missing kind as etc, and reports a detail it cannot read', () => {
     const out = parseData({
       details: {
         a: wire({ placeId: 'a', kind: 'spaceship' }),
@@ -132,7 +143,8 @@ describe('placeDetailsSchema', () => {
       },
     });
 
-    expect(Object.keys(out)).toStrictEqual(['f']);
+    expect(Object.keys(out)).toStrictEqual(['a', 'f', 'g']);
+    expect([out.a?.kind, out.g?.kind]).toStrictEqual(['etc', 'etc']);
     expect(drops).toStrictEqual([
       ['eventmap.details', 1],
       ['eventmap.details', 2],

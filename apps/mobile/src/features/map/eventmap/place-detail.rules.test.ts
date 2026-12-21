@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  heroGallery,
   highlightBlock,
   placeBody,
   placeSections,
@@ -8,6 +7,7 @@ import {
   SOLO_IMAGE_DEFAULT_ASPECT,
   soleInstagram,
   soloImageSize,
+  splitHero,
 } from './place-detail.rules';
 import type { I18nText } from '@skkuverse/shared';
 import type { PlaceAction, PlaceBlock, PlaceDetail } from './place-detail.types';
@@ -116,14 +116,17 @@ describe('placeBody', () => {
   });
 });
 
-describe('heroGallery', () => {
-  it('is null without an image', () => {
-    expect(heroGallery(placeBody([textBlock('a')]))).toBeNull();
+describe('splitHero', () => {
+  it('has no hero without an image, and keeps the whole body', () => {
+    const { hero, rest } = splitHero([textBlock('a')]);
+    expect(hero).toBeNull();
+    expect(rest.map((i) => i.id)).toEqual(['a']);
   });
 
-  it('takes the first gallery, whatever else is around it', () => {
-    const body = placeBody([textBlock('a'), imageBlock('i1', 'one.png'), textBlock('b'), imageBlock('i2', 'two.png')]);
-    expect(heroGallery(body)?.id).toBe('i1');
+  it('takes the first gallery as the hero, whatever else is around it, and leaves it out of the rest', () => {
+    const { hero, rest } = splitHero([textBlock('a'), imageBlock('i1', 'one.png'), textBlock('b'), imageBlock('i2', 'two.png')]);
+    expect(hero?.id).toBe('i1');
+    expect(rest.map((i) => i.id)).toEqual(['a', 'b', 'i2']);
   });
 });
 

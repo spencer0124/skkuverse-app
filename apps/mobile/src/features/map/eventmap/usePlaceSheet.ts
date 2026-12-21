@@ -12,7 +12,7 @@ export function usePlaceSheet(entry: MapSheetEntryOf<'event'>) {
 
   useViewTracking('place_sheet', placeId, source);
 
-  const gone = eventPlaces.settled && place === null;
+  const presence = place !== null ? 'present' : eventPlaces.settled ? 'gone' : 'pending';
 
-  return { place, detail, now, gone };
+  return { place, detail, now, gone: presence === 'gone' };
 }

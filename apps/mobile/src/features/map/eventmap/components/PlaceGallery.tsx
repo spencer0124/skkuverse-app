@@ -34,7 +34,7 @@ const SOLO_MAX_WIDTH = 320;
 const SOLO_MAX_HEIGHT = 440;
 const SHEET_MAX_WIDTH = 600;
 
-const soloAspects = new Map<string, number>();
+const lastLoadedAspectByUrl = new Map<string, number>();
 
 export function PlaceGallery({ images }: { images: readonly PlaceImage[] }) {
   const styles = useStyles();
@@ -213,7 +213,7 @@ function SoloImage({
   const styles = useStyles();
   const tap = useTapNotDrag(onOpen);
   const { width: windowWidth } = useWindowDimensions();
-  const [aspect, setAspect] = useState(() => soloAspects.get(uri) ?? SOLO_IMAGE_DEFAULT_ASPECT);
+  const [aspect, setAspect] = useState(() => lastLoadedAspectByUrl.get(uri) ?? SOLO_IMAGE_DEFAULT_ASPECT);
   const size = useMemo(() => {
     const column = Math.min(windowWidth, SHEET_MAX_WIDTH) - 2 * SHEET_GUTTER;
     return soloImageSize(aspect, Math.min(column, SOLO_MAX_WIDTH), SOLO_MAX_HEIGHT);
@@ -228,7 +228,7 @@ function SoloImage({
         onLoad={(event) => {
           const loaded = event.source.width / event.source.height;
           if (!Number.isFinite(loaded) || loaded <= 0) return;
-          soloAspects.set(uri, loaded);
+          lastLoadedAspectByUrl.set(uri, loaded);
           setAspect(loaded);
         }}
         accessibilityLabel={caption ?? undefined}

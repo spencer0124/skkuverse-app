@@ -30,7 +30,7 @@ export function EventListSheet({ tab, entry, fallback, sheet }: MapSheetViewProp
         list={list}
         selection={facetSelection}
         onOpenFacet={onOpenFacet}
-        bottomPadding={bottomPadding}
+        tabBarClearance={bottomPadding}
         now={now}
         onSelectPlace={onSelectPlace}
       />

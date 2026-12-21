@@ -8,7 +8,7 @@ import {
   useT,
 } from '@skkuverse/shared';
 import { Txt, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
-import { formatHoursLines } from './place-format.rules';
+import { formatHoursLines, isAlwaysOpen } from './place-format.rules';
 import type { PlaceDetail } from '../place-detail.types';
 import type { MapOverlay } from '../../overlay.types';
 import { useAppLanguage } from '../../useAppLanguage';
@@ -41,7 +41,7 @@ function HoursFactRow({ hours }: { hours: MapOverlay['hours'] }) {
   const { t } = useT();
   const lang = useAppLanguage();
   const text =
-    hours.length === 0 ? t('eventmap.hours.always') : formatHoursLines(hours, t, lang).join('\n');
+    isAlwaysOpen(hours) ? t('eventmap.hours.always') : formatHoursLines(hours, t, lang).join('\n');
 
   return (
     <FactRow

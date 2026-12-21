@@ -24,8 +24,12 @@ export const STATUS_ROLES: Record<Openness, { color: FgColorName; backgroundColo
   closed: { color: 'neutralSubtle', backgroundColor: 'neutralWeak' },
 };
 
+export function isAlwaysOpen(hours: readonly OpeningWindow[]): boolean {
+  return hours.length === 0;
+}
+
 export function opennessOf(hours: readonly OpeningWindow[], now: number): Openness {
-  if (isOpenNow(hours, now)) return 'open';
+  if (isAlwaysOpen(hours) || isOpenNow(hours, now)) return 'open';
   return nextOpeningAfter(hours, now) === null ? 'closed' : 'upcoming';
 }
 
@@ -35,7 +39,7 @@ export function formatHours(
   lang: AppLanguage,
   always: string,
 ): string {
-  if (hours.length === 0) return always;
+  if (isAlwaysOpen(hours)) return always;
   return formatHoursLines(hours, t, lang).join(', ');
 }
 
@@ -57,7 +61,7 @@ export function statusLineOf(
   t: (key: TranslationKey) => string,
   tpl: (key: TranslationKey, ...args: (string | number)[]) => string,
 ): { text: string; color: FgColorName } {
-  if (hours.length === 0) return { text: t('eventmap.hours.always'), color: 'brand' };
+  if (isAlwaysOpen(hours)) return { text: t('eventmap.hours.always'), color: 'brand' };
 
   const run = currentOpenRun(hours, now);
   if (run) {

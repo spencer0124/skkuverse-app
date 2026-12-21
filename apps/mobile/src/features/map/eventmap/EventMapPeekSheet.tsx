@@ -26,7 +26,6 @@ const POSITION_TALL: SheetPosition = { kind: 'expandable', detents: DETENTS, ini
 export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGone, onNavigateAway }: MapSheetCardProps<'event'>) {
   const { t } = useT();
   const lang = useAppLanguage();
-  const insets = useSafeAreaInsets();
   const { place, detail, now, gone } = usePlaceSheet(entry);
 
   useEffect(() => {
@@ -35,14 +34,13 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
     sheetRef.current?.dismiss?.();
   }, [gone, sheetRef, onGone]);
 
-  const bottomPadding = SHEET_CONTENT_BOTTOM + (GLASS_AVAILABLE ? bottomGap : insets.bottom);
+  const bottomPadding = SHEET_CONTENT_BOTTOM + useSheetBottomClearance(bottomGap);
   const instagram = place ? soleInstagram(place.actions, detail?.actions ?? []) : null;
 
-  const lastIndex = useRef(-1);
+  const wasSmall = useRef(false);
   const onChange = (index: number) => {
-    const top = DETENTS.length - 1;
-    if (index === top && lastIndex.current >= 0 && lastIndex.current < top) trackPlaceAction('expand');
-    lastIndex.current = index;
+    if (DETENTS[index] === 'large' && wasSmall.current) trackPlaceAction('expand');
+    wasSmall.current = DETENTS[index] === 'small';
   };
 
   return (
@@ -55,7 +53,7 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
       animationConfigs={SHEET_HANDOFF_RISE}
       onChange={onChange}
       onDismiss={() => {
-        lastIndex.current = -1;
+        wasSmall.current = false;
         onDismiss();
       }}
     >
@@ -83,6 +81,11 @@ export function EventMapPeekSheet({ entry, sheetRef, bottomGap, onDismiss, onGon
       )}
     </Sheet>
   );
+}
+
+function useSheetBottomClearance(floatingCardGap: number): number {
+  const { bottom: systemInset } = useSafeAreaInsets();
+  return GLASS_AVAILABLE ? floatingCardGap : systemInset;
 }
 
 const styles = StyleSheet.create({

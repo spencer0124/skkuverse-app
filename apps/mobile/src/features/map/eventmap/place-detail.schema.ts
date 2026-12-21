@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { openEnum, openUnionArray, text, tolerantArray } from '@skkuverse/shared';
-import { i18nText, required, requiredI18n } from '../map.schema';
+import { i18nText, requiredI18n } from '../map.schema';
 import {
   PLACE_KINDS,
   type PlaceAction,
@@ -50,7 +50,7 @@ const PLACE_ACTIONS = {
 
 const placeDetailSchema = z.object({
   placeId: text,
-  kind: required(openEnum(PLACE_KINDS)),
+  kind: openEnum(PLACE_KINDS, 'etc'),
   org: i18nText,
   isUnion: z.boolean().catch(false),
   locationLabel: i18nText,
@@ -58,17 +58,14 @@ const placeDetailSchema = z.object({
   blocks: openUnionArray('type', PLACE_BLOCKS, 'eventmap.blocks').catch(() => []),
 }) satisfies z.ZodType<PlaceDetail>;
 
-const DETAILS_BY_KIND = Object.fromEntries(PLACE_KINDS.map((kind) => [kind, placeDetailSchema]));
-
 const detailListSchema = z
   .unknown()
   .optional()
   .transform((details): unknown[] => (typeof details === 'object' && details !== null ? Object.values(details) : []))
-  .pipe(openUnionArray('kind', DETAILS_BY_KIND, 'eventmap.details'));
+  .pipe(tolerantArray(placeDetailSchema, 'eventmap.details'));
 
 export const placeDetailsSchema = z
   .object({ details: detailListSchema })
-  .catch(() => ({ details: [] }))
   .transform(
     ({ details }): Record<string, PlaceDetail> => Object.fromEntries(details.map((detail) => [detail.placeId, detail])),
   );

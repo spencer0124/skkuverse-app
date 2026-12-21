@@ -16,7 +16,7 @@ interface EventListPanelProps {
   places: readonly MapOverlay[];
   now: number;
   onSelectPlace: (place: MapOverlay) => void;
-  bottomPadding: number;
+  tabBarClearance: number;
   list: MapChipList | null;
   selection: FacetSelection;
   onOpenFacet: (facetId: string) => void;
@@ -26,7 +26,7 @@ export function EventListPanel({
   places,
   now,
   onSelectPlace,
-  bottomPadding,
+  tabBarClearance,
   list,
   selection,
   onOpenFacet,
@@ -90,7 +90,7 @@ export function EventListPanel({
       keyExtractor={(item: MapOverlay) => item.id}
       renderItem={renderItem}
       style={styles.list}
-      contentContainerStyle={[styles.listContent, { paddingBottom: bottomPadding }]}
+      contentContainerStyle={[styles.listContent, { paddingBottom: tabBarClearance }]}
       ItemSeparatorComponent={Separator}
       ListHeaderComponent={header}
       ListEmptyComponent={<ResultSection size="medium" title={t('eventmap.list.empty')} />}

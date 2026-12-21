@@ -33,14 +33,26 @@ export interface EventListShownInput {
   campus: Campus;
 }
 
+function eventCampusOf(overlays: readonly MapOverlay[]): Campus | undefined {
+  return overlays[0]?.campus;
+}
+
 export function isEventListShown({ chipServed, overlays, listed, campus }: EventListShownInput): boolean {
-  return chipServed && listed.length > 0 && overlays[0]?.campus === campus;
+  return chipServed && listed.length > 0 && eventCampusOf(overlays) === campus;
+}
+
+function compareByCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function byId(a: MapOverlay, b: MapOverlay): number {
+  return compareByCodeUnit(a.id, b.id);
 }
 
 export function sortPlaces(markers: readonly MapOverlay[]): MapOverlay[] {
   return [...markers].sort((a, b) => {
     if (a.order !== b.order) return a.order - b.order;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    return byId(a, b);
   });
 }
 
@@ -108,11 +120,8 @@ export function sortForList(
   list: MapChipList,
   selection: FacetSelection,
 ): MapOverlay[] {
-  const byId = (a: MapOverlay, b: MapOverlay) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   if (list.sort.key === 'title') {
-    return [...places].sort((a, b) =>
-      a.text.ko !== b.text.ko ? (a.text.ko < b.text.ko ? -1 : 1) : byId(a, b),
-    );
+    return [...places].sort((a, b) => compareByCodeUnit(a.text.ko, b.text.ko) || byId(a, b));
   }
   const scope = list.sort.scopeFacetId;
   const held = scope ? (selection[scope] ?? []) : [];

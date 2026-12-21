@@ -14,7 +14,7 @@ import {
 import { Border, ListRow, TextButton, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
 import { PlaceGallery } from './PlaceGallery';
 import { trackPlaceAction } from './usePlaceNavigate';
-import { heroGallery, placeBody } from '../place-detail.rules';
+import { splitHero } from '../place-detail.rules';
 import type { PlaceBlock, PlaceListItem, PlaceTableRow } from '../place-detail.types';
 import { useAppLanguage } from '../../useAppLanguage';
 
@@ -22,19 +22,16 @@ const TEXT_LINES = 3;
 
 export function PlaceBlocks({ blocks }: { blocks: readonly PlaceBlock[] }) {
   const styles = useStyles();
-  const body = placeBody(blocks);
-  const heroId = heroGallery(body)?.id;
+  const { rest } = splitHero(blocks);
   return (
     <View style={styles.body}>
-      {body
-        .filter((item) => item.id !== heroId)
-        .map((item) =>
-          item.type === 'gallery' ? (
-            <PlaceGallery key={item.id} images={item.images} />
-          ) : (
-            <PlaceBlockView key={item.id} block={item.block} />
-          ),
-        )}
+      {rest.map((item) =>
+        item.type === 'gallery' ? (
+          <PlaceGallery key={item.id} images={item.images} />
+        ) : (
+          <PlaceBlockView key={item.id} block={item.block} />
+        ),
+      )}
     </View>
   );
 }

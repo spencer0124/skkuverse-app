@@ -10,7 +10,7 @@ import { PlaceActionsRow } from './PlaceActionsRow';
 import { PlaceGallery } from './PlaceGallery';
 import { PlaceHighlight } from './PlaceHighlight';
 import { statusLineOf } from './place-format.rules';
-import { heroGallery, highlightBlock, placeBody, soleInstagram } from '../place-detail.rules';
+import { highlightBlock, soleInstagram, splitHero } from '../place-detail.rules';
 import type { PlaceDetail } from '../place-detail.types';
 import type { MapOverlay } from '../../overlay.types';
 import { useAppLanguage } from '../../useAppLanguage';
@@ -42,7 +42,7 @@ export function PlaceSummary({
 
   const blocks = detail?.blocks ?? [];
   const highlight = highlightBlock(blocks);
-  const hero = heroGallery(placeBody(blocks));
+  const { hero } = splitHero(blocks);
   const status = statusLineOf(place.hours, now, t, tpl);
   const inlineInstagram = soleInstagram(place.actions, detail?.actions ?? []);
 

@@ -49,9 +49,12 @@ export function placeBody(blocks: readonly PlaceBlock[]): PlaceBodyItem[] {
   return items;
 }
 
-export function heroGallery(body: readonly PlaceBodyItem[]): Extract<PlaceBodyItem, { type: 'gallery' }> | null {
-  for (const item of body) if (item.type === 'gallery') return item;
-  return null;
+type PlaceGalleryItem = Extract<PlaceBodyItem, { type: 'gallery' }>;
+
+export function splitHero(blocks: readonly PlaceBlock[]): { hero: PlaceGalleryItem | null; rest: PlaceBodyItem[] } {
+  const body = placeBody(blocks);
+  const hero = body.find((item): item is PlaceGalleryItem => item.type === 'gallery') ?? null;
+  return { hero, rest: body.filter((item) => item !== hero) };
 }
 
 export const NAVIGABLE_ACTION_TYPES: ReadonlySet<ActionType> = new Set([
