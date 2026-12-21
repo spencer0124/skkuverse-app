@@ -4,18 +4,8 @@ import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { KeyboardController } from 'react-native-keyboard-controller';
 import { useSemanticColors } from '@skkuverse/sds';
-import {
-  useSettingsStore,
-  useT,
-  type Campus,
-  authStore,
-  withRetry,
-} from '@skkuverse/shared';
+import { useT, type Campus, authStore } from '@skkuverse/shared';
 import { requireSession } from '@/features/auth/auth.service';
-import {
-  finalizeOnboardingAccepted,
-  seedOnboardingPreferences,
-} from '@/features/notifications/notifications.service';
 import { logHandledError } from '@/platform/crashlytics';
 import {
   logOnboardingStep,
@@ -25,6 +15,7 @@ import { ONBOARDING_STEP, STEP_KEYS, UNSUPPORTED_DEPT_SURVEY_URL } from './onboa
 import { initialState, reducer } from './onboarding.rules';
 import { decideOnboardingCompletion } from './completion.rules';
 import { assembleOnboardingPickerSelections } from './picker-selections.rules';
+import { commitOnboarding } from './onboarding.service';
 import { fillProfileIfMissing } from '@/features/profile/profile.service';
 import { openInAppBrowser } from '@/platform/handoff';
 import { useNoticeTabs } from '../useNoticeTabs';
@@ -114,16 +105,14 @@ export function useOnboarding() {
         tabsConfig,
       });
     try {
-      if (decision === 'finalize') {
-        await withRetry(() => finalizeOnboardingAccepted(uid, picker));
-      } else {
-        await withRetry(() =>
-          seedOnboardingPreferences(uid, picker, {
-            enabled: false,
-            finalize: true,
-          }),
-        );
-      }
+      await commitOnboarding({
+        uid,
+        decision,
+        pickerSelections: picker,
+        campus,
+        primaryDeptId: state.primaryDeptId,
+        interestDeptIds: state.interestDeptIds,
+      });
     } catch (err) {
       logHandledError('onboarding/finalize', err);
       Alert.alert(
@@ -133,11 +122,6 @@ export function useOnboarding() {
       return;
     }
 
-    useSettingsStore.getState().completeOnboarding({
-      campus,
-      primaryDeptId: state.primaryDeptId,
-      interestDeptIds: state.interestDeptIds,
-    });
     fillProfileIfMissing(uid, { campus });
 
     router.dismissAll();
