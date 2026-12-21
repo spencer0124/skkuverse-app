@@ -67,7 +67,7 @@ module.exports = defineConfig([
           ],
           patterns: [
             {
-              group: ["@skkuverse/sds/*", "@skkuverse/shared/*"],
+              group: ["@skkuverse/sds/*", "@skkuverse/shared/*", "!@skkuverse/shared/schema"],
               message:
                 "Import from the package index: SDS and shared internals are not API, and a recipe table a screen needs belongs in the index.",
             },

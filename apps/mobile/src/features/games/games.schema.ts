@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { text, tolerantArray } from '@skkuverse/shared';
+import { text, tolerantArray } from '@skkuverse/shared/schema';
 import type { GameRegistryEntry } from './games.types';
 
 const slug = text.regex(/^[a-z0-9-]+$/);
