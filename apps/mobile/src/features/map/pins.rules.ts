@@ -1,5 +1,6 @@
 import { isOpenNow, nextOpeningAfter } from './opening-hours.rules';
-import type { OpeningWindow } from './overlay.types';
+import type { FestivalLayerIds } from './layers.rules';
+import type { MapOverlay, MarkerOverlay, OpeningWindow } from './overlay.types';
 
 export interface PinCandidate {
   id: string;
@@ -57,4 +58,14 @@ export function resolvePinCollisions<T extends PinCandidate>(
   }
   const drawn = new Set<T>(winners.values());
   return markers.filter((m) => drawn.has(m));
+}
+
+export function drawnFestivalPins(
+  overlays: readonly MapOverlay[],
+  festivalLayers: FestivalLayerIds,
+  now: number,
+  selectedId: string | null,
+): ReadonlySet<MarkerOverlay> {
+  const pins = overlays.filter((o): o is MarkerOverlay => o.kind === 'marker' && festivalLayers.has(o.layerId));
+  return new Set(resolvePinCollisions(pins, now, selectedId));
 }

@@ -14,10 +14,11 @@ import { MapZoneOverlay } from './MapZoneOverlay';
 import { MapRouteOverlay } from './MapRouteOverlay';
 import { useLayerOverlays } from '../../useLayerOverlays';
 import { useOpeningHoursClock } from './useOpeningHoursClock';
-import { resolvePinCollisions } from '../../pins.rules';
+import { drawnFestivalPins } from '../../pins.rules';
+import type { FestivalLayerIds } from '../../layers.rules';
 import { drawsWhenDimmed } from '../../sheet-lens.rules';
 import type { MapLayerDef } from '../../map-config.types';
-import type { MapOverlay, MarkerOverlay, MarkerTap } from '../../overlay.types';
+import type { MarkerOverlay, MarkerTap } from '../../overlay.types';
 import { useAppLanguage } from '../../useAppLanguage';
 import { CAPTION_COLS, CAPTION_MAX_LINES, LABEL_Z_INDEX, NO_NATIVE_WRAP, NUMBER_CIRCLE_SIZE, NUMBER_CIRCLE_TEXT_RATIO, SELECTED_Z } from './marker.constants';
 
@@ -100,7 +101,7 @@ const PlaceMarker = React.memo(function PlaceMarker({
 interface MapOverlayLayerProps {
   layer: MapLayerDef;
   buildingCounts?: ReadonlyMap<string, number>;
-  collisionPeers: ReadonlySet<string>;
+  festivalLayers: FestivalLayerIds;
   selectedPlaceId: string | null;
   onMarkerTap: (tap: MarkerTap) => void;
   hiddenIds?: ReadonlySet<string>;
@@ -110,7 +111,7 @@ interface MapOverlayLayerProps {
 
 export const MapOverlayLayer = React.memo(function MapOverlayLayer({
   layer,
-  collisionPeers,
+  festivalLayers,
   selectedPlaceId,
   onMarkerTap,
   hiddenIds,
@@ -132,15 +133,10 @@ export const MapOverlayLayer = React.memo(function MapOverlayLayer({
 
   const visible = useMemo(() => {
     const own = all.filter((o) => o.layerId === layer.id && (!dimmed || drawsWhenDimmed(o, layer)));
-    if (!collisionPeers.has(layer.id)) return own;
-    const peers = all.filter(
-      (o): o is MarkerOverlay => o.kind === 'marker' && collisionPeers.has(o.layerId),
-    );
-    const drawn: ReadonlySet<MapOverlay> = new Set(
-      resolvePinCollisions(peers, now, selectedPlaceId),
-    );
+    if (!festivalLayers.has(layer.id)) return own;
+    const drawn = drawnFestivalPins(all, festivalLayers, now, selectedPlaceId);
     return own.filter((o) => o.kind !== 'marker' || drawn.has(o));
-  }, [all, layer, dimmed, collisionPeers, now, selectedPlaceId]);
+  }, [all, layer, dimmed, festivalLayers, now, selectedPlaceId]);
 
   if (!visible.length) return null;
 

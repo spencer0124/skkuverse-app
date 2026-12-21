@@ -174,7 +174,7 @@ export function useMapHost({
     applyCameraRequest,
   });
 
-  const { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, collisionPeers } = useEventPlaces({
+  const { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, festivalLayers } = useEventPlaces({
     mapConfig,
     activeTask,
     layerState,
@@ -196,7 +196,7 @@ export function useMapHost({
     activeTab,
     presentationLens: presentation.lens,
     layerState,
-    collisionPeers,
+    festivalLayers,
     selectedPlaceId,
     selectedPlace,
   });

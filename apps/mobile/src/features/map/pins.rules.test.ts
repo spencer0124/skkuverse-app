@@ -5,7 +5,9 @@ import eventLive from './__fixtures__/map-overlays-event-live.json';
 import eventSynthetic from './__fixtures__/server-map-overlays.event-synthetic.json';
 import { mapOverlaysSchema } from './overlay.schema';
 import type { MarkerOverlay } from './overlay.types';
-import { resolvePinCollisions, type PinCandidate } from './pins.rules';
+import { festivalLayerIdsOf, visibleFestivalLayerKey } from './layers.rules';
+import type { MapLayerDef } from './map-config.types';
+import { drawnFestivalPins, resolvePinCollisions, type PinCandidate } from './pins.rules';
 
 const NOON = Date.parse('2026-09-16T12:00:00.000Z');
 const DUSK = Date.parse('2026-09-16T19:00:00.000Z');
@@ -189,5 +191,32 @@ describe('an event marker as a PinCandidate', () => {
     const drawn = resolvePinCollisions([twin, pinned], NOON, pinned.tap?.kind === 'event' ? pinned.tap.placeId : null);
 
     expect(drawn).toEqual([pinned]);
+  });
+});
+
+describe('drawnFestivalPins — a building pin never enters a festival collision', () => {
+  const overlays = parseOrThrow(mapOverlaysSchema, (eventLive as unknown as ApiEnvelope<unknown>).data, 'map.overlays');
+  const [booth] = overlays.filter((o): o is MarkerOverlay => o.kind === 'marker' && o.tap?.kind === 'event');
+  const festivalLayer: MapLayerDef = {
+    id: booth.layerId,
+    label: booth.layerId,
+    defaultVisibleWhen: { kind: 'always' },
+    endpoint: '/map/overlays/event',
+    chipGroupId: 'eskara-2026',
+    userConfigurable: true,
+  };
+  const buildingLayer: MapLayerDef = { ...festivalLayer, id: 'building_numbers', chipGroupId: null, endpoint: '/map/overlays/campus' };
+  const festivalLayers = festivalLayerIdsOf(
+    visibleFestivalLayerKey([festivalLayer, buildingLayer], { stackLens: {}, userToggles: { building_numbers: true }, tabDefault: {} }, NOON),
+  );
+  const building: MarkerOverlay = { ...booth, id: 'b-1', layerId: 'building_numbers', pinPriority: booth.pinPriority + 1, tap: null };
+  const rival: MarkerOverlay = { ...booth, id: `${booth.id}-rival`, pinPriority: booth.pinPriority + 1 };
+
+  it('keeps a festival pin that shares its spot with a building pin', () => {
+    expect([...drawnFestivalPins([building, booth], festivalLayers, NOON, null)]).toEqual([booth]);
+  });
+
+  it('still lets two festival pins on one spot collide', () => {
+    expect([...drawnFestivalPins([booth, rival], festivalLayers, NOON, null)]).toEqual([rival]);
   });
 });

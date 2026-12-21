@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import type { MapLayerDef } from './map-config.types';
 import {
   defaultVisibleAt,
+  festivalLayerIdsOf,
   isFestivalLayer,
   isLayerDimmed,
   isLayerVisible,
   tabDefaultLens,
+  visibleFestivalLayerKey,
   type LayerVisibilityInputs,
 } from './layers.rules';
 
@@ -239,3 +241,31 @@ describe('isLayerDimmed — an open task comes first', () => {
   });
 });
 
+
+describe('visibleFestivalLayerKey — the festival layers whose pins collide, and only those', () => {
+  const NO_LENS: LayerVisibilityInputs = { stackLens: {}, userToggles: {}, tabDefault: {} };
+  const NOON_KST = Date.parse('2026-09-16T12:00:00+09:00');
+  const visibleAtNoon = (inputs: LayerVisibilityInputs) =>
+    [...festivalLayerIdsOf(visibleFestivalLayerKey(LAYERS, inputs, NOON_KST))];
+
+  it('keeps every visible festival layer in config order and never a building layer', () => {
+    expect(visibleAtNoon(NO_LENS)).toEqual(['eskara26_stage', 'eskara26_food', 'eskara26_booth', 'eskara26_etc']);
+  });
+
+  it('leaves out a building layer even when it is shown', () => {
+    expect(visibleAtNoon({ ...NO_LENS, userToggles: { building_numbers: true } })).not.toContain('building_numbers');
+  });
+
+  it('follows a toggle on a festival layer', () => {
+    expect(visibleAtNoon({ ...NO_LENS, userToggles: { eskara26_food: false, eskara26_facility: true } })).toEqual([
+      'eskara26_stage',
+      'eskara26_booth',
+      'eskara26_facility',
+      'eskara26_etc',
+    ]);
+  });
+
+  it('reads an empty key as no layer', () => {
+    expect([...festivalLayerIdsOf(visibleFestivalLayerKey([], NO_LENS, NOON_KST))]).toEqual([]);
+  });
+});

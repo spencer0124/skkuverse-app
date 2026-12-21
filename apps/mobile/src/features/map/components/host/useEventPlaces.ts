@@ -4,7 +4,7 @@ import { topmostEntry } from '../../map-task.rules';
 import type { MapConfig, MapLayerDef } from '../../map-config.types';
 import type { MapOverlay } from '../../overlay.types';
 import type { MapTaskState } from '../../sheet-stack.types';
-import { isFestivalLayer, isLayerVisible, type LayerVisibilityInputs } from '../../layers.rules';
+import { festivalLayerIdsOf, isFestivalLayer, visibleFestivalLayerKey, type LayerVisibilityInputs } from '../../layers.rules';
 import type { MapHostEventPlaces } from '../../map-host.types';
 import { useWindowEdgeClock } from '../canvas/useWindowEdgeClock';
 
@@ -48,19 +48,8 @@ export function useEventPlaces({ mapConfig, activeTask, layerState }: UseEventPl
 
   const selectedPlace = selectedPlaceId ? (placesById.get(selectedPlaceId) ?? null) : null;
 
-  const collisionPeerKey = useMemo(
-    () =>
-      (mapConfig?.layers ?? [])
-        .filter((l) => isFestivalLayer(l) && isLayerVisible(l, layerState, now))
-        .map((l) => l.id)
-        .join('\n'),
-    [mapConfig, layerState, now],
-  );
+  const festivalLayerKey = useMemo(() => visibleFestivalLayerKey(layers, layerState, now), [layers, layerState, now]);
+  const festivalLayers = useMemo(() => festivalLayerIdsOf(festivalLayerKey), [festivalLayerKey]);
 
-  const collisionPeers = useMemo(
-    () => new Set(collisionPeerKey === '' ? [] : collisionPeerKey.split('\n')),
-    [collisionPeerKey],
-  );
-
-  return { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, collisionPeers };
+  return { eventPlaces, placesById, now, selectedPlaceId, selectedPlace, festivalLayers };
 }

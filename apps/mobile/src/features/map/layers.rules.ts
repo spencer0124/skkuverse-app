@@ -7,6 +7,11 @@ export function isFestivalLayer(layer: MapLayerDef): boolean {
   return layer.chipGroupId !== null;
 }
 
+declare const festivalLayerKey: unique symbol;
+declare const festivalLayerIds: unique symbol;
+export type FestivalLayerKey = string & { readonly [festivalLayerKey]: true };
+export type FestivalLayerIds = ReadonlySet<string> & { readonly [festivalLayerIds]: true };
+
 export interface LayerVisibilityInputs {
   stackLens: LayerLens;
   userToggles: LayerLens;
@@ -40,6 +45,22 @@ export function isLayerVisible(
     inputs.tabDefault[layer.id] ??
     defaultVisibleAt(layer, now)
   );
+}
+
+export function visibleFestivalLayerKey(
+  layers: readonly MapLayerDef[],
+  inputs: LayerVisibilityInputs,
+  now: number,
+): FestivalLayerKey {
+  return layers
+    .filter((l) => isFestivalLayer(l) && isLayerVisible(l, inputs, now))
+    .map((l) => l.id)
+    .join('\n') as FestivalLayerKey;
+}
+
+export function festivalLayerIdsOf(key: FestivalLayerKey): FestivalLayerIds {
+  const ids: ReadonlySet<string> = new Set(key === '' ? [] : key.split('\n'));
+  return ids as FestivalLayerIds;
 }
 
 export function tabDefaultLens(

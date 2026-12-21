@@ -10,7 +10,7 @@ import { MapView } from './MapView';
 import { MapOverlayLayer } from './MapOverlayLayer';
 import { MapTaskOverlays } from './MapTaskOverlays';
 import type { StopMarkerShape } from './task-marker.rules';
-import { isLayerVisible, isLayerDimmed, type LayerVisibilityInputs } from '../../layers.rules';
+import { isLayerVisible, isLayerDimmed, type FestivalLayerIds, type LayerVisibilityInputs } from '../../layers.rules';
 import type { Campus } from '@skkuverse/shared';
 
 interface MapCanvasProps {
@@ -34,7 +34,7 @@ interface MapCanvasProps {
   onCameraIdle: (params: Camera) => void;
   layerState: LayerVisibilityInputs;
   now: number;
-  collisionPeers: ReadonlySet<string>;
+  festivalLayers: FestivalLayerIds;
   selectedPlaceId: string | null;
   selectedPlace: MapOverlay | null;
   hiddenIds: ReadonlySet<string>;
@@ -65,7 +65,7 @@ export const MapCanvas = memo(function MapCanvas({
   onCameraIdle,
   layerState,
   now,
-  collisionPeers,
+  festivalLayers,
   selectedPlaceId,
   selectedPlace,
   hiddenIds,
@@ -100,7 +100,7 @@ export const MapCanvas = memo(function MapCanvas({
               <MapOverlayLayer
                 key={layer.id}
                 layer={layer}
-                collisionPeers={collisionPeers}
+                festivalLayers={festivalLayers}
                 selectedPlaceId={selectedPlaceId}
                 onMarkerTap={onMarkerTap}
                 hiddenLayerSelectionId={selectedPlace.id}
@@ -112,7 +112,7 @@ export const MapCanvas = memo(function MapCanvas({
             <MapOverlayLayer
               key={layer.id}
               layer={layer}
-              collisionPeers={collisionPeers}
+              festivalLayers={festivalLayers}
               selectedPlaceId={selectedPlaceId}
               onMarkerTap={onMarkerTap}
               hiddenIds={hiddenIds}
