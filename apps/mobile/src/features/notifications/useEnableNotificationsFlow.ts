@@ -16,7 +16,6 @@ import { logHandledError } from '@/platform/crashlytics';
 
 interface UseEnableNotificationsFlowOptions {
   onResolved: (outcome: { granted: boolean }) => void;
-  additionalOnGranted?: () => Promise<void> | void;
 }
 
 export async function registerCurrentDeviceForNotifications(): Promise<void> {
@@ -48,17 +47,12 @@ export async function registerCurrentDeviceForNotifications(): Promise<void> {
 }
 
 /** a denied permission never re-prompts on iOS. */
-export function useEnableNotificationsFlow({
-  onResolved,
-  additionalOnGranted,
-}: UseEnableNotificationsFlowOptions) {
+export function useEnableNotificationsFlow({ onResolved }: UseEnableNotificationsFlowOptions) {
   const sentToSettingsRef = useRef(false);
 
   const onResolvedRef = useRef(onResolved);
-  const additionalOnGrantedRef = useRef(additionalOnGranted);
   useEffect(() => {
     onResolvedRef.current = onResolved;
-    additionalOnGrantedRef.current = additionalOnGranted;
   });
 
   const runGrantedSideEffects = useCallback(async () => {
@@ -66,14 +60,6 @@ export function useEnableNotificationsFlow({
       await registerCurrentDeviceForNotifications();
     } catch (err) {
       logHandledError('notifications/register', err);
-    }
-    const extra = additionalOnGrantedRef.current;
-    if (extra) {
-      try {
-        await extra();
-      } catch (err) {
-        logHandledError('notifications/additional-on-granted', err);
-      }
     }
   }, []);
 

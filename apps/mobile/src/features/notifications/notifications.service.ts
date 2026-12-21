@@ -34,6 +34,13 @@ const USERS = 'users';
 const PREFERENCES = 'preferences';
 const PREFERENCES_DOC_ID = 'main';
 
+interface PrefsRestore {
+  pickerSelections: Record<string, string[]>;
+  onboarded: boolean;
+}
+
+const ALL_NOTICE_TABS_ON: PreferencesDocument['noticeTabEnabled'] = {};
+
 let sessionGate: () => SessionRequirement = () => {
   const uid = authStore.getState().uid;
   return uid ? { uid } : { reason: 'connecting', messageKey: 'auth.sessionConnecting' };
@@ -84,7 +91,7 @@ export function syncUserLocale(locale: UserDocument['locale']): void {
 async function updatePrefsWithSelfHeal(
   uid: string,
   mutation: Record<string, unknown>,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<void> {
   await primeAppCheck();
   await writeWithSelfHeal({
@@ -122,7 +129,7 @@ export async function setPickerSelectionRemote(
   uid: string,
   tabKey: string,
   ids: string[],
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<void> {
   await updatePrefsWithSelfHeal(
     uid,
@@ -147,14 +154,14 @@ export async function seedOnboardingPreferences(
   pickerSelections: Record<string, string[]>,
   opts: { enabled?: boolean; finalize?: boolean } = { enabled: true, finalize: true },
 ): Promise<void> {
-  const enabled = opts.enabled ?? true;
+  const noticesEnabled = opts.enabled ?? true;
   const finalize = opts.finalize ?? true;
   await primeAppCheck();
 
   const existing = await getPreferences(uid);
 
   const masterEnabled =
-    enabled ||
+    noticesEnabled ||
     enabledAfterOnboardingDecline({
       miniAppSelections: existing?.miniAppSelections,
       optIns: useSettingsStore.getState().miniAppOptIns,
@@ -163,8 +170,8 @@ export async function seedOnboardingPreferences(
   if (!existing) {
     const seed: PreferencesDocument = {
       enabled: masterEnabled,
-      categoryEnabled: { essential: true, services: false, notices: enabled },
-      noticeTabEnabled: {},
+      categoryEnabled: { essential: true, services: false, notices: noticesEnabled },
+      noticeTabEnabled: ALL_NOTICE_TABS_ON,
       pickerSelections,
       subscribedTopics: [],
       derivedAt: null,
@@ -178,8 +185,8 @@ export async function seedOnboardingPreferences(
 
   const updates: Record<string, unknown> = {
     enabled: masterEnabled,
-    'categoryEnabled.notices': enabled,
-    noticeTabEnabled: {},
+    'categoryEnabled.notices': noticesEnabled,
+    noticeTabEnabled: ALL_NOTICE_TABS_ON,
   };
   for (const [tabKey, ids] of Object.entries(pickerSelections)) {
     updates[`pickerSelections.${tabKey}`] = ids;
@@ -231,40 +238,38 @@ export function onPreferencesChanged(
 const DEFAULT_PREFS: PreferencesDocument = {
   enabled: false,
   categoryEnabled: { essential: true, services: false, notices: false },
-  noticeTabEnabled: {},
+  noticeTabEnabled: ALL_NOTICE_TABS_ON,
   pickerSelections: {},
   subscribedTopics: [],
   derivedAt: null,
   onboardedAt: null,
 };
 
-const ensureFlight = createKeyedSingleFlight<PreferencesDocument>();
+const singleSeedPerUid = createKeyedSingleFlight<PreferencesDocument>();
 
 export function ensurePreferencesDoc(
   uid: string,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<PreferencesDocument> {
-  return ensureFlight(uid, () => ensurePreferencesDocOnce(uid, restore));
+  return singleSeedPerUid(uid, () => seedPreferencesIfMissing(uid, restore));
 }
 
-async function ensurePreferencesDocOnce(
+function seedForRestore({ pickerSelections, onboarded }: PrefsRestore): PreferencesDocument {
+  return {
+    ...DEFAULT_PREFS,
+    pickerSelections,
+    onboardedAt: onboarded ? (serverTimestamp() as unknown) : null,
+  };
+}
+
+async function seedPreferencesIfMissing(
   uid: string,
-  restore?: { pickerSelections: Record<string, string[]>; onboarded: boolean },
+  restore?: PrefsRestore,
 ): Promise<PreferencesDocument> {
   const existing = await getPreferences(uid);
   if (existing) return existing;
 
-  const seed: PreferencesDocument = {
-    ...DEFAULT_PREFS,
-    ...(restore
-      ? {
-          pickerSelections: restore.pickerSelections,
-          onboardedAt: restore.onboarded
-            ? (serverTimestamp() as unknown)
-            : null,
-        }
-      : {}),
-  };
+  const seed = restore ? seedForRestore(restore) : { ...DEFAULT_PREFS };
   await primeAppCheck();
   await setDoc(prefsRef(uid), seed);
   return seed;
@@ -281,10 +286,7 @@ export function retryForCurrentUid(write: (uid: string) => Promise<void>): Promi
 }
 
 export function logPushSub(params: EventMap['push_sub']): void {
-  try {
-    track('push_sub', params);
-  } catch {
-  }
+  track('push_sub', params);
   const line = `[push_sub] ${params.miniapp_id} ${params.op} ${params.source} ${params.result}${
     params.error ? ` ${params.error}` : ''
   }`;

@@ -3,10 +3,7 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { authStore, useAuthStore, useNotificationStore, useSettingsStore, useT } from '@skkuverse/shared';
 import type { SessionBlocked } from '@/features/auth/auth.types';
-import {
-  registerCurrentDeviceForNotifications,
-  useEnableNotificationsFlow,
-} from './useEnableNotificationsFlow';
+import { useEnableNotificationsFlow } from './useEnableNotificationsFlow';
 import {
   errorCode,
   logPushSub,
@@ -15,46 +12,38 @@ import {
   setMiniAppSubscribed,
 } from '@/features/notifications/notifications.service';
 import { checkPermission } from '@/platform/messaging';
-import { isMiniAppPushOn, optInsToReapply, pendingOptInRetries } from './miniapp-push.rules';
+import {
+  createOnceWhenSignedIn,
+  isMiniAppPushOn,
+  optInsToReapply,
+  pendingOptInRetries,
+} from './miniapp-push.rules';
+import { scheduleReplicaHeal } from './replica-heal/replica-heal.service';
 import { activeMiniAppOptIns } from './notifications.constants';
 import { logHandledError } from '@/platform/crashlytics';
 
 type Source = 'feed' | 'toggle' | 'uid_change' | 'retry';
 
-const REPLICA_HEAL_DELAY_MS = 15_000;
-
-let healTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function scheduleReplicaHeal(): void {
-  if (healTimer) clearTimeout(healTimer);
-  healTimer = setTimeout(() => {
-    healTimer = null;
-    registerCurrentDeviceForNotifications().catch((err) =>
-      logHandledError('miniapp-push/replica-heal', err),
-    );
-  }, REPLICA_HEAL_DELAY_MS);
-}
+type MiniAppWriteOutcome = { ok: true } | { ok: false; blocked?: SessionBlocked };
 
 export function writeMiniAppSubscription(
   miniAppId: string,
   on: boolean,
   source: Source,
-  onDone?: (ok: boolean, blocked?: SessionBlocked) => void,
-): void {
+): Promise<MiniAppWriteOutcome> {
   const op = on ? 'on' : 'off';
   const session = requireNotificationSession();
   if ('reason' in session) {
     logPushSub({ miniapp_id: miniAppId, op, source, result: 'fail', error: 'no_uid' });
-    onDone?.(false, session);
-    return;
+    return Promise.resolve({ ok: false, blocked: session });
   }
   const { uid } = session;
   const settings = useSettingsStore.getState();
   settings.setMiniAppOptIn(miniAppId, on);
   settings.setMiniAppOptInPending(miniAppId, on);
 
-  setMiniAppSubscribed(uid, miniAppId, on)
-    .then(() => {
+  return setMiniAppSubscribed(uid, miniAppId, on)
+    .then((): MiniAppWriteOutcome => {
       useSettingsStore.getState().setMiniAppOptInPending(miniAppId, false);
       const registered = useNotificationStore.getState().isTokenRegistered;
       logPushSub({
@@ -65,12 +54,12 @@ export function writeMiniAppSubscription(
         ...(on && !registered ? { error: 'no_device' } : {}),
       });
       if (on) scheduleReplicaHeal();
-      onDone?.(true);
+      return { ok: true };
     })
-    .catch((err) => {
+    .catch((err): MiniAppWriteOutcome => {
       logPushSub({ miniapp_id: miniAppId, op, source, result: 'fail', error: errorCode(err) });
       logHandledError(`miniapp-push/${op}`, err);
-      onDone?.(false);
+      return { ok: false };
     });
 }
 
@@ -112,20 +101,20 @@ interface PendingOptInRetryDeps {
 }
 
 export function createPendingOptInRetry(deps: PendingOptInRetryDeps): () => Promise<void> {
-  let retried = false;
-  return async () => {
-    if (retried || !deps.uid()) return;
-    retried = true;
-    const due = deps.due(deps.pending());
-    if (due.length === 0) return;
-    const status = await deps.checkPermission();
-    const { write, deny } = pendingOptInRetries(due, status === 'authorized' || status === 'provisional');
-    for (const id of write) deps.write(id, true, 'retry');
-    for (const id of deny) {
-      deps.clearPending(id);
-      deps.logDenied(id);
-    }
-  };
+  return createOnceWhenSignedIn(
+    () => !!deps.uid(),
+    async () => {
+      const due = deps.due(deps.pending());
+      if (due.length === 0) return;
+      const status = await deps.checkPermission();
+      const { write, deny } = pendingOptInRetries(due, status === 'authorized' || status === 'provisional');
+      for (const id of write) void deps.write(id, true, 'retry');
+      for (const id of deny) {
+        deps.clearPending(id);
+        deps.logDenied(id);
+      }
+    },
+  );
 }
 
 export const retryPendingMiniAppOptIns = createPendingOptInRetry({
@@ -138,14 +127,13 @@ export const retryPendingMiniAppOptIns = createPendingOptInRetry({
   logDenied: (id) => logPushSub({ miniapp_id: id, op: 'on', source: 'retry', result: 'denied' }),
 });
 
-export function useMiniAppPush(
-  miniAppId: string,
-  {
-    onPermissionResolved,
-  }: {
-    onPermissionResolved?: (granted: boolean) => void;
-  } = {},
-) {
+async function refreshPermissionStatus() {
+  const status = await checkPermission();
+  useNotificationStore.getState().setPermissionStatus(status);
+  return status;
+}
+
+export function useMiniAppPush(miniAppId: string) {
   const { t } = useT();
   const uid = useAuthStore((s) => s.uid);
   const preferences = useNotificationStore((s) => s.preferences);
@@ -154,15 +142,9 @@ export function useMiniAppPush(
   const [notice, setNotice] = useState<string | null>(null);
 
   const sourceRef = useRef<Source>('toggle');
-  const onPermissionResolvedRef = useRef(onPermissionResolved);
-  useEffect(() => {
-    onPermissionResolvedRef.current = onPermissionResolved;
-  });
 
   const refreshPermission = useCallback(() => {
-    void checkPermission()
-      .then((status) => useNotificationStore.getState().setPermissionStatus(status))
-      .catch(() => undefined);
+    void refreshPermissionStatus().catch(() => undefined);
   }, []);
 
   useFocusEffect(refreshPermission);
@@ -175,9 +157,8 @@ export function useMiniAppPush(
 
   const write = useCallback(
     (on: boolean, source: Source) => {
-      writeMiniAppSubscription(miniAppId, on, source, (ok, blocked) => {
-        if (blocked) setNotice(t(blocked.messageKey));
-        else if (!ok) setNotice(t('eskaraPush.failed'));
+      void writeMiniAppSubscription(miniAppId, on, source).then((outcome) => {
+        if (!outcome.ok) setNotice(t(outcome.blocked?.messageKey ?? 'eskaraPush.failed'));
         else if (on) setNotice(t('eskaraPush.subscribed'));
       });
     },
@@ -193,7 +174,6 @@ export function useMiniAppPush(
         logPushSub({ miniapp_id: miniAppId, op: 'on', source: sourceRef.current, result: 'denied' });
         setNotice(t('eskaraPush.denied'));
       }
-      onPermissionResolvedRef.current?.(granted);
     },
   });
 
@@ -202,12 +182,10 @@ export function useMiniAppPush(
       sourceRef.current = source;
       useSettingsStore.getState().setMiniAppOptInPending(miniAppId, true);
       void (async () => {
-        const status = await checkPermission();
-        useNotificationStore.getState().setPermissionStatus(status);
+        const status = await refreshPermissionStatus();
         const granted = status === 'authorized' || status === 'provisional';
         if (granted && useNotificationStore.getState().isTokenRegistered) {
           write(true, source);
-          onPermissionResolvedRef.current?.(true);
           return;
         }
         await handleEnable();

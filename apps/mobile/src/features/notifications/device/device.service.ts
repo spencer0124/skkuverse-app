@@ -26,7 +26,7 @@ const DEVICES = 'devices';
 
 async function registerDevice(
   deviceId: string,
-  data: DeviceDocument,
+  data: Omit<DeviceDocument, 'lastActive'>,
 ): Promise<void> {
   await primeAppCheck();
   await setDoc(
@@ -60,6 +60,23 @@ interface BootstrapParams {
   osLocale: 'ko' | 'en';
 }
 
+interface PreferencesSeed {
+  prefs: PreferencesDocument | null;
+  error: unknown;
+}
+
+async function seedPreferencesIfMissing(
+  uid: string,
+  existing: PreferencesDocument | null,
+): Promise<PreferencesSeed> {
+  if (existing) return { prefs: existing, error: null };
+  try {
+    return { prefs: await ensurePreferencesDoc(uid), error: null };
+  } catch (error) {
+    return { prefs: null, error };
+  }
+}
+
 export async function initializeFirestoreNotifications(
   params: BootstrapParams,
 ): Promise<void> {
@@ -75,15 +92,7 @@ export async function initializeFirestoreNotifications(
     bootstrap.push(updateUserLocale(uid, osLocale));
   }
 
-  let prefsError: unknown = null;
-  let finalPrefs: PreferencesDocument | null = prefsDoc;
-  if (!prefsDoc) {
-    try {
-      finalPrefs = await ensurePreferencesDoc(uid);
-    } catch (err) {
-      prefsError = err;
-    }
-  }
+  const seed = await seedPreferencesIfMissing(uid, prefsDoc);
 
   if (bootstrap.length > 0) {
     await Promise.all(bootstrap);
@@ -94,14 +103,13 @@ export async function initializeFirestoreNotifications(
     token,
     platform,
     appVersion,
-    lastActive: new Date(),
     active: true,
-    subscribedTopics: finalPrefs?.subscribedTopics ?? [],
-    notificationsEnabled: finalPrefs?.enabled ?? false,
+    subscribedTopics: seed.prefs?.subscribedTopics ?? [],
+    notificationsEnabled: seed.prefs?.enabled ?? false,
     locale: osLocale,
   });
 
-  if (prefsError) throw prefsError;
+  if (seed.error) throw seed.error;
 }
 
 function registerForCurrentUid(deviceId: string, token: string, osLocale: UserDocument['locale']): Promise<void> {

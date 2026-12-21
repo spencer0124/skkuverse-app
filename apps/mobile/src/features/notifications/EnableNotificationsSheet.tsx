@@ -23,13 +23,13 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
       [parentRef],
     );
 
-    const { handleEnable, setDismissed } = useEnableNotificationsSheet(sheetRef);
+    const { grantAndEnable, markDismissed } = useEnableNotificationsSheet(sheetRef);
 
     return (
       <Sheet
         ref={setRefs}
         position={{ kind: 'stuck', detent: 'small' }}
-        onDismiss={() => setDismissed(true)}
+        onDismiss={markDismissed}
       >
         <Sheet.View style={[styles.content, { paddingBottom: CONTENT_BOTTOM_PAD + bottomInset }]}>
           <View style={styles.iconCircle}>
@@ -55,7 +55,7 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
               tone="brand"
               size="large"
               display="block"
-              onPress={handleEnable}
+              onPress={grantAndEnable}
             >
               {t('notifications.enableSheetCta')}
             </Button>

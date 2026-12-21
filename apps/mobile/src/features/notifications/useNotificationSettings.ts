@@ -6,6 +6,17 @@ import { setMasterEnabled } from './notifications.service';
 import { checkPermission } from '@/platform/messaging';
 import { logHandledError } from '@/platform/crashlytics';
 
+function useRestoreMasterSwitch(uid: string | null, masterEnabled: boolean) {
+  useEffect(() => {
+    if (!uid) return;
+    if (masterEnabled === false) {
+      setMasterEnabled(uid, true).catch((err) => {
+        logHandledError('notifications/auto-restore-master', err);
+      });
+    }
+  }, [uid, masterEnabled]);
+}
+
 export function useNotificationSettings() {
   const uid = useAuthStore((s) => s.uid);
   const isAnonymous = useAuthStore((s) => s.isAnonymous);
@@ -29,14 +40,7 @@ export function useNotificationSettings() {
     }, [setPermissionStatus]),
   );
 
-  useEffect(() => {
-    if (!uid) return;
-    if (preferences.enabled === false) {
-      setMasterEnabled(uid, true).catch((err) => {
-        logHandledError('notifications/auto-restore-master', err);
-      });
-    }
-  }, [uid, preferences.enabled]);
+  useRestoreMasterSwitch(uid, preferences.enabled);
 
   const enableSheetRef = useRef<SheetRef>(null);
   useEffect(() => {

@@ -87,3 +87,15 @@ export function pendingOptInRetries(
 ): { write: string[]; deny: string[] } {
   return granted ? { write: [...due], deny: [] } : { write: [], deny: [...due] };
 }
+
+export function createOnceWhenSignedIn(
+  isSignedIn: () => boolean,
+  run: () => Promise<void>,
+): () => Promise<void> {
+  let started = false;
+  return async () => {
+    if (started || !isSignedIn()) return;
+    started = true;
+    await run();
+  };
+}
