@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { SCORE_ORDER_BY_GAME_ID } from './score-order.constants';
+import { FIRST_PARTY_GAMES } from './registry.rules';
 
 const GAMES_DIR = dirname(fileURLToPath(import.meta.url));
 const ORDERING = new Set([ts.SyntaxKind.LessThanToken, ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.LessThanEqualsToken, ts.SyntaxKind.GreaterThanEqualsToken]);
@@ -67,5 +69,22 @@ describe('score order', () => {
       orderedScoreComparisons(readFileSync(path, 'utf8')).map((text) => `${path.slice(GAMES_DIR.length + 1)}: ${text}`),
     );
     expect(offenders).toStrictEqual([]);
+  });
+
+  it('is held once, in SCORE_ORDER_BY_GAME_ID, which the registry reads', () => {
+    const registry = ts.createSourceFile('registry.rules.ts', readFileSync(join(GAMES_DIR, 'registry.rules.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+    const literalOrders: string[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isPropertyAssignment(node) && node.name.getText(registry) === 'order' && ts.isStringLiteralLike(node.initializer)) {
+        literalOrders.push(node.getText(registry));
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(registry);
+    expect(literalOrders).toStrictEqual([]);
+    expect(Object.keys(SCORE_ORDER_BY_GAME_ID).sort()).toStrictEqual(Object.keys(FIRST_PARTY_GAMES).sort());
+    for (const [id, game] of Object.entries(FIRST_PARTY_GAMES)) {
+      expect(game.score.order, id).toBe(SCORE_ORDER_BY_GAME_ID[id as keyof typeof SCORE_ORDER_BY_GAME_ID]);
+    }
   });
 });

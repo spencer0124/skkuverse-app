@@ -1,5 +1,6 @@
 import type { TranslationKey } from '@skkuverse/shared';
 import type { FirstPartyGame, ResultDetail } from './games.types';
+import { SCORE_ORDER_BY_GAME_ID } from './score-order.constants';
 
 const SUIKA_FRUIT_NAME_KEY_BY_TIER: readonly TranslationKey[] = [
   'game.suikaGame.fruit.ginkgo',
@@ -33,7 +34,7 @@ const CONFIG = {
     homeEmoji: '\u{1F3C4}',
     headline: ({ hit }) =>
       hit === 'wave' ? 'game.waveRun.hit.wave' : hit === 'bus' ? 'game.waveRun.hit.bus' : 'game.waveRun.hit.ripple',
-    score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
+    score: { order: SCORE_ORDER_BY_GAME_ID['wave-run'], format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: { maxEntry: 99999 },
     hasRevive: true,
     shouldPauseOnBack: true,
@@ -46,7 +47,7 @@ const CONFIG = {
     titleKey: 'game.subwayTyping.title',
     homeEmoji: '\u{1F687}',
     headline: () => 'game.subwayTyping.arrived',
-    score: { order: 'asc', format: formatTime, unitKey: null },
+    score: { order: SCORE_ORDER_BY_GAME_ID['subway-typing'], format: formatTime, unitKey: null },
     leaderboard: { maxEntry: 3_600_000 },
     details: (stats, tpl) => {
       const rows: ResultDetail[] = [];
@@ -67,7 +68,7 @@ const CONFIG = {
     homeEmoji: '\u{1F34E}',
     headline: ({ hit }) =>
       hit === 'clear' ? 'game.appleGame.hit.clear' : hit === 'stuck' ? 'game.appleGame.hit.stuck' : 'game.appleGame.hit.time',
-    score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
+    score: { order: SCORE_ORDER_BY_GAME_ID['apple-game'], format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: null,
     details: (stats, tpl) => {
       const rows: ResultDetail[] = [];
@@ -88,7 +89,7 @@ const CONFIG = {
     titleKey: 'game.suikaGame.title',
     homeEmoji: '\u{1F349}',
     headline: () => 'game.suikaGame.hit.overflow',
-    score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
+    score: { order: SCORE_ORDER_BY_GAME_ID['suika-game'], format: (n) => n.toLocaleString(), unitKey: 'game.pointUnit' },
     leaderboard: null,
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
@@ -109,7 +110,7 @@ const CONFIG = {
     titleKey: 'game.buildingStack.title',
     homeEmoji: '\u{1F3D7}\u{FE0F}',
     headline: ({ hit }) => (hit === 'toppled' ? 'game.buildingStack.hit.toppled' : 'game.buildingStack.hit.missed'),
-    score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.buildingUnit' },
+    score: { order: SCORE_ORDER_BY_GAME_ID['building-stack'], format: (n) => n.toLocaleString(), unitKey: 'game.buildingUnit' },
     leaderboard: null,
     details: (stats, t) => {
       const rows: ResultDetail[] = [];
@@ -131,7 +132,7 @@ const CONFIG = {
     titleKey: 'game.biggerBuilding.title',
     homeEmoji: '\u{1F3D9}\u{FE0F}',
     headline: ({ hit }) => (hit === 'conquered' ? 'game.biggerBuilding.hit.conquered' : 'game.biggerBuilding.hit.wrong'),
-    score: { order: 'desc', format: (n) => n.toLocaleString(), unitKey: 'game.correctUnit' },
+    score: { order: SCORE_ORDER_BY_GAME_ID['bigger-building'], format: (n) => n.toLocaleString(), unitKey: 'game.correctUnit' },
     leaderboard: null,
     details: (stats, t) => {
       const rows: ResultDetail[] = [];

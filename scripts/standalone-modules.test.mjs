@@ -18,6 +18,14 @@ const STANDALONE = [
     path: 'apps/mobile/src/features/profile/profile.rules.ts',
     exports: ['NICKNAME_PATTERN'],
   },
+  {
+    path: 'apps/mobile/src/features/games/score-order.constants.ts',
+    exports: ['SCORE_ORDER_BY_GAME_ID'],
+  },
+  {
+    path: 'apps/mobile/src/bootstrap/notifications/notification-channels.rules.ts',
+    exports: ['CATEGORY_CHANNELS', 'NotificationChannelId'],
+  },
 ];
 
 function loadStandalone(path) {
