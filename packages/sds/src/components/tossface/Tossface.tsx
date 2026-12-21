@@ -9,6 +9,8 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import { tossfaceLineHeight } from './tossfaceMetrics';
+
 export const TOSSFACE_FONT_FAMILY = 'TossFaceFontMac';
 
 const DEFAULT_FONT_SIZE = 14;
@@ -23,8 +25,12 @@ function numeric(value: TextStyle['marginTop']): number {
 // and Android's TextView clips to its bounds, cutting off the top ~0.15 em. iOS draws past a label's bounds.
 /** Put it after the caller's style; the compensation adds to a top padding or margin there rather than replacing it. */
 export function tossfaceStyle(style?: StyleProp<TextStyle>): TextStyle {
-  if (Platform.OS !== 'android') return { fontFamily: TOSSFACE_FONT_FAMILY };
   const flat = StyleSheet.flatten(style) ?? {};
+  const lineBox =
+    flat.fontSize !== undefined && flat.lineHeight === undefined
+      ? { lineHeight: tossfaceLineHeight(flat.fontSize) }
+      : null;
+  if (Platform.OS !== 'android') return { fontFamily: TOSSFACE_FONT_FAMILY, ...lineBox };
   const room = PixelRatio.roundToNearestPixel(
     Math.ceil((flat.fontSize ?? DEFAULT_FONT_SIZE) * HEADROOM_EM),
   );
@@ -32,6 +38,7 @@ export function tossfaceStyle(style?: StyleProp<TextStyle>): TextStyle {
     fontFamily: TOSSFACE_FONT_FAMILY,
     paddingTop: numeric(flat.paddingTop ?? flat.paddingVertical ?? flat.padding) + room,
     marginTop: numeric(flat.marginTop ?? flat.marginVertical ?? flat.margin) - room,
+    ...lineBox,
   };
 }
 

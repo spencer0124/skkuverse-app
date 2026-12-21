@@ -19,7 +19,7 @@ export function ActiveChipStrip({ chip, onClear, clearLabel }: ActiveChipStripPr
   const color = useSemanticColors();
   return (
     <GlassSurface style={styles.strip}>
-      {chip.icon ? <Tossface size={15} style={styles.emoji}>{chip.icon.emoji}</Tossface> : null}
+      {chip.icon ? <Tossface size={15}>{chip.icon.emoji}</Tossface> : null}
       <Txt typography="t4" fontWeight="bold" numberOfLines={1} style={styles.label}>
         {chip.label}
       </Txt>
@@ -47,9 +47,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     borderRadius: SdsRadius.full,
     paddingHorizontal: SdsSpacing.x3_5,
     paddingVertical: (CHIP_ROW_HEIGHT - LABEL_LINE_HEIGHT) / 2,
-  },
-  emoji: {
-    lineHeight: LABEL_LINE_HEIGHT,
   },
   label: {
     flex: 1,

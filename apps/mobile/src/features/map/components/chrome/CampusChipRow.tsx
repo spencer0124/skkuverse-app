@@ -30,7 +30,7 @@ export function CampusChipRow({ chips, onPress, markOf }: CampusChipRowProps) {
           key={chip.id}
           label={chip.label}
           icon={
-            chip.icon ? <Tossface size={15} style={styles.emoji}>{chip.icon.emoji}</Tossface> : undefined
+            chip.icon ? <Tossface size={15}>{chip.icon.emoji}</Tossface> : undefined
           }
           trailing={markIcon(markOf?.(chip) ?? null, color.fg.neutralSubtle)}
           onPress={() => onPress(chip)}
@@ -60,9 +60,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: SdsSpacing.x4,
     alignItems: 'center',
     gap: SdsSpacing.x2,
-  },
-  emoji: {
-    // eslint-disable-next-line sds/no-type-size-literal -- the emoji's line box; an emoji is not on the type scale
-    lineHeight: 18,
   },
 });
