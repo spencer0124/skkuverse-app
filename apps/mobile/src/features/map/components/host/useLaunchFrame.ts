@@ -6,7 +6,7 @@ import { campusToFollowAtLaunch, launchCameraOf, launchFrameStep } from '../../l
 import { topEntry } from '../../map-task.rules';
 import type { MapChipCamera, MapConfig, MapTabId } from '../../map-config.types';
 import type { MapTaskState } from '../../sheet-stack.types';
-import { useLaunchCamera } from '../../useLaunchCamera';
+import { useLaunchCamera } from './useLaunchCamera';
 import type { FedPlaces } from '../../map-host.types';
 
 interface UseLaunchFrameInputs {

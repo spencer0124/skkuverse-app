@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { logHandledError } from '@/platform/crashlytics';
 import { getFixWithoutPrompt } from '@/platform/location';
-import { decideLaunchCamera, launchNearbyOf, type LaunchCamera } from './launch-camera.rules';
-import type { CampusDef } from './map-config.types';
-import type { MapPlace } from './overlay.types';
+import { decideLaunchCamera, launchNearbyOf, type LaunchCamera } from '../../launch-camera.rules';
+import type { CampusDef } from '../../map-config.types';
+import type { MapPlace } from '../../overlay.types';
 import type { LatLng } from '@skkuverse/shared';
-import { LAUNCH_FIX_TIMEOUT_MS, LAUNCH_PLACES_WAIT_MS } from './camera.constants';
+import { LAUNCH_FIX_TIMEOUT_MS, LAUNCH_PLACES_WAIT_MS } from '../../camera.constants';
 
 type Fix = { settled: false } | { settled: true; at: LatLng | null };
 
