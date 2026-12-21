@@ -1,58 +1,32 @@
----
-title: Add a Screen Gutter Token
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-11
-audience: internal
----
+# 0017. 화면 가장자리와 content 사이 inset은 `SdsSpacing.gutter`
 
-# 0017. Add `SdsSpacing.gutter` for the inset between the screen edge and content
+- 문제: 화면 가장자리 inset을 `SdsSpacing.x5`로 쓰면 거리만 말하고 gutter라는 뜻은 없음
+- 결정: semantic spacing `SdsSpacing.gutter` 하나, 값은 `x5` step
 
-> Why the app has one semantic spacing, `SdsSpacing.gutter`, why it is `x5` and not SEED's 16, and which literals moved onto it. Read this before you pad full-width content from the screen edge, or add another semantic spacing.
+## 결정
 
-## Status
+### D1. `SdsSpacing.gutter`는 `x5`를 가리키는 유일한 semantic spacing
 
-Accepted on 2026-10-11. The token exists, and the screen-edge 20s moved onto it with no change on screen. Full-width screens inset by another value have not moved yet.
+- 결정: `gutter`는 safe-area 가장자리와 화면 폭 content 사이의 가로 inset
+  - 그 content와 정렬하는 행도 사용 (LIST-03)
+  - 새 값 아닌 step 참조
+  - gutter 이동은 가리키는 step 변경, step 값 변경 금지
+  - 유일한 semantic spacing, 다른 SEED semantic spacing은 읽는 곳과 함께 추가
+- 근거: 20이 app에서 가장 흔한 화면 가장자리 inset (tab 목록, 공지 상세, 설정, bus 화면, 하단 CTA)
+- 감수: gutter를 옮기면 읽는 모든 화면이 함께 이동
+- 기각: SEED 이름 `globalGutter`
+  - SEED `global-gutter`는 16, 이름이 16을 기대하게 함
+  - ADR 0012 D2가 크기에서 한 것과 같은 선택
 
-## Context
+### D2. gutter는 화면 가장자리의 가로 inset만
 
-[ADR 0013](0013-name-spacing-and-radius-after-seed.md) §4 left semantic spacing out because the gutter was not one value, nothing would read a token and SEED's name would mislead.
+- 결정: 화면 가장자리의 가로 padding·margin만 `SdsSpacing.gutter`
+  - 세로 20은 block 사이 간격, gutter 아님
+  - button 자체 padding과 자기 margin이 있는 card 안 padding은 `x5`
+- 감수: lint는 가장자리 inset과 다른 spacing을 구분 못 함
+  - 화면 가장자리의 `x5`는 review 지적 사항
 
-- **The migration gives it readers.** The K2 batch of the SDS migration moves every spacing literal onto a token. A screen-edge inset written as `SdsSpacing.x5` says how far, and nothing says it is the gutter. SPACE-02 in [design-usage.md](../reference/design-usage.md#space-02) asks for one gutter on every screen, and only a name makes that checkable in review.
-- **20 is the gutter the app draws most.** The tab lists, notice detail, settings, the bus screens and the bottom CTA inset by 20. Some full-width screens use 16, such as the search field, the building sheet and the campus sheet column. Prompt sheets and dialogs use 24.
-- **SEED's `global-gutter` is 16.** Under that name, a reader would expect 16.
+### D3. sheet와 dialog의 의도된 inset은 gutter 아님
 
-## Decision
-
-### 1. One token, `SdsSpacing.gutter`, equal to `x5`
-
-`spacing.ts` gains `gutter: scale.x5`. It names the horizontal inset between the safe-area edge and full-width content (SPACE-02, SPACE-03), and a row that aligns with that content (LIST-03).
-
-- **The name is SDS's own.** It is not `globalGutter`, so it does not borrow SEED's meaning along with its name, the same choice [ADR 0012](0012-name-type-scale-in-seed-direction.md) made for sizes.
-- **It points at a step.** It is not a new value, and the scale test pins it to `x5`. Moving the gutter means pointing it at another step, never changing a step's value.
-- **It is the only semantic spacing.** The other spacings SEED names stay open items, each waiting for a reader.
-
-### 2. K2 moved the screen-edge 20s, and nothing else
-
-The spacing codemod (`scripts/codemods/sds/spacing-radius.mjs`) writes `SdsSpacing.gutter` for a horizontal padding or margin of 20, such as `paddingHorizontal` or `marginLeft`. It writes `x5` for every other 20.
-
-- **A horizontal 20 is the screen edge in all but two places.** A button's own padding and the padding inside a card with its own margin draw 20 too. The codemod lists both by file and style key, and gives them `x5`.
-- **A vertical 20 is never the gutter.** It is spacing between blocks.
-- **Nothing moved on screen.** The gutter is 20, the value each literal had.
-
-### 3. The other insets move with screenshots
-
-A full-width screen inset by 16 or 24 moves onto the gutter in a later batch, since that changes the screen. Each move needs before and after screenshots. A sheet or dialog that keeps a different inset on purpose keeps its step.
-
-## Consequences
-
-- **A full-width screen writes `SdsSpacing.gutter`.** A screen-edge `x5` is a review finding. The lint rule cannot tell an edge inset from other spacing, so it does not flag one.
-- **The vendored copies gain a key.** The umbrella's `design.spacing` contract copies `spacing.ts` byte for byte into skkuverse-web and the mini-app repository. Their next sync changes the contract hash, and their `CssSpacing` adapters gain a `gutter` key.
-- **Moving the gutter is one edit.** If the gutter changes, every screen that reads it moves together, and that change needs screenshots of each one.
-
-## Related
-
-- [ADR 0013](0013-name-spacing-and-radius-after-seed.md): the spacing scale, and why semantic spacing waited
-- [design-usage.md](../reference/design-usage.md#screen-gutter): SPACE-02, and the screen insets not yet moved
-- `packages/shared/src/tokens/spacing.ts`: the token
+- 결정: 일부러 다른 inset을 쓰는 sheet·dialog는 자기 step 유지
+  - gutter는 화면 폭 content의 inset, sheet·dialog 안쪽 여백은 그 밖
