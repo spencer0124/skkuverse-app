@@ -19,7 +19,7 @@ import { NoticeRefsSection } from './components/NoticeRefsSection';
 import { NoticeSourcesSheet } from './components/NoticeSourcesSheet';
 import { useCollapsingTitle } from './components/useCollapsingTitle';
 import { useNoticeDetailHeaderOptions } from './components/useNoticeDetailHeaderOptions';
-import { hasViewAllUnderBullets, toNoticeBriefParts } from './notice-brief.rules';
+import { hasViewAllUnderBullets, toNoticeBriefBoards, toNoticeBriefParts } from './notice-brief.rules';
 import { useNoticeDetailScreen } from './useNoticeDetailScreen';
 
 interface Props {
@@ -40,6 +40,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
     reviewIcon: <BookmarkSimpleIcon size={32} color={color.fg.brandContrast} weight="fill" />,
   });
   const parts = vm.status === 'ready' ? toNoticeBriefParts(vm.notice, vm.hasFullBody) : [];
+  const boards = vm.status === 'ready' ? toNoticeBriefBoards(vm.notice) : [];
   const collapsing = useCollapsingTitle();
   const headerOptions = useNoticeDetailHeaderOptions({
     tombstone: vm.status === 'deleted',
@@ -72,7 +73,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
           <NoticeBriefHeader
             title={vm.notice.title}
             source={vm.notice.source}
-            sourceCount={vm.notice.sources.length}
+            sourceCount={boards.length}
             now={now}
             onSourcePress={vm.openSources}
             onTitleLayout={collapsing.onTitleLayout}
@@ -124,7 +125,7 @@ export function NoticeDetailScreen({ sourceId, articleNo, source }: Props) {
         <NoticeSourcesSheet
           open={vm.sourcesOpen}
           title={vm.notice.title}
-          sources={vm.notice.sources}
+          sources={boards}
           onRowPress={vm.openSourceFromSources}
           onClose={vm.closeSources}
           onDismiss={vm.onSourcesDismiss}

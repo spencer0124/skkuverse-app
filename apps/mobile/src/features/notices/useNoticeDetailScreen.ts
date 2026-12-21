@@ -161,7 +161,7 @@ export function useNoticeDetailScreen({ sourceId, articleNo, source, reviewIcon 
 
   const onLinkPress = useCallback(
     (link: NoticeRefLink) => {
-      void openWebLink(toLinkHref(link.url), {
+      void openWebLink(toLinkHref(link.rawUrl), {
         ...noticeInAppBrowserOptions,
         controlsColor: color.fg.brand,
         toolbarColor: color.bg.layerDefault,

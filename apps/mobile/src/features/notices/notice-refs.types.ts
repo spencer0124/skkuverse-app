@@ -4,7 +4,7 @@ export interface NoticeRefLinkPreview {
 }
 
 export interface NoticeRefLink {
-  url: string;
+  rawUrl: string;
   domain: string;
   preview: NoticeRefLinkPreview | null;
 }

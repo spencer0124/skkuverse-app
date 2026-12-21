@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSmallImage, toImageSizeHint, toMarkdownImages, type MarkdownImage } from './markdown-image.rules';
+import { isSmallImage, parseCrawlerSizePrefix, toMarkdownImages, type MarkdownImage } from './markdown-image.rules';
 
 const image = (overrides: Partial<MarkdownImage>): MarkdownImage => ({
   url: 'https://x.skku.edu/a.png',
@@ -9,16 +9,16 @@ const image = (overrides: Partial<MarkdownImage>): MarkdownImage => ({
   ...overrides,
 });
 
-describe('toImageSizeHint', () => {
+describe('parseCrawlerSizePrefix', () => {
   it.each([
-    ['{600x850} 포스터', { width: 600, height: 850, cleanAlt: '포스터' }],
-    ['{w300}', { width: 300, cleanAlt: '' }],
-    ['{h40} icon', { height: 40, cleanAlt: 'icon' }],
-    ['포스터', { cleanAlt: '포스터' }],
-    ['', { cleanAlt: '' }],
-    [undefined, { cleanAlt: '' }],
+    ['{600x850} 포스터', { width: 600, height: 850, altWithoutPrefix: '포스터' }],
+    ['{w300}', { width: 300, altWithoutPrefix: '' }],
+    ['{h40} icon', { height: 40, altWithoutPrefix: 'icon' }],
+    ['포스터', { altWithoutPrefix: '포스터' }],
+    ['', { altWithoutPrefix: '' }],
+    [undefined, { altWithoutPrefix: '' }],
   ])('reads %s', (alt, hint) => {
-    expect(toImageSizeHint(alt)).toEqual(hint);
+    expect(parseCrawlerSizePrefix(alt)).toEqual(hint);
   });
 });
 

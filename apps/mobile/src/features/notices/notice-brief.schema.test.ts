@@ -21,13 +21,13 @@ describe('noticeDetailSchema brief', () => {
       brief: { language: 'en', bullets: [{ text: 'Apply by Friday.', extra: 1 }], version: 'brief-2', future: true },
     });
 
-    expect(detail.brief).toEqual({ language: 'en', bullets: [{ text: 'Apply by Friday.' }] });
+    expect(detail.brief).toEqual({ noticeLanguage: 'en', bullets: [{ text: 'Apply by Friday.' }] });
   });
 
   it('reads a language this build does not know as none, and keeps the bullets', () => {
     const detail = noticeDetailSchema.parse({ ...base, brief: { language: 'ja', bullets: [{ text: 'a' }], version: 'brief-2' } });
 
-    expect(detail.brief).toEqual({ language: null, bullets: [{ text: 'a' }] });
+    expect(detail.brief).toEqual({ noticeLanguage: null, bullets: [{ text: 'a' }] });
   });
 
   it('reads a null brief, a missing one and a malformed one as no brief', () => {
@@ -45,6 +45,6 @@ describe('noticeDetailSchema brief', () => {
       brief: { language: 'ko', bullets: [{ text: 'a' }, 'plain', { text: 7 }, { text: 'b' }], version: 'brief-2' },
     });
 
-    expect(detail.brief).toEqual({ language: 'ko', bullets: [{ text: 'a' }, { text: 'b' }] });
+    expect(detail.brief).toEqual({ noticeLanguage: 'ko', bullets: [{ text: 'a' }, { text: 'b' }] });
   });
 });

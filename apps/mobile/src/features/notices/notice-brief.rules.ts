@@ -64,19 +64,27 @@ export function hasViewAllUnderBullets(brief: NoticeBrief, hasFullBody: boolean)
   return hasFullBody && hasBulletsPart(brief);
 }
 
+function hasBodyPart(brief: NoticeBrief, hasFullBody: boolean): boolean {
+  return !hasBulletsPart(brief) && (brief.images.length > 0 || hasFullBody);
+}
+
+function isJoinedToAudienceAbove(part: NoticeBriefPart, partAbove: NoticeBriefPart | undefined): boolean {
+  return part === 'schedule' && partAbove === 'audience';
+}
+
 export function toNoticeBriefParts(brief: NoticeBrief, hasFullBody: boolean): NoticeBriefPartSlot[] {
   const shown: Record<NoticeBriefPart, boolean> = {
     audience: brief.audience !== null,
     schedule: brief.schedule !== null && brief.schedule.length > 0,
     bullets: hasBulletsPart(brief),
     refs: hasNoticeBriefRefs(brief),
-    body: !hasBulletsPart(brief) && (brief.images.length > 0 || hasFullBody),
+    body: hasBodyPart(brief, hasFullBody),
   };
   const order: NoticeBriefPart[] = ['audience', 'schedule', 'bullets', 'refs', 'body'];
   const parts = order.filter((part) => shown[part]);
   return parts.map((part, index) => ({
     part,
-    hasDividerBefore: index > 0 && !(part === 'schedule' && parts[index - 1] === 'audience'),
+    hasDividerBefore: index > 0 && !isJoinedToAudienceAbove(part, parts[index - 1]),
   }));
 }
 
@@ -104,15 +112,16 @@ export function toNoticeBriefImages(notice: Pick<NoticeDetail, 'contentMarkdown'
   });
 }
 
-export function toNoticeBriefSources({ notice, boardName }: ToNoticeBriefInputs): NoticeBriefBoard[] {
-  return [
-    { boardName: boardName ?? notice.department ?? '', postedAt: notice.date, url: notice.sourceUrl },
-    ...notice.alsoPostedOn.map((copy) => ({
-      boardName: copy.sourceName,
-      postedAt: copy.date.slice(0, 10),
-      url: copy.sourceUrl,
-    })),
-  ];
+export function toAlsoPostedOnBoards({ alsoPostedOn }: Pick<NoticeDetail, 'alsoPostedOn'>): NoticeBriefBoard[] {
+  return alsoPostedOn.map((copy) => ({
+    boardName: copy.sourceName,
+    postedAt: copy.date.slice(0, 10),
+    url: copy.sourceUrl,
+  }));
+}
+
+export function toNoticeBriefBoards({ source, alsoPostedOn }: Pick<NoticeBrief, 'source' | 'alsoPostedOn'>): NoticeBriefBoard[] {
+  return [source, ...alsoPostedOn];
 }
 
 export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): NoticeBrief {
@@ -125,7 +134,7 @@ export function toNoticeBrief({ notice, boardName }: ToNoticeBriefInputs): Notic
       isEdited: notice.isEdited,
       url: notice.sourceUrl,
     },
-    sources: toNoticeBriefSources({ notice, boardName }),
+    alsoPostedOn: toAlsoPostedOnBoards(notice),
     answer: toAnswer(notice.brief),
     audience: notice.audience,
     body: { markdown: notice.contentMarkdown },

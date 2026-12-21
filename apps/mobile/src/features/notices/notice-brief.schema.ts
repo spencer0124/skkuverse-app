@@ -14,5 +14,5 @@ export const noticeBriefSchema = briefSchema
   .catch(null)
   .transform(
     (brief): NoticeBriefAnswer | null =>
-      brief && { language: brief.language, bullets: brief.bullets },
+      brief && { noticeLanguage: brief.language, bullets: brief.bullets },
   );

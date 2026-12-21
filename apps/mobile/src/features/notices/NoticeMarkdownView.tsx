@@ -19,7 +19,7 @@ import { logNoticesContentSelect } from '@/platform/analytics';
 import { markdownLinkAction, type MarkdownLinkAction } from './markdown-link.rules';
 import { toLinkContact, toTextSegments } from './notice-contacts.rules';
 import type { NoticeContact } from './notice-refs.types';
-import { toImageSizeHint } from './markdown-image.rules';
+import { parseCrawlerSizePrefix } from './markdown-image.rules';
 import { NOTICE_BODY_HORIZONTAL_INSET } from './notice-body.constants';
 import { RefererImage } from './components/RefererImage';
 
@@ -93,12 +93,12 @@ class NoticeRenderer extends Renderer implements RendererInterface {
     _style?: ImageStyle,
     _title?: string,
   ) {
-    const { width, height, cleanAlt } = toImageSizeHint(alt);
+    const { width, height, altWithoutPrefix } = parseCrawlerSizePrefix(alt);
     return (
       <RefererImage
         key={`img-${uri}`}
         uri={uri}
-        alt={cleanAlt}
+        alt={altWithoutPrefix}
         containerWidth={this.containerWidth}
         referer={this.referer}
         hintWidth={width}

@@ -27,7 +27,7 @@ describe('noticeDetailSchema refs', () => {
     });
 
     expect(detail.refs).toEqual({
-      links: [{ url: 'www.snukdt.com', domain: 'snukdt.com', preview: null }],
+      links: [{ rawUrl: 'www.snukdt.com', domain: 'snukdt.com', preview: null }],
       phones: [{ value: '02-740-1724' }],
       emails: [{ value: 'dellik@skku.edu' }],
     });
@@ -81,6 +81,6 @@ describe('noticeDetailSchema refs', () => {
       refs: { links: [{ url: 'https://apply.example.edu', domain: 'apply.example.edu', preview }], phones: [], emails: [] },
     });
 
-    expect(detail.refs?.links).toEqual([{ url: 'https://apply.example.edu', domain: 'apply.example.edu', preview: expected }]);
+    expect(detail.refs?.links).toEqual([{ rawUrl: 'https://apply.example.edu', domain: 'apply.example.edu', preview: expected }]);
   });
 });

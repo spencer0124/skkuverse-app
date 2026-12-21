@@ -33,7 +33,7 @@ describe('toMailtoHref', () => {
 
 describe('toLinkRowTitle and toLinkRowSubtitle', () => {
   const link = (preview: NoticeRefLink['preview']): NoticeRefLink => ({
-    url: 'https://apply.example.edu/form',
+    rawUrl: 'https://apply.example.edu/form',
     domain: 'apply.example.edu',
     preview,
   });

@@ -208,7 +208,7 @@ describe('the notice schemas over the server fixtures', () => {
               "text": "선발되면 학기마다 TA로 활동해야 하고, 활동하지 않으면 장학금이 지급되지 않아요.",
             },
           ],
-          "language": "ko",
+          "noticeLanguage": "ko",
         },
         "refs": {
           "emails": [
@@ -223,7 +223,7 @@ describe('the notice schemas over the server fixtures', () => {
                 "siteName": "성균관대학교",
                 "title": "성균관대학교 대학원 지원 안내",
               },
-              "url": "www.example-department.skku.edu/apply",
+              "rawUrl": "www.example-department.skku.edu/apply",
             },
           ],
           "phones": [

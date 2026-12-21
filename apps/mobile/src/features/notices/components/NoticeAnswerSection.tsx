@@ -35,7 +35,7 @@ export function NoticeAnswerSection({ answer, images, sourceUrl, onImagePress, o
                 typography="t7"
                 color="neutralMuted"
                 lineBreakStrategyIOS="hangul-word"
-                accessibilityLanguage={answer.language ?? undefined}
+                accessibilityLanguage={answer.noticeLanguage ?? undefined}
                 style={styles.shrink}
               >
                 {bullet.text}

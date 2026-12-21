@@ -20,7 +20,7 @@ export interface NoticeBriefBoard {
 }
 
 export interface NoticeBriefAnswer {
-  language: NoticeBriefLanguage | null;
+  noticeLanguage: NoticeBriefLanguage | null;
   bullets: { text: string }[];
 }
 
@@ -44,7 +44,7 @@ export interface NoticeBrief {
   id: string;
   title: string;
   source: NoticeBriefSource;
-  sources: NoticeBriefBoard[];
+  alsoPostedOn: NoticeBriefBoard[];
   answer: NoticeBriefAnswer | null;
   audience: NoticeAudience | null;
   body: NoticeBriefBody;

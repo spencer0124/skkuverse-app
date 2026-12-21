@@ -10,7 +10,8 @@ import {
   toFullBodyMarkdown,
   toNoticeBrief,
   toNoticeBriefParts,
-  toNoticeBriefSources,
+  toAlsoPostedOnBoards,
+  toNoticeBriefBoards,
   toPostedDateLabel,
   toPostedMonthDay,
 } from './notice-brief.rules';
@@ -81,14 +82,14 @@ describe('toFullBodyMarkdown', () => {
 
 describe('toNoticeBriefParts', () => {
   const bare = briefOf({ schedule: null, brief: null, audience: null, refs: null, attachments: [], contentMarkdown: null });
-  const answer = { language: 'ko' as const, bullets: [{ text: 'a' }] };
+  const answer = { noticeLanguage: 'ko' as const, bullets: [{ text: 'a' }] };
   const audience = { level: { include: ['grad' as const] }, status: { include: [] } };
   const schedule = [
     { id: 'a', title: '설명회', status: 'scheduled' as const, start: { date: '2026-12-02' }, occurrences: [], omittedCount: 0 },
   ];
 
   const partsOf = (brief: NoticeBrief, hasFullBody: boolean) => toNoticeBriefParts(brief, hasFullBody).map(({ part }) => part);
-  const links = { ...bare.refs, links: [{ url: 'a.example', domain: 'a.example', preview: null }] };
+  const links = { ...bare.refs, links: [{ rawUrl: 'a.example', domain: 'a.example', preview: null }] };
 
   it('orders the audience, the timeline, the bullets, the refs and the full text, leaving out each one with nothing to show', () => {
     expect(partsOf(bare, false)).toEqual([]);
@@ -136,7 +137,7 @@ describe('toNoticeBriefParts', () => {
 
 describe('toNoticeBrief', () => {
   it('carries a notice over with its attachments, its refs and its audience', () => {
-    const refs = { links: [{ url: 'https://a.example/x', domain: 'a.example', preview: null }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
+    const refs = { links: [{ rawUrl: 'https://a.example/x', domain: 'a.example', preview: null }], phones: [{ value: '02-1-2' }], emails: [{ value: 'a@b.c' }] };
     const audience = { level: { include: ['undergrad' as const] }, status: { include: [] } };
 
     const brief = toNoticeBrief({ notice: { ...notice, refs, audience }, boardName: 'Board' });
@@ -198,7 +199,7 @@ describe('toNoticeBrief', () => {
 
 describe('toNoticeBrief answer', () => {
   it('takes the language and the bullets of the brief the server sent', () => {
-    const sent = { language: null, bullets: [{ text: '12/5까지' }] };
+    const sent = { noticeLanguage: null, bullets: [{ text: '12/5까지' }] };
 
     expect(briefOf({ brief: sent }).answer).toEqual(sent);
   });
@@ -208,13 +209,13 @@ describe('toNoticeBrief answer', () => {
   });
 
   it('has no answer when the brief has no bullets', () => {
-    expect(briefOf({ brief: { language: 'ko', bullets: [] } }).answer).toBeNull();
+    expect(briefOf({ brief: { noticeLanguage: 'ko', bullets: [] } }).answer).toBeNull();
   });
 });
 
 describe('hasAttachmentNote', () => {
   const attachments = [{ name: 'form.hwp', url: 'https://x.example/1' }];
-  const sent = { language: 'ko' as const, bullets: [{ text: '12/5까지' }] };
+  const sent = { noticeLanguage: 'ko' as const, bullets: [{ text: '12/5까지' }] };
 
   it.each([
     ['no brief and an attachment', { brief: null, attachments }, true],
@@ -242,14 +243,14 @@ describe('the dummy notices', () => {
   });
 
   it('cover the next wire: an English brief, a link with no scheme, two phones, a long title', () => {
-    expect(all.some((d) => d.brief?.language === 'en')).toBe(true);
-    expect(all.some((d) => d.refs?.links.some((l) => !/^https?:/.test(l.url)))).toBe(true);
+    expect(all.some((d) => d.brief?.noticeLanguage === 'en')).toBe(true);
+    expect(all.some((d) => d.refs?.links.some((l) => !/^https?:/.test(l.rawUrl)))).toBe(true);
     expect(briefs.some((b) => hasNoticeBriefRefs(b) && b.refs.phones.length >= 2)).toBe(true);
     expect(all.some((d) => d.title.length >= 60)).toBe(true);
   });
 });
 
-describe('toNoticeBriefSources', () => {
+describe('toAlsoPostedOnBoards', () => {
   const copy = (sourceId: string, sourceName: string, date: string) => ({
     sourceId,
     articleNo: 9,
@@ -258,30 +259,43 @@ describe('toNoticeBriefSources', () => {
     sourceUrl: `https://x/${sourceId}`,
   });
 
-  it('lists the notice itself alone when nothing else carries it', () => {
-    const sources = toNoticeBriefSources({ notice: { ...notice, alsoPostedOn: [] }, boardName: 'Own' });
-
-    expect(sources).toEqual([{ boardName: 'Own', postedAt: notice.date, url: notice.sourceUrl }]);
+  it('is empty when nothing else carries the notice', () => {
+    expect(toAlsoPostedOnBoards({ alsoPostedOn: [] })).toEqual([]);
   });
 
-  it('puts the notice first, then each copy in the server order with its own name, day and url', () => {
+  it('lists each copy in the server order with its own name, day and url', () => {
     const alsoPostedOn = [copy('b', '둘째 게시판', '2026-11-26 14:55'), copy('a', '첫째 게시판', '2026-11-25')];
 
-    const sources = toNoticeBriefSources({ notice: { ...notice, alsoPostedOn }, boardName: 'Own' });
-
-    expect(sources).toEqual([
-      { boardName: 'Own', postedAt: notice.date, url: notice.sourceUrl },
+    expect(toAlsoPostedOnBoards({ alsoPostedOn })).toEqual([
       { boardName: '둘째 게시판', postedAt: '2026-11-26', url: 'https://x/b' },
       { boardName: '첫째 게시판', postedAt: '2026-11-25', url: 'https://x/a' },
     ]);
   });
 
-  it('is what toNoticeBrief carries as sources', () => {
+  it('is what toNoticeBrief carries as alsoPostedOn, apart from the notice own board', () => {
     const alsoPostedOn = [copy('b', 'B', '2026-11-26')];
 
-    const brief = toNoticeBrief({ notice: { ...notice, alsoPostedOn }, boardName: null });
+    const brief = toNoticeBrief({ notice: { ...notice, alsoPostedOn }, boardName: 'Own' });
 
-    expect(brief.sources).toHaveLength(2);
-    expect(brief.sources[0]?.url).toBe(brief.source.url);
+    expect(brief.alsoPostedOn).toEqual([{ boardName: 'B', postedAt: '2026-11-26', url: 'https://x/b' }]);
+    expect(brief.source).toMatchObject({ boardName: 'Own', url: notice.sourceUrl });
+  });
+});
+
+describe('toNoticeBriefBoards', () => {
+  it('puts the notice own board first, then each copy in the server order', () => {
+    const copies = [
+      { boardName: '둘째 게시판', postedAt: '2026-11-26', url: 'https://x/b' },
+      { boardName: '첫째 게시판', postedAt: '2026-11-25', url: 'https://x/a' },
+    ];
+    const brief = { ...briefOf({}), alsoPostedOn: copies };
+
+    expect(toNoticeBriefBoards(brief).map(({ url }) => url)).toEqual([brief.source.url, 'https://x/b', 'https://x/a']);
+  });
+
+  it('is the own board alone when nothing else carries the notice', () => {
+    const brief = { ...briefOf({}), alsoPostedOn: [] };
+
+    expect(toNoticeBriefBoards(brief)).toHaveLength(1);
   });
 });
