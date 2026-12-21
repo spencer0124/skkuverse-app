@@ -64,7 +64,7 @@ export function useNotificationChoice({
         Alert.alert(t('onboarding.seedErrorTitle'), t('onboarding.seedErrorMessage'));
         return;
       }
-      dispatch({ type: 'ACCEPT_NOTIFICATIONS', pickerSelections: picker });
+      dispatch({ type: 'ACCEPT_NOTIFICATIONS' });
       dispatch({ type: 'NEXT' });
     } finally {
       seedAndAdvanceInFlight.current = false;

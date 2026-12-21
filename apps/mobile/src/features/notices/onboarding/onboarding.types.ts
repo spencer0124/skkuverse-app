@@ -12,7 +12,6 @@ export interface OnboardingState {
   interestDeptIds: string[];
   userName: string | null;
   notificationChoice: NotificationChoice;
-  seededPickerSelections: Record<string, string[]> | null;
   skipLogin: boolean;
 }
 
@@ -23,7 +22,7 @@ export type OnboardingAction =
   | { type: 'TOGGLE_INTEREST_DEPT'; deptId: string }
   | { type: 'CLEAR_INTEREST_DEPTS' }
   | { type: 'SET_USER'; name: string }
-  | { type: 'ACCEPT_NOTIFICATIONS'; pickerSelections: Record<string, string[]> }
+  | { type: 'ACCEPT_NOTIFICATIONS' }
   | { type: 'DECLINE_NOTIFICATIONS' }
   | { type: 'NEXT' }
   | { type: 'PREV' };

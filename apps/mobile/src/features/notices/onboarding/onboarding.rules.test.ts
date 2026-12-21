@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, isOnCampus, reducer } from './onboarding.rules';
 import { ONBOARDING_STEP } from './onboarding.constants';
-import type { OnboardingAction, OnboardingState, OnboardingStep } from './onboarding.types';
+import type { OnboardingState, OnboardingStep } from './onboarding.types';
 
 function at(step: OnboardingStep, overrides: Partial<OnboardingState> = {}): OnboardingState {
   return { ...initialState, step, ...overrides };
@@ -75,44 +75,6 @@ describe('isOnCampus', () => {
     ['no campus at all', null, true],
   ])('%s', (_case, sourceCampus, expected) => {
     expect(isOnCampus({ campus: sourceCampus }, 'hssc')).toBe(expected);
-  });
-});
-
-describe('reducer — the seeded picker', () => {
-  const seeded = { dept: ['cs', 'ee'] };
-  const accepted = (overrides: Partial<OnboardingState> = {}) =>
-    reducer(at(ONBOARDING_STEP.notification, { primaryDeptId: 'cs', interestDeptIds: ['ee'], ...overrides }), {
-      type: 'ACCEPT_NOTIFICATIONS',
-      pickerSelections: seeded,
-    });
-
-  it('is kept by accepting and by every action that leaves the department picks alone', () => {
-    const state = accepted();
-    expect(state.seededPickerSelections).toBe(seeded);
-    expect(reducer(state, { type: 'NEXT' }).seededPickerSelections).toBe(seeded);
-    expect(reducer(state, { type: 'PREV' }).seededPickerSelections).toBe(seeded);
-    expect(reducer(state, { type: 'SET_USER', name: '홍길동' }).seededPickerSelections).toBe(seeded);
-    expect(reducer(state, { type: 'DECLINE_NOTIFICATIONS' }).seededPickerSelections).toBe(seeded);
-  });
-
-  it.each<[string, OnboardingAction]>([
-    ['choosing a primary department', { type: 'SET_PRIMARY_DEPT', deptId: 'me' }],
-    ['skipping the primary department', { type: 'SKIP_PRIMARY_DEPT' }],
-    ['adding an interest department', { type: 'TOGGLE_INTEREST_DEPT', deptId: 'me' }],
-    ['removing an interest department', { type: 'TOGGLE_INTEREST_DEPT', deptId: 'ee' }],
-    ['clearing the interest departments', { type: 'CLEAR_INTEREST_DEPTS' }],
-    ['changing the campus, whose library and dorm boards it holds', { type: 'SET_CAMPUS', campus: 'nsc' }],
-  ])('is dropped by %s', (_case, action) => {
-    expect(reducer(accepted({ campus: 'hssc' }), action).seededPickerSelections).toBeNull();
-  });
-
-  it('is kept when the same campus is chosen again', () => {
-    expect(reducer(accepted({ campus: 'hssc' }), { type: 'SET_CAMPUS', campus: 'hssc' }).seededPickerSelections).toBe(seeded);
-  });
-
-  it('is kept when an interest toggle is refused at the cap', () => {
-    const full = accepted({ interestDeptIds: ['a', 'b', 'c', 'd'] });
-    expect(reducer(full, { type: 'TOGGLE_INTEREST_DEPT', deptId: 'me' }).seededPickerSelections).toBe(seeded);
   });
 });
 

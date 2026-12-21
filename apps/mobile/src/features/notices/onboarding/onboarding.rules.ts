@@ -14,20 +14,10 @@ export const initialState: OnboardingState = {
   interestDeptIds: [],
   userName: null,
   notificationChoice: 'unanswered',
-  seededPickerSelections: null,
   skipLogin: false,
 };
 
 export function reducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
-  const next = reduceWizard(state, action);
-  const seedInputsChanged =
-    next.campus !== state.campus ||
-    next.primaryDeptId !== state.primaryDeptId ||
-    next.interestDeptIds !== state.interestDeptIds;
-  return seedInputsChanged ? { ...next, seededPickerSelections: null } : next;
-}
-
-function reduceWizard(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case 'SET_CAMPUS':
       return { ...state, campus: action.campus };
@@ -64,11 +54,7 @@ function reduceWizard(state: OnboardingState, action: OnboardingAction): Onboard
       return { ...state, userName: action.name };
 
     case 'ACCEPT_NOTIFICATIONS':
-      return {
-        ...state,
-        notificationChoice: 'accepted',
-        seededPickerSelections: action.pickerSelections,
-      };
+      return { ...state, notificationChoice: 'accepted' };
 
     case 'DECLINE_NOTIFICATIONS':
       return { ...state, notificationChoice: 'declined', step: ONBOARDING_STEP.completion };
