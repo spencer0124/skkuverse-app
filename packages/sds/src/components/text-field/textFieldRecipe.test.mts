@@ -73,7 +73,7 @@ describe('textFieldRecipe', () => {
 describe('textFieldLabelFloats', () => {
   const idle = { focused: false, hasValue: false };
 
-  it('keeps the label above an empty, unfocused field by default (FIELD-02)', () => {
+  it('keeps the label above an empty, unfocused field by default', () => {
     assert.equal(textFieldLabelFloats(undefined, idle), true);
     assert.equal(textFieldLabelFloats('sustain', idle), true);
   });

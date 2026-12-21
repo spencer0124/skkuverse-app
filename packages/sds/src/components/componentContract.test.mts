@@ -217,7 +217,7 @@ describe('every exported component has an importer outside the catalogs', () => 
       assert.ok(
         components.some((name) => imported.has(name)),
         `${dir}: nothing in apps/mobile outside the catalogs imports ${components.join(', ')}. ` +
-          'Delete the component rather than export it (sds-7 "SDS exports only components the app uses")',
+          'Delete the component rather than export it: SDS exports only components the app uses.',
       );
     });
   }

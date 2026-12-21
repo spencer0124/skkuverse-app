@@ -13,7 +13,7 @@ describe('SdsShadows', () => {
     expect(Object.keys(SdsShadows).sort()).toEqual(['glassFloat', 'level1', 'level2', 'level3', 'segmentedIndicator']);
   });
 
-  it('rises level by level in offset, blur and Android elevation (ELEV-05)', () => {
+  it('rises level by level in offset, blur and Android elevation', () => {
     for (let i = 1; i < LEVELS.length; i++) {
       const [lowerOffset, lowerBlur, lowerElevation] = depth(LEVELS[i - 1]);
       const [offset, blur, elevation] = depth(LEVELS[i]);
