@@ -1,51 +1,19 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { logHandledError } from '@/platform/crashlytics';
 import { checkForUpdate, reload, stageUpdate } from '@/platform/ota';
 
-interface OTAUpdateState {
-  isChecking: boolean;
-  isDownloading: boolean;
-  isReadyToReload: boolean;
-  error: Error | null;
-  checkAndDownload: () => Promise<boolean>;
+interface OTAUpdate {
+  checkAndDownload: () => Promise<void>;
   applyUpdate: () => Promise<boolean>;
 }
 
-export function useOTAUpdate(): OTAUpdateState {
-  const [isChecking, setIsChecking] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [isReadyToReload, setIsReadyToReload] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const inProgress = useRef(false);
-
-  const checkAndDownload = useCallback(async (): Promise<boolean> => {
-    if (__DEV__ || inProgress.current) return false;
-    inProgress.current = true;
-    setError(null);
-
+export function useOTAUpdate(): OTAUpdate {
+  const checkAndDownload = useCallback(async (): Promise<void> => {
+    if (__DEV__) return;
     try {
-      setIsChecking(true);
       const update = await checkForUpdate();
-      setIsChecking(false);
-
-      if (!update) {
-        inProgress.current = false;
-        return false;
-      }
-
-      setIsDownloading(true);
-      const staged = await stageUpdate(update);
-      setIsDownloading(false);
-      setIsReadyToReload(staged);
-      inProgress.current = false;
-      return staged;
-    } catch (e) {
-      setIsChecking(false);
-      setIsDownloading(false);
-      setError(e instanceof Error ? e : new Error(String(e)));
-      inProgress.current = false;
-      return false;
-    }
+      if (update) await stageUpdate(update);
+    } catch {}
   }, []);
 
   const applyUpdate = useCallback(async (): Promise<boolean> => {
@@ -59,12 +27,5 @@ export function useOTAUpdate(): OTAUpdateState {
     }
   }, []);
 
-  return {
-    isChecking,
-    isDownloading,
-    isReadyToReload,
-    error,
-    checkAndDownload,
-    applyUpdate,
-  };
+  return { checkAndDownload, applyUpdate };
 }
