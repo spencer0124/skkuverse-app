@@ -15,38 +15,42 @@ export interface ForceUpdateResult {
   updateUrl: string | null;
 }
 
+const platformKey = (): 'ios' | 'android' => (Platform.OS === 'ios' ? 'ios' : 'android');
+
 export function cachedUpdateUrl(): string | null {
-  const cached = getCachedAppConfig();
-  if (!cached) return null;
-  return cached[Platform.OS === 'ios' ? 'ios' : 'android'].updateUrl;
+  return getCachedAppConfig()?.[platformKey()].updateUrl ?? null;
 }
 
-export async function checkForceUpdate(): Promise<ForceUpdateResult> {
-  const appVersion = Application.nativeApplicationVersion ?? '0.0.0';
-  const platform: 'ios' | 'android' = Platform.OS === 'ios' ? 'ios' : 'android';
-
+async function refreshAppConfig(): Promise<void> {
   const result = await safeGet(
     ApiEndpoints.appConfig(),
     (envelope: ApiEnvelope<unknown>) => envelope.data,
     { timeout: API_TIMEOUT_MS.boot },
   );
-
   if (result.ok) cacheAppConfigResponse(result.data);
+}
 
+function forceUpdateFromCache(): ForceUpdateResult {
   const cached = getCachedAppConfig();
   if (!cached) return { required: false, updateUrl: null };
 
+  const platform = platformKey();
   const config = cached[platform];
   return {
     required: isForceUpdateRequired({
       platform,
       osVersion: String(Platform.Version),
-      appVersion,
+      appVersion: Application.nativeApplicationVersion ?? '0.0.0',
       minVersion: config.minVersion,
       minOsVersion: config.minOsVersion,
     }),
     updateUrl: config.updateUrl,
   };
+}
+
+export async function checkForceUpdate(): Promise<ForceUpdateResult> {
+  await refreshAppConfig();
+  return forceUpdateFromCache();
 }
 
 let launchCheck: Promise<ForceUpdateResult> | null = null;
