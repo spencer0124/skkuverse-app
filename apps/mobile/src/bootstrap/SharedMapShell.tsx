@@ -30,7 +30,7 @@ import {
   noticesBadge,
   tabContentLayout,
 } from './tab-bar.rules';
-import { screenToTabRoute } from './tabs.rules';
+import { screenToTabRoute, tabRootOfSegments } from './tabs.rules';
 import { useBackMenuTitle } from './useBackMenuTitle';
 import { useTabLayout } from './useTabLayout';
 import { useTabSegments } from './useTabSegments';
@@ -111,7 +111,7 @@ export function SharedMapShell() {
   const [barInset, setBarInset] = useState(0);
   const [accessoryInset, setAccessoryInset] = useState(0);
   const noticesAccessoryAllowed = useNoticesAccessory();
-  const showNoticesAccessory = tabRoute === 'notices' && segments.length <= 2 && noticesAccessoryAllowed;
+  const showNoticesAccessory = tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
 
   const renderTab = useCallback(
     (descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions) => {

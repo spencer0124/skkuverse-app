@@ -6,7 +6,7 @@ import type { TabRoute } from "@skkuverse/shared";
 import { IS_NATIVE_TABS_ACTIVE } from "@/bootstrap/shell.service";
 import { NOTICES_BADGE_VISIBLE, noticesBadge } from "@/bootstrap/tab-bar.rules";
 import { TAB_GLYPHS } from "@/bootstrap/tab-icons.constants";
-import { VALID_TABS, screenToTabRoute, tabRouteToScreen } from "@/bootstrap/tabs.rules";
+import { VALID_TABS, screenToTabRoute, tabRootOfSegments, tabRouteToScreen } from "@/bootstrap/tabs.rules";
 import { useBackMenuTitle } from "@/bootstrap/useBackMenuTitle";
 import { useTabLayout } from "@/bootstrap/useTabLayout";
 import { useTabSegments } from "@/bootstrap/useTabSegments";
@@ -22,21 +22,15 @@ function renderTabGlyph(tab: TabRoute, focused: boolean, active: string, inactiv
   return <Icon size={JS_TAB_ICON_SIZE * scale} color={focused ? active : inactive} weight={focused ? "fill" : "regular"} />;
 }
 
-function NoticesBottomAccessoryGate() {
-  const { segments } = useTabSegments();
-  if (segments.length > 2) return null;
-  return <NoticesAccessoryBar />;
-}
-
 export function NativeTabsShell() {
   const semantic = useSemanticColors();
   const iconActive = semantic.fg.neutral;
   const iconInactive = semantic.fg.placeholder;
   const { t } = useT();
   const { lastTab, setLastTab, unreadCount } = useTabLayout();
-  const { tabRoute } = useTabSegments();
+  const { segments, tabRoute } = useTabSegments();
   const noticesAccessoryAllowed = useNoticesAccessory();
-  const showNoticesAccessory = tabRoute === 'notices' && noticesAccessoryAllowed;
+  const showNoticesAccessory = tabRootOfSegments(segments) === 'notices' && noticesAccessoryAllowed;
 
   const initialTab: TabRoute = VALID_TABS.includes(lastTab) ? lastTab : 'home';
   const initialRouteName = tabRouteToScreen(initialTab);
@@ -59,7 +53,7 @@ export function NativeTabsShell() {
       >
         {showNoticesAccessory && (
           <NativeTabs.BottomAccessory>
-            <NoticesBottomAccessoryGate />
+            <NoticesAccessoryBar />
           </NativeTabs.BottomAccessory>
         )}
         <NativeTabs.Trigger name="home">
