@@ -290,9 +290,12 @@ export function toSheetRequest(
   }
 }
 
+export function placeIdOf(place: MapOverlay): string {
+  return place.tap && place.tap.kind !== 'chip' ? place.tap.placeId : place.id;
+}
+
 export function toPlaceRequest(place: MapOverlay, source: PlaceSource): MapSheetRequest {
-  const placeId = place.tap && place.tap.kind !== 'chip' ? place.tap.placeId : place.id;
-  return { kind: 'event', placeId, source, area: placeSheetOpensTall(place) };
+  return { kind: 'event', placeId: placeIdOf(place), source, area: placeSheetOpensTall(place) };
 }
 
 export function toSheetRequestFromTap(

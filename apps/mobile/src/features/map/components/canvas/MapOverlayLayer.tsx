@@ -17,6 +17,7 @@ import { useOpeningHoursClock } from './useOpeningHoursClock';
 import { drawnFestivalPins } from '../../pins.rules';
 import type { FestivalLayerIds } from '../../layers.rules';
 import { drawsWhenDimmed } from '../../sheet-lens.rules';
+import { placeIdOf } from '../../map-task.rules';
 import type { MapLayerDef } from '../../map-config.types';
 import type { MarkerOverlay, MarkerTap } from '../../overlay.types';
 import { useAppLanguage } from '../../useAppLanguage';
@@ -45,9 +46,6 @@ const BADGED_CIRCLE_IMAGES: Record<BadgeKey, number> = {
   '9': require('../../../../../assets/images/marker-circle-badge-9.png'),
   '9p': require('../../../../../assets/images/marker-circle-badge-9p.png'),
 };
-function placeIdOf(marker: MarkerOverlay): string {
-  return marker.tap && marker.tap.kind !== 'chip' ? marker.tap.placeId : marker.id;
-}
 
 const PlaceMarker = React.memo(function PlaceMarker({
   lat,
