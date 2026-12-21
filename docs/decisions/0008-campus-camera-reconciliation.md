@@ -1,125 +1,75 @@
----
-title: Reconcile the Campus Toggle With the Camera by Offering, Not by Moving It
-type: adr
-status: accepted
-owner: team@skkuverse.com
-last-updated: 2026-10-28
-audience: internal
----
+# 0008. 캠퍼스 toggle은 camera를 따르지 않고 카드로 제안
 
-# Reconcile the Campus Toggle With the Camera by Offering, Not by Moving It
+- 문제: toggle이 마커 필터와 camera 목적지를 겸해 camera만 옮기면 건물 없는 지도와 틀린 toggle
+- 결정: toggle은 사용자만 바꾸고, 어긋나면 카드로 제안하고, 마커는 캠퍼스로 거르지 않음
 
-> Why the campus toggle never changes on its own, why markers stopped filtering by campus, and
-> why the radius that decides all of it is served rather than compiled in. Read this before
-> changing what the campus map does when the toggle and the camera disagree.
+| ID | 결정 |
+| --- | --- |
+| D1 | toggle은 캠퍼스 하나, 사용자만 변경 |
+| D2 | 어긋남은 sheet 위 카드로 제안 |
+| D3 | 명시적 행동이 추론보다 우선 |
+| D4 | 마커는 캠퍼스로 거르지 않음 |
+| D5 | 캠퍼스 반경은 서버가 제공 |
 
-## Context
+## 결정
 
-The campus map has a two-segment toggle, one segment per campus, and `selectedCampus` was
-doing two unrelated jobs with it:
+### D1. toggle은 캠퍼스 하나, 사용자만 변경
 
-1. **A filter.** `MapMarkerLayer` kept only the markers whose `campus` matched.
-2. **A camera destination.** Changing it animated the camera to that campus's centre.
+- 결정: toggle은 정확히 한 캠퍼스, camera를 따라 움직이지 않음
+  - 예외: shell이 camera를 사용자 위치로 cold start하고 그 위치가 캠퍼스 안이면 한 번 전환 (ADR 0022 D5)
+- 기각: camera에 가장 가까운 캠퍼스로 toggle 자동 추적
+  - 사용자가 둔 control이 눈앞에서 바뀜
+  - camera 목적지와 선택을 떼어야 feedback loop 없음
 
-Nothing kept the two in step, because the camera can move without the toggle. The locate
-button is the ordinary way: it points the camera at the user, wherever they are. A user
-standing on one campus with the other selected saw that campus's map with **no buildings on it
-at all**, not off-screen but never rendered, while the toggle went on naming the campus they had
-left. The map contradicted itself and said nothing about it.
+### D2. 어긋남은 sheet 위 카드로 제안
 
-This is not a corner case. `GET /map/config` puts the campus centres 32,692m apart, so
-leaving one is leaving it entirely.
+- 결정: camera settle 뒤 toggle과 어긋나면 지도 아래 control 행에 한 줄 카드
+  - 사실을 말하고 동사는 채운 버튼
+  - camera가 선택 캠퍼스 안: 카드 없음
+  - 다른 캠퍼스 안: "지금 {other}을 보고 있어요", 수락은 toggle만 이동
+  - 어느 캠퍼스도 아님: "가까운 캠퍼스는 {nearest}이에요", 수락은 toggle과 camera 이동
+  - 가까운 캠퍼스가 이미 선택이면 camera 이동만, 먼 곳에서 돌아오는 길
+- 결정: 판정 시점과 위치
+  - settle마다 한 번 (`onCameraIdle`), pan의 매 frame(`onCameraChanged`) 아님
+  - React·지도 SDK와 무관한 순수 함수 `resolveCampusSuggestion`
+  - 카드는 지도 탭에서만 (ADR 0022 D5)
+  - 제안 경로는 shell이 켜고 끔, shared-map shell은 끔 (ADR 0022 D1)
+- 근거: 보고 있는 캠퍼스를 다시 framing하면 사용자가 둔 view를 뺏음
+  - 화면에 캠퍼스가 없으면 이동 자체가 요청
 
-## Decision
+### D3. 명시적 행동이 추론보다 우선
 
-### 1. The toggle holds exactly one campus, and only the user changes it
+- 결정: toggle에서 캠퍼스를 고르면 세션 끝까지 drift 카드 숨김
+  - 숨김은 세션 범위, 저장 안 함, 재실행하면 다시 제안
+  - 닫은 카드는 camera가 선택과 맞을 때까지 같은 제안 숨김
+- 결정: locate 누름은 더 새로운 명시적 행동, 숨김 무시
+  - 캠퍼스 안에 서 있으면 카드 없이 그 캠퍼스로 전환
+  - 어느 캠퍼스도 아니면 카드
+  - 누름은 idle이 실제 판정을 낼 때 응답된 것으로 처리
+  - 짧은 만료 시간, 응답 없는 누름이 나중의 무관한 pan을 차지하지 않음
+- 결정: 위치 권한 거부가 둘 다보다 우선
+  - 권한 켜기 카드, 닫기 없음
+- 근거: 사용자가 캠퍼스를 고른 뒤의 제안은 반박
+  - 권한 없으면 locate 버튼 무동작, 캠퍼스 제안은 실행 불가
+  - tracking을 켜면 SDK가 camera 이동 전 옛 위치에서 idle을 먼저 보냄
 
-The toggle never follows the camera.
+### D4. 마커는 캠퍼스로 거르지 않음
 
-Letting it track whichever campus the camera is nearest would keep it always truthful. We
-rejected that. It moves a control the user set while they watch it, and it needs the camera
-destination decoupled from the selection to avoid a feedback loop. A control that changes under
-the user is a worse failure than one briefly out of step.
+- 결정: 지도는 endpoint가 준 마커를 모두 그림
+  - camera 아래 건물은 toggle과 무관하게 보임
+  - 카드는 화면을 다듬을 뿐, 건물을 보이게 하는 장치 아님
+- 근거: 두 캠퍼스는 약 33km 거리, 하나는 늘 viewport 밖, SDK가 native로 제외
+  - 두 캠퍼스 마커가 이미 한 응답, 추가 fetch 없음
 
-### 2. Disagreement is surfaced as an offer, in a card above the sheet
+### D5. 캠퍼스 반경은 서버가 제공
 
-When a camera settle leaves the two disagreeing, a single-line card appears in the map's lower
-control row. It states a fact and puts the verb in a filled button:
-
-| Camera | Card | Accepting it |
-| --- | --- | --- |
-| Inside the selected campus | none | — |
-| Inside the **other** campus | "지금 {other}을 보고 있어요" <!-- conventions:allow-korean: the shipped card copy --> | Moves the toggle only |
-| Inside neither | "가까운 캠퍼스는 {nearest}이에요" <!-- conventions:allow-korean: the shipped card copy --> | Moves the toggle, taking the camera with it |
-
-The camera behaviour differs on purpose. Re-framing a campus the user is already looking at
-takes away the view they just set. Being taken somewhere is the whole request when nothing on
-screen is a campus. Where the nearest campus is the one already selected, nothing switches and
-the camera move is the whole action — that is the way back from far away.
-
-### 3. An explicit action outranks an inference
-
-- Picking a campus from the toggle silences drift-driven cards **for the rest of the session**.
-  The user has said which campus they want; continuing to suggest otherwise is arguing.
-- Pressing locate is a newer explicit action, so it is never silenced by the above. Its result
-  applies directly: standing inside a campus **switches to it silently**, since the user just
-  asked where they are and the answer is that campus. Only "you are on neither" is worth a card.
-- Location permission being refused outranks both. The card then offers to turn it on and
-  **cannot be dismissed**, because the locate button is inert without it and a campus suggestion
-  would be advice the user has no way to act on.
-
-### 4. Markers no longer filter by campus
-
-`MapMarkerLayer` draws everything the endpoint returns. That is what makes the offer honest:
-the buildings under the camera are visible whether or not the toggle agrees, so the card
-refines what is on screen rather than being what puts it there.
-
-Affordable here specifically. The reasons are worth keeping, because a future layer would have
-to match them. The campuses are ~33km apart, so one is always outside the viewport and the SDK
-culls it natively. The endpoint already returned both sets in one response, so nothing extra is
-fetched. Both layers across both campuses come to a small overlay count. A layer covering one
-dense area, where every marker really would be on screen at once, would need this revisited.
-
-### 5. The radius is served, not compiled in
-
-`campuses[].radiusM` on `GET /map/config` decides "inside a campus". It lives beside the
-coordinates it is measured against instead of being duplicated per client.
-
-It is optional on both sides and stays that way. A server predating the field sends nothing, and
-a client predating it ignores it. **The client's fallback constant is permanent**, not
-scaffolding to remove after the deploy: a build already on a phone cannot assume the server it
-talks to has the field.
-
-The value is derived from the marker data the same service returns rather than chosen: the
-furthest building from each campus centre is well under half the radius, and the radius is a few
-per cent of the distance between the two centres, so the circles cannot overlap and "which
-campus" is never ambiguous. The measurements and the derivation live in the constant's own
-comment, so they cannot drift from the number they justify.
-
-## Consequences
-
-- **The map can be honest without moving anything the user set.** The toggle stays put; the
-  card explains the difference and offers the fix.
-- **The decision is a pure function.** `resolveCampusSuggestion` takes coordinates and returns
-  a suggestion or `null`, knowing nothing about React or the map, and is unit-tested against the
-  real campus coordinates. Anything that changes the policy changes it there.
-- **The server field and the client reading it deploy in either order.** That holds only
-  because both sides treat the field as optional.
-- **The suppression flags are session-scoped and deliberately not persisted.** They are about
-  this sitting, not a preference. A relaunch starts offering again.
-- **A locate press has to be told apart from a pan, and that is timing-sensitive.** Switching
-  tracking on makes the SDK emit a camera-idle while the camera is still at the *old* position,
-  before it has moved — so "the press is answered" cannot mean "the first idle arrived". The
-  press is treated as answered only once an idle produces an actual decision, bounded by a short
-  expiry so a press that never produces one cannot claim a later, unrelated pan. This was found
-  by testing rather than by reading: the two rules in section 3 masked each other, and the
-  symptom was a silent no-op.
-- **`onCameraIdle`, not `onCameraChanged`.** The SDK withholds idle until a gesture has fully
-  ended, which is the settle signal this needs. `onCameraChanged` fires every frame of a pan and
-  would need debouncing to answer the same question.
-
-## Related
-
-- skkuverse-server `docs/reference/map-overlays-api.md` §5.1 — the `radiusM` contract
-- [`camera-request.rules.ts`](../../apps/mobile/src/features/map/camera-request.rules.ts) — how a
-  camera request is raised, answered and outranked
+- 결정: `GET /map/config`의 `campuses[].radiusM`이 캠퍼스 안 판정
+  - 반경은 측정 기준인 좌표 옆, client마다 복제 없음
+  - 양쪽 모두 선택 field, 옛 서버는 안 보내고 옛 client는 무시
+  - client fallback 상수는 영구, 설치된 build는 서버의 field 유무를 모름
+  - 서버와 client는 어느 순서로든 배포
+- 결정: 반경은 마커 데이터에서 유도
+  - 가장 먼 건물은 반경 절반 미만
+  - 반경은 두 중심 거리의 몇 %, 두 원은 겹치지 않음
+  - 캠퍼스 판정은 늘 하나
+- 근거: 가장 먼 건물이 캠퍼스 중심에서 487m, 두 중심 간 32,692m
