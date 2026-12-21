@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { SheetPosition } from '@skkuverse/sds';
 import { SHEET_DETENT_PERCENT, resolveSheetPosition } from '../../../../../packages/sds/src/components/sheet/detents';
+import { CAMPUS_SHEET_DETENTS, CAMPUS_SHEET_POSITION } from './campus-sheet.rules';
 import { EMPTY_TASK, reduceMapTask, type MapTaskAction } from './map-task.rules';
 import type { MapSheetRequest, MapTaskState } from './sheet-stack.types';
 import type { MapSheetViewTable } from './sheet-views.types';
@@ -327,6 +328,12 @@ describe('locateAnchorTopOf: where the lower control row parks as the sheet rise
     const campus = { kind: 'expandable', detents: ['small', 'medium', 'large'], heights: { small: '20%', medium: '35%' } } as const;
     expect(locateAnchorTopOf(campus, 'medium', 800, SDS)).toBe(520);
     expect(locateAnchorTopOf(campus, 'small', 800, SDS)).toBe(640);
+  });
+
+  it("parks the campus root's row at the campus sheet's own low heights, not the SDS defaults", () => {
+    const [small, medium] = CAMPUS_SHEET_DETENTS.percents;
+    expect(locateAnchorTopOf(CAMPUS_SHEET_POSITION, 'medium', 1000, SDS)).toBeCloseTo(1000 - medium * 10);
+    expect(locateAnchorTopOf(CAMPUS_SHEET_POSITION, 'small', 1000, SDS)).toBeCloseTo(1000 - small * 10);
   });
 
   it("parks the transit root's row at small, under a panel whose medium sits just below the chips", () => {
