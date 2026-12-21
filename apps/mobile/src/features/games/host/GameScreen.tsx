@@ -271,13 +271,13 @@ export function GameScreen({ gameId, page, source }: { gameId: GameId; page: Gam
       <KeyboardAvoidingView
         style={styles.stage}
         behavior="height"
-        enabled={game.keyboard && Platform.OS === 'android'}
+        enabled={game.needsKeyboard && Platform.OS === 'android'}
       >
         <GameShell
           ref={shell}
           page={page}
           background={game.background}
-          keyboard={game.keyboard}
+          needsKeyboard={game.needsKeyboard}
           onMessage={onMessage}
           onLayout={setStageRect}
           onLeave={close}

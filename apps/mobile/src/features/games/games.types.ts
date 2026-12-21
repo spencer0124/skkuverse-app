@@ -35,7 +35,7 @@ export interface FirstPartyGame {
   details?(stats: GameStats, tpl: Translate): ResultDetail[];
   hasRevive: boolean;
   shouldPauseOnBack: boolean;
-  keyboard: boolean;
+  needsKeyboard: boolean;
   sound: boolean;
   background: string;
   scrim: string;

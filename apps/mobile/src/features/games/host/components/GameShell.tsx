@@ -24,13 +24,13 @@ export interface GameShellHandle {
 interface Props {
   page: GamePage;
   background: string;
-  keyboard: boolean;
+  needsKeyboard: boolean;
   onMessage(message: GamePageMessage): void;
   onLayout(rect: GameRect): void;
   onLeave(): void;
 }
 
-function stageProps(background: string, keyboard: boolean): WebViewProps {
+function stageProps(background: string, needsKeyboard: boolean): WebViewProps {
   return {
     style: [styles.web, { backgroundColor: background }],
     containerStyle: { backgroundColor: background },
@@ -43,8 +43,8 @@ function stageProps(background: string, keyboard: boolean): WebViewProps {
     contentInsetAdjustmentBehavior: 'never',
     setSupportMultipleWindows: false,
     allowsLinkPreview: false,
-    textInteractionEnabled: keyboard,
-    hideKeyboardAccessoryView: keyboard,
+    textInteractionEnabled: needsKeyboard,
+    hideKeyboardAccessoryView: needsKeyboard,
     domStorageEnabled: false,
     androidLayerType: 'hardware',
     webviewDebuggingEnabled: __DEV__,
@@ -52,7 +52,7 @@ function stageProps(background: string, keyboard: boolean): WebViewProps {
 }
 
 export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
-  { page: { entryUrl, origin }, background, keyboard, onMessage, onLayout, onLeave },
+  { page: { entryUrl, origin }, background, needsKeyboard, onMessage, onLayout, onLeave },
   ref,
 ) {
   const styles = useStyles();
@@ -100,7 +100,7 @@ export const GameShell = forwardRef<GameShellHandle, Props>(function GameShell(
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={(req) => link.allows(req.url)}
         onMessage={(e) => link.received(e.nativeEvent)}
-        {...stageProps(background, keyboard)}
+        {...stageProps(background, needsKeyboard)}
         injectedJavaScriptBeforeContentLoaded={bootstrap}
         onLoadEnd={link.loadEnded}
         onError={() => dispatchLoad({ type: 'error' })}
