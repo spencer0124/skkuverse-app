@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { createPendingSlot } from '../pending-slot.store';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
+import { createPendingSlot, type LogFields } from '../pending-slot.store';
 
 describe('createPendingSlot', () => {
   it('hands a value to one consume, then holds nothing', () => {
@@ -74,5 +74,11 @@ describe('createPendingSlot', () => {
       ['pendingX.consume', { id: 'a', tab: 'transit', outcome: 'refused' }],
       ['pendingX.consume', { id: 'a', tab: 'transit', outcome: 'taken' }],
     ]);
+  });
+
+  it('takes log fields that are flat values or key lists, never an object or an error', () => {
+    expectTypeOf({ id: 'a', count: 1, ok: true, none: null, keys: ['type'] }).toExtend<LogFields>();
+    expectTypeOf({ request: { url: 'https://example.com' } }).not.toExtend<LogFields>();
+    expectTypeOf({ error: new Error('boom') }).not.toExtend<LogFields>();
   });
 });

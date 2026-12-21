@@ -148,7 +148,13 @@ export { markerLabelColumns, pickI18nText, wrapMarkerLabel } from './utils/marke
 export { formatKstDate, formatKstDateTime, formatKstTime, formatTimeWindow } from './time/kst-format.rules';
 
 export { dataOrFallback } from './store/fallback';
-export { createPendingSlot, type PendingSlot, type PendingSlotLog, type PendingSlotOptions } from './store/pending-slot.store';
+export {
+  createPendingSlot,
+  type LogFields,
+  type PendingSlot,
+  type PendingSlotLog,
+  type PendingSlotOptions,
+} from './store/pending-slot.store';
 
 export {
   parseMiniAppTarget,

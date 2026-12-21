@@ -1,9 +1,11 @@
-export type PendingSlotLog = (event: string, data: Record<string, unknown>) => void;
+export type LogFields = Readonly<Record<string, string | number | boolean | null | undefined | readonly string[]>>;
+
+export type PendingSlotLog = (event: string, data: LogFields) => void;
 
 export interface PendingSlotOptions<T> {
   name: string;
   log?: PendingSlotLog;
-  describe?: (value: T) => Record<string, unknown>;
+  describe?: (value: T) => LogFields;
 }
 
 export interface PendingSlot<T> {
