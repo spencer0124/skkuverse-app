@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import { useEngagementStore, useT } from '@skkuverse/shared';
 import { handleSduiAction } from '@/features/web/web.service';
@@ -36,14 +36,13 @@ export function useTransitTab({ reviewIcon }: { reviewIcon: ReactNode }) {
     icon: reviewIcon,
   });
 
+  const lastSeenVisitCount = useRef(useEngagementStore.getState().injaShuttleVisitCount);
   useFocusEffect(
     useCallback(() => {
-      const store = useEngagementStore.getState();
-      const eligible = store.shuttlePromptArmed && store.injaShuttleVisitCount >= SHUTTLE_VISIT_THRESHOLD;
-      if (eligible) {
-        triggerShuttleReview(store.injaShuttleVisitCount);
-      }
-      store.consumeShuttleArm();
+      const visits = useEngagementStore.getState().injaShuttleVisitCount;
+      const visitedSinceLastFocus = visits > lastSeenVisitCount.current;
+      lastSeenVisitCount.current = visits;
+      if (visitedSinceLastFocus && visits >= SHUTTLE_VISIT_THRESHOLD) triggerShuttleReview(visits);
     }, [triggerShuttleReview]),
   );
 

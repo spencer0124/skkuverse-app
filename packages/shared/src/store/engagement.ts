@@ -15,7 +15,6 @@ export interface EngagementState {
   hasGivenPositiveReview: boolean;
   reviewPromptHistory: Record<string, ReviewPromptHistoryEntry>;
   injaShuttleVisitCount: number;
-  shuttlePromptArmed: boolean;
 }
 
 interface EngagementActions {
@@ -23,7 +22,6 @@ interface EngagementActions {
   markPromptShown: (reason: string) => void;
   setOutcome: (reason: string, outcome: ReviewPromptOutcome) => void;
   incrementInjaShuttleVisit: () => void;
-  consumeShuttleArm: () => void;
 }
 
 export type EngagementStore = EngagementState & EngagementActions;
@@ -35,7 +33,6 @@ export const useEngagementStore = create<EngagementStore>()(
       hasGivenPositiveReview: false,
       reviewPromptHistory: {},
       injaShuttleVisitCount: 0,
-      shuttlePromptArmed: false,
 
       initFirstLaunchIfNeeded: () => {
         if (get().firstLaunchAt === null) {
@@ -70,13 +67,7 @@ export const useEngagementStore = create<EngagementStore>()(
         }
       },
 
-      incrementInjaShuttleVisit: () =>
-        set((s) => ({
-          injaShuttleVisitCount: s.injaShuttleVisitCount + 1,
-          shuttlePromptArmed: true,
-        })),
-
-      consumeShuttleArm: () => set({ shuttlePromptArmed: false }),
+      incrementInjaShuttleVisit: () => set((s) => ({ injaShuttleVisitCount: s.injaShuttleVisitCount + 1 })),
     }),
     {
       name: 'engagement',
@@ -105,7 +96,6 @@ export const useEngagementStore = create<EngagementStore>()(
           }
           next.reviewPromptHistory = history;
           next.injaShuttleVisitCount = 0;
-          next.shuttlePromptArmed = false;
 
           delete next.reviewPromptOutcome;
           delete next.lastReviewPromptAt;
