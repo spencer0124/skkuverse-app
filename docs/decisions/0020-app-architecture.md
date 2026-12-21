@@ -361,6 +361,6 @@
   - 주기로 움직이는 label: `platform` clock의 `useNow(everyMs)`
   - 호출자가 계산한 순간에 바뀌는 label: `useClock(nextEdge)`
   - 둘 다 foreground 복귀 때 re-render
-  - handler와 effect: `readNow()`
+  - handler와 effect: `readNowOutsideRender()`
   - 예약 계산은 shared 순수 `clock.rules.ts`
 - 근거: 종류마다 집 하나, 어느 사본이 최신인지 묻지 않음
