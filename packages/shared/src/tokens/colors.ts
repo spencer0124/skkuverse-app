@@ -145,6 +145,7 @@ export const SdsPalette = {
     greyOpacity500: '#03183275',
     greyOpacity800: '#000C1ECC',
     greyOpacity900: '#020913E8',
+    whiteOpacity900: '#FFFFFFDE',
     transparent: '#00000000',
     blackAlpha100: '#00000007',
     blackAlpha200: '#0000000C',
@@ -190,6 +191,7 @@ const sdsColorSteps = {
   greyOpacity500: fixed(p.static.greyOpacity500),
   greyOpacity800: fixed(p.static.greyOpacity800),
   greyOpacity900: fixed(p.static.greyOpacity900),
+  whiteOpacity900: fixed(p.static.whiteOpacity900),
 
   blue50: p.blue[100],
   blue200: p.blue[500],

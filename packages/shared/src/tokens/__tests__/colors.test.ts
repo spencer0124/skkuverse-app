@@ -81,6 +81,7 @@ const EXPECTED: Record<SdsColorName, AdaptiveColor> = {
   greyOpacity500: { light: SdsPalette.static.greyOpacity500, dark: SdsPalette.static.greyOpacity500 },
   greyOpacity800: { light: SdsPalette.static.greyOpacity800, dark: SdsPalette.static.greyOpacity800 },
   greyOpacity900: { light: SdsPalette.static.greyOpacity900, dark: SdsPalette.static.greyOpacity900 },
+  whiteOpacity900: { light: SdsPalette.static.whiteOpacity900, dark: SdsPalette.static.whiteOpacity900 },
   blue50: SdsPalette.blue[100],
   blue200: SdsPalette.blue[500],
   blue400: SdsPalette.blue[600],
@@ -129,6 +130,11 @@ describe('SdsColors', () => {
     for (const [name, step] of Object.entries(EXPECTED)) {
       expect(dark[name as SdsColorName], name).toBe(step.dark);
     }
+  });
+
+  it('holds whiteOpacity900 at white with alpha 0xDE in both modes', () => {
+    expect(SdsColors.whiteOpacity900).toBe('#FFFFFFDE');
+    expect(resolveSdsColors('dark').whiteOpacity900).toBe('#FFFFFFDE');
   });
 
   it('is the light resolution', () => {
