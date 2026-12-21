@@ -1,66 +1,22 @@
----
-title: Self-Hosted OTA with Fixed-String runtimeVersion
-type: adr
-status: superseded
-owner: team@skkuverse.com
-last-updated: 2026-10-05
-audience: internal
----
+# 0004. OTA는 self-host하고 beta channel을 거쳐 production에 배포
 
-# 0004. Self-hosted expo-open-ota with a fixed-string runtimeVersion
+- 문제: store 심사 없이 JS만 바꾸는 OTA의 server와 channel 결정 필요
+- 결정: EAS Update 대신 직접 운영하는 server, build profile이 정하는 `beta`·`production` channel
 
-## Status
+## 결정
 
-Superseded for app version 3.6.2 and later by [0010](0010-hot-updater-with-kms-signing.md),
-which replaces expo-updates with hot-updater. Binaries up to 3.6.0 keep this setup until they
-are retired.
+### D1. OTA는 EAS Update 대신 self-host
 
-Accepted — decided while building the OTA infrastructure. The exact date was not recorded;
-this entry was written on 2026-07-21. The eoas version was pinned in 2026-07, commit
-`54153d9`.
+- 결정: OTA server를 직접 운영, EAS Update 미사용
+  - 지금의 server와 서명 방식은 ADR 0010
+- 근거: server와 channel 직접 통제, EAS Update 의존과 비용 없음
+- 감수: server 운영 부담 (가용성, credential)
 
-## Context
+### D2. channel은 build profile이 정하고 update는 beta를 거쳐 production
 
-Releasing JS-only changes without a store review needs OTA updates. Having already chosen to
-self-host rather than use EAS Update, two sub-decisions remained.
-
-**The runtimeVersion policy.** Expo can derive it as a fingerprint by hashing the native
-code. The alternative is a fixed string maintained by hand. The fingerprint route had a
-hash mismatch between EAS build and eoas, the expo-open-ota CLI, so the same native build
-could be assigned two different runtimes.
-
-**The eoas CLI version.** An unpinned `npx eoas` follows major version jumps as they land,
-which can break the deploy scripts without warning. It did, which is what commit `54153d9`
-is.
-
-## Decision
-
-- Run a self-hosted expo-open-ota server at `https://ota.skkuverse.com`.
-- **Keep runtimeVersion a fixed string**, defined in `apps/mobile/app.config.ts`. Do not use
-  the fingerprint route.
-- **Separate the channels.** A `*-beta.sh` build goes to the "beta" channel and a
-  `*-release.sh` build to "production", with `app.config.ts` choosing from the
-  `EAS_BUILD_PROFILE` environment variable. The workflow is an OTA to beta, then
-  verification, then an OTA to production.
-- **Bump runtimeVersion by hand whenever native code changes**: a new native module, an SDK
-  upgrade, or a change to plugins. Bumps happen only on an explicit instruction, never
-  automatically.
-- **Pin the eoas version** (commit `54153d9`; the value itself is in the script) so an
-  unpinned `npx` cannot jump a major version underneath a release.
-
-## Consequences
-
-- (+) Full control of the OTA server and its channels, with no dependency on EAS Update and
-  no cost.
-- (+) A fixed string makes "which runtime is this build" a decided question, which removes
-  the whole class of updates that reach the wrong binaries because two fingerprints
-  disagreed.
-- (−) **The manual bump is the only defense.** Add a native module, forget the bump, and an
-  older native binary can receive JS that hard-imports something it does not have, crashing
-  at import time. A human carries that risk, so a native-change review has to confirm the
-  bump.
-- (−) The server has to be operated: availability, and the `EXPO_TOKEN` credential.
-- The pinned eoas version needs revisiting at each SDK upgrade, since its compatible range
-  moves.
-
-Related: [ota-updates.md](../explanation/ota-updates.md).
+- 결정: binary의 channel은 build 시 `EAS_BUILD_PROFILE`로 결정
+  - beta profile은 `beta`, 그 밖은 `production`
+  - `beta`: TestFlight·Play internal testing build
+  - `production`: store build
+  - 서버는 binary의 channel 변경 불가
+- 결정: update는 `beta` 배포, beta build에서 검증, `production` 배포 순서
