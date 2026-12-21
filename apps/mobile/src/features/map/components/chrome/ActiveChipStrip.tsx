@@ -45,7 +45,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     gap: SdsSpacing.x1_5,
     borderRadius: SdsRadius.full,
-    overflow: 'hidden',
     paddingHorizontal: SdsSpacing.x3_5,
     paddingVertical: (CHIP_ROW_HEIGHT - LABEL_LINE_HEIGHT) / 2,
   },

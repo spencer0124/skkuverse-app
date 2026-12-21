@@ -40,7 +40,7 @@ const SIZE = MAP_CONTROL_HEIGHT;
 
 const useStyles = createThemedStyles(({ color }) => ({
   outer: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
-  glassSurface: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' },
+  glassSurface: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   fallback: {
     backgroundColor: color.bg.layerDefault,
     ...SdsShadows.level2.legacy,

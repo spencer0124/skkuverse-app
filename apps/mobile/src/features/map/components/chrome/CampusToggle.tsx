@@ -48,7 +48,6 @@ export function CampusToggle({ campuses, onPick, height = MAP_CONTROL_HEIGHT, gl
 const useStyles = createThemedStyles(() => ({
   trackSurface: {
     flex: 1,
-    overflow: 'hidden',
   },
   control: {
     flex: 1,

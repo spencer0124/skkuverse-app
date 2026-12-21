@@ -45,7 +45,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     width: MAP_CONTROL_HEIGHT,
     height: MAP_CONTROL_HEIGHT,
     borderRadius: MAP_CONTROL_HEIGHT / 2,
-    overflow: 'hidden',
   },
   pressable: {
     flex: 1,

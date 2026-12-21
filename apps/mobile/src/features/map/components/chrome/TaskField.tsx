@@ -45,9 +45,9 @@ const useStyles = createThemedStyles(({ color }) => ({
     flex: 1,
     height: MAP_TOOLBAR_HEIGHT,
     borderRadius: SdsRadius.full,
-    overflow: 'hidden',
   },
   pillSolid: {
+    overflow: 'hidden',
     backgroundColor: color.bg.layerDefault,
     ...SdsShadows.level2.legacy,
   },

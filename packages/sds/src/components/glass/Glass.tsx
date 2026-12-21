@@ -31,12 +31,12 @@ export function GlassSurface({
   const styles = useStyles();
   if (GLASS_AVAILABLE) {
     return (
-      <GlassView style={style} glassEffectStyle="regular" isInteractive={interactive}>
+      <GlassView style={[style, styles.clip]} glassEffectStyle="regular" isInteractive={interactive}>
         {children}
       </GlassView>
     );
   }
-  return <View style={[style, styles.fallback]}>{children}</View>;
+  return <View style={[style, styles.fallback, styles.clip]}>{children}</View>;
 }
 
 /**
@@ -200,6 +200,7 @@ export function GlassChip({
 }
 
 const useStyles = createThemedStyles(({ color }) => ({
+  clip: { overflow: 'hidden' },
   fallback: {
     backgroundColor: color.bg.layerDefault,
     ...SdsShadows.level2.legacy,
@@ -216,7 +217,6 @@ const useStyles = createThemedStyles(({ color }) => ({
     opacity: 0.5,
   },
   iconBtn: {
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: SdsRadius.full,
