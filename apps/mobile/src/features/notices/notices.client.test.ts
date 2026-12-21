@@ -32,4 +32,10 @@ describe('notice query keys', () => {
 
     expect(key).toStrictEqual(['notices', 'tabs']);
   });
+
+  it('keeps the tabs no longer than the server max-age of 3600 seconds', () => {
+    const { staleTime } = noticeTabsQueryOptions();
+
+    expect(staleTime).toBe(3600 * 1000);
+  });
 });

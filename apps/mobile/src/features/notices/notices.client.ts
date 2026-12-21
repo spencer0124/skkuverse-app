@@ -20,6 +20,7 @@ export const NOTICE_DETAIL_KEY = ['notices', 'detail'] as const;
 export const NOTICE_TABS_KEY = ['notices', 'tabs'] as const;
 
 const PAGE_LIMIT = 20;
+const TABS_SERVER_MAX_AGE_MS = 60 * 60_000;
 
 export interface NoticeListInputs {
   sourceId: string;
@@ -140,6 +141,6 @@ export function noticeTabsQueryOptions() {
       if (result.ok) return result.data;
       throw result.failure;
     },
-    staleTime: 60 * 60_000,
+    staleTime: TABS_SERVER_MAX_AGE_MS,
   });
 }

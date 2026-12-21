@@ -82,11 +82,13 @@ export interface NoticeTabsConfig {
   tabs: NoticeTab[];
 }
 
+type DateOrDateTimeText = string;
+
 export interface NoticeCopy {
   sourceId: string;
   articleNo: number;
   sourceName: string;
-  date: string;
+  date: DateOrDateTimeText;
   sourceUrl: string;
 }
 

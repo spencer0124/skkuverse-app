@@ -12,7 +12,7 @@ const nullableStr = z.string().nullable().catch(null);
 const num = (fallback: number) => z.number().catch(fallback);
 const bool = (fallback: boolean) => z.boolean().catch(fallback);
 
-const postingDate = str().transform((date) => date.slice(0, 10));
+const postingDateOnly = str().transform((date) => date.slice(0, 10));
 
 const listOrEmpty = parsedBy((raw) => (Array.isArray(raw) ? raw : []));
 
@@ -29,7 +29,7 @@ const listItemSchema = z
     title: z.string(),
     listTitle: nullableStr,
     department: nullableStr,
-    date: postingDate,
+    date: postingDateOnly,
     views: num(0),
     image: noticeImageSchema,
   })
@@ -69,7 +69,7 @@ export const noticeDetailSchema = z
     articleNo: z.number(),
     title: str(),
     department: nullableStr,
-    date: postingDate,
+    date: postingDateOnly,
     sourceUrl: str(),
     isEdited: bool(false),
     contentMarkdown: nullableStr,
