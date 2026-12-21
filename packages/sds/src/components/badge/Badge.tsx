@@ -3,7 +3,7 @@ import type { BgColorName, FgColorName, SdsColor, SemanticColors } from '@skkuve
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { createRecipe } from '../../core/createRecipe';
 import { useSemanticColors } from '../../core/theme';
-import type { FontWeightKeys } from '../../foundation/typography';
+import type { FontWeightKeys, TypographyKeys } from '../../foundation/typography';
 import { Txt } from '../txt';
 import { txtSlot } from '../txt/txtSlot';
 import { BADGE_TEXT, badgeRecipe } from './badgeRecipe';
@@ -13,6 +13,7 @@ export interface BadgeProps {
   size?: 'large' | 'medium' | 'small' | 'xsmall';
   color?: FgColorName | SdsColor;
   backgroundColor?: BgColorName | SdsColor;
+  typography?: TypographyKeys;
   fontWeight?: FontWeightKeys;
   numberOfLines?: number;
   style?: StyleProp<ViewStyle>;
@@ -34,6 +35,7 @@ export default function Badge({
   size = 'small',
   color,
   backgroundColor,
+  typography,
   fontWeight,
   numberOfLines,
   style,
@@ -51,7 +53,7 @@ export default function Badge({
       ]}
     >
       <Txt
-        typography={text.typography}
+        typography={typography ?? text.typography}
         fontWeight={fontWeight ?? text.fontWeight}
         style={[txtSlot(styles.label), color !== undefined && { color: resolveColor(semantic.fg, color) }]}
         numberOfLines={numberOfLines}
