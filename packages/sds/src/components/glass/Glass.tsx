@@ -2,10 +2,15 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { SdsRadius, SdsShadows, SdsSpacing, SdsTypeScale } from '@skkuverse/shared';
+import { SdsRadius, SdsShadows, SdsSpacing } from '@skkuverse/shared';
 import { createThemedStyles, useSemanticColors } from '../../core/theme';
 import { Txt } from '../txt';
 import { Pressable } from '../pressable';
+import {
+  GLASS_BUTTON_GROUP_SIZE,
+  GLASS_CHIP_PADDING_VERTICAL,
+  GLASS_CHIP_TYPOGRAPHY,
+} from './glassMetrics';
 
 export const GLASS_AVAILABLE = isLiquidGlassAvailable();
 
@@ -97,13 +102,6 @@ export function GlassIconButton({
     </GlassSurface>
   );
 }
-
-export const GLASS_BUTTON_GROUP_SIZE = 44;
-
-const GLASS_CHIP_PADDING_VERTICAL = 9;
-const GLASS_CHIP_TYPOGRAPHY = 't4';
-
-export const GLASS_CHIP_HEIGHT = GLASS_CHIP_PADDING_VERTICAL * 2 + SdsTypeScale[GLASS_CHIP_TYPOGRAPHY].lineHeight;
 
 export interface GlassButtonGroupItem {
   key: string;

@@ -1,5 +1,7 @@
 export const SHEET_FLOAT_INSET = 8;
 
+export const SHEET_HANDLE_HEIGHT = 22;
+
 export const SHEET_RADIUS_FLOATING = 32;
 
 export const SHEET_RADIUS_ATTACHED = 20;

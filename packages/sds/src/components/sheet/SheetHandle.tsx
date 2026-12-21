@@ -3,8 +3,9 @@ import { View, type AccessibilityActionEvent } from 'react-native';
 import { runOnJS, useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 import { SdsRadius } from '@skkuverse/shared';
 import { createThemedStyles } from '../../core/theme';
+import { SHEET_HANDLE_HEIGHT } from './chrome';
 
-export const SHEET_HANDLE_HEIGHT = 22;
+export { SHEET_HANDLE_HEIGHT };
 
 export interface SheetHandleA11y {
   label: string;

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { SHEET_HANDLE_HEIGHT } from '@skkuverse/sds';
 import configLive from './__fixtures__/map-config-tabs-live.json';
 import configServer from './__fixtures__/server-map-config.transit-tabs-ko.json';
 import bboxes from './__fixtures__/route-bboxes.json';
@@ -11,9 +12,6 @@ import { contentBottomOf, coveredHeightAt, toMapSheetStops, type DetentMeasure }
 import { MAP_SHEET_PROFILES } from './sheet-stack.constants';
 import { STOP_PIN_MIN_ZOOM, MAP_FRAME_MARGIN, MIN_CAMERA_ZOOM, MIN_VISIBLE_BAND } from './camera.constants';
 import { controlsBottomOf } from './map-layout.rules';
-
-vi.mock('@skkuverse/sds', () => ({ GLASS_BUTTON_GROUP_SIZE: 44, GLASS_CHIP_HEIGHT: 39 }));
-const HANDLE = 22;
 
 const NAVER_M_PER_PT_AT_ZOOM_0 = 62024;
 
@@ -59,7 +57,7 @@ function measureOf(phone: Phone): DetentMeasure {
   return {
     containerHeight: phone.height,
     controlsBottom: { world: controlsBottomOf('world', metrics), taskField: controlsBottomOf('taskField', metrics) },
-    minFrame: HANDLE + contentBottomOf(phone.overlap),
+    minFrame: SHEET_HANDLE_HEIGHT + contentBottomOf(phone.overlap),
   };
 }
 

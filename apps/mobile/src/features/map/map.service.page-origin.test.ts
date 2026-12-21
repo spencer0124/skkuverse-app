@@ -13,7 +13,8 @@ vi.mock('expo-router', () => ({ router: { navigate: vi.fn(), dismissTo: vi.fn(),
 vi.mock('@/platform/analytics', () => ({ track: vi.fn(), markTabSwitch: vi.fn() }));
 vi.mock('@/platform/ota', () => ({ isPrereleaseBuild: () => false }));
 vi.mock('@/features/web/web.service', () => ({ handleSduiAction: vi.fn(), openWebView: vi.fn() }));
-vi.mock('@skkuverse/shared', () => ({
+vi.mock('@skkuverse/shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@skkuverse/shared')>()),
   useSettingsStore: { getState: () => ({ lastTab: settings.lastTab, preferredCampus: 'hssc' }) },
   createPendingSlot: <T,>() => {
     let value: T | null = null;
