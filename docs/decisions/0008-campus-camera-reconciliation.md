@@ -26,8 +26,8 @@
 - 결정: camera settle 뒤 toggle과 어긋나면 지도 아래 control 행에 한 줄 카드
   - 사실을 말하고 동사는 채운 버튼
   - camera가 선택 캠퍼스 안: 카드 없음
-  - 다른 캠퍼스 안: "지금 {other}을 보고 있어요", 수락은 toggle만 이동
-  - 어느 캠퍼스도 아님: "가까운 캠퍼스는 {nearest}이에요", 수락은 toggle과 camera 이동
+  - 다른 캠퍼스 안: "지금 {other} 쪽을 보고 있어요", 수락은 toggle만 이동
+  - 어느 캠퍼스도 아님: "가까운 캠퍼스는 {nearest} 쪽이에요", 수락은 toggle과 camera 이동
   - 가까운 캠퍼스가 이미 선택이면 camera 이동만, 먼 곳에서 돌아오는 길
 - 결정: 판정 시점과 위치
   - settle마다 한 번 (`onCameraIdle`), pan의 매 frame(`onCameraChanged`) 아님
