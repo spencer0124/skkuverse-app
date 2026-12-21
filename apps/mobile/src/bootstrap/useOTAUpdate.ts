@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { logHandledError } from '@/platform/crashlytics';
 import { checkForUpdate, reload, stageUpdate } from '@/platform/ota';
 
 interface OTAUpdateState {
@@ -52,7 +53,8 @@ export function useOTAUpdate(): OTAUpdateState {
     try {
       await reload();
       return true;
-    } catch {
+    } catch (e) {
+      logHandledError('ota/reload', e);
       return false;
     }
   }, []);

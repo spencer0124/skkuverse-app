@@ -39,7 +39,8 @@ const READY_UP: LaunchEvent[] = [{ kind: 'otaSettled' }, { kind: 'bootChecked', 
 
 describe('stepLaunch: the launch screen, from the update check to the app', () => {
   it('starts behind the splash on the update check', () => {
-    expect(LAUNCH_START).toEqual({ phase: 'ota', splashUp: true });
+    expect(LAUNCH_START.phase).toBe('ota');
+    expect(LAUNCH_START.splashUp).toBe(true);
     expect(splashLifts(LAUNCH_START)).toBe(false);
   });
 
@@ -49,9 +50,9 @@ describe('stepLaunch: the launch screen, from the update check to the app', () =
 
     expect(init.phase).toBe('init');
     expect(splashLifts(init)).toBe(false);
-    expect(ready).toEqual({ phase: 'ready', splashUp: true });
+    expect(ready.phase).toBe('ready');
     expect(splashLifts(ready)).toBe(true);
-    expect(play([{ kind: 'splashDismissed' }], ready)).toEqual({ phase: 'ready', splashUp: false });
+    expect(play([{ kind: 'splashDismissed' }], ready).splashUp).toBe(false);
   });
 
   it('shows the force-update screen when the boot check requires an update', () => {
@@ -72,6 +73,38 @@ describe('stepLaunch: the launch screen, from the update check to the app', () =
     const reloading = play([...READY_UP, { kind: 'splashDismissed' }, { kind: 'reloadStarted' }]);
 
     expect(reloading.splashUp).toBe(true);
+    expect(splashLifts(reloading)).toBe(false);
+  });
+});
+
+describe('stepLaunch: a reload that does not happen never leaves the launch behind the splash', () => {
+  const RELOAD_FAILS: LaunchEvent[] = [{ kind: 'reloadStarted' }, { kind: 'reloadFailed' }];
+
+  it('a foreground reload that fails lifts the splash again over the app', () => {
+    const inApp = play([...READY_UP, { kind: 'splashDismissed' }]);
+
+    const after = play(RELOAD_FAILS, inApp);
+
+    expect(after.phase).toBe('ready');
+    expect(splashLifts(after)).toBe(true);
+  });
+
+  it('a reload that fails on the force-update screen leaves that screen up', () => {
+    const forced = play([{ kind: 'otaSettled' }, { kind: 'bootChecked', forceUpdate: true }]);
+
+    expect(play(RELOAD_FAILS, forced).phase).toBe('forceUpdate');
+  });
+
+  it('a launch reload that fails lets the launch go on to the app', () => {
+    const after = play([...RELOAD_FAILS, ...READY_UP]);
+
+    expect(splashLifts(after)).toBe(true);
+  });
+
+  it('keeps the splash up while a reload is under way, even when the launch reaches ready behind it', () => {
+    const reloading = play([{ kind: 'reloadStarted' }, ...READY_UP]);
+
+    expect(reloading.phase).toBe('ready');
     expect(splashLifts(reloading)).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ export function waitsForSplashLogo(phase: LaunchPhase, splashUp: boolean, native
 export interface LaunchScreen {
   readonly phase: LaunchPhase;
   readonly splashUp: boolean;
+  readonly reloading: boolean;
 }
 
 export type LaunchEvent =
@@ -17,7 +18,7 @@ export type LaunchEvent =
   | { readonly kind: 'reloadFailed' }
   | { readonly kind: 'splashDismissed' };
 
-export const LAUNCH_START: LaunchScreen = { phase: 'ota', splashUp: true };
+export const LAUNCH_START: LaunchScreen = { phase: 'ota', splashUp: true, reloading: false };
 
 export function stepLaunch(screen: LaunchScreen, event: LaunchEvent): LaunchScreen {
   switch (event.kind) {
@@ -28,14 +29,14 @@ export function stepLaunch(screen: LaunchScreen, event: LaunchEvent): LaunchScre
     case 'bootChecked':
       return { ...screen, phase: event.forceUpdate ? 'forceUpdate' : 'ready' };
     case 'reloadStarted':
-      return { phase: 'ota', splashUp: true };
+      return { ...screen, splashUp: true, reloading: true };
     case 'reloadFailed':
-      return screen;
+      return { ...screen, reloading: false };
     case 'splashDismissed':
       return { ...screen, splashUp: false };
   }
 }
 
 export function splashLifts(screen: LaunchScreen): boolean {
-  return screen.phase === 'ready';
+  return screen.phase === 'ready' && !screen.reloading;
 }
