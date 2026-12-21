@@ -150,7 +150,7 @@ export function ScheduleScreen({
       ) : (
         <SegmentedControl value={currentService?.serviceId ?? ''} onValueChange={selectService}>
           {screenConfig.services.map((service) => (
-            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3" style={nativeHeightItemStyle}>
+            <SegmentedControl.Item key={service.serviceId} value={service.serviceId} typography="t3">
               <TossfaceRuns text={service.label} />
             </SegmentedControl.Item>
           ))}
@@ -343,8 +343,6 @@ export function ScheduleScreen({
 function StickyBoundary(props: ViewProps) {
   return <View {...props} />;
 }
-
-const nativeHeightItemStyle = { paddingVertical: SdsSpacing.x1 } as const;
 
 const useStyles = createThemedStyles(({ color }) => ({
   container: {

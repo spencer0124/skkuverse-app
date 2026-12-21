@@ -51,7 +51,7 @@ function SegmentedControlItem({ value, children, typography = 't5', style }: Seg
   if (!ctx) throw new Error('SegmentedControl.Item must be used within <SegmentedControl>');
 
   const isActive = ctx.value === value;
-  const styles = useSegmentedControlRecipe({ selected: isActive });
+  const styles = useSegmentedControlRecipe({ selected: isActive, compact: typography === 't3' });
 
   const handlePress = useCallback(() => {
     ctx.onValueChange(value);

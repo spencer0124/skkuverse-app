@@ -63,10 +63,17 @@ export function SelectionStates() {
         })}
       </Group>
 
-      <Group label={`SegmentedControl — selected: ${segmentedControlVariantMap.selected.join(' · ')}`}>
+      <Group label={`SegmentedControl — selected: ${segmentedControlVariantMap.selected.join(' · ')}, compact (the t3 item): ${segmentedControlVariantMap.compact.join(' · ')}`}>
         <SegmentedControl value={segment} onValueChange={setSegment}>
           {SEGMENTS.map((value) => (
             <SegmentedControl.Item key={value} value={value}>
+              {value}
+            </SegmentedControl.Item>
+          ))}
+        </SegmentedControl>
+        <SegmentedControl value={segment} onValueChange={setSegment}>
+          {SEGMENTS.map((value) => (
+            <SegmentedControl.Item key={value} value={value} typography="t3">
               {value}
             </SegmentedControl.Item>
           ))}

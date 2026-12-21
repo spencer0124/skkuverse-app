@@ -45,4 +45,16 @@ describe('segmentedControlRecipe', () => {
   it('keeps the segment’s 8 of vertical padding', () => {
     assert.equal(resolve().item.paddingVertical, 8);
   });
+
+  it('takes 4 of vertical padding when compact, the height of the system segmented control', () => {
+    assert.equal(resolve({ compact: true }).item.paddingVertical, 4);
+    assert.equal(resolve({ compact: false }).item.paddingVertical, 8);
+  });
+
+  it('leaves the rest of the segment alone when compact', () => {
+    const { item } = resolve({ compact: true });
+    assert.equal(item.flex, 1);
+    assert.equal(item.zIndex, 1);
+    assert.equal(resolve({ compact: true, selected: true }).label.color, 'fg.neutral');
+  });
 });

@@ -37,7 +37,11 @@ export function segmentedControlRecipe({ color, spacing, radius }: RecipeTheme) 
         true: { label: { color: color.fg.neutral } },
         false: {},
       },
+      compact: {
+        true: { item: { paddingVertical: spacing.x1 } },
+        false: {},
+      },
     },
-    defaultVariants: { selected: false },
+    defaultVariants: { selected: false, compact: false },
   } as const;
 }
