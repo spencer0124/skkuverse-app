@@ -58,7 +58,7 @@ the derived fields, `subscribedTopics` and `derivedAt`.
 
 A push names its kind in `data.type`, and the app routes `notice` and `miniapp`
 ([miniapp-notification-payload.md](../reference/miniapp-notification-payload.md)). What keeps a
-notification from showing, routing or counting twice is in tagged comments in
+notification from showing, routing or counting twice is in comments in
 `apps/mobile/src/bootstrap/`.
 
 ## Delivery and open metrics

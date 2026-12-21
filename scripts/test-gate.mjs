@@ -1,9 +1,7 @@
 // `yarn test:gate <path>...` runs the test suites that own the given paths,
 // each once: a path under a workspace (the root package.json `workspaces`)
 // runs that workspace's `test` script, a path under the root `scripts/` runs
-// `yarn test:repo`, a source the comment rules read runs `yarn test:comments`
-// on it, a doc under `docs/` runs `yarn test:comments` over the tree, and any
-// other path runs nothing.
+// `yarn test:repo`, and any other path runs nothing.
 //
 // The Claude Code commit gate calls it with the paths a commit holds, so the
 // commit pays for the suites it could have broken and CI runs the rest (`yarn test`).
@@ -12,7 +10,6 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isCommentScoped } from './architecture/comments/tree.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,13 +49,9 @@ export function suitesFor(paths, root = repoRoot) {
   const rootManifest = readJson(resolve(root, 'package.json'));
   const patterns = rootManifest.workspaces ?? [];
   const owners = new Map();
-  const commented = [];
-  let docEdited = false;
   for (const path of paths) {
     const rel = toRelative(path, root);
     if (rel === null) continue;
-    if (isCommentScoped(rel, new Set())) commented.push(rel);
-    if (/^docs\/.*\.md$/.test(rel)) docEdited = true;
     if (rel.startsWith('scripts/')) {
       owners.set('~scripts', { label: 'test:repo', args: ['--silent', 'test:repo'] });
       continue;
@@ -70,9 +63,6 @@ export function suitesFor(paths, root = repoRoot) {
     const manifest = readJson(manifestPath);
     if (!manifest.name || !manifest.scripts?.test) continue;
     owners.set(dir, { label: manifest.name, args: ['--silent', 'workspace', manifest.name, 'test'] });
-  }
-  if (docEdited || commented.length > 0) {
-    owners.set('~comments', { label: 'comments', args: ['--silent', 'test:comments', ...(docEdited ? [] : commented)] });
   }
   return [...owners.keys()].sort().map((key) => owners.get(key));
 }

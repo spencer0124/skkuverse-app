@@ -1,6 +1,6 @@
 {
   "lockVersion": 1,
   "repo": "app",
-  "note": "Each entry is a file this repository vendors from another one. scripts/architecture/comments/tree.mjs exempts those files from the comment rule. None today.",
+  "note": "Each entry is a file this repository vendors from another one. None today.",
   "contracts": {}
 }

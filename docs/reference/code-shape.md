@@ -13,7 +13,7 @@ audience: public
 
 ## How to read this guide
 
-- **One home per rule.** Layers, folders, file names, ViewModels, data and state, response parsing and caching are [ADR 0020](../decisions/0020-app-architecture.md). Comments are [ADR 0026](../decisions/0026-comments-say-only-what-the-code-cannot.md). UI tokens and components are [design-usage.md](design-usage.md). This page holds the rest, and no rule is written in two of them.
+- **One home per rule.** Layers, folders, file names, ViewModels, data and state, response parsing and caching are [ADR 0020](../decisions/0020-app-architecture.md). UI tokens and components are [design-usage.md](design-usage.md). This page holds the rest, and no rule is written in two of them.
 - **Every rule has an ID** such as `SHAPE-01`, and its anchor is the ID in lower case (`code-shape.md#shape-01`). Review cites the ID.
 - **Most rules need judgment** and are checked in review, by a person or an agent. A rule marked "not enforced yet" could be checked by code but is not yet. When a check exists, the entry shrinks to one line that names the lint rule or test.
 
@@ -65,9 +65,9 @@ audience: public
 ## Screens and platform
 
 - <a id="shape-28"></a>**SHAPE-28** · Render an auth or onboarding gate inline, as `if (gated) return <Gate />`, never as a `useEffect` that calls `router.push`. The inline branch never draws a frame of the wrong screen and leaves the navigation stack alone. The call to action also stays on screen after a modal closes. The notices tab does this with `showsOnboardingLanding` in `apps/mobile/src/features/notices/`.
-- <a id="shape-29"></a>**SHAPE-29** · Use the native API when the platform has one, and restructure the screen to fit it. The header buttons use `unstable_headerRightItems` (`apps/mobile/src/features/home/useHomeHeaderOptions.tsx`) for this reason. A JavaScript copy of a native element drifts from the system look with each OS release. Keep a JavaScript workaround only where no native path exists, and say what it cannot do in a `QUIRK` comment.
-- <a id="shape-30"></a>**SHAPE-30** · For a mechanism outside the app's own domain, start from a maintained library or a widely used open-source project. Patch or adapt only the part you must change, and name the source in a `QUIRK(<library>):` comment. A home-made version has to rediscover the edge cases the proven one already handles. Platform chrome (tab bars, safe-area insets, hit areas, gestures) comes from a library such as `@react-navigation/bottom-tabs`, as `apps/mobile/src/bootstrap/glass-tabs/GlassTabBar.tsx` does.
-- <a id="shape-31"></a>**SHAPE-31** · Compute padding, camera framing and zoom from measured sizes and the data's bounds. Never use a constant sized for the worst case, or one measured on one simulator, because insets differ by device and by Android navigation mode. A fixed correction (an offset, a clamp, a delay) goes in only with the measurement that shows it is needed, cited in an `EVIDENCE:` comment. Check chrome against the native component on more than one device shape, and on Android with both gesture and three-button navigation.
+- <a id="shape-29"></a>**SHAPE-29** · Use the native API when the platform has one, and restructure the screen to fit it. The header buttons use `unstable_headerRightItems` (`apps/mobile/src/features/home/useHomeHeaderOptions.tsx`) for this reason. A JavaScript copy of a native element drifts from the system look with each OS release. Keep a JavaScript workaround only where no native path exists, and say what it cannot do in a comment.
+- <a id="shape-30"></a>**SHAPE-30** · For a mechanism outside the app's own domain, start from a maintained library or a widely used open-source project. Patch or adapt only the part you must change, and name the source in a comment. A home-made version has to rediscover the edge cases the proven one already handles. Platform chrome (tab bars, safe-area insets, hit areas, gestures) comes from a library such as `@react-navigation/bottom-tabs`, as `apps/mobile/src/bootstrap/glass-tabs/GlassTabBar.tsx` does.
+- <a id="shape-31"></a>**SHAPE-31** · Compute padding, camera framing and zoom from measured sizes and the data's bounds. Never use a constant sized for the worst case, or one measured on one simulator, because insets differ by device and by Android navigation mode. A fixed correction (an offset, a clamp, a delay) goes in only with the measurement that shows it is needed, cited in a comment. Check chrome against the native component on more than one device shape, and on Android with both gesture and three-button navigation.
 - <a id="shape-32"></a>**SHAPE-32** · Render a list whose length the data decides through a virtualized list, never a `ScrollView` over `.map()`, which mounts every row.
 
 ## Changing code
@@ -91,6 +91,5 @@ ADR 0020 D9 sets where tests live and their shape. These rules add to it.
 ## Related
 
 - [ADR 0020](../decisions/0020-app-architecture.md): layers, folders, file names, ViewModels, data and state, tests
-- [ADR 0026](../decisions/0026-comments-say-only-what-the-code-cannot.md): what a comment may say
 - [design-usage.md](design-usage.md): when to use which token, component and pattern in the UI
 - [docs/README.md](../README.md): writing rules for this folder

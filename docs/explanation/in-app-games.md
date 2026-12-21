@@ -76,7 +76,7 @@ A new game is hosted from its first day.
    the game screen. A ranked page names its first scoring version, `<id>@1`, in `game.over`.
 2. **The config, here.** Add an entry to `FIRST_PARTY_GAMES` (`leaderboard: null` for no board)
    and its overlay at `features/games/<id>/Overlay.tsx`, mapped by id in `GameOverlay.tsx`.
-   Neither imports the page: a value both use is copied under a `CONTRACT(skkuverse-mini)` comment.
+   Neither imports the page: a value both use is copied with a comment that names skkuverse-mini as its source.
 3. **The backend, for a ranked game.** A maintainer's step outside this repository.
 4. **The registry, in skkuverse-server.** Add the origin to `GAME_ID_BY_FIRST_PARTY_ORIGIN` and
    list the game in the `games` dataset. A `{ "kind": "game", "id": "<id>" }` tile in a

@@ -53,7 +53,7 @@ A universal link reaches the app only when the app claims the path and the domai
 `redirectSystemPath` filters a cold start (`initial: true`) exactly as a warm one: the whitelist and
 every intercept apply to both, so an untrusted link cannot push an internal route such as `/login`
 or `/onboarding`, even in a single launch. They differ on bare `/` alone: cold restores the last
-tab and warm goes home, for the `QUIRK` at that branch of `redirectSystemPath`.
+tab and warm goes home, for the comment at that branch of `redirectSystemPath`.
 
 ## Mini app links are looked up after mount
 

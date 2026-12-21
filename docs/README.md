@@ -11,7 +11,7 @@ audience: internal
 
 > The single source of truth for how skkuverse-app's documentation is filed and written. Read it before writing or editing a document.
 
-**A document holds only what the code cannot say.** It records a decision and its reason, a constraint from outside this repo, or a procedure that spans repos. It never holds a file inventory, a restated type, schema or contract that another repo owns, a list of callers, a copied value (rule 3) or history, which git keeps. Each fact lives in one place. A constraint that fits in three lines is a tagged comment at the code it constrains, under [ADR 0026](decisions/0026-comments-say-only-what-the-code-cannot.md). A longer one is a document, and that comment cites it with `SEE:`.
+**A document holds only what the code cannot say.** It records a decision and its reason, a constraint from outside this repo, or a procedure that spans repos. It never holds a file inventory, a restated type, schema or contract that another repo owns, a list of callers, a copied value (rule 3) or history, which git keeps. Each fact lives in one place.
 
 ## 1. Folders (Diátaxis)
 
