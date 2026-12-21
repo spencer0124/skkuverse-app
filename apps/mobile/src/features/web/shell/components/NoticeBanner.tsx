@@ -64,7 +64,6 @@ const useStyles = createThemedStyles(() => ({
     alignSelf: 'stretch',
     // eslint-disable-next-line sds/no-radius-literal -- the floating glass notice's drawn corner: r4 or r5 would move it 2pt, and the glass surfaces keep their platform-matched metrics
     borderRadius: 18,
-    overflow: 'hidden',
   },
   topNoticeInner: {
     flexDirection: 'row',

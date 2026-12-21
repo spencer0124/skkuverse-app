@@ -133,7 +133,6 @@ const useStyles = createThemedStyles(() => ({
     borderRadius: SdsRadius.full,
     paddingHorizontal: SdsSpacing.x1,
     gap: 0,
-    overflow: 'hidden',
   },
   navBtn: {
     width: 36,
@@ -146,7 +145,6 @@ const useStyles = createThemedStyles(() => ({
     width: '100%',
     height: '100%',
     borderRadius: SdsRadius.full,
-    overflow: 'hidden',
   },
   titlePillBtn: {
     flex: 1,

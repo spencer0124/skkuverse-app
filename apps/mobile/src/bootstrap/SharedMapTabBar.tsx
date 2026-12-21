@@ -251,7 +251,6 @@ const styles = StyleSheet.create({
   accessory: {
     height: ACCESSORY_HEIGHT,
     borderRadius: SdsRadius.full,
-    overflow: 'hidden',
   },
   badge: {
     position: 'absolute',

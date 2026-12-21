@@ -34,7 +34,6 @@ const useStyles = createThemedStyles(() => ({
   headerPill: {
     height: HEADER_PILL_H,
     borderRadius: HEADER_PILL_H / 2,
-    overflow: 'hidden',
     alignSelf: 'center',
   },
   headerPillInner: {
