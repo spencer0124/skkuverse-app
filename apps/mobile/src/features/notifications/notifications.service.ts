@@ -18,6 +18,7 @@ import {
   type UserDocument,
 } from '@skkuverse/shared';
 import type { SessionRequirement } from '@/features/auth/auth.types';
+import { ALL_NOTICE_TABS_ON, DEFAULT_PREFS } from './prefs-defaults.constants';
 import { writeWithSelfHeal } from './prefs-self-heal.rules';
 import {
   createKeyedSingleFlight,
@@ -38,8 +39,6 @@ interface PrefsRestore {
   pickerSelections: Record<string, string[]>;
   onboarded: boolean;
 }
-
-const ALL_NOTICE_TABS_ON: PreferencesDocument['noticeTabEnabled'] = {};
 
 let sessionGate: () => SessionRequirement = () => {
   const uid = authStore.getState().uid;
@@ -239,16 +238,6 @@ export function onPreferencesChanged(
     onError,
   );
 }
-
-const DEFAULT_PREFS: PreferencesDocument = {
-  enabled: false,
-  categoryEnabled: { essential: true, services: false, notices: false },
-  noticeTabEnabled: ALL_NOTICE_TABS_ON,
-  pickerSelections: {},
-  subscribedTopics: [],
-  derivedAt: null,
-  onboardedAt: null,
-};
 
 const singleSeedPerUid = createKeyedSingleFlight<PreferencesDocument>();
 
