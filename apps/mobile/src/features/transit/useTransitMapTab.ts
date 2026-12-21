@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
-import type { MapDetent } from '@/features/map/sheet-detents.constants';
+import { isRootPullDown, type MapDetent } from '@/features/map/sheet-detents.constants';
 import { pendingMapPlaceLink } from '@/features/map/map.service';
 import { MAP_SHEET_PROFILES } from '@/features/map/sheet-stack.constants';
 import { useMapLayout } from '@/features/map/useMapLayout';
@@ -11,7 +11,7 @@ import { useSearchedBuilding } from '@/features/map/useSearchedBuilding';
 import { useSelectedCampus } from '@/features/map/useSelectedCampus';
 import { track } from '@/platform/analytics';
 import { toRouteLayers, toTransitPlaceRequest } from './map-lens.rules';
-import { isRootPullDown, sectionsForCampus, withoutSectionTitles } from './transit.rules';
+import { sectionsForCampus, withoutSectionTitles } from './transit.rules';
 import { pendingTransitSheet } from './transit.service';
 import { useTransitTab } from './useTransitTab';
 

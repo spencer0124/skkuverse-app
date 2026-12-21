@@ -2,6 +2,12 @@ export type MapDetent = 'min' | 'mid' | 'max' | 'page';
 
 export const MAP_DETENT_RANK: Readonly<Record<MapDetent, number>> = { min: 0, mid: 1, max: 2, page: 3 };
 
+export function isRootPullDown(from: MapDetent, to: MapDetent, opening: MapDetent): boolean {
+  const startedAtOrAboveOpening = MAP_DETENT_RANK[from] >= MAP_DETENT_RANK[opening];
+  const endedBelowOpening = MAP_DETENT_RANK[to] < MAP_DETENT_RANK[opening];
+  return startedAtOrAboveOpening && endedBelowOpening;
+}
+
 export const REVEAL: MapDetent = 'min';
 
 export const MID_PERCENT = 55;
