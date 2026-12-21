@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { useLayerOverlays } from '../../useLayerOverlays';
 import { topmostEntry } from '../../map-task.rules';
-import type { MapConfig } from '../../map-config.types';
+import type { MapConfig, MapLayerDef } from '../../map-config.types';
 import type { MapOverlay } from '../../overlay.types';
 import type { MapTaskState } from '../../sheet-stack.types';
 import { isFestivalLayer, isLayerVisible, type LayerVisibilityInputs } from '../../layers.rules';
 import type { MapHostEventPlaces } from '../../map-host.types';
 import { useWindowEdgeClock } from '../canvas/useWindowEdgeClock';
+
+const NO_LAYERS: readonly MapLayerDef[] = [];
 
 interface UseEventPlacesInputs {
   mapConfig: MapConfig | null;
@@ -39,15 +41,8 @@ export function useEventPlaces({ mapConfig, activeTask, layerState }: UseEventPl
     [eventEndpoint, eventOverlays, placesById, eventSettled],
   );
 
-  const layerWindows = useMemo(
-    () =>
-      (mapConfig?.layers ?? []).flatMap((l) =>
-        l.defaultVisibleWhen?.kind === 'scheduled' ? l.defaultVisibleWhen.windows : [],
-      ),
-    [mapConfig],
-  );
-
-  const now = useWindowEdgeClock(eventOverlays, layerWindows);
+  const layers = mapConfig?.layers ?? NO_LAYERS;
+  const now = useWindowEdgeClock(eventOverlays, layers);
 
   const selectedPlaceId = useMemo(() => topmostEntry(activeTask, 'event')?.request.placeId ?? null, [activeTask]);
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { kstMinutesOfDay } from '@skkuverse/shared';
-import { isDailyWindowOpen, nextDailyBoundaryAfter } from './layer-schedule.rules';
+import type { MapLayerDef } from './map-config.types';
+import { isDailyWindowOpen, nextDailyBoundaryAfter, scheduledLayerWindows } from './layer-schedule.rules';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -103,5 +104,28 @@ describe('nextDailyBoundaryAfter — what the timer is armed at', () => {
     const next = nextDailyBoundaryAfter([DAY, NIGHT], noon)!;
     expect(next - noon).toBeGreaterThan(0);
     expect(next - noon).toBeLessThanOrEqual(86_400_000);
+  });
+});
+
+describe('scheduledLayerWindows — the daily edges a layer can appear or vanish at', () => {
+  const layer = (id: string, defaultVisibleWhen: MapLayerDef['defaultVisibleWhen']): MapLayerDef => ({
+    id,
+    label: id,
+    defaultVisibleWhen,
+    endpoint: '/map/overlays/event',
+    chipGroupId: null,
+    userConfigurable: true,
+  });
+
+  it('collects the windows of scheduled layers in layer order, and nothing from the others', () => {
+    expect(
+      scheduledLayerWindows([
+        layer('a', { kind: 'scheduled', windows: [NIGHT] }),
+        layer('b', { kind: 'always' }),
+        layer('c', null),
+        layer('d', { kind: 'never' }),
+        layer('e', { kind: 'scheduled', windows: [DAY] }),
+      ]),
+    ).toEqual([NIGHT, DAY]);
   });
 });
