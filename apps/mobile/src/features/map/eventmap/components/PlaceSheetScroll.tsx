@@ -11,11 +11,8 @@ import { FactsSection } from './FactsSection';
 import { PlaceBlocks } from './PlaceBlocks';
 import { placeSections, type PlaceSectionKey } from '../place-detail.rules';
 import type { PlaceDetail } from '../place-detail.types';
+import { placeIdOf } from '../../map-task.rules';
 import type { MapOverlay } from '../../overlay.types';
-
-export function placeIdOf(place: MapOverlay): string {
-  return place.tap?.kind === 'event' ? place.tap.placeId : place.id;
-}
 
 interface PlaceSheetScrollProps {
   place: MapOverlay;
