@@ -73,11 +73,10 @@ function TaxiCompose() {
             </Chip.RadioRoot>
           </ScrollView>
         </Section>
-        <Section title="출발 시간대">
-          <TaxiTimeField label="부터" minute={draft.fromMinute} onChange={form.onFromMinute} />
-          <TaxiTimeField label="까지" minute={draft.toMinute} onChange={form.onToMinute} />
+        <Section title="출발 시각">
+          <TaxiTimeField minute={draft.minute} onChange={form.onMinute} />
           <Txt typography="t5" color="neutralMuted" style={styles.hint}>
-            {form.rangeSummary}
+            {form.departSummary}
           </Txt>
         </Section>
         <Section title="특이사항 (선택)">

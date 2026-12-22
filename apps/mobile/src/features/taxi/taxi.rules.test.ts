@@ -8,7 +8,7 @@ import {
   commentTeaser,
   decideTaxiAccess,
   decideTaxiStatus,
-  formatDepartRange,
+  formatDepartAt,
   hasLineBreak,
   isCommentValid,
   isAlreadyReported,
@@ -31,8 +31,7 @@ function post(overrides: Partial<TaxiPost> = {}): TaxiPost {
     authorTag: 'abc#4821',
     route: 'hssc_to_nsc',
     place: { id: 'gate', label: '정문' },
-    departFrom: NOW + 3_600_000,
-    departTo: NOW + 7_200_000,
+    departAt: NOW + 3_600_000,
     note: '',
     participantUids: ['author'],
     participants: [{ uid: 'author', tag: 'abc#4821' }],
@@ -75,9 +74,9 @@ describe('showsTaxiSignIn', () => {
 });
 
 describe('decideTaxiStatus', () => {
-  const at = (departTo: number, extra: Partial<TaxiPost> = {}) => decideTaxiStatus(post({ departTo, ...extra }), NOW);
+  const at = (departAt: number, extra: Partial<TaxiPost> = {}) => decideTaxiStatus(post({ departAt, ...extra }), NOW);
 
-  it('is past only strictly after departTo', () => {
+  it('is past only strictly after departAt', () => {
     expect(at(NOW - 1).isPast).toBe(true);
     expect(at(NOW).isPast).toBe(false);
     expect(at(NOW + 1).isPast).toBe(false);
@@ -126,8 +125,8 @@ describe('decideTaxiAccess', () => {
     expect(decideTaxiAccess(post({ closedByAuthor: true }), 'visitor', NOW).canJoin).toBe(false);
   });
 
-  it('removes every participation button once departTo has passed', () => {
-    const past = (uid: string) => decideTaxiAccess(post({ departTo: NOW - 1, participantUids: ['author', 'p'] }), uid, NOW);
+  it('removes every participation button once departAt has passed', () => {
+    const past = (uid: string) => decideTaxiAccess(post({ departAt: NOW - 1, participantUids: ['author', 'p'] }), uid, NOW);
     expect(past('visitor').canJoin).toBe(false);
     expect(past('p').canLeave).toBe(false);
     expect(past('author')).toMatchObject({ canRemoveParticipants: false, canToggleClosed: false, canDelete: true });
@@ -207,11 +206,12 @@ describe('KST formatting', () => {
   });
 
   it.each([
-    [kst(12, 23, 8, 30), kst(12, 23, 8, 30), '12/23(수) 08:30'],
-    [kst(12, 23, 8, 30), kst(12, 23, 9, 0), '12/23(수) 08:30 ~ 09:00'],
-    [kst(12, 23, 23, 30), kst(12, 24, 0, 20), '12/23(수) 23:30 ~ 12/24(목) 00:20'],
-  ])('formats %s to %s as %s', (from, to, expected) => {
-    expect(formatDepartRange(from, to)).toBe(expected);
+    [kst(12, 22, 16, 20), '12/22(화) 16:20'],
+    [kst(12, 23, 8, 30), '12/23(수) 08:30'],
+    [kst(12, 24, 0, 0), '12/24(목) 00:00'],
+    [kst(12, 24, 23, 50), '12/24(목) 23:50'],
+  ])('formats %s as %s', (departAt, expected) => {
+    expect(formatDepartAt(departAt)).toBe(expected);
   });
 });
 
@@ -224,7 +224,6 @@ describe('refusal copy', () => {
     'bad-place',
     'bad-note',
     'bad-depart-time',
-    'bad-depart-range',
     'depart-in-past',
     'depart-too-far',
     'suspended',

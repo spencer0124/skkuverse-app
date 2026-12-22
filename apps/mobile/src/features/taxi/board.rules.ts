@@ -13,8 +13,8 @@ const UPCOMING_TITLE = '다가오는 팟';
 const PAST_TITLE = '지난 팟';
 
 const byId = (a: TaxiPost, b: TaxiPost) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-const departureAsc = (a: TaxiPost, b: TaxiPost) => a.departTo - b.departTo || byId(a, b);
-const departureDesc = (a: TaxiPost, b: TaxiPost) => b.departTo - a.departTo || byId(a, b);
+const departureAsc = (a: TaxiPost, b: TaxiPost) => a.departAt - b.departAt || byId(a, b);
+const departureDesc = (a: TaxiPost, b: TaxiPost) => b.departAt - a.departAt || byId(a, b);
 
 export function uniqueById(posts: readonly TaxiPost[]): TaxiPost[] {
   const seen = new Set<string>();
@@ -25,17 +25,13 @@ export function uniqueById(posts: readonly TaxiPost[]): TaxiPost[] {
   });
 }
 
-function coversDate(post: TaxiPost, dateKey: string): boolean {
-  return kstDateKey(post.departFrom) <= dateKey && dateKey <= kstDateKey(post.departTo);
-}
-
 export function applyBoardFilters(posts: readonly TaxiPost[], filters: TaxiBoardFilters, now: number): TaxiPost[] {
   return posts.filter((post) => {
     const status = decideTaxiStatus(post, now);
     if (filters.hidePast && status.isPast) return false;
     if (filters.recruitingOnly && !isRecruiting(status)) return false;
     if (filters.route !== null && post.route !== filters.route) return false;
-    if (filters.dateKey !== null && !coversDate(post, filters.dateKey)) return false;
+    if (filters.dateKey !== null && kstDateKey(post.departAt) !== filters.dateKey) return false;
     if (filters.placeLabel !== null && post.place.label !== filters.placeLabel) return false;
     return true;
   });
@@ -46,8 +42,8 @@ export function hasActiveFilter(filters: TaxiBoardFilters): boolean {
 }
 
 function sectioned(posts: readonly TaxiPost[], now: number): TaxiBoardRow[] {
-  const upcoming = posts.filter((post) => post.departTo >= now).sort(departureAsc);
-  const past = posts.filter((post) => post.departTo < now).sort(departureDesc);
+  const upcoming = posts.filter((post) => post.departAt >= now).sort(departureAsc);
+  const past = posts.filter((post) => post.departAt < now).sort(departureDesc);
   const section = (id: string, title: string, items: TaxiPost[]): TaxiBoardRow[] =>
     items.length === 0
       ? []
@@ -71,8 +67,8 @@ export interface TaxiFilterOptions {
 export function toFilterOptions(posts: readonly TaxiPost[], route: TaxiBoardFilters['route']): TaxiFilterOptions {
   const inRoute = uniqueById(posts).filter((post) => route === null || post.route === route);
   const dates = new Map<string, string>();
-  for (const post of [...inRoute].sort((a, b) => a.departFrom - b.departFrom)) {
-    dates.set(kstDateKey(post.departFrom), formatDay(post.departFrom));
+  for (const post of [...inRoute].sort(departureAsc)) {
+    dates.set(kstDateKey(post.departAt), formatDay(post.departAt));
   }
   const counts = new Map<string, number>();
   for (const post of inRoute) counts.set(post.place.label, (counts.get(post.place.label) ?? 0) + 1);

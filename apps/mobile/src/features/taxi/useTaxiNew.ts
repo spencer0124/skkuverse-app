@@ -9,14 +9,14 @@ import {
   spotsOfDeparture,
   toDateChoices,
   toDefaultDraft,
-  toDepartRange,
+  toDepartAt,
   toDraftWithRoute,
   validateDraft,
   type TaxiDraft,
 } from './compose.rules';
 import { TAXI_BOARD_KEY, TAXI_HISTORY_KEY, createTaxiPost } from './taxi.repository';
 import { NOTE_MAX, PLACE_TEXT_MAX } from './taxi.constants';
-import { TAXI_REFUSAL_COPY, clampCodePoints, formatDepartRange, toRefusalMessage, toSingleLine } from './taxi.rules';
+import { TAXI_REFUSAL_COPY, clampCodePoints, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
 import type { TaxiRoute, TaxiSpot } from './taxi.types';
 
 export function useTaxiNew() {
@@ -45,7 +45,6 @@ export function useTaxiNew() {
     setDraft((prev) => ({ ...prev, ...next }));
   };
 
-  const range = toDepartRange(draft);
   const spots = useMemo(() => spotsOfDeparture(spotsQuery.data ?? [], draft.route), [spotsQuery.data, draft.route]);
 
   return {
@@ -53,7 +52,7 @@ export function useTaxiNew() {
     dateChoices: toDateChoices(readNowOutsideRender()),
     spots,
     spotsStatus: spotsQuery.isPending ? ('loading' as const) : spotsQuery.isError ? ('error' as const) : ('ready' as const),
-    rangeSummary: formatDepartRange(range.departFrom, range.departTo),
+    departSummary: formatDepartAt(toDepartAt(draft)),
     error,
     creating: create.isPending,
     onRetrySpots: () => void spotsQuery.refetch(),
@@ -65,8 +64,7 @@ export function useTaxiNew() {
     onCustomSpot: () => edit({ spot: { kind: 'custom', text: draft.spot?.kind === 'custom' ? draft.spot.text : '' } }),
     onCustomText: (text: string) => edit({ spot: { kind: 'custom', text: clampCodePoints(toSingleLine(text), PLACE_TEXT_MAX) } }),
     onDate: (dateKey: string) => edit({ dateKey }),
-    onFromMinute: (fromMinute: number) => edit({ fromMinute }),
-    onToMinute: (toMinute: number) => edit({ toMinute }),
+    onMinute: (minute: number) => edit({ minute }),
     onNote: (note: string) => edit({ note: clampCodePoints(toSingleLine(note), NOTE_MAX) }),
     onSubmit: () => {
       if (create.isPending) return;

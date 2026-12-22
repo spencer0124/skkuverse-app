@@ -10,8 +10,7 @@ function postDoc(overrides: Record<string, unknown> = {}) {
     authorTag: 'abc#4821',
     route: 'hssc_to_nsc',
     place: { id: 'gate', label: '정문' },
-    departFrom: stamp(1_000),
-    departTo: stamp(2_000),
+    departAt: stamp(1_000),
     note: '',
     participantUids: ['u1'],
     participants: [{ uid: 'u1', tag: 'abc#4821' }],
@@ -31,8 +30,7 @@ describe('parseTaxiPost', () => {
       authorTag: 'abc#4821',
       route: 'hssc_to_nsc',
       place: { id: 'gate', label: '정문' },
-      departFrom: 1_000,
-      departTo: 2_000,
+      departAt: 1_000,
       note: '',
       participantUids: ['u1'],
       participants: [{ uid: 'u1', tag: 'abc#4821' }],
@@ -47,8 +45,9 @@ describe('parseTaxiPost', () => {
 
   it.each([
     ['a route this build does not know', { route: 'nsc_to_somewhere' }],
-    ['a missing departure end', { departTo: undefined }],
-    ['a departure that is no timestamp', { departTo: 2_000 }],
+    ['a missing departure', { departAt: undefined }],
+    ['a departure that is no timestamp', { departAt: 1_000 }],
+    ['the old departure range and no departAt', { departAt: undefined, departFrom: stamp(1_000), departTo: stamp(2_000) }],
     ['no author', { authorUid: '' }],
     ['no spot label', { place: { id: 'x', label: '' } }],
   ])('refuses a post with %s', (_name, overrides) => {

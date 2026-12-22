@@ -19,8 +19,7 @@ export interface TaxiPost {
   authorTag: string;
   route: TaxiRoute;
   place: TaxiPlace;
-  departFrom: number;
-  departTo: number;
+  departAt: number;
   note: string;
   participantUids: string[];
   participants: TaxiParticipant[];
@@ -52,8 +51,7 @@ export interface TaxiSpot {
 
 export type TaxiCreateRequest = {
   route: TaxiRoute;
-  departFrom: number;
-  departTo: number;
+  departAt: number;
   note: string;
 } & ({ place: { id: string; label: string } } | { placeText: string });
 
