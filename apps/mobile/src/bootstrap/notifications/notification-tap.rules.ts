@@ -10,7 +10,13 @@ import {
 } from '@skkuverse/shared';
 import { isGameId } from '@/features/games/games.constants';
 import { toFeedRoute } from '@/features/web/feed/feed.constants';
-import { ALLOWED_PATHS, CHIP_ID_RE } from '../deep-links/deep-links.rules';
+import {
+  ALLOWED_PATHS,
+  CHIP_ID_RE,
+  isScheduleLink,
+  parseScheduleLink,
+  toScheduleRoute,
+} from '../deep-links/deep-links.rules';
 
 /**
  * SEE: docs/reference/miniapp-notification-payload.md, the wire contract. QUIRK(firebase): FCM v1 sends
@@ -36,6 +42,8 @@ export type NotificationTap =
   | null;
 
 const MAP_ROUTE = '/campus';
+
+const TRANSIT_ROUTE = '/transit';
 
 // WHY: each is checked alone and an invalid one dropped, as the server-side function drops it.
 function mapTapOf(data: NotificationTapData): NotificationTap {
@@ -108,6 +116,19 @@ export function resolveNotificationTap(
       // WHY: anything else lands on the mini app by id rather than a dead tap; a registry-resolved id is never
       // an arbitrary string. SEE: docs/reference/miniapp-notification-payload.md
       return id ? { kind: 'miniapp', id } : null;
+    }
+
+    case 'announcement': {
+      const actionValue = asNonEmptyString(data.actionValue);
+      if (asNavigable(data.actionType) !== 'route' || !actionValue) return null;
+      if (isScheduleLink(actionValue)) {
+        const schedule = parseScheduleLink(actionValue);
+        const route = schedule ? toScheduleRoute(schedule) : TRANSIT_ROUTE;
+        return { kind: 'sdui-action', actionType: 'route', actionValue: route };
+      }
+      return isAcceptableValue('route', actionValue, null, gameOrigins)
+        ? { kind: 'sdui-action', actionType: 'route', actionValue }
+        : null;
     }
 
     default:
