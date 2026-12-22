@@ -3,6 +3,8 @@ import type { RecipeTheme } from '../../core/recipe';
 
 export type TextFieldVariant = 'box' | 'line';
 
+export type TextFieldFocusTone = 'informative' | 'neutral';
+
 export const TEXT_FIELD_PLACEHOLDER = {
   enabled: 'placeholder',
   disabled: 'disabled',
@@ -58,6 +60,10 @@ export function textFieldRecipe({ color, spacing, radius }: RecipeTheme) {
         true: { container: line(color.stroke.informativeSolid), label: { color: color.fg.informative } },
         false: {},
       },
+      focusTone: {
+        informative: {},
+        neutral: {},
+      },
       invalid: {
         true: {
           container: line(color.stroke.criticalSolid),
@@ -76,7 +82,15 @@ export function textFieldRecipe({ color, spacing, radius }: RecipeTheme) {
         false: {},
       },
     },
-    compoundVariants: [{ variant: 'box', disabled: true, style: { container: { backgroundColor: color.bg.disabled } } }],
-    defaultVariants: { variant: 'box', focused: false, invalid: false, disabled: false },
+    compoundVariants: [
+      {
+        focused: true,
+        focusTone: 'neutral',
+        invalid: false,
+        style: { container: line(color.stroke.neutralContrast), label: { color: color.fg.neutral } },
+      },
+      { variant: 'box', disabled: true, style: { container: { backgroundColor: color.bg.disabled } } },
+    ],
+    defaultVariants: { variant: 'box', focused: false, focusTone: 'informative', invalid: false, disabled: false },
   } as const;
 }

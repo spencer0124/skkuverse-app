@@ -24,6 +24,12 @@ export function FieldStates() {
         </Group>
       ))}
 
+      <Group label="TextField focusTone — tap one for focused">
+        {textFieldVariantMap.focusTone.map((focusTone) => (
+          <TextField key={focusTone} variant="box" focusTone={focusTone} label={`focusTone="${focusTone}"`} placeholder="Placeholder" />
+        ))}
+      </Group>
+
       <Group label='TextField — labelOption="appear" · prefix and suffix · Clearable'>
         <TextField variant="box" label="Appears on focus" labelOption="appear" />
         <TextField variant="box" label="Amount" prefix="₩" suffix="KRW" keyboardType="numeric" />

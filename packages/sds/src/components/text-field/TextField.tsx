@@ -27,6 +27,7 @@ import {
   TEXT_FIELD_PLACEHOLDER,
   textFieldLabelFloats,
   textFieldRecipe,
+  type TextFieldFocusTone,
   type TextFieldLabelOption,
 } from './textFieldRecipe';
 
@@ -38,6 +39,7 @@ const INPUT_FONT = { fontSize: SdsTypeScale.t5.fontSize } as const;
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' | 'defaultValue' | 'onChangeText'> {
   variant: 'box' | 'line';
+  focusTone?: TextFieldFocusTone;
   label?: string;
   labelOption?: TextFieldLabelOption;
   help?: ReactNode;
@@ -56,6 +58,7 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
   function TextField(
     {
       variant,
+      focusTone,
       label,
       labelOption,
       help,
@@ -84,7 +87,7 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
     const [focused, setFocused] = useState(false);
 
     const hasValue = value.length > 0;
-    const styles = useTextFieldRecipe({ variant, focused, invalid: hasError, disabled });
+    const styles = useTextFieldRecipe({ variant, focused, focusTone, invalid: hasError, disabled });
     const color = useSemanticColors();
 
     const shouldFloat = textFieldLabelFloats(labelOption, { focused, hasValue });
