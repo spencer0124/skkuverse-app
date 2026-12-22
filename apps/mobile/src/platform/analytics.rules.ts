@@ -142,7 +142,9 @@ export type ViewName =
   | 'line_sheet'
   | 'stop_sheet'
   | 'station_sheet'
-  | 'transit_root';
+  | 'transit_root'
+  | 'taxi_post'
+  | 'taxi_report';
 
 export type ItemAction =
   | 'instagram'
@@ -174,9 +176,14 @@ export type ItemAction =
   | 'back'
   | 'return'
   | 'section'
-  | 'search';
+  | 'search'
+  | 'create'
+  | 'join'
+  | 'leave'
+  | 'comment'
+  | 'report';
 
-export type LinkKind = 'notice' | 'miniapp' | 'map_place' | 'transit_line' | 'static' | 'action' | 'blocked';
+export type LinkKind = 'notice' | 'miniapp' | 'map_place' | 'transit_line' | 'static' | 'action' | 'blocked' | 'taxi';
 
 /**
  * the permission check there is `areNotificationsEnabled()` alone, so Android reports

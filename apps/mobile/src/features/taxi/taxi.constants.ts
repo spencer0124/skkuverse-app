@@ -31,16 +31,6 @@ export const TAXI_REPORT_REASON_LABELS = {
   other: '기타',
 } as const satisfies Record<(typeof TAXI_REPORT_REASONS)[number], string>;
 
-export const TAXI_PUSH_TYPES_TO_COMMENTS = [
-  'taxi_comment',
-  'taxi_join',
-  'taxi_leave',
-  'taxi_departure',
-  'taxi_participant_removed',
-] as const;
-
-export const TAXI_PUSH_TYPES_TO_BOARD = ['taxi_removed', 'taxi_post_deleted'] as const;
-
 export const TAXI_STATUS_LABELS = {
   recruiting: '모집중',
   complete: '모집 완료',

@@ -7,6 +7,9 @@ export const NotificationChannelId = {
   ESSENTIAL: 'notice_essential',
   SERVICES: 'notice_services',
   MINIAPP: 'miniapp_v2',
+  TAXI_COMMENT: 'taxi_comment',
+  TAXI_ACTIVITY: 'taxi_activity',
+  TAXI_DEPARTURE: 'taxi_departure',
 } as const;
 
 export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
@@ -32,10 +35,22 @@ export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['services', NotificationChannelId.SERVICES],
 ]);
 
+const TAXI_CHANNELS: ReadonlyMap<string, string> = new Map([
+  ['taxi_comment', NotificationChannelId.TAXI_COMMENT],
+  ['taxi_join', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_leave', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_removed', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_participant_removed', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_post_deleted', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_departure', NotificationChannelId.TAXI_DEPARTURE],
+]);
+
 export function resolveNotificationChannel(
   data: Record<string, unknown> | undefined,
 ): string {
   if (data?.type === 'miniapp') return NotificationChannelId.MINIAPP;
+  const taxiChannel = typeof data?.type === 'string' ? TAXI_CHANNELS.get(data.type) : undefined;
+  if (taxiChannel) return taxiChannel;
   return mapCategoryToChannel(
     typeof data?.category === 'string' ? data.category : undefined,
   );

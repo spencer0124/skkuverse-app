@@ -33,6 +33,25 @@ describe('resolveNotificationChannel', () => {
     assert.equal(resolveNotificationChannel({ type: 'miniapp', category: '학사' }), NotificationChannelId.MINIAPP);
   });
 
+  test('every taxi push type lands in the channel the server names for it', () => {
+    const expected: Record<string, string> = {
+      taxi_comment: 'taxi_comment',
+      taxi_join: 'taxi_activity',
+      taxi_leave: 'taxi_activity',
+      taxi_removed: 'taxi_activity',
+      taxi_participant_removed: 'taxi_activity',
+      taxi_post_deleted: 'taxi_activity',
+      taxi_departure: 'taxi_departure',
+    };
+    for (const [type, channel] of Object.entries(expected)) {
+      assert.equal(resolveNotificationChannel({ type, category: '학사' }), channel, type);
+    }
+  });
+
+  test('an unknown taxi type falls back to GENERAL', () => {
+    assert.equal(resolveNotificationChannel({ type: 'taxi_new_thing' }), NotificationChannelId.GENERAL);
+  });
+
   test('a notice goes by its category, and a non-string one is ignored', () => {
     assert.equal(resolveNotificationChannel({ type: 'notice', category: '학사' }), NotificationChannelId.ACADEMIC);
     assert.equal(resolveNotificationChannel({ type: 'notice', category: 3 }), NotificationChannelId.GENERAL);

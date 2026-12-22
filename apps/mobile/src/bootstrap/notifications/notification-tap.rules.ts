@@ -21,6 +21,7 @@ export interface NotificationTapData {
   actionValue?: string;
   chipId?: string;
   placeId?: string;
+  postId?: string;
 }
 
 
@@ -29,9 +30,30 @@ export type NotificationTap =
   | { kind: 'sdui-action'; actionType: NavigableActionType; actionValue: string }
   | { kind: 'miniapp'; id: string; path?: string }
   | { kind: 'map'; chipId: string | null; place: MapPlaceRef | null }
+  | { kind: 'taxi'; postId: string | null }
   | null;
 
 const MAP_ROUTE = '/campus';
+
+const TAXI_TAP_DESTINATIONS: Readonly<Record<string, 'comments' | 'board'>> = {
+  taxi_comment: 'comments',
+  taxi_join: 'comments',
+  taxi_leave: 'comments',
+  taxi_departure: 'comments',
+  taxi_participant_removed: 'comments',
+  taxi_removed: 'board',
+  taxi_post_deleted: 'board',
+};
+
+const TAXI_POST_ID_RE = /^[A-Za-z0-9]{1,64}$/;
+
+function taxiTapOf(type: string, data: NotificationTapData): NotificationTap {
+  const destination = Object.hasOwn(TAXI_TAP_DESTINATIONS, type) ? TAXI_TAP_DESTINATIONS[type] : undefined;
+  if (destination === undefined) return null;
+  if (destination === 'board') return { kind: 'taxi', postId: null };
+  const postId = asNonEmptyString(data.postId);
+  return postId !== null && TAXI_POST_ID_RE.test(postId) ? { kind: 'taxi', postId } : { kind: 'taxi', postId: null };
+}
 
 function mapTapOf(data: NotificationTapData): NotificationTap {
   const chip = asNonEmptyString(data.chipId);
@@ -101,6 +123,6 @@ export function resolveNotificationTap(
     }
 
     default:
-      return null;
+      return taxiTapOf(type, data);
   }
 }
