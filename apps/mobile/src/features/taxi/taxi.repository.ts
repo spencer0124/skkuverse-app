@@ -19,7 +19,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { readNowOutsideRender } from '@/platform/clock';
 import { HISTORY_PAGE_SIZE, PAST_PAGE_SIZE } from './taxi.constants';
 import { parseTaxiComments, parseTaxiPost, parseTaxiPosts } from './taxi.schema';
-import type { TaxiComment, TaxiCreateRequest, TaxiPost, TaxiReportRequest } from './taxi.types';
+import type { TaxiCallable, TaxiComment, TaxiCreateRequest, TaxiPost, TaxiReportRequest } from './taxi.types';
 
 export type TaxiPageCursor = QueryDocumentSnapshot;
 
@@ -79,7 +79,7 @@ export function subscribeTaxiComments(postId: string, onComments: (comments: Tax
   );
 }
 
-function call<Request, Response>(name: string, request: Request): Promise<Response> {
+function call<Request, Response>(name: TaxiCallable, request: Request): Promise<Response> {
   return httpsCallable<Request, Response>(functions(), name)(request).then(({ data }) => data);
 }
 
