@@ -29,7 +29,20 @@ describe('textButtonRecipe', () => {
     assert.deepEqual(resolve(), {
       root: { alignSelf: 'flex-start' },
       label: { color: 'fg.neutral' },
+      caret: { color: 'fg.placeholder' },
     });
+  });
+
+  it('lays the dropdown label and its subtler caret in a row, and leaves every other variant a single block', () => {
+    const { root, label, caret } = resolve({ variant: 'dropdown' });
+    assert.equal(root.flexDirection, 'row');
+    assert.equal(root.alignItems, 'center');
+    assert.equal(root.gap, SdsSpacing.x0_5);
+    assert.equal(label.color, 'fg.neutral');
+    assert.equal(caret.color, 'fg.placeholder');
+    for (const variant of ['arrow', 'underline', 'clear']) {
+      assert.equal(resolve({ variant }).root.flexDirection, undefined, variant);
+    }
   });
 
   it('underlines only the underline variant', () => {
@@ -39,9 +52,10 @@ describe('textButtonRecipe', () => {
   });
 
   it('draws disabled with the disabled role, never an opacity', () => {
-    for (const variant of ['arrow', 'underline', 'clear']) {
+    for (const variant of ['arrow', 'underline', 'clear', 'dropdown']) {
       const styles = resolve({ variant, disabled: true });
       assert.equal(styles.label.color, 'fg.disabled', variant);
+      assert.equal(styles.caret.color, 'fg.disabled', variant);
       assert.equal(styles.label.opacity, undefined, variant);
       assert.equal(styles.root.opacity, undefined, variant);
     }
