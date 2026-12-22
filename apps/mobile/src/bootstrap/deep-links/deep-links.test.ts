@@ -47,6 +47,7 @@ describe('redirectSystemPath', () => {
     ['/transit', '/(tabs)/transit'],
     ['/map/hssc', '/map/hssc'],
     ['/search', '/search'],
+    ['/taxi', '/taxi'],
   ])('routes the allowed path %s to %s, cold and warm', (path, expected) => {
     // Act / Assert
     expect(warm(path)).toBe(expected);
@@ -59,7 +60,19 @@ describe('redirectSystemPath', () => {
     });
   });
 
-  it.each(['/webview', '/bus/realtime', '/bus/schedule', '/login', '/onboarding', '/sds-states', '/this-week', '/nowhere'])(
+  it.each([
+    '/webview',
+    '/bus/realtime',
+    '/bus/schedule',
+    '/login',
+    '/onboarding',
+    '/sds-states',
+    '/this-week',
+    '/nowhere',
+    '/taxi/new',
+    '/taxi/Zk3fQ9aB',
+    '/taxi/',
+  ])(
     'sends the blocked path %s home',
     (path) => {
       // Act / Assert

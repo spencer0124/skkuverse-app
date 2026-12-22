@@ -3,7 +3,7 @@ title: Deep Link Reference
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-15
+last-updated: 2026-12-22
 audience: internal
 ---
 
@@ -21,8 +21,8 @@ audience: internal
 | Navigation shortcut | `skkuverse://…` only | Every other path the filter lets through |
 
 A path gets `/p/` and an AASA entry only when a web landing page exists for it, so a person without
-the app lands somewhere. Home, campus, transit, search and the map are custom scheme only by design:
-nobody sends "open the campus tab" as a web URL, and there is no page to open. Build the landing page
+the app lands somewhere. Home, campus, transit, search, the map and the taxi board are custom scheme
+only by design: nobody sends "open the campus tab" as a web URL, and there is no page to open. Build the landing page
 (served outside this repository) first and list the path second, or everyone without the app gets a
 broken link. The app does not tell the kinds apart (`parseIncomingLink` strips `/p/`); only the AASA
 decides whether a `/p/` link arrives.

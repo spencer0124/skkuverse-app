@@ -1,6 +1,6 @@
 // QUIRK(whatwg-url): a non-ASCII path arrives percent-encoded, and parseIncomingLink lowercases a
 // first segment's hex, so `//` and `///` spell it differently; keep every entry ASCII.
-export const ALLOWED_PATHS = ['/home', '/campus', '/transit', '/map/hssc', '/search'];
+export const ALLOWED_PATHS = ['/home', '/campus', '/transit', '/map/hssc', '/search', '/taxi'];
 
 export const TAB_PATHS: Record<string, string> = {
   '/home': '/(tabs)/home',
