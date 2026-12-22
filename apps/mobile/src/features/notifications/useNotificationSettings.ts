@@ -3,8 +3,7 @@ import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import type { SheetRef } from '@skkuverse/sds';
 import { useAuthStore, useNotificationStore, useSettingsStore, useT } from '@skkuverse/shared';
-import { requireSession } from '@/features/auth/auth.service';
-import { setMasterEnabled, setTaxiEnabled } from './notifications.service';
+import { requireNotificationSession, setMasterEnabled, setTaxiEnabled } from './notifications.service';
 import { isTaxiNotificationOn } from './taxi-switch.rules';
 import { checkPermission } from '@/platform/messaging';
 import { logHandledError } from '@/platform/crashlytics';
@@ -60,7 +59,7 @@ export function useNotificationSettings() {
   const taxiEnabled = isTaxiNotificationOn(preferences.taxiEnabled);
   const onToggleTaxi = useCallback(
     async (next: boolean) => {
-      const session = requireSession();
+      const session = requireNotificationSession();
       if ('reason' in session) {
         Alert.alert(t(session.messageKey));
         return;
