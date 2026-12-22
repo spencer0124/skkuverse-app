@@ -58,8 +58,8 @@ function postData(overrides: Record<string, unknown> = {}) {
   return {
     authorUid: 'u1',
     authorTag: 'abc#1',
-    route: 'hssc_to_nsc',
-    place: { id: null, label: '정문' },
+    from: { group: 'hssc', detail: '정문' },
+    to: { group: 'nsc', detail: '정문' },
     departAt: stamp(1),
     note: '',
     participantUids: ['u1'],
@@ -140,16 +140,16 @@ describe('the comment subscription', () => {
 describe('the callables', () => {
   it('calls them in asia-northeast3 and returns the new post id', async () => {
     sdk.answer = { postId: 'new1' };
-    const id = await createTaxiPost({ route: 'hssc_to_nsc', departAt: 1, note: '', placeText: '편의점 앞' });
+    const from = { group: 'hssc', detail: '정문' } as const;
+    const to = { group: 'other', detail: '편의점 앞' } as const;
+    const id = await createTaxiPost({ from, to, departAt: 1, note: '' });
     expect(id).toBe('new1');
-    expect(sdk.calls).toEqual([
-      { name: 'asia-northeast3/createTaxiPost', data: { route: 'hssc_to_nsc', departAt: 1, note: '', placeText: '편의점 앞' } },
-    ]);
+    expect(sdk.calls).toEqual([{ name: 'asia-northeast3/createTaxiPost', data: { from, to, departAt: 1, note: '' } }]);
   });
 
   it('fails loudly when createTaxiPost answers with no id', async () => {
     sdk.answer = {};
-    await expect(createTaxiPost({ route: 'hssc_to_nsc', departAt: 1, note: '', placeText: 'x' })).rejects.toThrow();
+    await expect(createTaxiPost({ from: { group: 'nsc', detail: 'x' }, to: { group: 'hssc', detail: 'y' }, departAt: 1, note: '' })).rejects.toThrow();
   });
 
   it('sends a post report without commentId and note, and a comment report with both', async () => {

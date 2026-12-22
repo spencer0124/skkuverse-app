@@ -1,19 +1,34 @@
 import { MS_PER_DAY, MS_PER_MINUTE } from '@skkuverse/shared';
-import { BOOKING_WINDOW_DAYS, NOTE_MAX, PLACE_TEXT_MAX, TAXI_ROUTE_DEPARTURE, TIME_STEP_MS } from './taxi.constants';
-import { codePointLength, formatDay, hasLineBreak, kstDateKey, kstDayStart, type TaxiRefusalReason } from './taxi.rules';
-import type { TaxiCreateRequest, TaxiRoute, TaxiSpot } from './taxi.types';
-
-export type TaxiDraftSpot = { kind: 'listed'; id: string; label: string } | { kind: 'custom'; text: string };
+import { BOOKING_WINDOW_DAYS, NOTE_MAX, TIME_STEP_MS } from './taxi.constants';
+import {
+  TAXI_REFUSAL_COPY,
+  codePointLength,
+  dateKeyStart,
+  formatDay,
+  hasLineBreak,
+  isPlaceDetailValid,
+  kstDateKey,
+  kstDayStart,
+  type TaxiRefusalReason,
+} from './taxi.rules';
+import type { TaxiCreateRequest, TaxiPlace } from './taxi.types';
 
 export interface TaxiDraft {
-  route: TaxiRoute;
-  spot: TaxiDraftSpot | null;
+  from: TaxiPlace;
+  to: TaxiPlace;
   dateKey: string;
   minute: number;
   note: string;
 }
 
-export type TaxiDraftCheck = { ok: true; request: TaxiCreateRequest } | { ok: false; reason: TaxiRefusalReason };
+export type TaxiDraftField = 'from' | 'to' | 'note' | 'when';
+
+export interface TaxiDraftIssue {
+  field: TaxiDraftField;
+  reason: TaxiRefusalReason;
+}
+
+export type TaxiDraftCheck = { ok: true; request: TaxiCreateRequest } | { ok: false; issues: TaxiDraftIssue[] };
 
 export interface TaxiDateChoice {
   key: string;
@@ -44,20 +59,17 @@ function minuteOfDay(epochMs: number): number {
 
 export function toDefaultDraft(now: number): TaxiDraft {
   const start = Math.ceil(now / TIME_STEP_MS) * TIME_STEP_MS;
-  return { route: 'hssc_to_nsc', spot: null, dateKey: kstDateKey(start), minute: minuteOfDay(start), note: '' };
-}
-
-export function toDraftWithRoute(draft: TaxiDraft, route: TaxiRoute): TaxiDraft {
-  if (route === draft.route) return draft;
-  return { ...draft, route, spot: draft.spot?.kind === 'listed' ? null : draft.spot };
-}
-
-export function spotsOfDeparture(spots: readonly TaxiSpot[], route: TaxiRoute): TaxiSpot[] {
-  return spots.filter((spot) => spot.campus === TAXI_ROUTE_DEPARTURE[route]);
+  return {
+    from: { group: 'hssc', detail: '' },
+    to: { group: 'nsc', detail: '' },
+    dateKey: kstDateKey(start),
+    minute: minuteOfDay(start),
+    note: '',
+  };
 }
 
 export function toDepartAt(draft: Pick<TaxiDraft, 'dateKey' | 'minute'>): number {
-  return Date.parse(`${draft.dateKey}T00:00:00+09:00`) + draft.minute * MS_PER_MINUTE;
+  return dateKeyStart(draft.dateKey) + draft.minute * MS_PER_MINUTE;
 }
 
 export function isNoteValid(note: string): boolean {
@@ -65,24 +77,32 @@ export function isNoteValid(note: string): boolean {
   return !hasLineBreak(trimmed) && codePointLength(trimmed) <= NOTE_MAX;
 }
 
-function checkSpot(spot: TaxiDraftSpot | null): TaxiRefusalReason | null {
-  if (spot === null) return 'bad-place';
-  if (spot.kind === 'listed') return null;
-  const text = spot.text.trim();
-  return text === '' || hasLineBreak(text) || codePointLength(text) > PLACE_TEXT_MAX ? 'bad-place' : null;
+function whenIssue(draft: TaxiDraft, now: number): TaxiRefusalReason | null {
+  if (!toDateChoices(now).some((choice) => choice.key === draft.dateKey)) return 'depart-too-far';
+  return toDepartAt(draft) <= now ? 'depart-in-past' : null;
 }
 
 export function validateDraft(draft: TaxiDraft, now: number): TaxiDraftCheck {
-  const spotRefusal = checkSpot(draft.spot);
-  if (spotRefusal !== null || draft.spot === null) return { ok: false, reason: spotRefusal ?? 'bad-place' };
-  if (!isNoteValid(draft.note)) return { ok: false, reason: 'bad-note' };
-  if (!toDateChoices(now).some((choice) => choice.key === draft.dateKey)) return { ok: false, reason: 'depart-too-far' };
-  const departAt = toDepartAt(draft);
-  if (departAt <= now) return { ok: false, reason: 'depart-in-past' };
-  const base = { route: draft.route, departAt, note: draft.note.trim() };
-  const request: TaxiCreateRequest =
-    draft.spot.kind === 'listed'
-      ? { ...base, place: { id: draft.spot.id, label: draft.spot.label } }
-      : { ...base, placeText: draft.spot.text.trim() };
-  return { ok: true, request };
+  const checks: [TaxiDraftField, TaxiRefusalReason | null][] = [
+    ['from', isPlaceDetailValid(draft.from.detail) ? null : 'bad-place'],
+    ['to', isPlaceDetailValid(draft.to.detail) ? null : 'bad-place'],
+    ['note', isNoteValid(draft.note) ? null : 'bad-note'],
+    ['when', whenIssue(draft, now)],
+  ];
+  const issues = checks.flatMap(([field, reason]): TaxiDraftIssue[] => (reason === null ? [] : [{ field, reason }]));
+  if (issues.length > 0) return { ok: false, issues };
+  const trimmed = (place: TaxiPlace): TaxiPlace => ({ group: place.group, detail: place.detail.trim() });
+  return {
+    ok: true,
+    request: { from: trimmed(draft.from), to: trimmed(draft.to), departAt: toDepartAt(draft), note: draft.note.trim() },
+  };
+}
+
+const DETAIL_ISSUE_COPY = {
+  from: '출발 장소를 입력해 주세요',
+  to: '도착 장소를 입력해 주세요',
+} as const;
+
+export function toIssueMessage(issue: TaxiDraftIssue): string {
+  return issue.field === 'from' || issue.field === 'to' ? DETAIL_ISSUE_COPY[issue.field] : TAXI_REFUSAL_COPY[issue.reason];
 }

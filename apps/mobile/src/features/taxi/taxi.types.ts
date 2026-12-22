@@ -1,11 +1,11 @@
-import type { TAXI_REPORT_REASONS, TAXI_ROUTES, TAXI_STATUS_LABELS } from './taxi.constants';
+import type { TAXI_PLACE_GROUP_LABELS, TAXI_REPORT_REASONS, TAXI_STATUS_LABELS } from './taxi.constants';
 
-export type TaxiRoute = (typeof TAXI_ROUTES)[number];
+export type TaxiPlaceGroup = keyof typeof TAXI_PLACE_GROUP_LABELS;
 export type TaxiReportReason = (typeof TAXI_REPORT_REASONS)[number];
 
 export interface TaxiPlace {
-  id: string | null;
-  label: string;
+  group: TaxiPlaceGroup;
+  detail: string;
 }
 
 export interface TaxiParticipant {
@@ -17,8 +17,8 @@ export interface TaxiPost {
   id: string;
   authorUid: string;
   authorTag: string;
-  route: TaxiRoute;
-  place: TaxiPlace;
+  from: TaxiPlace;
+  to: TaxiPlace;
   departAt: number;
   note: string;
   participantUids: string[];
@@ -43,17 +43,12 @@ export interface TaxiStatus {
 
 export type TaxiStatusKind = keyof typeof TAXI_STATUS_LABELS;
 
-export interface TaxiSpot {
-  id: string;
-  label: string;
-  campus: 'hssc' | 'nsc';
-}
-
-export type TaxiCreateRequest = {
-  route: TaxiRoute;
+export interface TaxiCreateRequest {
+  from: TaxiPlace;
+  to: TaxiPlace;
   departAt: number;
   note: string;
-} & ({ place: { id: string; label: string } } | { placeText: string });
+}
 
 export interface TaxiReportRequest {
   postId: string;
@@ -65,9 +60,9 @@ export interface TaxiReportRequest {
 export interface TaxiBoardFilters {
   hidePast: boolean;
   recruitingOnly: boolean;
-  route: TaxiRoute | null;
+  fromGroup: TaxiPlaceGroup | null;
+  toGroup: TaxiPlaceGroup | null;
   dateKey: string | null;
-  placeLabel: string | null;
 }
 
 export type TaxiBoardRow =

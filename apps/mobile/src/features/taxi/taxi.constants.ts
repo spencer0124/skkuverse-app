@@ -1,17 +1,13 @@
-export const TAXI_ROUTES = ['hssc_to_nsc', 'nsc_to_hssc'] as const;
-
-export const TAXI_ROUTE_LABELS = {
-  hssc_to_nsc: '인사캠 → 자과캠',
-  nsc_to_hssc: '자과캠 → 인사캠',
-} as const satisfies Record<(typeof TAXI_ROUTES)[number], string>;
-
-export const TAXI_ROUTE_DEPARTURE = {
-  hssc_to_nsc: 'hssc',
-  nsc_to_hssc: 'nsc',
-} as const satisfies Record<(typeof TAXI_ROUTES)[number], 'hssc' | 'nsc'>;
+export const TAXI_PLACE_GROUP_LABELS = {
+  hssc: '인사캠',
+  nsc: '자과캠',
+  'hyehwa-station': '혜화역',
+  'skku-station': '성균관대역',
+  other: '기타',
+} as const;
 
 export const MAX_PARTICIPANTS = 4;
-export const PLACE_TEXT_MAX = 40;
+export const PLACE_DETAIL_MAX = 40;
 export const NOTE_MAX = 100;
 export const COMMENT_MAX = 300;
 export const REPORT_NOTE_MAX = 100;

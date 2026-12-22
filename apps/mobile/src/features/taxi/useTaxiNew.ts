@@ -1,31 +1,33 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { track } from '@/platform/analytics';
 import { readNowOutsideRender } from '@/platform/clock';
 import { logHandledError } from '@/platform/crashlytics';
-import { taxiSpotsQueryOptions } from './taxi.client';
 import {
-  spotsOfDeparture,
   toDateChoices,
   toDefaultDraft,
   toDepartAt,
-  toDraftWithRoute,
+  toIssueMessage,
   validateDraft,
   type TaxiDraft,
+  type TaxiDraftField,
+  type TaxiDraftIssue,
 } from './compose.rules';
 import { TAXI_BOARD_KEY, TAXI_HISTORY_KEY, createTaxiPost } from './taxi.repository';
-import { NOTE_MAX, PLACE_TEXT_MAX } from './taxi.constants';
-import { TAXI_REFUSAL_COPY, clampCodePoints, codePointLength, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
-import type { TaxiRoute, TaxiSpot } from './taxi.types';
+import { NOTE_MAX, PLACE_DETAIL_MAX } from './taxi.constants';
+import { clampCodePoints, codePointLength, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
+import type { TaxiPlaceGroup } from './taxi.types';
+
+export type TaxiPlaceSide = 'from' | 'to';
 
 export function useTaxiNew() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<TaxiDraft>(() => toDefaultDraft(readNowOutsideRender()));
   const [error, setError] = useState<string | null>(null);
+  const [issues, setIssues] = useState<TaxiDraftIssue[]>([]);
   const [isWheelHeld, setWheelHeld] = useState(false);
-  const spotsQuery = useQuery(taxiSpotsQueryOptions());
 
   const create = useMutation({
     mutationFn: createTaxiPost,
@@ -41,43 +43,43 @@ export function useTaxiNew() {
     },
   });
 
-  const edit = (next: Partial<TaxiDraft>) => {
+  const edit = (field: TaxiDraftField, next: (prev: TaxiDraft) => TaxiDraft) => {
     setError(null);
-    setDraft((prev) => ({ ...prev, ...next }));
+    setIssues((prev) => prev.filter((issue) => issue.field !== field));
+    setDraft(next);
   };
 
-  const spots = useMemo(() => spotsOfDeparture(spotsQuery.data ?? [], draft.route), [spotsQuery.data, draft.route]);
+  const issueOf = (field: TaxiDraftField): string | null => {
+    const issue = issues.find((candidate) => candidate.field === field);
+    return issue ? toIssueMessage(issue) : null;
+  };
 
   return {
     draft,
     dateChoices: toDateChoices(readNowOutsideRender()),
-    spots,
-    spotsStatus: spotsQuery.isPending ? ('loading' as const) : spotsQuery.isError ? ('error' as const) : ('ready' as const),
     departSummary: formatDepartAt(toDepartAt(draft)),
     noteCounter: `${codePointLength(draft.note)}/${NOTE_MAX}`,
+    issueOf,
     error,
     creating: create.isPending,
     canScrollPage: !isWheelHeld,
-    onRetrySpots: () => void spotsQuery.refetch(),
-    onRouteChange: (route: TaxiRoute) => {
-      setError(null);
-      setDraft((prev) => toDraftWithRoute(prev, route));
-    },
-    onSpotPick: (spot: TaxiSpot) => edit({ spot: { kind: 'listed', id: spot.id, label: spot.label } }),
-    onCustomSpot: () => edit({ spot: { kind: 'custom', text: draft.spot?.kind === 'custom' ? draft.spot.text : '' } }),
-    onCustomText: (text: string) => edit({ spot: { kind: 'custom', text: clampCodePoints(toSingleLine(text), PLACE_TEXT_MAX) } }),
-    onDate: (dateKey: string) => edit({ dateKey }),
-    onMinute: (minute: number) => edit({ minute }),
+    onPlaceGroup: (side: TaxiPlaceSide, group: TaxiPlaceGroup) =>
+      edit(side, (prev) => ({ ...prev, [side]: { ...prev[side], group } })),
+    onPlaceDetail: (side: TaxiPlaceSide, text: string) =>
+      edit(side, (prev) => ({ ...prev, [side]: { ...prev[side], detail: clampCodePoints(toSingleLine(text), PLACE_DETAIL_MAX) } })),
+    onDate: (dateKey: string) => edit('when', (prev) => ({ ...prev, dateKey })),
+    onMinute: (minute: number) => edit('when', (prev) => ({ ...prev, minute })),
     onWheelHold: setWheelHeld,
-    onNote: (note: string) => edit({ note: clampCodePoints(toSingleLine(note), NOTE_MAX) }),
+    onNote: (note: string) => edit('note', (prev) => ({ ...prev, note: clampCodePoints(toSingleLine(note), NOTE_MAX) })),
     onSubmit: () => {
       if (create.isPending) return;
       const check = validateDraft(draft, readNowOutsideRender());
+      setError(null);
       if (!check.ok) {
-        setError(TAXI_REFUSAL_COPY[check.reason]);
+        setIssues(check.issues);
         return;
       }
-      setError(null);
+      setIssues([]);
       create.mutate(check.request);
     },
   };

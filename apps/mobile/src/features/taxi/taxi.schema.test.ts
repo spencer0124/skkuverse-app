@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTaxiComments, parseTaxiPost, parseTaxiPosts, taxiSpotListSchema } from './taxi.schema';
+import { parseTaxiComments, parseTaxiPost, parseTaxiPosts } from './taxi.schema';
 
 const stamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -8,8 +8,8 @@ function postDoc(overrides: Record<string, unknown> = {}) {
     id: 'p1',
     authorUid: 'u1',
     authorTag: 'abc#4821',
-    route: 'hssc_to_nsc',
-    place: { id: 'gate', label: '정문' },
+    from: { group: 'hssc', detail: '정문' },
+    to: { group: 'hyehwa-station', detail: '4번 출구' },
     departAt: stamp(1_000),
     note: '',
     participantUids: ['u1'],
@@ -28,8 +28,8 @@ describe('parseTaxiPost', () => {
       id: 'p1',
       authorUid: 'u1',
       authorTag: 'abc#4821',
-      route: 'hssc_to_nsc',
-      place: { id: 'gate', label: '정문' },
+      from: { group: 'hssc', detail: '정문' },
+      to: { group: 'hyehwa-station', detail: '4번 출구' },
       departAt: 1_000,
       note: '',
       participantUids: ['u1'],
@@ -39,17 +39,20 @@ describe('parseTaxiPost', () => {
     });
   });
 
-  it('keeps free text as a place with a null id', () => {
-    expect(parseTaxiPost(postDoc({ place: { id: null, label: '편의점 앞' } }))?.place).toEqual({ id: null, label: '편의점 앞' });
+  it('reads an other place as its detail and drops a field the place does not have', () => {
+    expect(parseTaxiPost(postDoc({ to: { group: 'other', detail: '편의점 앞', label: 'x' } }))?.to).toEqual({ group: 'other', detail: '편의점 앞' });
   });
 
   it.each([
-    ['a route this build does not know', { route: 'nsc_to_somewhere' }],
+    ['a group this build does not know', { from: { group: 'gangnam-station', detail: '1번 출구' } }],
+    ['a missing arrival detail', { to: { group: 'nsc' } }],
+    ['an empty departure detail', { from: { group: 'hssc', detail: '' } }],
+    ['no departure place', { from: undefined }],
+    ['the old route and place and no from or to', { from: undefined, to: undefined, route: 'hssc_to_nsc', place: { id: 'gate', label: '정문' } }],
     ['a missing departure', { departAt: undefined }],
     ['a departure that is no timestamp', { departAt: 1_000 }],
     ['the old departure range and no departAt', { departAt: undefined, departFrom: stamp(1_000), departTo: stamp(2_000) }],
     ['no author', { authorUid: '' }],
-    ['no spot label', { place: { id: 'x', label: '' } }],
   ])('refuses a post with %s', (_name, overrides) => {
     expect(parseTaxiPost(postDoc(overrides))).toBeNull();
   });
@@ -67,7 +70,7 @@ describe('parseTaxiPost', () => {
 
 describe('parseTaxiPosts', () => {
   it('drops only the unreadable posts of a list', () => {
-    const posts = parseTaxiPosts([postDoc({ id: 'a' }), postDoc({ id: 'b', route: 'x' }), postDoc({ id: 'c' })]);
+    const posts = parseTaxiPosts([postDoc({ id: 'a' }), postDoc({ id: 'b', to: { group: 'x', detail: 'y' } }), postDoc({ id: 'c' })]);
     expect(posts.map((p) => p.id)).toEqual(['a', 'c']);
   });
 });
@@ -86,22 +89,5 @@ describe('parseTaxiComments', () => {
 
   it('drops a comment with no createdAt', () => {
     expect(parseTaxiComments([{ id: 'c1', text: 'hi', deleted: false }])).toEqual([]);
-  });
-});
-
-describe('taxiSpotListSchema', () => {
-  it('reads the list and drops an entry with an unusable id or campus', () => {
-    const { departureSpots } = taxiSpotListSchema.parse({
-      departureSpots: [
-        { id: 'main-gate', label: '정문', campus: 'hssc' },
-        { id: 'Bad Id', label: '?', campus: 'hssc' },
-        { id: 'lab', label: '공학관', campus: 'moon' },
-        { id: 'dorm', label: '기숙사', campus: 'nsc', extra: true },
-      ],
-    });
-    expect(departureSpots).toEqual([
-      { id: 'main-gate', label: '정문', campus: 'hssc' },
-      { id: 'dorm', label: '기숙사', campus: 'nsc' },
-    ]);
   });
 });

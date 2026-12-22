@@ -6,19 +6,24 @@ import {
   clampCodePoints,
   codePointLength,
   commentTeaser,
+  TAXI_PLACE_GROUPS,
+  decideStatusKind,
   decideTaxiAccess,
   decideTaxiStatus,
   formatDepartAt,
   hasLineBreak,
   isCommentValid,
   isAlreadyReported,
+  isPlaceDetailValid,
+  isPlaceGroup,
   kstDateKey,
   refusalReasonOf,
   showsTaxiSignIn,
   toCommentRows,
   toRefusalMessage,
+  toHeadcount,
+  toPlaceText,
   toSingleLine,
-  toStatusKinds,
 } from './taxi.rules';
 import type { TaxiComment, TaxiPost } from './taxi.types';
 
@@ -29,8 +34,8 @@ function post(overrides: Partial<TaxiPost> = {}): TaxiPost {
     id: 'p1',
     authorUid: 'author',
     authorTag: 'abc#4821',
-    route: 'hssc_to_nsc',
-    place: { id: 'gate', label: '정문' },
+    from: { group: 'hssc', detail: '정문' },
+    to: { group: 'nsc', detail: '정문' },
     departAt: NOW + 3_600_000,
     note: '',
     participantUids: ['author'],
@@ -94,14 +99,56 @@ describe('decideTaxiStatus', () => {
   });
 });
 
-describe('toStatusKinds', () => {
+describe('decideStatusKind', () => {
   it.each([
-    [{ isPast: false, isComplete: false }, ['recruiting']],
-    [{ isPast: false, isComplete: true }, ['complete']],
-    [{ isPast: true, isComplete: false }, ['past']],
-    [{ isPast: true, isComplete: true }, ['past', 'complete']],
-  ])('%j -> %j', (status, labels) => {
-    expect(toStatusKinds(status)).toEqual(labels);
+    [{ isPast: false, isComplete: false }, 'recruiting'],
+    [{ isPast: false, isComplete: true }, 'complete'],
+    [{ isPast: true, isComplete: false }, 'past'],
+    [{ isPast: true, isComplete: true }, 'past'],
+  ] as const)('%j -> one kind, %s', (status, kind) => {
+    expect(decideStatusKind(status)).toBe(kind);
+  });
+});
+
+describe('toHeadcount', () => {
+  it('counts the riders out of four', () => {
+    expect(toHeadcount(post())).toBe('1/4명');
+    expect(toHeadcount(post({ participantUids: ['a', 'b', 'c', 'd'] }))).toBe('4/4명');
+  });
+});
+
+describe('places', () => {
+  it('lists the five choices in display order', () => {
+    expect(TAXI_PLACE_GROUPS).toEqual(['hssc', 'nsc', 'hyehwa-station', 'skku-station', 'other']);
+  });
+
+  it('knows a group only by its exact id', () => {
+    expect(isPlaceGroup('hyehwa-station')).toBe(true);
+    expect(isPlaceGroup('Hssc')).toBe(false);
+    expect(isPlaceGroup('toString')).toBe(false);
+    expect(isPlaceGroup(7)).toBe(false);
+  });
+
+  it.each([
+    [{ group: 'hssc', detail: '정문' }, '인사캠 정문'],
+    [{ group: 'nsc', detail: '후문' }, '자과캠 후문'],
+    [{ group: 'hyehwa-station', detail: '4번 출구' }, '혜화역 4번 출구'],
+    [{ group: 'skku-station', detail: '1번 출구' }, '성균관대역 1번 출구'],
+    [{ group: 'other', detail: '편의점 앞' }, '편의점 앞'],
+  ] as const)('shows %j as %s', (place, expected) => {
+    expect(toPlaceText(place)).toBe(expected);
+  });
+
+  it.each([
+    ['empty', '', false],
+    ['blank', '   ', false],
+    ['one code point', '문', true],
+    ['40 code points', '🚕'.repeat(40), true],
+    ['41 code points', '가'.repeat(41), false],
+    ['40 code points inside spaces', `  ${'가'.repeat(40)}  `, true],
+    ['a line break', '정\n문', false],
+  ])('a detail that is %s is valid: %s', (_name, detail, valid) => {
+    expect(isPlaceDetailValid(detail)).toBe(valid);
   });
 });
 
@@ -220,7 +267,6 @@ describe('refusal copy', () => {
     'sign-in required',
     'not-skku',
     'bad-input',
-    'unknown-route',
     'bad-place',
     'bad-note',
     'bad-depart-time',

@@ -1,8 +1,7 @@
-import { ListRow } from '@skkuverse/sds';
-import { MAX_PARTICIPANTS, TAXI_ROUTE_LABELS } from '../taxi.constants';
-import { decideTaxiStatus, formatDepartAt } from '../taxi.rules';
+import { ListRow, Txt } from '@skkuverse/sds';
+import { decideStatusKind, decideTaxiStatus, formatDepartAt, toHeadcount, toPlaceText } from '../taxi.rules';
 import type { TaxiPost } from '../taxi.types';
-import { TaxiStatusBadges } from './TaxiStatusBadges';
+import { TaxiStatusBadge } from './TaxiStatusBadge';
 
 interface Props {
   post: TaxiPost;
@@ -11,7 +10,16 @@ interface Props {
 }
 
 export function TaxiPostRow({ post, now, onPress }: Props) {
-  const status = decideTaxiStatus(post, now);
+  const kind = decideStatusKind(decideTaxiStatus(post, now));
+  const right = {
+    recruiting: (
+      <Txt typography="t5" fontWeight="medium" color="neutralMuted">
+        {toHeadcount(post)}
+      </Txt>
+    ),
+    complete: <TaxiStatusBadge kind="complete" />,
+    past: null,
+  }[kind];
   return (
     <ListRow
       onPress={() => onPress(post.id)}
@@ -19,16 +27,14 @@ export function TaxiPostRow({ post, now, onPress }: Props) {
       verticalPadding="small"
       contents={
         <ListRow.Texts
-          layout="3RowTypeB"
-          top={TAXI_ROUTE_LABELS[post.route]}
-          middle={formatDepartAt(post.departAt)}
-          middleProps={{ numberOfLines: 1 }}
-          bottom={`${post.place.label} · ${post.participantUids.length}/${MAX_PARTICIPANTS}명`}
+          layout="2RowTypeB"
+          top={`${toPlaceText(post.from)} → ${toPlaceText(post.to)}`}
+          topProps={{ numberOfLines: 1, ...(kind === 'past' && { color: 'neutralSubtle' }) }}
+          bottom={formatDepartAt(post.departAt)}
           bottomProps={{ numberOfLines: 1 }}
         />
       }
-      right={<TaxiStatusBadges status={status} />}
-      rightAlignment="top"
+      right={right}
     />
   );
 }

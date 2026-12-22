@@ -2,10 +2,9 @@ import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Button, Chip, FixedBottomCTA, TextField, Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
+import { TaxiPlacePicker } from './components/TaxiPlacePicker';
 import { TaxiSignInGate } from './components/TaxiSignInGate';
-import { TaxiSpotPicker } from './components/TaxiSpotPicker';
 import { TaxiTimeWheel } from './components/TaxiTimeWheel';
-import { TAXI_ROUTES, TAXI_ROUTE_LABELS } from './taxi.constants';
 import { useTaxiGate } from './useTaxiGate';
 import { useTaxiNew } from './useTaxiNew';
 
@@ -61,24 +60,22 @@ function TaxiCompose() {
     <View style={styles.container}>
       <Stack.Screen options={{ title: '팟 만들기' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={form.canScrollPage}>
-        <Section title="방향" required>
-          <Chip.RadioRoot value={draft.route} onValueChange={(value) => form.onRouteChange(TAXI_ROUTES.find((route) => route === value) ?? draft.route)} style={styles.chips}>
-            {TAXI_ROUTES.map((route) => (
-              <Chip.RadioItem key={route} value={route}>
-                <Chip.Label>{TAXI_ROUTE_LABELS[route]}</Chip.Label>
-              </Chip.RadioItem>
-            ))}
-          </Chip.RadioRoot>
+        <Section title="출발" required>
+          <TaxiPlacePicker
+            label="출발 장소"
+            place={draft.from}
+            error={form.issueOf('from')}
+            onGroup={(group) => form.onPlaceGroup('from', group)}
+            onDetail={(detail) => form.onPlaceDetail('from', detail)}
+          />
         </Section>
-        <Section title="출발 장소" required>
-          <TaxiSpotPicker
-            spots={form.spots}
-            status={form.spotsStatus}
-            selected={draft.spot}
-            onPick={form.onSpotPick}
-            onCustom={form.onCustomSpot}
-            onCustomText={form.onCustomText}
-            onRetry={form.onRetrySpots}
+        <Section title="도착" required>
+          <TaxiPlacePicker
+            label="도착 장소"
+            place={draft.to}
+            error={form.issueOf('to')}
+            onGroup={(group) => form.onPlaceGroup('to', group)}
+            onDetail={(detail) => form.onPlaceDetail('to', detail)}
           />
         </Section>
         <Section title="날짜" required>
@@ -97,10 +94,23 @@ function TaxiCompose() {
           <Txt typography="t5" color="neutralMuted" style={styles.hint}>
             {form.departSummary}
           </Txt>
+          {form.issueOf('when') !== null ? (
+            <Txt typography="t3" color="critical" style={styles.hint}>
+              {form.issueOf('when')}
+            </Txt>
+          ) : null}
         </Section>
         <Section title="설명(선택)" counter={form.noteCounter}>
           <View style={styles.field}>
-            <TextField variant="box" focusTone="neutral" accessibilityLabel="설명" value={draft.note} onChangeText={form.onNote} />
+            <TextField
+              variant="box"
+              focusTone="neutral"
+              accessibilityLabel="설명"
+              value={draft.note}
+              onChangeText={form.onNote}
+              help={form.issueOf('note') ?? undefined}
+              hasError={form.issueOf('note') !== null}
+            />
           </View>
         </Section>
         {form.error ? (

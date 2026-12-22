@@ -1,9 +1,11 @@
 import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
-import { COMMENT_MAX, MAX_PARTICIPANTS } from './taxi.constants';
+import { COMMENT_MAX, MAX_PARTICIPANTS, PLACE_DETAIL_MAX, TAXI_PLACE_GROUP_LABELS } from './taxi.constants';
 import type {
   TaxiAccess,
   TaxiComment,
   TaxiCommentRow,
+  TaxiPlace,
+  TaxiPlaceGroup,
   TaxiPost,
   TaxiStatus,
   TaxiStatusKind,
@@ -29,6 +31,22 @@ export function toSingleLine(value: string): string {
   return value.replace(LINE_BREAKS, ' ');
 }
 
+export function isPlaceGroup(value: unknown): value is TaxiPlaceGroup {
+  return typeof value === 'string' && Object.hasOwn(TAXI_PLACE_GROUP_LABELS, value);
+}
+
+export const TAXI_PLACE_GROUPS: readonly TaxiPlaceGroup[] = Object.keys(TAXI_PLACE_GROUP_LABELS).filter(isPlaceGroup);
+
+export function isPlaceDetailValid(detail: string): boolean {
+  const trimmed = detail.trim();
+  const length = codePointLength(trimmed);
+  return length >= 1 && length <= PLACE_DETAIL_MAX && !hasLineBreak(trimmed);
+}
+
+export function toPlaceText(place: TaxiPlace): string {
+  return place.group === 'other' ? place.detail : `${TAXI_PLACE_GROUP_LABELS[place.group]} ${place.detail}`;
+}
+
 export function showsTaxiSignIn({ isAnonymous, uid }: { isAnonymous: boolean; uid: string | null }): boolean {
   return isAnonymous || uid === null;
 }
@@ -44,12 +62,13 @@ export function isRecruiting(status: TaxiStatus): boolean {
   return !status.isPast && !status.isComplete;
 }
 
-export function toStatusKinds(status: TaxiStatus): TaxiStatusKind[] {
-  const kinds: TaxiStatusKind[] = [];
-  if (status.isPast) kinds.push('past');
-  if (status.isComplete) kinds.push('complete');
-  else if (!status.isPast) kinds.push('recruiting');
-  return kinds;
+export function decideStatusKind(status: TaxiStatus): TaxiStatusKind {
+  if (status.isPast) return 'past';
+  return status.isComplete ? 'complete' : 'recruiting';
+}
+
+export function toHeadcount(post: Pick<TaxiPost, 'participantUids'>): string {
+  return `${post.participantUids.length}/${MAX_PARTICIPANTS}명`;
 }
 
 export function decideTaxiAccess(post: TaxiPost, uid: string | null, now: number): TaxiAccess {
@@ -111,6 +130,10 @@ export function kstDateKey(epochMs: number): string {
   return kstShifted(epochMs).toISOString().slice(0, 10);
 }
 
+export function dateKeyStart(dateKey: string): number {
+  return Date.parse(`${dateKey}T00:00:00+09:00`);
+}
+
 export function formatDay(epochMs: number): string {
   const d = kstShifted(epochMs);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS[d.getUTCDay()]})`;
@@ -129,9 +152,8 @@ export const TAXI_REFUSAL_COPY = {
   'sign-in required': '로그인이 필요해요',
   'not-skku': '성균관대 Google 계정(@g.skku.edu)으로 로그인해야 이용할 수 있어요',
   'bad-input': '입력을 다시 확인해 주세요',
-  'unknown-route': '방향을 다시 선택해 주세요',
-  'bad-place': '출발 장소를 다시 확인해 주세요',
-  'bad-note': '특이사항은 한 줄, 100자 이내로 적어 주세요',
+  'bad-place': '출발 장소와 도착 장소를 다시 확인해 주세요',
+  'bad-note': '설명은 한 줄, 100자 이내로 적어 주세요',
   'bad-depart-time': '시간은 10분 단위로 선택해 주세요',
   'depart-in-past': '이미 지난 시간이에요. 출발 시각을 다시 선택해 주세요',
   'depart-too-far': '오늘부터 7일 이내 날짜만 선택할 수 있어요',
