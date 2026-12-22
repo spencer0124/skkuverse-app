@@ -60,7 +60,7 @@ const spotSchema = z
   })
   .transform((spot) => spot satisfies TaxiSpot);
 
-export const taxiSpotListSchema = z.object({ places: tolerantArray(spotSchema, 'taxi.places') });
+export const taxiSpotListSchema = z.object({ departureSpots: tolerantArray(spotSchema, 'taxi.departureSpots') });
 
 export function parseTaxiPosts(rows: readonly unknown[]): TaxiPost[] {
   return parseOrThrow(tolerantArray(taxiPostSchema, 'taxi.posts'), rows, 'taxiPosts');

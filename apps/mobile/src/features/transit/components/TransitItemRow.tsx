@@ -9,7 +9,7 @@ import type { TransitRowItem } from '../transit.types';
 export const TRANSIT_TITLE_INSET = SdsSpacing.gutter + SdsSpacing.x6 + SdsSpacing.x3_5;
 
 // WHY: any other glyph type is newer than this build and falls back to the default.
-const BUNDLED_GLYPHS = new Set(['shuttle', 'village', 'subway']);
+const BUNDLED_GLYPHS = new Set(['shuttle', 'village', 'subway', 'taxi']);
 
 // WHY: in dark mode the badge color is lifted until its text holds 4.5:1 on this fill (`legibleOn`).
 const BADGE_FILL = 0x1f / 255;
