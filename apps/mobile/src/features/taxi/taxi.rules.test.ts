@@ -17,7 +17,7 @@ import {
   toCommentRows,
   toRefusalMessage,
   toSingleLine,
-  toStatusLabels,
+  toStatusKinds,
 } from './taxi.rules';
 import type { TaxiComment, TaxiPost } from './taxi.types';
 
@@ -94,14 +94,14 @@ describe('decideTaxiStatus', () => {
   });
 });
 
-describe('toStatusLabels', () => {
+describe('toStatusKinds', () => {
   it.each([
-    [{ isPast: false, isComplete: false }, ['모집중']],
-    [{ isPast: false, isComplete: true }, ['모집 완료']],
-    [{ isPast: true, isComplete: false }, ['지난 팟']],
-    [{ isPast: true, isComplete: true }, ['지난 팟', '모집 완료']],
+    [{ isPast: false, isComplete: false }, ['recruiting']],
+    [{ isPast: false, isComplete: true }, ['complete']],
+    [{ isPast: true, isComplete: false }, ['past']],
+    [{ isPast: true, isComplete: true }, ['past', 'complete']],
   ])('%j -> %j', (status, labels) => {
-    expect(toStatusLabels(status)).toEqual(labels);
+    expect(toStatusKinds(status)).toEqual(labels);
   });
 });
 

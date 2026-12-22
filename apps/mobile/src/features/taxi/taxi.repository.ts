@@ -15,6 +15,8 @@ import {
   type QueryDocumentSnapshot,
 } from '@react-native-firebase/firestore';
 import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { readNowOutsideRender } from '@/platform/clock';
 import { HISTORY_PAGE_SIZE, PAST_PAGE_SIZE } from './taxi.constants';
 import { parseTaxiComments, parseTaxiPost, parseTaxiPosts } from './taxi.schema';
 import type { TaxiComment, TaxiCreateRequest, TaxiPost, TaxiReportRequest } from './taxi.types';
@@ -117,4 +119,38 @@ export async function reportTaxi({ postId, commentId, reason, note }: TaxiReport
 
 export async function deleteTaxiPost(postId: string): Promise<void> {
   await deleteDoc(doc(posts(), postId));
+}
+
+export const TAXI_BOARD_KEY = ['taxi', 'board'] as const;
+export const TAXI_HISTORY_KEY = ['taxi', 'history'] as const;
+
+const LIST_STALE_TIME = 15_000;
+const FIRST_PAGE: TaxiPageCursor | null = null;
+
+export function taxiUpcomingQueryOptions() {
+  return queryOptions({
+    queryKey: [...TAXI_BOARD_KEY, 'upcoming'],
+    queryFn: () => fetchUpcomingPosts(readNowOutsideRender()),
+    staleTime: LIST_STALE_TIME,
+  });
+}
+
+export function taxiPastQueryOptions() {
+  return infiniteQueryOptions({
+    queryKey: [...TAXI_BOARD_KEY, 'past'],
+    initialPageParam: FIRST_PAGE,
+    queryFn: ({ pageParam }) => fetchPastPage(readNowOutsideRender(), pageParam),
+    getNextPageParam: (last) => (last.hasMore ? last.cursor : undefined),
+    staleTime: LIST_STALE_TIME,
+  });
+}
+
+export function taxiHistoryQueryOptions(uid: string) {
+  return infiniteQueryOptions({
+    queryKey: [...TAXI_HISTORY_KEY, uid],
+    initialPageParam: FIRST_PAGE,
+    queryFn: ({ pageParam }) => fetchHistoryPage(uid, pageParam),
+    getNextPageParam: (last) => (last.hasMore ? last.cursor : undefined),
+    staleTime: LIST_STALE_TIME,
+  });
 }
