@@ -58,6 +58,19 @@ describe('textFieldRecipe', () => {
     assert.equal(invalid.help.color, 'fg.critical');
   });
 
+  it('draws a neutral focus tone with the strongest neutral line and no informative color, an error still over it', () => {
+    const informative = resolve({ focused: true, focusTone: 'informative' });
+    assert.equal(informative.container.borderColor, 'stroke.informativeSolid');
+    const neutral = resolve({ focused: true, focusTone: 'neutral' });
+    assert.equal(neutral.container.borderColor, 'stroke.neutralContrast');
+    assert.equal(neutral.container.borderBottomColor, 'stroke.neutralContrast');
+    assert.equal(neutral.label.color, 'fg.neutral');
+    assert.equal(resolve({ focusTone: 'neutral' }).container.borderColor, 'stroke.neutralWeak');
+    const invalid = resolve({ focused: true, focusTone: 'neutral', invalid: true });
+    assert.equal(invalid.container.borderColor, 'stroke.criticalSolid');
+    assert.equal(invalid.label.color, 'fg.critical');
+  });
+
   it('draws disabled as SEED does: disabled text, and the box on the disabled surface', () => {
     const box = resolve({ variant: 'box', disabled: true });
     for (const slot of ['label', 'input', 'prefix', 'suffix'] as const) {
