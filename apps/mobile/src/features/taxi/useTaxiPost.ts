@@ -63,7 +63,7 @@ export function useTaxiPost(postId: string, uid: string, opensAtComments: boolea
     commentRows,
     commentsStatus: isParticipant ? commentsState.kind : ('idle' as const),
     shownCommentCount: commentRows.filter((row) => row.kind === 'text').length,
-    menuActions: post && access ? toPostMenuActions(access, post.closedByAuthor) : [],
+    menuActions: post && access ? toPostMenuActions(access) : [],
     commentTeaser: post ? commentTeaser(post.commentCount) : '',
     opensAtComments,
     uid,
