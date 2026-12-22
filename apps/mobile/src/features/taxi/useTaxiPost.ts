@@ -70,6 +70,6 @@ export function useTaxiPost(postId: string, uid: string, opensAtComments: boolea
       setCommentsState({ kind: 'idle' });
       setAttempt((n) => n + 1);
     },
-    openBoard: () => router.replace('/taxi' as never),
+    openBoard: () => router.dismissTo('/taxi' as never),
   };
 }

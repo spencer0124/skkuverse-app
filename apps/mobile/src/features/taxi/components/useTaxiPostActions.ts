@@ -79,7 +79,7 @@ export function useTaxiPostActions(post: TaxiPost | null) {
       setConfirm(null);
       if (!post || target === null) return;
       if (target.kind === 'remove') start({ run: () => removeTaxiParticipant(post.id, target.uid) });
-      else start({ run: () => deleteTaxiPost(post.id), done: () => router.replace('/taxi' as never) });
+      else start({ run: () => deleteTaxiPost(post.id), done: () => router.dismissTo('/taxi' as never) });
     },
     onSendComment: () => {
       if (!post || !isCommentValid(draftComment)) return;
