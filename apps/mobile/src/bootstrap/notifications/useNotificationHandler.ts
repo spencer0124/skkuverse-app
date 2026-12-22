@@ -85,6 +85,7 @@ export function useNotificationHandler() {
       // FCM draws nothing in the Android foreground, so only Android draws a copy here.
       if (Platform.OS === 'android') {
         try {
+          const channelId = resolveNotificationChannel(data);
           await scheduleNotificationAsync({
             content: {
               title: notification.title,
@@ -92,7 +93,7 @@ export function useNotificationHandler() {
               data: data ?? {},
             },
             // QUIRK(expo-notifications): `trigger: null` files it under expo's fallback channel, not the user's category.
-            trigger: { channelId: resolveNotificationChannel(data) },
+            trigger: channelId === null ? null : { channelId },
           });
         } catch (e) {
           if (__DEV__) console.warn('[notifications] scheduleNotificationAsync failed:', e);
