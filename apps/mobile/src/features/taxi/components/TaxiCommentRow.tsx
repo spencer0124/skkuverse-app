@@ -15,14 +15,18 @@ export function TaxiCommentRow({ row, onDelete, onReport }: Props) {
   if (row.kind === 'deleted') {
     return (
       <ListRow
+        horizontalPadding={0}
         verticalPadding="small"
+        style={styles.row}
         contents={<Txt typography="t6" color="neutralSubtle">삭제된 댓글입니다</Txt>}
       />
     );
   }
   return (
     <ListRow
+      horizontalPadding={0}
       verticalPadding="small"
+      style={styles.row}
       contents={
         <View style={styles.body}>
           <View style={styles.meta}>
@@ -60,6 +64,9 @@ export function TaxiCommentRow({ row, onDelete, onReport }: Props) {
 }
 
 const useStyles = createThemedStyles(() => ({
+  row: {
+    paddingHorizontal: SdsSpacing.gutter,
+  },
   body: {
     gap: SdsSpacing.x1,
   },
