@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { TaxiIcon } from 'phosphor-react-native';
-import { Button, Chip, FixedBottomCTA, Loader, ResultSection, Tab, TextButton, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
+import { Border, Button, Chip, FixedBottomCTA, Loader, ResultSection, Tab, TextButton, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 import { TaxiFilterSheet } from './components/TaxiFilterSheet';
 import { TaxiPostList } from './components/TaxiPostList';
@@ -31,28 +31,35 @@ function TaxiBoard({ uid }: { uid: string }) {
   const board = useTaxiBoard(uid);
   const isFind = board.tab === 'find';
 
-  const header = (
+  const header = isFind ? (
     <View>
-      {isFind ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-            <Chip.Toggle checked={board.filters.hidePast} onCheckedChange={board.onToggleHidePast}>
-              <Chip.Label>지난 모집 숨기기</Chip.Label>
-            </Chip.Toggle>
-            <Chip.Toggle checked={board.filters.recruitingOnly} onCheckedChange={board.onToggleRecruitingOnly}>
-              <Chip.Label>모집중만</Chip.Label>
-            </Chip.Toggle>
-          </ScrollView>
-          <View style={styles.dropdownRow}>
-            {FILTER_KEYS.map((key) => (
-              <TextButton key={key} variant="dropdown" typography="t5" color="neutral" onPress={() => board.openFilterSheet(key)}>
-                {board.filterLabels[key]}
-              </TextButton>
-            ))}
-          </View>
-        </>
-      ) : null}
+      <View style={styles.filters}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <Chip.Toggle size="small" checked={board.filters.hidePast} onCheckedChange={board.onToggleHidePast}>
+            <Chip.Label>지난 모집 숨기기</Chip.Label>
+          </Chip.Toggle>
+          <Chip.Toggle size="small" checked={board.filters.recruitingOnly} onCheckedChange={board.onToggleRecruitingOnly}>
+            <Chip.Label>모집중만</Chip.Label>
+          </Chip.Toggle>
+        </ScrollView>
+        <View style={styles.dropdownRow}>
+          {FILTER_KEYS.map((key) => (
+            <TextButton
+              key={key}
+              variant="dropdown"
+              typography="t5"
+              color={board.filterLabels[key].isSet ? 'neutral' : 'neutralSubtle'}
+              onPress={() => board.openFilterSheet(key)}
+            >
+              {board.filterLabels[key].text}
+            </TextButton>
+          ))}
+        </View>
+      </View>
+      <Border />
     </View>
+  ) : (
+    <View />
   );
 
   const empty =
@@ -89,7 +96,13 @@ function TaxiBoard({ uid }: { uid: string }) {
         onEndReached={board.onEndReached}
         onPressPost={board.openPost}
       />
-      <TaxiFilterSheet sheet={board.filterSheet} onPick={board.onFilterPick} onClose={board.closeFilterSheet} />
+      <TaxiFilterSheet
+        sheet={board.filterSheet}
+        placesStatus={board.placesStatus}
+        onRetryPlaces={board.onRetryPlaces}
+        onPick={board.onFilterPick}
+        onClose={board.closeFilterSheet}
+      />
       <FixedBottomCTA>
         <Button tone="brand" size="large" display="block" onPress={board.openCompose}>
           모집하기
@@ -104,15 +117,17 @@ const useStyles = createThemedStyles(({ color }) => ({
     flex: 1,
     backgroundColor: color.bg.layerDefault,
   },
-  filterRow: {
+  filters: {
+    gap: SdsSpacing.x2,
+    paddingVertical: SdsSpacing.x3,
+  },
+  chipRow: {
     gap: SdsSpacing.x2,
     paddingHorizontal: SdsSpacing.gutter,
-    paddingTop: SdsSpacing.x3,
   },
   dropdownRow: {
     flexDirection: 'row',
     gap: SdsSpacing.x4,
     paddingHorizontal: SdsSpacing.gutter,
-    paddingVertical: SdsSpacing.x3,
   },
 }));

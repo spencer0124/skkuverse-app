@@ -14,14 +14,19 @@ import type { TaxiBoardFilters, TaxiPost } from './taxi.types';
 
 const kst = (month: number, day: number, hour: number, minute: number) => Date.UTC(2026, month - 1, day, hour - 9, minute);
 const NOW = kst(12, 22, 12, 0);
+const HSSC = { group: 'hssc', label: '인사캠' };
+const NSC = { group: 'nsc', label: '자과캠' };
+const HYEHWA = { group: 'hyehwa-station', label: '혜화역' };
+const OTHER = { group: 'other', label: null };
+const CHOICES = [HSSC, NSC, HYEHWA, OTHER];
 
 function post(id: string, overrides: Partial<TaxiPost> = {}): TaxiPost {
   return {
     id,
     authorUid: 'author',
     authorTag: 'abc#1',
-    from: { group: 'hssc', detail: '정문' },
-    to: { group: 'nsc', detail: '정문' },
+    from: { group: 'hssc', label: '인사캠', detail: '정문' },
+    to: { group: 'nsc', label: '자과캠', detail: '정문' },
     departAt: NOW + 3_600_000,
     note: '',
     participantUids: ['author'],
@@ -59,17 +64,22 @@ describe('applyBoardFilters', () => {
     expect(ids(applyBoardFilters([post('edge', { departAt: NOW })], filters({ hidePast: true }), NOW))).toEqual(['edge']);
   });
 
-  it('filters by the departure group and by the arrival group, never by the detail', () => {
+  it('filters by the departure group and by the arrival group, never by the label or detail', () => {
     const list = [
       post('a'),
-      post('b', { from: { group: 'nsc', detail: '정문' }, to: { group: 'hssc', detail: '정문' } }),
-      post('c', { to: { group: 'hyehwa-station', detail: '4번 출구' } }),
-      post('d', { from: { group: 'hssc', detail: '후문' }, to: { group: 'hyehwa-station', detail: '1번 출구' } }),
+      post('b', { from: { group: 'nsc', label: '자과캠', detail: '정문' }, to: { group: 'hssc', label: '인사캠', detail: '정문' } }),
+      post('c', { to: { group: 'hyehwa-station', label: '혜화', detail: '4번 출구' } }),
+      post('d', { from: { group: 'hssc', label: '인사캠', detail: '후문' }, to: { group: 'hyehwa-station', label: '혜화역', detail: '1번 출구' } }),
     ];
-    expect(ids(applyBoardFilters(list, filters({ fromGroup: 'nsc' }), NOW))).toEqual(['b']);
-    expect(ids(applyBoardFilters(list, filters({ toGroup: 'hyehwa-station' }), NOW))).toEqual(['c', 'd']);
-    expect(ids(applyBoardFilters(list, filters({ fromGroup: 'hssc', toGroup: 'nsc' }), NOW))).toEqual(['a']);
-    expect(ids(applyBoardFilters(list, filters({ fromGroup: 'other' }), NOW))).toEqual([]);
+    expect(ids(applyBoardFilters(list, filters({ fromChoice: NSC }), NOW))).toEqual(['b']);
+    expect(ids(applyBoardFilters(list, filters({ toChoice: HYEHWA }), NOW))).toEqual(['c', 'd']);
+    expect(ids(applyBoardFilters(list, filters({ fromChoice: HSSC, toChoice: NSC }), NOW))).toEqual(['a']);
+    expect(ids(applyBoardFilters(list, filters({ fromChoice: OTHER }), NOW))).toEqual([]);
+  });
+
+  it('keeps a post whose group is no longer served under no place filter', () => {
+    const gone = post('gone', { from: { group: 'suwon-station', label: '수원역', detail: '1번 출구' } });
+    expect(ids(applyBoardFilters([gone], NO_BOARD_FILTERS, NOW))).toEqual(['gone']);
   });
 
   it('matches the KST date of the departure, where UTC is still the day before', () => {
@@ -80,8 +90,12 @@ describe('applyBoardFilters', () => {
   });
 
   it('combines the date with a place filter', () => {
-    const list = [post('a', { departAt: kst(12, 23, 8, 0) }), post('b', { departAt: kst(12, 24, 8, 0) }), post('c', { departAt: kst(12, 23, 9, 0), from: { group: 'nsc', detail: '정문' } })];
-    expect(ids(applyBoardFilters(list, filters({ dateKey: '2026-12-23', fromGroup: 'hssc' }), NOW))).toEqual(['a']);
+    const list = [
+      post('a', { departAt: kst(12, 23, 8, 0) }),
+      post('b', { departAt: kst(12, 24, 8, 0) }),
+      post('c', { departAt: kst(12, 23, 9, 0), from: { group: 'nsc', label: '자과캠', detail: '정문' } }),
+    ];
+    expect(ids(applyBoardFilters(list, filters({ dateKey: '2026-12-23', fromChoice: HSSC }), NOW))).toEqual(['a']);
   });
 });
 
@@ -145,41 +159,46 @@ describe('toDateOptions', () => {
 describe('the filter sheets', () => {
   const dates = [{ value: '2026-12-24', label: '12/24(목)' }];
 
-  it('lists the five places for either side and the posts’ dates for the date', () => {
-    expect(toFilterSheet('to', filters({ toGroup: 'nsc' }), dates)).toEqual({
+  it('lists the given choices for either side and the posts’ dates for the date', () => {
+    expect(toFilterSheet('to', filters({ toChoice: NSC }), CHOICES, dates)).toEqual({
+      key: 'to',
       title: '도착지',
       selected: 'nsc',
       options: [
         { value: 'hssc', label: '인사캠' },
         { value: 'nsc', label: '자과캠' },
         { value: 'hyehwa-station', label: '혜화역' },
-        { value: 'skku-station', label: '성균관대역' },
         { value: 'other', label: '기타' },
       ],
     });
-    expect(toFilterSheet('date', NO_BOARD_FILTERS, dates)).toEqual({ title: '날짜', selected: null, options: dates });
+    expect(toFilterSheet('date', NO_BOARD_FILTERS, CHOICES, dates)).toEqual({ key: 'date', title: '날짜', selected: null, options: dates });
   });
 
   it('sets one filter per pick and clears it on 전체', () => {
-    const picked = withFilterPick(NO_BOARD_FILTERS, 'from', 'hyehwa-station');
-    expect(picked).toEqual(filters({ fromGroup: 'hyehwa-station' }));
-    expect(withFilterPick(picked, 'to', 'hssc')).toEqual(filters({ fromGroup: 'hyehwa-station', toGroup: 'hssc' }));
-    expect(withFilterPick(picked, 'from', null)).toEqual(NO_BOARD_FILTERS);
-    expect(withFilterPick(picked, 'date', '2026-12-24')).toEqual(filters({ fromGroup: 'hyehwa-station', dateKey: '2026-12-24' }));
+    const picked = withFilterPick(NO_BOARD_FILTERS, 'from', 'hyehwa-station', CHOICES);
+    expect(picked).toEqual(filters({ fromChoice: HYEHWA }));
+    expect(withFilterPick(picked, 'to', 'other', CHOICES)).toEqual(filters({ fromChoice: HYEHWA, toChoice: OTHER }));
+    expect(withFilterPick(picked, 'from', null, CHOICES)).toEqual(NO_BOARD_FILTERS);
+    expect(withFilterPick(picked, 'date', '2026-12-24', CHOICES)).toEqual(filters({ fromChoice: HYEHWA, dateKey: '2026-12-24' }));
   });
 });
 
 describe('toFilterLabels', () => {
   it('names each dropdown while it is unset', () => {
-    expect(toFilterLabels(NO_BOARD_FILTERS)).toEqual({ from: '출발지', to: '도착지', date: '날짜' });
+    expect(toFilterLabels(NO_BOARD_FILTERS)).toEqual({
+      from: { text: '출발지', isSet: false },
+      to: { text: '도착지', isSet: false },
+      date: { text: '날짜', isSet: false },
+    });
   });
 
   it('shows the picked value once set', () => {
-    expect(toFilterLabels(filters({ fromGroup: 'hssc', toGroup: 'hyehwa-station', dateKey: '2026-12-24' }))).toEqual({
-      from: '인사캠 출발',
-      to: '혜화역 도착',
-      date: '12/24(목)',
+    expect(toFilterLabels(filters({ fromChoice: HSSC, toChoice: HYEHWA, dateKey: '2026-12-24' }))).toEqual({
+      from: { text: '인사캠 출발', isSet: true },
+      to: { text: '혜화역 도착', isSet: true },
+      date: { text: '12/24(목)', isSet: true },
     });
+    expect(toFilterLabels(filters({ toChoice: OTHER })).to).toEqual({ text: '기타 도착', isSet: true });
   });
 });
 

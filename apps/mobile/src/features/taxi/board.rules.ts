@@ -1,12 +1,11 @@
-import { TAXI_PLACE_GROUP_LABELS } from './taxi.constants';
-import { TAXI_PLACE_GROUPS, dateKeyStart, decideTaxiStatus, formatDay, isPlaceGroup, isRecruiting, kstDateKey } from './taxi.rules';
-import type { TaxiBoardFilters, TaxiBoardRow, TaxiPost } from './taxi.types';
+import { dateKeyStart, decideTaxiStatus, formatDay, isRecruiting, kstDateKey, toChoiceLabel } from './taxi.rules';
+import type { TaxiBoardFilters, TaxiBoardRow, TaxiPlaceChoice, TaxiPost } from './taxi.types';
 
 export const NO_BOARD_FILTERS: TaxiBoardFilters = {
   hidePast: false,
   recruitingOnly: false,
-  fromGroup: null,
-  toGroup: null,
+  fromChoice: null,
+  toChoice: null,
   dateKey: null,
 };
 
@@ -31,8 +30,8 @@ export function applyBoardFilters(posts: readonly TaxiPost[], filters: TaxiBoard
     const status = decideTaxiStatus(post, now);
     if (filters.hidePast && status.isPast) return false;
     if (filters.recruitingOnly && !isRecruiting(status)) return false;
-    if (filters.fromGroup !== null && post.from.group !== filters.fromGroup) return false;
-    if (filters.toGroup !== null && post.to.group !== filters.toGroup) return false;
+    if (filters.fromChoice !== null && post.from.group !== filters.fromChoice.group) return false;
+    if (filters.toChoice !== null && post.to.group !== filters.toChoice.group) return false;
     if (filters.dateKey !== null && kstDateKey(post.departAt) !== filters.dateKey) return false;
     return true;
   });
@@ -65,8 +64,6 @@ export interface TaxiFilterOption {
 
 const FILTER_TITLES = { from: '출발지', to: '도착지', date: '날짜' } as const satisfies Record<TaxiFilterKey, string>;
 
-const PLACE_OPTIONS: TaxiFilterOption[] = TAXI_PLACE_GROUPS.map((group) => ({ value: group, label: TAXI_PLACE_GROUP_LABELS[group] }));
-
 export function toDateOptions(posts: readonly TaxiPost[]): TaxiFilterOption[] {
   const labelByKey = new Map<string, string>();
   for (const post of [...uniqueById(posts)].sort(departureAsc)) {
@@ -75,21 +72,34 @@ export function toDateOptions(posts: readonly TaxiPost[]): TaxiFilterOption[] {
   return [...labelByKey].map(([value, label]) => ({ value, label }));
 }
 
-export function toFilterLabels(filters: TaxiBoardFilters): Record<TaxiFilterKey, string> {
+export interface TaxiFilterLabel {
+  text: string;
+  isSet: boolean;
+}
+
+export function toFilterLabels(filters: TaxiBoardFilters): Record<TaxiFilterKey, TaxiFilterLabel> {
+  const label = (key: TaxiFilterKey, value: string | null): TaxiFilterLabel =>
+    value === null ? { text: FILTER_TITLES[key], isSet: false } : { text: value, isSet: true };
   return {
-    from: filters.fromGroup === null ? FILTER_TITLES.from : `${TAXI_PLACE_GROUP_LABELS[filters.fromGroup]} 출발`,
-    to: filters.toGroup === null ? FILTER_TITLES.to : `${TAXI_PLACE_GROUP_LABELS[filters.toGroup]} 도착`,
-    date: filters.dateKey === null ? FILTER_TITLES.date : formatDay(dateKeyStart(filters.dateKey)),
+    from: label('from', filters.fromChoice && `${toChoiceLabel(filters.fromChoice)} 출발`),
+    to: label('to', filters.toChoice && `${toChoiceLabel(filters.toChoice)} 도착`),
+    date: label('date', filters.dateKey && formatDay(dateKeyStart(filters.dateKey))),
   };
 }
 
-export function toFilterSheet(key: TaxiFilterKey, filters: TaxiBoardFilters, dateOptions: TaxiFilterOption[]) {
-  const selected = { from: filters.fromGroup, to: filters.toGroup, date: filters.dateKey }[key];
-  return { title: FILTER_TITLES[key], selected, options: key === 'date' ? dateOptions : PLACE_OPTIONS };
+export function toFilterSheet(key: TaxiFilterKey, filters: TaxiBoardFilters, choices: readonly TaxiPlaceChoice[], dateOptions: TaxiFilterOption[]) {
+  const selected = { from: filters.fromChoice?.group ?? null, to: filters.toChoice?.group ?? null, date: filters.dateKey }[key];
+  const options = key === 'date' ? dateOptions : choices.map((choice) => ({ value: choice.group, label: toChoiceLabel(choice) }));
+  return { key, title: FILTER_TITLES[key], selected, options };
 }
 
-export function withFilterPick(filters: TaxiBoardFilters, key: TaxiFilterKey, value: string | null): TaxiBoardFilters {
+export function withFilterPick(
+  filters: TaxiBoardFilters,
+  key: TaxiFilterKey,
+  value: string | null,
+  choices: readonly TaxiPlaceChoice[],
+): TaxiBoardFilters {
   if (key === 'date') return { ...filters, dateKey: value };
-  const group = isPlaceGroup(value) ? value : null;
-  return key === 'from' ? { ...filters, fromGroup: group } : { ...filters, toGroup: group };
+  const choice = choices.find((candidate) => candidate.group === value) ?? null;
+  return key === 'from' ? { ...filters, fromChoice: choice } : { ...filters, toChoice: choice };
 }

@@ -1,12 +1,14 @@
 import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
-import { COMMENT_MAX, MAX_PARTICIPANTS, PLACE_DETAIL_MAX, TAXI_PLACE_GROUP_LABELS } from './taxi.constants';
+import { COMMENT_MAX, MAX_PARTICIPANTS, OTHER_PLACE_GROUP, OTHER_PLACE_LABEL, PLACE_DETAIL_MAX } from './taxi.constants';
 import type {
   TaxiAccess,
   TaxiComment,
   TaxiCommentRow,
   TaxiPlace,
-  TaxiPlaceGroup,
+  TaxiPlaceChoice,
+  TaxiPlacesStatus,
   TaxiPost,
+  TaxiServedPlace,
   TaxiStatus,
   TaxiStatusKind,
 } from './taxi.types';
@@ -31,11 +33,20 @@ export function toSingleLine(value: string): string {
   return value.replace(LINE_BREAKS, ' ');
 }
 
-export function isPlaceGroup(value: unknown): value is TaxiPlaceGroup {
-  return typeof value === 'string' && Object.hasOwn(TAXI_PLACE_GROUP_LABELS, value);
+export const OTHER_CHOICE: TaxiPlaceChoice = { group: OTHER_PLACE_GROUP, label: null };
+
+export function toPlaceChoices(served: readonly TaxiServedPlace[]): TaxiPlaceChoice[] {
+  return [...served.map(({ id, label }): TaxiPlaceChoice => ({ group: id, label })), OTHER_CHOICE];
 }
 
-export const TAXI_PLACE_GROUPS: readonly TaxiPlaceGroup[] = Object.keys(TAXI_PLACE_GROUP_LABELS).filter(isPlaceGroup);
+export function toPlacesStatus(query: { data?: unknown; isError: boolean }): TaxiPlacesStatus {
+  if (query.data !== undefined) return 'ready';
+  return query.isError ? 'error' : 'loading';
+}
+
+export function toChoiceLabel(choice: TaxiPlaceChoice): string {
+  return choice.label ?? OTHER_PLACE_LABEL;
+}
 
 export function isPlaceDetailValid(detail: string): boolean {
   const trimmed = detail.trim();
@@ -44,7 +55,7 @@ export function isPlaceDetailValid(detail: string): boolean {
 }
 
 export function toPlaceText(place: TaxiPlace): string {
-  return place.group === 'other' ? place.detail : `${TAXI_PLACE_GROUP_LABELS[place.group]} ${place.detail}`;
+  return place.label === null ? place.detail : `${place.label} ${place.detail}`;
 }
 
 export function showsTaxiSignIn({ isAnonymous, uid }: { isAnonymous: boolean; uid: string | null }): boolean {
@@ -153,7 +164,7 @@ export const TAXI_REFUSAL_COPY = {
   'not-skku': '성균관대 Google 계정(@g.skku.edu)으로 로그인해야 이용할 수 있어요',
   'bad-input': '입력을 다시 확인해 주세요',
   'bad-place': '출발 장소와 도착 장소를 다시 확인해 주세요',
-  'bad-note': '설명은 한 줄, 100자 이내로 적어 주세요',
+  'bad-note': '특이사항은 한 줄, 100자 이내로 적어 주세요',
   'bad-depart-time': '시간은 10분 단위로 선택해 주세요',
   'depart-in-past': '이미 지난 시간이에요. 출발 시각을 다시 선택해 주세요',
   'depart-too-far': '오늘부터 7일 이내 날짜만 선택할 수 있어요',

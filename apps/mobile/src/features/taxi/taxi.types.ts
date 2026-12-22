@@ -1,12 +1,24 @@
-import type { TAXI_PLACE_GROUP_LABELS, TAXI_REPORT_REASONS, TAXI_STATUS_LABELS } from './taxi.constants';
+import type { TAXI_REPORT_REASONS, TAXI_STATUS_LABELS } from './taxi.constants';
 
-export type TaxiPlaceGroup = keyof typeof TAXI_PLACE_GROUP_LABELS;
 export type TaxiReportReason = (typeof TAXI_REPORT_REASONS)[number];
 
-export interface TaxiPlace {
-  group: TaxiPlaceGroup;
+export interface TaxiServedPlace {
+  id: string;
+  label: string;
+}
+
+export interface TaxiPlaceChoice {
+  group: string;
+  label: string | null;
+}
+
+export interface TaxiPlace extends TaxiPlaceChoice {
   detail: string;
 }
+
+export type TaxiPlacesStatus = 'loading' | 'error' | 'ready';
+
+export type TaxiPlaceRequest = { group: string; label: string; detail: string } | { group: string; detail: string };
 
 export interface TaxiParticipant {
   uid: string;
@@ -44,8 +56,8 @@ export interface TaxiStatus {
 export type TaxiStatusKind = keyof typeof TAXI_STATUS_LABELS;
 
 export interface TaxiCreateRequest {
-  from: TaxiPlace;
-  to: TaxiPlace;
+  from: TaxiPlaceRequest;
+  to: TaxiPlaceRequest;
   departAt: number;
   note: string;
 }
@@ -60,8 +72,8 @@ export interface TaxiReportRequest {
 export interface TaxiBoardFilters {
   hidePast: boolean;
   recruitingOnly: boolean;
-  fromGroup: TaxiPlaceGroup | null;
-  toGroup: TaxiPlaceGroup | null;
+  fromChoice: TaxiPlaceChoice | null;
+  toChoice: TaxiPlaceChoice | null;
   dateKey: string | null;
 }
 

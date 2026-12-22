@@ -13,11 +13,14 @@ import {
 
 const kst = (month: number, day: number, hour: number, minute: number) => Date.UTC(2026, month - 1, day, hour - 9, minute);
 const NOW = kst(12, 22, 10, 7);
+const HSSC = { group: 'hssc', label: '인사캠' };
+const HYEHWA = { group: 'hyehwa-station', label: '혜화역' };
+const OTHER = { group: 'other', label: null };
 
 function draft(overrides: Partial<TaxiDraft> = {}): TaxiDraft {
   return {
-    from: { group: 'hssc', detail: '정문' },
-    to: { group: 'hyehwa-station', detail: '4번 출구' },
+    from: { choice: HSSC, detail: '정문' },
+    to: { choice: HYEHWA, detail: '4번 출구' },
     dateKey: '2026-12-22',
     minute: 11 * 60,
     note: '',
@@ -53,8 +56,8 @@ describe('toDefaultDraft', () => {
     expect(toDefaultDraft(NOW)).toMatchObject({ dateKey: '2026-12-22', minute: 10 * 60 + 10 });
   });
 
-  it('preselects the campus to campus trip with both details empty', () => {
-    expect(toDefaultDraft(NOW)).toMatchObject({ from: { group: 'hssc', detail: '' }, to: { group: 'nsc', detail: '' } });
+  it('starts with no place chosen and both details empty', () => {
+    expect(toDefaultDraft(NOW)).toMatchObject({ from: { choice: null, detail: '' }, to: { choice: null, detail: '' } });
   });
 
   it('stays on the step when now is on it', () => {
@@ -90,13 +93,13 @@ describe('isNoteValid', () => {
 });
 
 describe('validateDraft', () => {
-  it('sends from and to as group and trimmed detail, and nothing of the old route or place', () => {
-    const check = validateDraft(draft({ from: { group: 'other', detail: '  편의점 앞  ' }, note: ' 짐 많아요 ' }), NOW);
+  it('sends a served place with its label, other without one, details trimmed', () => {
+    const check = validateDraft(draft({ to: { choice: OTHER, detail: '  편의점 앞  ' }, note: ' 짐 많아요 ' }), NOW);
     expect(check).toEqual({
       ok: true,
       request: {
-        from: { group: 'other', detail: '편의점 앞' },
-        to: { group: 'hyehwa-station', detail: '4번 출구' },
+        from: { group: 'hssc', label: '인사캠', detail: '정문' },
+        to: { group: 'other', detail: '편의점 앞' },
         departAt: kst(12, 22, 11, 0),
         note: '짐 많아요',
       },
@@ -104,20 +107,21 @@ describe('validateDraft', () => {
   });
 
   it('accepts the same place on both sides', () => {
-    expect(validateDraft(draft({ to: { group: 'hssc', detail: '정문' } }), NOW).ok).toBe(true);
+    expect(validateDraft(draft({ to: { choice: HSSC, detail: '정문' } }), NOW).ok).toBe(true);
   });
 
   it.each([
-    ['an empty departure detail', draft({ from: { group: 'hssc', detail: '' } }), [{ field: 'from', reason: 'bad-place' }]],
-    ['a blank arrival detail', draft({ to: { group: 'other', detail: '   ' } }), [{ field: 'to', reason: 'bad-place' }]],
-    ['41 code points', draft({ to: { group: 'nsc', detail: '가'.repeat(41) } }), [{ field: 'to', reason: 'bad-place' }]],
-    ['a line break', draft({ from: { group: 'nsc', detail: 'a\nb' } }), [{ field: 'from', reason: 'bad-place' }]],
+    ['no departure choice', draft({ from: { choice: null, detail: '정문' } }), [{ field: 'from', reason: 'no-choice' }]],
+    ['an empty departure detail', draft({ from: { choice: HSSC, detail: '' } }), [{ field: 'from', reason: 'bad-detail' }]],
+    ['a blank arrival detail', draft({ to: { choice: OTHER, detail: '   ' } }), [{ field: 'to', reason: 'bad-detail' }]],
+    ['41 code points', draft({ to: { choice: HYEHWA, detail: '가'.repeat(41) } }), [{ field: 'to', reason: 'bad-detail' }]],
+    ['a line break', draft({ from: { choice: HSSC, detail: 'a\nb' } }), [{ field: 'from', reason: 'bad-detail' }]],
     [
-      'both details empty',
-      draft({ from: { group: 'hssc', detail: '' }, to: { group: 'nsc', detail: '' } }),
+      'both sides untouched',
+      draft({ from: { choice: null, detail: '' }, to: { choice: null, detail: '' } }),
       [
-        { field: 'from', reason: 'bad-place' },
-        { field: 'to', reason: 'bad-place' },
+        { field: 'from', reason: 'no-choice' },
+        { field: 'to', reason: 'no-choice' },
       ],
     ],
     ['a long note', draft({ note: 'a'.repeat(101) }), [{ field: 'note', reason: 'bad-note' }]],
@@ -128,7 +132,7 @@ describe('validateDraft', () => {
   });
 
   it('accepts 40 code points of detail', () => {
-    expect(validateDraft(draft({ from: { group: 'other', detail: '🚕'.repeat(40) } }), NOW).ok).toBe(true);
+    expect(validateDraft(draft({ from: { choice: OTHER, detail: '🚕'.repeat(40) } }), NOW).ok).toBe(true);
   });
 
   it.each([
@@ -147,9 +151,10 @@ describe('validateDraft', () => {
 });
 
 describe('toIssueMessage', () => {
-  it('tells which place to fill in, and reuses the refusal copy elsewhere', () => {
-    expect(toIssueMessage({ field: 'from', reason: 'bad-place' })).toBe('출발 장소를 입력해 주세요');
-    expect(toIssueMessage({ field: 'to', reason: 'bad-place' })).toBe('도착 장소를 입력해 주세요');
+  it('tells which place to pick or fill in, and reuses the refusal copy elsewhere', () => {
+    expect(toIssueMessage({ field: 'from', reason: 'no-choice' })).toBe('출발 장소를 골라 주세요');
+    expect(toIssueMessage({ field: 'from', reason: 'bad-detail' })).toBe('출발 장소를 적어 주세요');
+    expect(toIssueMessage({ field: 'to', reason: 'bad-detail' })).toBe('도착 장소를 적어 주세요');
     expect(toIssueMessage({ field: 'when', reason: 'depart-in-past' })).toBe('이미 지난 시간이에요. 출발 시각을 다시 선택해 주세요');
   });
 });

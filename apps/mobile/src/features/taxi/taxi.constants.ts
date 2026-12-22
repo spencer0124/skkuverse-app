@@ -1,10 +1,5 @@
-export const TAXI_PLACE_GROUP_LABELS = {
-  hssc: '인사캠',
-  nsc: '자과캠',
-  'hyehwa-station': '혜화역',
-  'skku-station': '성균관대역',
-  other: '기타',
-} as const;
+export const OTHER_PLACE_GROUP = 'other';
+export const OTHER_PLACE_LABEL = '기타';
 
 export const MAX_PARTICIPANTS = 4;
 export const PLACE_DETAIL_MAX = 40;

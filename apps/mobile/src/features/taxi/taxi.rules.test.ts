@@ -6,7 +6,7 @@ import {
   clampCodePoints,
   codePointLength,
   commentTeaser,
-  TAXI_PLACE_GROUPS,
+  OTHER_CHOICE,
   decideStatusKind,
   decideTaxiAccess,
   decideTaxiStatus,
@@ -15,14 +15,16 @@ import {
   isCommentValid,
   isAlreadyReported,
   isPlaceDetailValid,
-  isPlaceGroup,
   kstDateKey,
   refusalReasonOf,
   showsTaxiSignIn,
   toCommentRows,
   toRefusalMessage,
+  toChoiceLabel,
   toHeadcount,
+  toPlaceChoices,
   toPlaceText,
+  toPlacesStatus,
   toSingleLine,
 } from './taxi.rules';
 import type { TaxiComment, TaxiPost } from './taxi.types';
@@ -34,8 +36,8 @@ function post(overrides: Partial<TaxiPost> = {}): TaxiPost {
     id: 'p1',
     authorUid: 'author',
     authorTag: 'abc#4821',
-    from: { group: 'hssc', detail: '정문' },
-    to: { group: 'nsc', detail: '정문' },
+    from: { group: 'hssc', label: '인사캠', detail: '정문' },
+    to: { group: 'nsc', label: '자과캠', detail: '정문' },
     departAt: NOW + 3_600_000,
     note: '',
     participantUids: ['author'],
@@ -118,24 +120,39 @@ describe('toHeadcount', () => {
 });
 
 describe('places', () => {
-  it('lists the five choices in display order', () => {
-    expect(TAXI_PLACE_GROUPS).toEqual(['hssc', 'nsc', 'hyehwa-station', 'skku-station', 'other']);
-  });
-
-  it('knows a group only by its exact id', () => {
-    expect(isPlaceGroup('hyehwa-station')).toBe(true);
-    expect(isPlaceGroup('Hssc')).toBe(false);
-    expect(isPlaceGroup('toString')).toBe(false);
-    expect(isPlaceGroup(7)).toBe(false);
+  it('offers the served places in their order, then other last', () => {
+    const choices = toPlaceChoices([
+      { id: 'suwon-station', label: '수원역' },
+      { id: 'hssc', label: '인사캠' },
+    ]);
+    expect(choices).toEqual([
+      { group: 'suwon-station', label: '수원역' },
+      { group: 'hssc', label: '인사캠' },
+      { group: 'other', label: null },
+    ]);
+    expect(choices.at(-1)).toBe(OTHER_CHOICE);
   });
 
   it.each([
-    [{ group: 'hssc', detail: '정문' }, '인사캠 정문'],
-    [{ group: 'nsc', detail: '후문' }, '자과캠 후문'],
-    [{ group: 'hyehwa-station', detail: '4번 출구' }, '혜화역 4번 출구'],
-    [{ group: 'skku-station', detail: '1번 출구' }, '성균관대역 1번 출구'],
-    [{ group: 'other', detail: '편의점 앞' }, '편의점 앞'],
-  ] as const)('shows %j as %s', (place, expected) => {
+    ['loading', { isError: false }],
+    ['error', { isError: true }],
+    ['ready', { data: [], isError: false }],
+    ['ready', { data: [{ id: 'hssc', label: '인사캠' }], isError: true }],
+  ])('reads the place list as %s from %j, never as a built-in list', (status, query) => {
+    expect(toPlacesStatus(query)).toBe(status);
+  });
+
+  it('names a choice by its label, and other as 기타', () => {
+    expect(toChoiceLabel({ group: 'hssc', label: '인사캠' })).toBe('인사캠');
+    expect(toChoiceLabel(OTHER_CHOICE)).toBe('기타');
+  });
+
+  it.each([
+    [{ group: 'hssc', label: '인사캠', detail: '정문' }, '인사캠 정문'],
+    [{ group: 'hyehwa-station', label: '혜화역', detail: '4번 출구' }, '혜화역 4번 출구'],
+    [{ group: 'suwon-station', label: '수원역', detail: '1번 출구' }, '수원역 1번 출구'],
+    [{ group: 'other', label: null, detail: '편의점 앞' }, '편의점 앞'],
+  ])('shows %j as %s', (place, expected) => {
     expect(toPlaceText(place)).toBe(expected);
   });
 

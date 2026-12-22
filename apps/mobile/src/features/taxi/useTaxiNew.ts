@@ -7,7 +7,6 @@ import { logHandledError } from '@/platform/crashlytics';
 import {
   toDateChoices,
   toDefaultDraft,
-  toDepartAt,
   toIssueMessage,
   validateDraft,
   type TaxiDraft,
@@ -16,8 +15,8 @@ import {
 } from './compose.rules';
 import { TAXI_BOARD_KEY, TAXI_HISTORY_KEY, createTaxiPost } from './taxi.repository';
 import { NOTE_MAX, PLACE_DETAIL_MAX } from './taxi.constants';
-import { clampCodePoints, codePointLength, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
-import type { TaxiPlaceGroup } from './taxi.types';
+import { clampCodePoints, codePointLength, toRefusalMessage, toSingleLine } from './taxi.rules';
+import { useTaxiPlaces } from './useTaxiPlaces';
 
 export type TaxiPlaceSide = 'from' | 'to';
 
@@ -28,6 +27,7 @@ export function useTaxiNew() {
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<TaxiDraftIssue[]>([]);
   const [isWheelHeld, setWheelHeld] = useState(false);
+  const places = useTaxiPlaces();
 
   const create = useMutation({
     mutationFn: createTaxiPost,
@@ -57,14 +57,18 @@ export function useTaxiNew() {
   return {
     draft,
     dateChoices: toDateChoices(readNowOutsideRender()),
-    departSummary: formatDepartAt(toDepartAt(draft)),
     noteCounter: `${codePointLength(draft.note)}/${NOTE_MAX}`,
     issueOf,
     error,
     creating: create.isPending,
     canScrollPage: !isWheelHeld,
-    onPlaceGroup: (side: TaxiPlaceSide, group: TaxiPlaceGroup) =>
-      edit(side, (prev) => ({ ...prev, [side]: { ...prev[side], group } })),
+    choices: places.choices,
+    placesStatus: places.status,
+    onRetryPlaces: places.retry,
+    onPlaceChoice: (side: TaxiPlaceSide, group: string) => {
+      const choice = places.choices.find((candidate) => candidate.group === group);
+      if (choice) edit(side, (prev) => ({ ...prev, [side]: { ...prev[side], choice } }));
+    },
     onPlaceDetail: (side: TaxiPlaceSide, text: string) =>
       edit(side, (prev) => ({ ...prev, [side]: { ...prev[side], detail: clampCodePoints(toSingleLine(text), PLACE_DETAIL_MAX) } })),
     onDate: (dateKey: string) => edit('when', (prev) => ({ ...prev, dateKey })),

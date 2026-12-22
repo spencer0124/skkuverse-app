@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTaxiComments, parseTaxiPost, parseTaxiPosts } from './taxi.schema';
+import { parseTaxiComments, parseTaxiPost, parseTaxiPosts, taxiPlaceListSchema } from './taxi.schema';
 
 const stamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -8,8 +8,8 @@ function postDoc(overrides: Record<string, unknown> = {}) {
     id: 'p1',
     authorUid: 'u1',
     authorTag: 'abc#4821',
-    from: { group: 'hssc', detail: '정문' },
-    to: { group: 'hyehwa-station', detail: '4번 출구' },
+    from: { group: 'hssc', label: '인사캠', detail: '정문' },
+    to: { group: 'hyehwa-station', label: '혜화역', detail: '4번 출구' },
     departAt: stamp(1_000),
     note: '',
     participantUids: ['u1'],
@@ -28,8 +28,8 @@ describe('parseTaxiPost', () => {
       id: 'p1',
       authorUid: 'u1',
       authorTag: 'abc#4821',
-      from: { group: 'hssc', detail: '정문' },
-      to: { group: 'hyehwa-station', detail: '4번 출구' },
+      from: { group: 'hssc', label: '인사캠', detail: '정문' },
+      to: { group: 'hyehwa-station', label: '혜화역', detail: '4번 출구' },
       departAt: 1_000,
       note: '',
       participantUids: ['u1'],
@@ -39,14 +39,28 @@ describe('parseTaxiPost', () => {
     });
   });
 
-  it('reads an other place as its detail and drops a field the place does not have', () => {
-    expect(parseTaxiPost(postDoc({ to: { group: 'other', detail: '편의점 앞', label: 'x' } }))?.to).toEqual({ group: 'other', detail: '편의점 앞' });
+  it('reads other with a null label and drops a field the place does not have', () => {
+    expect(parseTaxiPost(postDoc({ to: { group: 'other', label: null, detail: '편의점 앞', extra: 1 } }))?.to).toEqual({
+      group: 'other',
+      label: null,
+      detail: '편의점 앞',
+    });
+  });
+
+  it('keeps a group no list serves any more, from its own label', () => {
+    expect(parseTaxiPost(postDoc({ from: { group: 'suwon-station', label: '수원역', detail: '1번 출구' } }))?.from).toEqual({
+      group: 'suwon-station',
+      label: '수원역',
+      detail: '1번 출구',
+    });
   });
 
   it.each([
-    ['a group this build does not know', { from: { group: 'gangnam-station', detail: '1번 출구' } }],
-    ['a missing arrival detail', { to: { group: 'nsc' } }],
-    ['an empty departure detail', { from: { group: 'hssc', detail: '' } }],
+    ['a group that is no id', { from: { group: 'Suwon Station', label: '수원역', detail: '1번 출구' } }],
+    ['a served group with a null label', { from: { group: 'hssc', label: null, detail: '정문' } }],
+    ['other with a label', { to: { group: 'other', label: '기타', detail: '편의점 앞' } }],
+    ['a missing arrival detail', { to: { group: 'nsc', label: '자과캠' } }],
+    ['an empty departure detail', { from: { group: 'hssc', label: '인사캠', detail: '' } }],
     ['no departure place', { from: undefined }],
     ['the old route and place and no from or to', { from: undefined, to: undefined, route: 'hssc_to_nsc', place: { id: 'gate', label: '정문' } }],
     ['a missing departure', { departAt: undefined }],
@@ -70,7 +84,7 @@ describe('parseTaxiPost', () => {
 
 describe('parseTaxiPosts', () => {
   it('drops only the unreadable posts of a list', () => {
-    const posts = parseTaxiPosts([postDoc({ id: 'a' }), postDoc({ id: 'b', to: { group: 'x', detail: 'y' } }), postDoc({ id: 'c' })]);
+    const posts = parseTaxiPosts([postDoc({ id: 'a' }), postDoc({ id: 'b', to: { group: 'x', label: null, detail: 'y' } }), postDoc({ id: 'c' })]);
     expect(posts.map((p) => p.id)).toEqual(['a', 'c']);
   });
 });
@@ -89,5 +103,22 @@ describe('parseTaxiComments', () => {
 
   it('drops a comment with no createdAt', () => {
     expect(parseTaxiComments([{ id: 'c1', text: 'hi', deleted: false }])).toEqual([]);
+  });
+});
+
+describe('taxiPlaceListSchema', () => {
+  it('reads the served places in order and drops an entry with an unusable id or no label', () => {
+    const { places } = taxiPlaceListSchema.parse({
+      places: [
+        { id: 'hssc', label: '인사캠' },
+        { id: 'Bad Id', label: '?' },
+        { id: 'nsc', label: '' },
+        { id: 'suwon-station', label: '수원역', extra: true },
+      ],
+    });
+    expect(places).toEqual([
+      { id: 'hssc', label: '인사캠' },
+      { id: 'suwon-station', label: '수원역' },
+    ]);
   });
 });
