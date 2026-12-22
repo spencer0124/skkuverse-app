@@ -68,8 +68,10 @@ and again after a reload.
 
 An `announcement` is a one-off message from the maintainers that opens a place in the app. It carries
 `actionType: 'route'` and an `actionValue` that is an `ALLOWED_PATHS` entry or a schedule link,
-`/bus/schedule?groupId=<slug>&serviceId=<slug>&date=<YYYY-MM-DD>`. It sends no `category`, so the
-foreground channel is `notice_general`, and the payload's `channelId` names the same one.
+`/bus/schedule?groupId=<slug>&serviceId=<slug>&date=<YYYY-MM-DD>`. It sends no `category` and no
+Android `channelId`. In the foreground the app draws it on `notice_general`. In the background FCM draws
+it on the SDK's fallback channel, because the app sets no default channel, so a user who turned off
+`notice_general` still gets it. This is the one push that breaks the rule in the table above, on purpose.
 `resolveNotificationTap` answers any other path, any other `actionType` and a missing `actionValue`
 with no destination, so a push cannot reach an arbitrary route.
 
