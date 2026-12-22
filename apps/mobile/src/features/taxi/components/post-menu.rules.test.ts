@@ -23,14 +23,13 @@ const visitorPast = access({ canReport: true });
 
 describe('toPostMenuActions', () => {
   it.each([
-    ['the author of an open post closes it, asks and deletes, last', authorOpen, false, ['close', 'inquire', 'delete']],
-    ['the author of a post they closed reopens it instead', authorOpen, true, ['reopen', 'inquire', 'delete']],
-    ['the author of a past post can only ask and delete', authorPast, false, ['inquire', 'delete']],
-    ['a participant of an open post leaves, reports and asks', participantOpen, false, ['leave', 'report', 'inquire']],
-    ['a participant of a past post can no longer leave', participantPast, false, ['report', 'inquire']],
-    ['a visitor reports and asks', visitorOpen, false, ['report', 'inquire']],
-    ['a visitor of a past post reports and asks', visitorPast, true, ['report', 'inquire']],
-  ] as const)('%s', (_name, given, closedByAuthor, expected) => {
-    expect(toPostMenuActions(given, closedByAuthor)).toStrictEqual(expected);
+    ['the author of an open post asks and deletes, last, and closes from the body instead', authorOpen, ['inquire', 'delete']],
+    ['the author of a past post can only ask and delete', authorPast, ['inquire', 'delete']],
+    ['a participant of an open post leaves, reports and asks', participantOpen, ['leave', 'report', 'inquire']],
+    ['a participant of a past post can no longer leave', participantPast, ['report', 'inquire']],
+    ['a visitor reports and asks', visitorOpen, ['report', 'inquire']],
+    ['a visitor of a past post reports and asks', visitorPast, ['report', 'inquire']],
+  ] as const)('%s', (_name, given, expected) => {
+    expect(toPostMenuActions(given)).toStrictEqual(expected);
   });
 });

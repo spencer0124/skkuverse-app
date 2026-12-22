@@ -13,7 +13,7 @@ interface Props {
 export function TaxiParticipantRows({ participants, authorUid, canRemove, onRemove }: Props) {
   const styles = useStyles();
   return (
-    <>
+    <View style={styles.container}>
       <ListHeader style={styles.header} title={<Txt typography="t6" fontWeight="bold" color="neutralMuted">참여자</Txt>} />
       {participants.map((participant) => {
         const isAuthor = participant.uid === authorUid;
@@ -45,11 +45,14 @@ export function TaxiParticipantRows({ participants, authorUid, canRemove, onRemo
           />
         );
       })}
-    </>
+    </View>
   );
 }
 
 const useStyles = createThemedStyles(() => ({
+  container: {
+    paddingBottom: SdsSpacing.x2,
+  },
   header: {
     paddingHorizontal: SdsSpacing.gutter,
   },

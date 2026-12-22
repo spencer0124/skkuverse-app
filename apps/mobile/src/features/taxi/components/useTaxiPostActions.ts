@@ -65,8 +65,6 @@ export function useTaxiPostActions(post: TaxiPost | null) {
   const askDelete = () => setConfirm({ kind: 'delete' });
   const onInquire = () => void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES);
   const menuHandlers: Record<TaxiPostMenuAction, () => void> = {
-    close: onToggleClosed,
-    reopen: onToggleClosed,
     leave: onLeave,
     report: () => openReport(null),
     inquire: onInquire,
@@ -87,6 +85,7 @@ export function useTaxiPostActions(post: TaxiPost | null) {
     closeReport: () => setReportTarget(null),
     onDraftComment: setDraftComment,
     onJoin: () => post && start({ run: () => joinTaxiPost(post.id), action: 'join' }),
+    onToggleClosed,
     onConfirm: () => {
       const target = confirm;
       setConfirm(null);

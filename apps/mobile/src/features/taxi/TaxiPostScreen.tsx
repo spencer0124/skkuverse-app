@@ -2,6 +2,7 @@ import { FlatList, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { TaxiIcon } from 'phosphor-react-native';
 import {
+  Border,
   Button,
   Callout,
   Dialog,
@@ -74,13 +75,15 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
   const commentsShown = access.canComment && vm.commentsStatus === 'ready';
   const header = (
     <View>
-      <TaxiPostInfo post={post} status={vm.postStatus} />
+      <TaxiPostInfo post={post} status={vm.postStatus} onToggleClosed={access.canToggleClosed ? actions.onToggleClosed : undefined} busy={actions.busy} />
+      <Border variant="height16" />
       <TaxiParticipantRows
         participants={post.participants}
         authorUid={post.authorUid}
         canRemove={access.canRemoveParticipants}
         onRemove={actions.askRemove}
       />
+      <Border variant="height16" />
       <View onLayout={onCommentsLayout}>
         <ListHeader
           style={styles.sectionHeader}
@@ -166,7 +169,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   sectionHeader: {
     paddingHorizontal: SdsSpacing.gutter,
-    paddingTop: SdsSpacing.x6,
   },
   commentsNote: {
     paddingHorizontal: SdsSpacing.gutter,

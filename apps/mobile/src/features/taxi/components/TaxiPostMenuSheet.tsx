@@ -4,8 +4,6 @@ import { SdsSpacing } from '@skkuverse/shared';
 import type { TaxiPostMenuAction } from './post-menu.rules';
 
 const MENU_ITEMS = {
-  close: { label: '마감하기', color: 'neutral' },
-  reopen: { label: '다시 열기', color: 'neutral' },
   leave: { label: '나가기', color: 'critical' },
   report: { label: '신고하기', color: 'critical' },
   inquire: { label: '문의하기', color: 'neutral' },

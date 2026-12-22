@@ -1,10 +1,9 @@
 import type { TaxiAccess } from '../taxi.types';
 
-export type TaxiPostMenuAction = 'close' | 'reopen' | 'leave' | 'report' | 'inquire' | 'delete';
+export type TaxiPostMenuAction = 'leave' | 'report' | 'inquire' | 'delete';
 
-export function toPostMenuActions(access: TaxiAccess, closedByAuthor: boolean): TaxiPostMenuAction[] {
+export function toPostMenuActions(access: TaxiAccess): TaxiPostMenuAction[] {
   const actions: TaxiPostMenuAction[] = [];
-  if (access.canToggleClosed) actions.push(closedByAuthor ? 'reopen' : 'close');
   if (access.canLeave) actions.push('leave');
   if (access.canReport) actions.push('report');
   actions.push('inquire');
