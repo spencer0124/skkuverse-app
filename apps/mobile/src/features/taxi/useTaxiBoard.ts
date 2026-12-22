@@ -17,6 +17,7 @@ export function useTaxiBoard(uid: string) {
   const [tab, setTab] = useState<TaxiBoardTab>('find');
   const [filters, setFilters] = useState<TaxiBoardFilters>(NO_BOARD_FILTERS);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const upcoming = useQuery(taxiUpcomingQueryOptions());
   const past = useInfiniteQuery({ ...taxiPastQueryOptions(), enabled: !filters.hidePast });
@@ -47,7 +48,7 @@ export function useTaxiBoard(uid: string) {
     rows,
     now,
     status,
-    refreshing: tab === 'find' ? upcoming.isRefetching && !upcoming.isPending : history.isRefetching && !history.isFetchingNextPage,
+    refreshing,
     loadingMore: nextPage.isFetchingNextPage,
     onTabChange: (value: string) => setTab(value === 'history' ? 'history' : 'find'),
     onToggleHidePast: (hidePast: boolean) => setFilters((prev) => ({ ...prev, hidePast })),
@@ -57,8 +58,9 @@ export function useTaxiBoard(uid: string) {
     openFilterSheet: () => setFilterSheetOpen(true),
     closeFilterSheet: () => setFilterSheetOpen(false),
     onRefresh: () => {
-      if (tab === 'find') void Promise.all([upcoming.refetch(), filters.hidePast ? null : past.refetch()]);
-      else void history.refetch();
+      setRefreshing(true);
+      const refetched = tab === 'find' ? Promise.all([upcoming.refetch(), filters.hidePast ? null : past.refetch()]) : history.refetch();
+      void refetched.finally(() => setRefreshing(false));
     },
     onEndReached: () => {
       if (nextPage.hasNextPage && !nextPage.isFetchingNextPage) void nextPage.fetchNextPage();
