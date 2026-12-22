@@ -90,6 +90,14 @@ describe('isNoteValid', () => {
     expect(isNoteValid('a\nb')).toBe(false);
     expect(isNoteValid(`  ${'a'.repeat(100)}  `)).toBe(true);
   });
+
+  it.each([
+    ['a next line', '\u0085'],
+    ['a vertical tab', '\v'],
+    ['a form feed', '\f'],
+  ])('refuses %s inside the note', (_name, mark) => {
+    expect(isNoteValid(`a${mark}b`)).toBe(false);
+  });
 });
 
 describe('validateDraft', () => {
@@ -129,6 +137,11 @@ describe('validateDraft', () => {
     ['a past departure', draft({ minute: 9 * 60 }), [{ field: 'when', reason: 'depart-in-past' }]],
   ])('refuses %s, naming the field', (_name, input, issues) => {
     expect(validateDraft(input, NOW)).toEqual({ ok: false, issues });
+  });
+
+  it('calls a draft left open past KST midnight past, not too far', () => {
+    const lateDraft = draft({ dateKey: '2026-12-22', minute: 23 * 60 + 50 });
+    expect(validateDraft(lateDraft, kst(12, 23, 0, 5))).toEqual({ ok: false, issues: [{ field: 'when', reason: 'depart-in-past' }] });
   });
 
   it('accepts 40 code points of detail', () => {

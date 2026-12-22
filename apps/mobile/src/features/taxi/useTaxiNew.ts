@@ -39,7 +39,7 @@ export function useTaxiNew() {
     },
     onError: (err) => {
       logHandledError('taxi/create', err);
-      setError(toRefusalMessage(err));
+      setError(toRefusalMessage(err, 'createTaxiPost'));
     },
   });
 

@@ -2,6 +2,7 @@ import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
 import { COMMENT_MAX, MAX_PARTICIPANTS, OTHER_PLACE_GROUP, OTHER_PLACE_LABEL, PLACE_DETAIL_MAX } from './taxi.constants';
 import type {
   TaxiAccess,
+  TaxiCallable,
   TaxiComment,
   TaxiCommentRow,
   TaxiPlace,
@@ -13,8 +14,8 @@ import type {
   TaxiStatusKind,
 } from './taxi.types';
 
-const LINE_BREAK = /[\r\n\u2028\u2029]/;
-const LINE_BREAKS = /[\r\n\u2028\u2029]+/g;
+const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/;
+const LINE_BREAKS = /[\n\v\f\r\u0085\u2028\u2029]+/g;
 
 export function codePointLength(value: string): number {
   return Array.from(value).length;
@@ -35,8 +36,8 @@ export function toSingleLine(value: string): string {
 
 export const OTHER_CHOICE: TaxiPlaceChoice = { group: OTHER_PLACE_GROUP, label: null };
 
-export function toPlaceChoices(served: readonly TaxiServedPlace[]): TaxiPlaceChoice[] {
-  return [...served.map(({ id, label }): TaxiPlaceChoice => ({ group: id, label })), OTHER_CHOICE];
+export function toPlaceChoices(served: readonly TaxiServedPlace[] | undefined): TaxiPlaceChoice[] {
+  return [...(served ?? []).map(({ id, label }): TaxiPlaceChoice => ({ group: id, label })), OTHER_CHOICE];
 }
 
 export function toPlacesStatus(query: { data?: unknown; isError: boolean }): TaxiPlacesStatus {
@@ -193,11 +194,20 @@ export const TAXI_REFUSAL_COPY = {
 
 export type TaxiRefusalReason = keyof typeof TAXI_REFUSAL_COPY;
 
+const REFUSAL_COPY_BY_CALLABLE: { readonly [C in TaxiCallable]?: Partial<Record<TaxiRefusalReason, string>> } = {
+  reportTaxi: { 'bad-note': '자세한 내용은 한 줄, 100자 이내로 적어 주세요' },
+  removeTaxiParticipant: { 'not-participant': '이미 모집에서 나간 사람이에요' },
+};
+
 export const TAXI_GENERIC_FAILURE = '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
 export const TAXI_NETWORK_FAILURE = '인터넷 연결을 확인하고 다시 시도해 주세요';
 export const TAXI_REPORT_RECEIVED = TAXI_REFUSAL_COPY['already-reported'];
 
-const NETWORK_CODES: readonly string[] = ['unavailable', 'deadline-exceeded'];
+const COPY_BY_CODE: ReadonlyMap<string, string> = new Map([
+  ['unavailable', TAXI_NETWORK_FAILURE],
+  ['deadline-exceeded', TAXI_NETWORK_FAILURE],
+  ['unauthenticated', TAXI_REFUSAL_COPY['sign-in required']],
+]);
 const CODE_PREFIX = /^(functions|firestore)\//;
 const MESSAGE_PREFIX = /^\[[^\]]*\]\s*/;
 
@@ -219,12 +229,11 @@ function errorCodeOf(error: unknown): string | null {
   return typeof code === 'string' ? code.replace(CODE_PREFIX, '') : null;
 }
 
-export function toRefusalMessage(error: unknown): string {
+export function toRefusalMessage(error: unknown, callable: TaxiCallable | null): string {
   const reason = refusalReasonOf(error);
-  if (reason !== null) return TAXI_REFUSAL_COPY[reason];
+  if (reason !== null) return (callable === null ? null : REFUSAL_COPY_BY_CALLABLE[callable]?.[reason]) ?? TAXI_REFUSAL_COPY[reason];
   const code = errorCodeOf(error);
-  if (code !== null && NETWORK_CODES.includes(code)) return TAXI_NETWORK_FAILURE;
-  return TAXI_GENERIC_FAILURE;
+  return (code === null ? null : COPY_BY_CODE.get(code)) ?? TAXI_GENERIC_FAILURE;
 }
 
 export function isAlreadyReported(error: unknown): boolean {

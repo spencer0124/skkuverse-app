@@ -50,7 +50,7 @@ const IOS_LOCATION_OVERLAY = {
   circleOutlineWidth: 0,
 };
 
-const LOGO_OFF_SCREEN = { top: -1000, left: -1000 } as const;
+const LOGO_OFF_SCREEN = { bottom: -1000, right: -1000 } as const;
 
 const LAYER_GROUPS = {
   BUILDING: true,
@@ -98,7 +98,7 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
         isShowZoomControls={false}
         isShowScaleBar={false}
         isShowCompass={false}
-        logoAlign="TopLeft"
+        logoAlign="BottomRight"
         // The legal notice and open-source licence are reached from elsewhere in the app (owner, 2026-12-22).
         logoMargin={LOGO_OFF_SCREEN}
         isScrollGesturesEnabled={!scrollLocked}

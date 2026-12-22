@@ -67,6 +67,16 @@ describe('text length', () => {
     expect(hasLineBreak('ab')).toBe(false);
     expect(toSingleLine('a\r\n\nb')).toBe('a b');
   });
+
+  it.each([
+    ['a next line', '\u0085'],
+    ['a vertical tab', '\v'],
+    ['a form feed', '\f'],
+  ])('treats %s as a line break', (_name, mark) => {
+    expect(hasLineBreak(`a${mark}b`)).toBe(true);
+    expect(toSingleLine(`a${mark}b`)).toBe('a b');
+    expect(isPlaceDetailValid(`정${mark}문`)).toBe(false);
+  });
 });
 
 describe('showsTaxiSignIn', () => {
@@ -131,6 +141,10 @@ describe('places', () => {
       { group: 'other', label: null },
     ]);
     expect(choices.at(-1)).toBe(OTHER_CHOICE);
+  });
+
+  it('offers other alone while the list is loading or after it failed', () => {
+    expect(toPlaceChoices(undefined)).toEqual([OTHER_CHOICE]);
   });
 
   it.each([
@@ -315,7 +329,7 @@ describe('refusal copy', () => {
   it.each(CONTRACT_REASONS)('has Korean copy for %s', (reason) => {
     expect(TAXI_REFUSAL_COPY).toHaveProperty([reason]);
     expect(refusalReasonOf({ message: reason })).toBe(reason);
-    expect(toRefusalMessage({ code: 'permission-denied', message: reason })).toMatch(/[가-힣]/);
+    expect(toRefusalMessage({ code: 'permission-denied', message: reason }, null)).toMatch(/[가-힣]/);
   });
 
   it('has no copy the contract does not list', () => {
@@ -327,11 +341,28 @@ describe('refusal copy', () => {
   });
 
   it('shows the generic message for an unknown reason and the network message for a transport failure', () => {
-    expect(toRefusalMessage({ code: 'permission-denied', message: 'a-new-reason' })).toBe(TAXI_GENERIC_FAILURE);
-    expect(toRefusalMessage(new Error('boom'))).toBe(TAXI_GENERIC_FAILURE);
-    expect(toRefusalMessage(null)).toBe(TAXI_GENERIC_FAILURE);
-    expect(toRefusalMessage({ code: 'functions/unavailable', message: 'unavailable' })).toBe(TAXI_NETWORK_FAILURE);
-    expect(toRefusalMessage({ code: 'deadline-exceeded', message: 'x' })).toBe(TAXI_NETWORK_FAILURE);
+    expect(toRefusalMessage({ code: 'permission-denied', message: 'a-new-reason' }, null)).toBe(TAXI_GENERIC_FAILURE);
+    expect(toRefusalMessage(new Error('boom'), null)).toBe(TAXI_GENERIC_FAILURE);
+    expect(toRefusalMessage(null, null)).toBe(TAXI_GENERIC_FAILURE);
+    expect(toRefusalMessage({ code: 'functions/unavailable', message: 'unavailable' }, null)).toBe(TAXI_NETWORK_FAILURE);
+    expect(toRefusalMessage({ code: 'deadline-exceeded', message: 'x' }, null)).toBe(TAXI_NETWORK_FAILURE);
+  });
+
+  it.each([
+    ['reportTaxi', 'bad-note', '자세한 내용은 한 줄, 100자 이내로 적어 주세요'],
+    ['createTaxiPost', 'bad-note', '특이사항은 한 줄, 100자 이내로 적어 주세요'],
+    ['removeTaxiParticipant', 'not-participant', '이미 모집에서 나간 사람이에요'],
+    ['leaveTaxiPost', 'not-participant', '참여 중인 모집이 아니에요'],
+    ['addTaxiComment', 'not-participant', '참여 중인 모집이 아니에요'],
+  ] as const)('words %s refused with %s as %s', (callable, reason, copy) => {
+    expect(toRefusalMessage({ code: 'invalid-argument', message: reason }, callable)).toBe(copy);
+  });
+
+  it.each([
+    ['a bare code', { code: 'unauthenticated', message: 'Unauthenticated' }],
+    ['a prefixed code', { code: 'functions/unauthenticated', message: '[functions/unauthenticated] Unauthenticated' }],
+  ])('asks for sign-in on an unauthenticated failure with %s', (_name, error) => {
+    expect(toRefusalMessage(error, 'joinTaxiPost')).toBe('로그인이 필요해요');
   });
 
   it('knows an already-reported refusal', () => {

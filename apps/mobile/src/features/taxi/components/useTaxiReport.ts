@@ -25,7 +25,7 @@ export function useTaxiReport(target: TaxiReportTarget | null, onDone: (message:
     onError: (err) => {
       if (isAlreadyReported(err)) return done();
       logHandledError('taxi/report', err);
-      onDone(toRefusalMessage(err));
+      onDone(toRefusalMessage(err, 'reportTaxi'));
     },
   });
 

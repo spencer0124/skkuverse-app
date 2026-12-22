@@ -25,17 +25,15 @@ export function TaxiPlacePicker({ label, placeholder, choices, status, selected,
       {status === 'error' ? (
         <ResultSection size="medium" description="장소 목록을 불러오지 못했어요" primaryActionProps={{ children: '다시 시도', onPress: onRetry }} />
       ) : null}
-      {status === 'ready' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
-          <Chip.RadioRoot value={selected?.group ?? ''} onValueChange={onChoice} style={styles.chips}>
-            {choices.map((choice) => (
-              <Chip.RadioItem key={choice.group} value={choice.group}>
-                <Chip.Label>{toChoiceLabel(choice)}</Chip.Label>
-              </Chip.RadioItem>
-            ))}
-          </Chip.RadioRoot>
-        </ScrollView>
-      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+        <Chip.RadioRoot value={selected?.group ?? ''} onValueChange={onChoice} style={styles.chips}>
+          {choices.map((choice) => (
+            <Chip.RadioItem key={choice.group} value={choice.group}>
+              <Chip.Label>{toChoiceLabel(choice)}</Chip.Label>
+            </Chip.RadioItem>
+          ))}
+        </Chip.RadioRoot>
+      </ScrollView>
       <View style={styles.field}>
         <TextField
           variant="box"

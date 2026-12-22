@@ -5,7 +5,7 @@ import { toPlaceChoices, toPlacesStatus } from './taxi.rules';
 
 export function useTaxiPlaces() {
   const query = useQuery(taxiPlacesQueryOptions());
-  const choices = useMemo(() => (query.data ? toPlaceChoices(query.data) : []), [query.data]);
+  const choices = useMemo(() => toPlaceChoices(query.data), [query.data]);
   return {
     choices,
     status: toPlacesStatus(query),
