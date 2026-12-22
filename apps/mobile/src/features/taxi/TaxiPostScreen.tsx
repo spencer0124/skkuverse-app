@@ -16,6 +16,7 @@ import {
   useSemanticColors,
 } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
+import { EnableNotificationsSheet } from '@/features/notifications/EnableNotificationsSheet';
 import { TaxiCommentComposer } from './components/TaxiCommentComposer';
 import { TaxiCommentRow } from './components/TaxiCommentRow';
 import { TaxiParticipantRows } from './components/TaxiParticipantRows';
@@ -26,6 +27,7 @@ import { TaxiSignInGate } from './components/TaxiSignInGate';
 import { useScrollToComments } from './components/useScrollToComments';
 import { useTaxiPostHeaderOptions } from './components/useTaxiPostHeaderOptions';
 import { useTaxiGate } from './useTaxiGate';
+import { useTaxiNotifyPrompt, TAXI_NOTIFY_COPY } from './useTaxiNotifyPrompt';
 import { useTaxiPost } from './useTaxiPost';
 
 interface Props {
@@ -54,6 +56,11 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
   const commentsReady = post !== null && access !== null && (!access.canComment || vm.commentsStatus === 'ready');
   const { listRef, onCommentsLayout } = useScrollToComments(opensAtComments, commentsReady);
   const headerOptions = useTaxiPostHeaderOptions(actions.openMenu);
+  const { sheetRef: notifySheetRef, onDismiss: onNotifyDismiss } = useTaxiNotifyPrompt({
+    postId,
+    isParticipant: access?.canComment ?? false,
+    isPast: vm.postStatus?.isPast ?? true,
+  });
   const asset = <TaxiIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />;
 
   if (post === null || access === null || vm.postStatus === null) {
@@ -154,6 +161,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
       />
       <TaxiPostMenuSheet open={actions.menuOpen} actions={vm.menuActions} onClose={actions.closeMenu} onPick={actions.onMenuPick} />
       <TaxiReportSheet target={actions.reportTarget} onClose={actions.closeReport} onDone={actions.showNotice} />
+      <EnableNotificationsSheet ref={notifySheetRef} copy={TAXI_NOTIFY_COPY} alsoEnableTaxi onDismiss={onNotifyDismiss} />
       <Toast open={actions.notice !== null} text={actions.notice ?? ''} onClose={actions.closeNotice} />
     </View>
   );

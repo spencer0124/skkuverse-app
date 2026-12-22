@@ -144,7 +144,8 @@ export type ViewName =
   | 'station_sheet'
   | 'transit_root'
   | 'taxi_post'
-  | 'taxi_report';
+  | 'taxi_report'
+  | 'taxi_notify_prompt';
 
 export type ItemAction =
   | 'instagram'
