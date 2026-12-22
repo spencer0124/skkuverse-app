@@ -8,7 +8,7 @@ export interface SessionBlocked {
 
 export type SessionRequirement = { uid: string } | SessionBlocked;
 
-export type AuthFlowScope = 'login' | 'notices' | 'onboarding' | 'intro' | 'game';
+export type AuthFlowScope = 'login' | 'notices' | 'onboarding' | 'intro' | 'game' | 'taxi';
 
 export type OnboardingClassification =
   | { kind: 'restored' }
