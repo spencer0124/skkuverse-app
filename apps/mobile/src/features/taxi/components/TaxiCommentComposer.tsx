@@ -16,7 +16,15 @@ export function TaxiCommentComposer({ value, busy, onChange, onSend }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.input}>
-        <TextField variant="box" label="댓글" value={value} onChangeText={(text) => onChange(clampCodePoints(text, COMMENT_MAX))} multiline />
+        <TextField
+          variant="box"
+          focusTone="neutral"
+          accessibilityLabel="댓글"
+          placeholder="댓글을 입력해 주세요"
+          value={value}
+          onChangeText={(text) => onChange(clampCodePoints(text, COMMENT_MAX))}
+          multiline
+        />
       </View>
       <Button tone="brand" size="large" loading={busy} disabled={!isCommentValid(value)} onPress={onSend}>
         등록

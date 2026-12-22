@@ -21,6 +21,7 @@ import {
 } from '../taxi.repository';
 import { isCommentValid, toRefusalMessage } from '../taxi.rules';
 import type { TaxiPost } from '../taxi.types';
+import type { TaxiPostMenuAction } from './post-menu.rules';
 import type { TaxiReportTarget } from './useTaxiReport';
 
 export type TaxiConfirm = { kind: 'remove'; uid: string; tag: string } | { kind: 'delete' };
@@ -38,6 +39,7 @@ export function useTaxiPostActions(post: TaxiPost | null) {
   const [confirm, setConfirm] = useState<TaxiConfirm | null>(null);
   const [draftComment, setDraftComment] = useState('');
   const [reportTarget, setReportTarget] = useState<TaxiReportTarget | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const job = useMutation({
     mutationFn: (next: Job) => next.run(),
@@ -57,6 +59,20 @@ export function useTaxiPostActions(post: TaxiPost | null) {
     if (!job.isPending) job.mutate(next);
   };
 
+  const onToggleClosed = () => post && start({ run: () => setTaxiPostClosed(post.id, !post.closedByAuthor) });
+  const onLeave = () => post && start({ run: () => leaveTaxiPost(post.id), action: 'leave' });
+  const openReport = (commentId: string | null) => post && setReportTarget({ postId: post.id, commentId });
+  const askDelete = () => setConfirm({ kind: 'delete' });
+  const onInquire = () => void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES);
+  const menuHandlers: Record<TaxiPostMenuAction, () => void> = {
+    close: onToggleClosed,
+    reopen: onToggleClosed,
+    leave: onLeave,
+    report: () => openReport(null),
+    inquire: onInquire,
+    delete: askDelete,
+  };
+
   return {
     notice,
     confirm,
@@ -67,13 +83,10 @@ export function useTaxiPostActions(post: TaxiPost | null) {
     showNotice: setNotice,
     dismissConfirm: () => setConfirm(null),
     askRemove: (uid: string, tag: string) => setConfirm({ kind: 'remove', uid, tag }),
-    askDelete: () => setConfirm({ kind: 'delete' }),
-    openReport: (commentId: string | null) => post && setReportTarget({ postId: post.id, commentId }),
+    openReport,
     closeReport: () => setReportTarget(null),
     onDraftComment: setDraftComment,
     onJoin: () => post && start({ run: () => joinTaxiPost(post.id), action: 'join' }),
-    onLeave: () => post && start({ run: () => leaveTaxiPost(post.id), action: 'leave' }),
-    onToggleClosed: () => post && start({ run: () => setTaxiPostClosed(post.id, !post.closedByAuthor) }),
     onConfirm: () => {
       const target = confirm;
       setConfirm(null);
@@ -86,6 +99,9 @@ export function useTaxiPostActions(post: TaxiPost | null) {
       start({ run: () => addTaxiComment(post.id, draftComment.trim()), action: 'comment', done: () => setDraftComment('') });
     },
     onDeleteComment: (commentId: string) => post && start({ run: () => deleteTaxiComment(post.id, commentId) }),
-    onInquire: () => void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES),
+    menuOpen,
+    openMenu: () => setMenuOpen(true),
+    closeMenu: () => setMenuOpen(false),
+    onMenuPick: (action: TaxiPostMenuAction) => menuHandlers[action](),
   };
 }

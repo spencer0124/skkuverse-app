@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { logHandledError } from '@/platform/crashlytics';
 import { useNow } from '@/platform/clock';
+import { toPostMenuActions } from './components/post-menu.rules';
 import { useTaxiPostActions } from './components/useTaxiPostActions';
 import { subscribeTaxiComments, subscribeTaxiPost } from './taxi.repository';
 import { commentTeaser, decideTaxiAccess, decideTaxiStatus, toCommentRows } from './taxi.rules';
@@ -61,6 +62,8 @@ export function useTaxiPost(postId: string, uid: string, opensAtComments: boolea
     now,
     commentRows,
     commentsStatus: isParticipant ? commentsState.kind : ('idle' as const),
+    shownCommentCount: commentRows.filter((row) => row.kind === 'text').length,
+    menuActions: post && access ? toPostMenuActions(access, post.closedByAuthor) : [],
     commentTeaser: post ? commentTeaser(post.commentCount) : '',
     opensAtComments,
     uid,

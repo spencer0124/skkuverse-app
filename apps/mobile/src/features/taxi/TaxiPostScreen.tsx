@@ -6,9 +6,9 @@ import {
   Callout,
   Dialog,
   FixedBottomCTA,
+  ListHeader,
   Loader,
   ResultSection,
-  TextButton,
   Toast,
   Txt,
   createThemedStyles,
@@ -19,9 +19,11 @@ import { TaxiCommentComposer } from './components/TaxiCommentComposer';
 import { TaxiCommentRow } from './components/TaxiCommentRow';
 import { TaxiParticipantRows } from './components/TaxiParticipantRows';
 import { TaxiPostInfo } from './components/TaxiPostInfo';
+import { TaxiPostMenuSheet } from './components/TaxiPostMenuSheet';
 import { TaxiReportSheet } from './components/TaxiReportSheet';
 import { TaxiSignInGate } from './components/TaxiSignInGate';
 import { useScrollToComments } from './components/useScrollToComments';
+import { useTaxiPostHeaderOptions } from './components/useTaxiPostHeaderOptions';
 import { useTaxiGate } from './useTaxiGate';
 import { useTaxiPost } from './useTaxiPost';
 
@@ -50,6 +52,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
   const { post, access, actions } = vm;
   const commentsReady = post !== null && access !== null && (!access.canComment || vm.commentsStatus === 'ready');
   const { listRef, onCommentsLayout } = useScrollToComments(opensAtComments, commentsReady);
+  const headerOptions = useTaxiPostHeaderOptions(actions.openMenu);
   const asset = <TaxiIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />;
 
   if (post === null || access === null || vm.postStatus === null) {
@@ -68,6 +71,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
   }
 
   const confirm = actions.confirm;
+  const commentsShown = access.canComment && vm.commentsStatus === 'ready';
   const header = (
     <View>
       <TaxiPostInfo post={post} status={vm.postStatus} />
@@ -77,40 +81,29 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
         canRemove={access.canRemoveParticipants}
         onRemove={actions.askRemove}
       />
-      <View style={styles.buttons}>
-        {access.canLeave ? (
-          <Button tone="neutral" variant="weak" size="medium" loading={actions.busy} onPress={actions.onLeave}>
-            나가기
-          </Button>
+      <View onLayout={onCommentsLayout}>
+        <ListHeader
+          style={styles.sectionHeader}
+          title={
+            <Txt typography="t6" fontWeight="bold" color="neutralMuted">
+              {commentsShown ? `댓글 ${vm.shownCommentCount}` : '댓글'}
+            </Txt>
+          }
+        />
+        {!access.canComment ? (
+          <View style={styles.commentsNote}>
+            <Callout description={vm.commentTeaser} />
+          </View>
         ) : null}
-        {access.canToggleClosed ? (
-          <Button tone="neutral" variant="weak" size="medium" disabled={actions.busy} onPress={actions.onToggleClosed}>
-            {post.closedByAuthor ? '다시 모집' : '모집 완료'}
-          </Button>
-        ) : null}
-        {access.canDelete ? (
-          <Button tone="critical" variant="weak" size="medium" disabled={actions.busy} onPress={actions.askDelete}>
-            모집 삭제
-          </Button>
-        ) : null}
-      </View>
-      <View style={styles.links}>
-        {access.canReport ? (
-          <TextButton typography="t3" color="neutralSubtle" onPress={() => actions.openReport(null)}>
-            모집 신고
-          </TextButton>
-        ) : null}
-        <TextButton typography="t3" color="neutralSubtle" onPress={actions.onInquire}>
-          문의하기
-        </TextButton>
-      </View>
-      <View onLayout={onCommentsLayout} style={styles.commentsHead}>
-        <Txt typography="t6" fontWeight="bold" color="neutralMuted">
-          댓글
-        </Txt>
-        {!access.canComment ? <Callout description={vm.commentTeaser} /> : null}
         {access.canComment && vm.commentsStatus === 'error' ? (
-          <Callout description="댓글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요" />
+          <View style={styles.commentsNote}>
+            <Callout description="댓글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요" />
+          </View>
+        ) : null}
+        {commentsShown && vm.commentRows.length === 0 ? (
+          <Txt typography="t6" color="neutralSubtle" style={styles.commentsNote}>
+            아직 댓글이 없어요
+          </Txt>
         ) : null}
       </View>
     </View>
@@ -118,7 +111,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: '택시 같이 타기' }} />
+      <Stack.Screen options={headerOptions} />
       <FlatList
         ref={listRef}
         data={access.canComment ? vm.commentRows : []}
@@ -156,6 +149,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
           </Button>
         }
       />
+      <TaxiPostMenuSheet open={actions.menuOpen} actions={vm.menuActions} onClose={actions.closeMenu} onPick={actions.onMenuPick} />
       <TaxiReportSheet target={actions.reportTarget} onClose={actions.closeReport} onDone={actions.showNotice} />
       <Toast open={actions.notice !== null} text={actions.notice ?? ''} onClose={actions.closeNotice} />
     </View>
@@ -170,22 +164,12 @@ const useStyles = createThemedStyles(({ color }) => ({
   content: {
     paddingBottom: SdsSpacing.x16,
   },
-  buttons: {
-    flexDirection: 'row',
-    gap: SdsSpacing.x2,
-    paddingHorizontal: SdsSpacing.gutter,
-    paddingTop: SdsSpacing.x4,
-  },
-  links: {
-    flexDirection: 'row',
-    gap: SdsSpacing.x4,
-    paddingHorizontal: SdsSpacing.gutter,
-    paddingTop: SdsSpacing.x3,
-  },
-  commentsHead: {
-    gap: SdsSpacing.x2,
+  sectionHeader: {
     paddingHorizontal: SdsSpacing.gutter,
     paddingTop: SdsSpacing.x6,
+  },
+  commentsNote: {
+    paddingHorizontal: SdsSpacing.gutter,
     paddingBottom: SdsSpacing.x2,
   },
 }));

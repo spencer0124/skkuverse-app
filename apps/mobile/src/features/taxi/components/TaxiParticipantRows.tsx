@@ -1,4 +1,6 @@
-import { Badge, Button, ListHeader, ListRow, Txt } from '@skkuverse/sds';
+import { View } from 'react-native';
+import { Badge, Button, ListHeader, ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
+import { SdsSpacing } from '@skkuverse/shared';
 import type { TaxiParticipant } from '../taxi.types';
 
 interface Props {
@@ -9,22 +11,30 @@ interface Props {
 }
 
 export function TaxiParticipantRows({ participants, authorUid, canRemove, onRemove }: Props) {
+  const styles = useStyles();
   return (
     <>
-      <ListHeader title={<Txt typography="t6" fontWeight="bold" color="neutralMuted">참여자</Txt>} />
+      <ListHeader style={styles.header} title={<Txt typography="t6" fontWeight="bold" color="neutralMuted">참여자</Txt>} />
       {participants.map((participant) => {
         const isAuthor = participant.uid === authorUid;
         return (
           <ListRow
             key={participant.uid}
+            horizontalPadding={0}
             verticalPadding="xsmall"
+            style={styles.row}
             contents={
-              <ListRow.Texts
-                layout="1RowTypeA"
-                top={participant.tag}
-              />
+              <View style={styles.name}>
+                <Txt typography="t7" color="neutral">
+                  {participant.tag}
+                </Txt>
+                {isAuthor ? (
+                  <Badge size="small" color="brandContrast" backgroundColor="brandWeak">
+                    작성자
+                  </Badge>
+                ) : null}
+              </View>
             }
-            left={isAuthor ? <Badge size="small" color="brandContrast" backgroundColor="brandWeak">작성자</Badge> : undefined}
             right={
               canRemove && !isAuthor ? (
                 <Button tone="neutral" variant="weak" size="xsmall" onPress={() => onRemove(participant.uid, participant.tag)}>
@@ -38,3 +48,17 @@ export function TaxiParticipantRows({ participants, authorUid, canRemove, onRemo
     </>
   );
 }
+
+const useStyles = createThemedStyles(() => ({
+  header: {
+    paddingHorizontal: SdsSpacing.gutter,
+  },
+  row: {
+    paddingHorizontal: SdsSpacing.gutter,
+  },
+  name: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SdsSpacing.x1_5,
+  },
+}));
