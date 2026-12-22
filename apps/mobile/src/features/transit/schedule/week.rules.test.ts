@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DaySchedule, IsoWeekday } from '../transit.types';
+import type { DaySchedule } from '../transit.types';
 import { toInitialDayIndex } from './week.rules';
 
-const day = (date: string, dayOfWeek: IsoWeekday): DaySchedule => ({
+const day = (date: string, dayOfWeek: number): DaySchedule => ({
   date,
   dayOfWeek,
   display: 'schedule',
