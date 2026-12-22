@@ -4,7 +4,7 @@ import { Button, Chip, FixedBottomCTA, TextField, Txt, createThemedStyles } from
 import { SdsSpacing } from '@skkuverse/shared';
 import { TaxiSignInGate } from './components/TaxiSignInGate';
 import { TaxiSpotPicker } from './components/TaxiSpotPicker';
-import { TaxiTimeField } from './components/TaxiTimeField';
+import { TaxiTimeWheel } from './components/TaxiTimeWheel';
 import { TAXI_ROUTES, TAXI_ROUTE_LABELS } from './taxi.constants';
 import { useTaxiGate } from './useTaxiGate';
 import { useTaxiNew } from './useTaxiNew';
@@ -22,13 +22,32 @@ export function TaxiNewScreen() {
   return <TaxiCompose />;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+interface SectionProps {
+  title: string;
+  required?: boolean;
+  counter?: string;
+  children: React.ReactNode;
+}
+
+function Section({ title, required = false, counter, children }: SectionProps) {
   const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Txt typography="t6" fontWeight="bold" color="neutral" style={styles.sectionTitle}>
-        {title}
-      </Txt>
+      <View style={styles.sectionHeader}>
+        <Txt typography="t6" fontWeight="bold" color="neutral" accessibilityLabel={required ? `${title}, 필수` : undefined}>
+          {title}
+          {required ? (
+            <Txt typography="t6" fontWeight="bold" color="critical">
+              *
+            </Txt>
+          ) : null}
+        </Txt>
+        {counter !== undefined ? (
+          <Txt typography="t5" color="neutralSubtle">
+            {counter}
+          </Txt>
+        ) : null}
+      </View>
       {children}
     </View>
   );
@@ -41,8 +60,8 @@ function TaxiCompose() {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '팟 만들기' }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Section title="방향">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={form.canScrollPage}>
+        <Section title="방향" required>
           <Chip.RadioRoot value={draft.route} onValueChange={(value) => form.onRouteChange(TAXI_ROUTES.find((route) => route === value) ?? draft.route)} style={styles.chips}>
             {TAXI_ROUTES.map((route) => (
               <Chip.RadioItem key={route} value={route}>
@@ -51,7 +70,7 @@ function TaxiCompose() {
             ))}
           </Chip.RadioRoot>
         </Section>
-        <Section title="출발 장소">
+        <Section title="출발 장소" required>
           <TaxiSpotPicker
             spots={form.spots}
             status={form.spotsStatus}
@@ -62,7 +81,7 @@ function TaxiCompose() {
             onRetry={form.onRetrySpots}
           />
         </Section>
-        <Section title="날짜">
+        <Section title="날짜" required>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <Chip.RadioRoot value={draft.dateKey} onValueChange={form.onDate} style={styles.chips}>
               {form.dateChoices.map((choice) => (
@@ -73,15 +92,15 @@ function TaxiCompose() {
             </Chip.RadioRoot>
           </ScrollView>
         </Section>
-        <Section title="출발 시각">
-          <TaxiTimeField minute={draft.minute} onChange={form.onMinute} />
+        <Section title="출발 시각" required>
+          <TaxiTimeWheel minute={draft.minute} onChange={form.onMinute} onHoldChange={form.onWheelHold} />
           <Txt typography="t5" color="neutralMuted" style={styles.hint}>
             {form.departSummary}
           </Txt>
         </Section>
-        <Section title="특이사항 (선택)">
+        <Section title="설명(선택)" counter={form.noteCounter}>
           <View style={styles.field}>
-            <TextField variant="box" label="특이사항" value={draft.note} onChangeText={form.onNote} help="한 줄, 100자까지 입력할 수 있어요" />
+            <TextField variant="box" focusTone="neutral" accessibilityLabel="설명" value={draft.note} onChangeText={form.onNote} />
           </View>
         </Section>
         {form.error ? (
@@ -112,7 +131,10 @@ const useStyles = createThemedStyles(({ color }) => ({
   section: {
     gap: SdsSpacing.x3,
   },
-  sectionTitle: {
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: SdsSpacing.gutter,
   },
   chips: {
