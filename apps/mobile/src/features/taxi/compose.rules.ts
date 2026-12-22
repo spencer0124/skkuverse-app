@@ -82,8 +82,8 @@ export function isNoteValid(note: string): boolean {
 }
 
 function whenIssue(draft: TaxiDraft, now: number): TaxiDraftIssue | null {
-  if (!toDateChoices(now).some((choice) => choice.key === draft.dateKey)) return { field: 'when', reason: 'depart-too-far' };
-  return toDepartAt(draft) <= now ? { field: 'when', reason: 'depart-in-past' } : null;
+  if (toDepartAt(draft) <= now) return { field: 'when', reason: 'depart-in-past' };
+  return toDateChoices(now).some((choice) => choice.key === draft.dateKey) ? null : { field: 'when', reason: 'depart-too-far' };
 }
 
 function placeIssue(field: 'from' | 'to', place: TaxiDraftPlace): TaxiDraftIssue | null {

@@ -139,6 +139,11 @@ describe('validateDraft', () => {
     expect(validateDraft(input, NOW)).toEqual({ ok: false, issues });
   });
 
+  it('calls a draft left open past KST midnight past, not too far', () => {
+    const lateDraft = draft({ dateKey: '2026-12-22', minute: 23 * 60 + 50 });
+    expect(validateDraft(lateDraft, kst(12, 23, 0, 5))).toEqual({ ok: false, issues: [{ field: 'when', reason: 'depart-in-past' }] });
+  });
+
   it('accepts 40 code points of detail', () => {
     expect(validateDraft(draft({ from: { choice: OTHER, detail: '🚕'.repeat(40) } }), NOW).ok).toBe(true);
   });
