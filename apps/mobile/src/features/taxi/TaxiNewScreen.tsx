@@ -46,7 +46,7 @@ function TaxiCompose() {
           <Chip.RadioRoot value={draft.route} onValueChange={(value) => form.onRouteChange(TAXI_ROUTES.find((route) => route === value) ?? draft.route)} style={styles.chips}>
             {TAXI_ROUTES.map((route) => (
               <Chip.RadioItem key={route} value={route}>
-                {TAXI_ROUTE_LABELS[route]}
+                <Chip.Label>{TAXI_ROUTE_LABELS[route]}</Chip.Label>
               </Chip.RadioItem>
             ))}
           </Chip.RadioRoot>
@@ -67,7 +67,7 @@ function TaxiCompose() {
             <Chip.RadioRoot value={draft.dateKey} onValueChange={form.onDate} style={styles.chips}>
               {form.dateChoices.map((choice) => (
                 <Chip.RadioItem key={choice.key} value={choice.key}>
-                  {choice.label}
+                  <Chip.Label>{choice.label}</Chip.Label>
                 </Chip.RadioItem>
               ))}
             </Chip.RadioRoot>

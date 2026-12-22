@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import {
@@ -44,6 +45,8 @@ export const chipVariantMap = useChipRecipe.variantMap;
 
 type ChipStyles = RecipeStyles<'root' | 'label' | 'prefixIcon' | 'suffixIcon'>;
 
+type ChipChild = ReactElement | false | null | undefined;
+
 const ChipStylesContext = createContext<ChipStyles | null>(null);
 
 function useChipStyles(part: string): ChipStyles {
@@ -61,7 +64,7 @@ interface ChipPartProps
   size?: ChipSize;
   disabled?: boolean;
   style?: StyleProp<PressableStyle>;
-  children: ReactNode;
+  children: ChipChild | readonly ChipChild[];
 }
 
 interface ChipRootProps extends ChipPartProps {

@@ -36,7 +36,7 @@ export function TaxiReportSheet({ target, onClose, onDone }: Props) {
         <Chip.RadioRoot value={report.reason} onValueChange={report.onReason} style={styles.chips}>
           {TAXI_REPORT_REASONS.map((reason) => (
             <Chip.RadioItem key={reason} value={reason}>
-              {TAXI_REPORT_REASON_LABELS[reason]}
+              <Chip.Label>{TAXI_REPORT_REASON_LABELS[reason]}</Chip.Label>
             </Chip.RadioItem>
           ))}
         </Chip.RadioRoot>
