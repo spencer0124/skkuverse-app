@@ -307,3 +307,117 @@ describe('resolveNotificationTap', () => {
     });
   });
 });
+
+describe('resolveNotificationTap: announcement', () => {
+  const SCHEDULE_LINK = '/bus/schedule?groupId=campus&serviceId=campus-jain&date=2026-12-23';
+
+  const announce = (extra: Record<string, unknown> = {}) =>
+    resolveNotificationTap(
+      { type: 'announcement', actionType: 'route', actionValue: SCHEDULE_LINK, ...extra },
+      NO_GAME_ORIGINS,
+    );
+
+  const routeTo = (actionValue: string) => ({ kind: 'sdui-action', actionType: 'route', actionValue });
+
+  it('opens the schedule the push payload names, as the route the app pushes', () => {
+    expect(announce()).toEqual(routeTo(SCHEDULE_LINK));
+  });
+
+  it('opens the same route whatever order the keys came in', () => {
+    expect(announce({ actionValue: '/bus/schedule?date=2026-12-23&serviceId=campus-jain&groupId=campus' })).toEqual(
+      routeTo(SCHEDULE_LINK),
+    );
+  });
+
+  it('opens a schedule link that names the group alone', () => {
+    expect(announce({ actionValue: '/bus/schedule?groupId=campus' })).toEqual(routeTo('/bus/schedule?groupId=campus'));
+  });
+
+  it('leaves a well-formed service the server may not list for the screen to resolve', () => {
+    expect(announce({ actionValue: '/bus/schedule?groupId=campus&serviceId=campus-retired' })).toEqual(
+      routeTo('/bus/schedule?groupId=campus&serviceId=campus-retired'),
+    );
+  });
+
+  it.each(['/home', '/campus', '/transit', '/map/hssc', '/search'])('opens the allowed path %s', (path) => {
+    expect(announce({ actionValue: path })).toEqual(routeTo(path));
+  });
+
+  it('ignores the mini app and notice fields that ride along', () => {
+    expect(announce({ miniAppId: 'eskara', sourceId: 'cse', articleNo: '5847' })).toEqual(routeTo(SCHEDULE_LINK));
+  });
+
+  it.each([
+    ['a bad serviceId', '/bus/schedule?groupId=campus&serviceId=Campus_Jain&date=2026-12-23', '/bus/schedule?groupId=campus&date=2026-12-23'],
+    ['an empty serviceId', '/bus/schedule?groupId=campus&serviceId=&date=2026-12-23', '/bus/schedule?groupId=campus&date=2026-12-23'],
+    ['a date that does not exist', '/bus/schedule?groupId=campus&serviceId=campus-jain&date=2026-02-30', '/bus/schedule?groupId=campus&serviceId=campus-jain'],
+    ['a date that is not a date', '/bus/schedule?groupId=campus&serviceId=campus-jain&date=tomorrow', '/bus/schedule?groupId=campus&serviceId=campus-jain'],
+    ['an unknown key', `${SCHEDULE_LINK}&extra=1`, SCHEDULE_LINK],
+    ['the entry source key', `${SCHEDULE_LINK}&source=push`, SCHEDULE_LINK],
+    ['a repeated date', `${SCHEDULE_LINK}&date=2026-12-24`, SCHEDULE_LINK],
+    ['a repeated groupId', `${SCHEDULE_LINK}&groupId=other`, SCHEDULE_LINK],
+    ['a stray ampersand', `${SCHEDULE_LINK}&&`, SCHEDULE_LINK],
+    ['a fragment', `${SCHEDULE_LINK}#top`, '/bus/schedule?groupId=campus&serviceId=campus-jain'],
+  ])('still opens the schedule with %s, less that part', (_label, actionValue, expected) => {
+    expect(announce({ actionValue })).toEqual(routeTo(expected));
+  });
+
+  it.each([
+    ['no groupId', '/bus/schedule?serviceId=campus-jain&date=2026-12-23'],
+    ['an empty groupId', '/bus/schedule?groupId=&date=2026-12-23'],
+    ['a groupId that is not a slug', '/bus/schedule?groupId=Campus&date=2026-12-23'],
+    ['a groupId with an encoded slash', '/bus/schedule?groupId=campus%2Fjain'],
+    ['a bad first groupId', '/bus/schedule?groupId=Campus&groupId=campus'],
+    ['no query', '/bus/schedule'],
+    ['an empty query', '/bus/schedule?'],
+  ])('opens the transit tab for %s', (_label, actionValue) => {
+    expect(announce({ actionValue })).toEqual(routeTo('/transit'));
+  });
+
+  it.each([
+    ['a path that is not allowed', '/bus/other?groupId=campus'],
+    ['a longer path', '/bus/schedules?groupId=campus'],
+    ['a route that no list allows', '/settings'],
+    ['a trailing slash', '/bus/schedule/?groupId=campus'],
+    ['a fragment before the query', '/bus/schedule#top?groupId=campus'],
+    ['an https address', 'https://skkuverse.com/bus/schedule?groupId=campus'],
+    ['a mini app feed route, which an announcement has no sender for', '/miniapp-feed/eskara'],
+    ['an allowed path with a query', '/home?x=1'],
+  ])('opens the app with no destination for %s', (_label, actionValue) => {
+    expect(announce({ actionValue })).toBeNull();
+  });
+
+  it.each([
+    ['webview', 'webview', 'https://webview.skkuverse.com/eskara'],
+    ['external', 'external', 'https://eskara.skku.edu'],
+    ['the legacy url spelling', 'url', 'https://eskara.skku.edu'],
+    ['miniapp', 'miniapp', 'eskara-2026/eskara'],
+    ['map', 'map', 'nsc-plaza-a3'],
+    ['content', 'content', '/home'],
+    ['an unknown spelling', 'deeplink', '/home'],
+    ['a route in another case', 'Route', '/home'],
+  ])('opens the app with no destination for an actionType of %s, even with a schedule link', (_label, actionType, actionValue) => {
+    expect(announce({ actionType, actionValue })).toBeNull();
+    expect(announce({ actionType })).toBeNull();
+  });
+
+  it('opens the app with no destination when actionType is missing', () => {
+    expect(resolveNotificationTap({ type: 'announcement', actionValue: SCHEDULE_LINK }, NO_GAME_ORIGINS)).toBeNull();
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+  ])('opens the app with no destination when actionValue is %s', (_label, actionValue) => {
+    expect(resolveNotificationTap({ type: 'announcement', actionType: 'route', actionValue }, NO_GAME_ORIGINS)).toBeNull();
+  });
+
+  it('ignores fields FCM could never have sent as strings', () => {
+    const hostile = {
+      type: 'announcement',
+      actionType: ['route'],
+      actionValue: { value: SCHEDULE_LINK },
+    } as unknown as Parameters<typeof resolveNotificationTap>[0];
+    expect(resolveNotificationTap(hostile, NO_GAME_ORIGINS)).toBeNull();
+  });
+});
