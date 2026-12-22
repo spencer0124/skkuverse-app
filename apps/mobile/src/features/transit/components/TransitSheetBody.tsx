@@ -5,7 +5,7 @@ import { BusIcon } from 'phosphor-react-native';
 import { SdsSpacing, useT } from '@skkuverse/shared';
 import { ResultSection, Sheet, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { useScrollToTopOnRetap } from '@/components/useScrollToTopOnRetap';
-import { PromoCard } from '@/features/promo/PromoCard';
+// import { PromoCard } from '@/features/promo/PromoCard';
 import { TransitSections } from './TransitSections';
 import { TransitSkeleton } from './TransitSkeleton';
 import type { TransitGroup, TransitLayout, TransitRowItem } from '../transit.types';
@@ -53,7 +53,8 @@ export function TransitSheetBody({
           />
         ) : (
           <>
-            <PromoCard slot="transit_top" viewportRef={viewportRef} bottomInset={bottomPadding} />
+            {/* Hidden for now: the sheet's menu grew and has no room (owner, 2026-12-22). Restore by uncommenting. */}
+            {/* <PromoCard slot="transit_top" viewportRef={viewportRef} bottomInset={bottomPadding} /> */}
             <TransitSections sections={data.sections} groups={groups} onOpenRow={onOpenRow} />
           </>
         )}
