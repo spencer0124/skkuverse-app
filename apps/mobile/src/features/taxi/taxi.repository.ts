@@ -16,7 +16,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
-import { readNowOutsideRender } from '@/platform/clock';
+import { readNow } from '@/platform/clock';
 import { HISTORY_PAGE_SIZE, PAST_PAGE_SIZE } from './taxi.constants';
 import { parseTaxiComments, parseTaxiPost, parseTaxiPosts } from './taxi.schema';
 import type { TaxiCallable, TaxiComment, TaxiCreateRequest, TaxiPost, TaxiReportRequest } from './taxi.types';
@@ -130,7 +130,7 @@ const FIRST_PAGE: TaxiPageCursor | null = null;
 export function taxiUpcomingQueryOptions() {
   return queryOptions({
     queryKey: [...TAXI_BOARD_KEY, 'upcoming'],
-    queryFn: () => fetchUpcomingPosts(readNowOutsideRender()),
+    queryFn: () => fetchUpcomingPosts(readNow()),
     staleTime: LIST_STALE_TIME,
   });
 }
@@ -139,7 +139,7 @@ export function taxiPastQueryOptions() {
   return infiniteQueryOptions({
     queryKey: [...TAXI_BOARD_KEY, 'past'],
     initialPageParam: FIRST_PAGE,
-    queryFn: ({ pageParam }) => fetchPastPage(readNowOutsideRender(), pageParam),
+    queryFn: ({ pageParam }) => fetchPastPage(readNow(), pageParam),
     getNextPageParam: (last) => (last.hasMore ? last.cursor : undefined),
     staleTime: LIST_STALE_TIME,
   });

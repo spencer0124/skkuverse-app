@@ -39,7 +39,7 @@ export function useTaxiNotifyPrompt({ postId, isParticipant, isPast }: Input) {
   useEffect(() => {
     if (!shouldPrompt) return;
     useSettingsStore.getState().markSeen('taxiNotifyPrompt');
-    sheetRef.current?.present();
+    sheetRef.current?.present?.();
     openedAt.current = Date.now();
     track('view_open', { view: 'taxi_notify_prompt', item_id: postId, source: 'other' });
   }, [shouldPrompt, postId]);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { track } from '@/platform/analytics';
-import { readNowOutsideRender } from '@/platform/clock';
+import { readNow } from '@/platform/clock';
 import { logHandledError } from '@/platform/crashlytics';
 import {
   toDateChoices,
@@ -23,7 +23,7 @@ export type TaxiPlaceSide = 'from' | 'to';
 export function useTaxiNew() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<TaxiDraft>(() => toDefaultDraft(readNowOutsideRender()));
+  const [draft, setDraft] = useState<TaxiDraft>(() => toDefaultDraft(readNow()));
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<TaxiDraftIssue[]>([]);
   const [isWheelHeld, setWheelHeld] = useState(false);
@@ -56,7 +56,7 @@ export function useTaxiNew() {
 
   return {
     draft,
-    dateChoices: toDateChoices(readNowOutsideRender()),
+    dateChoices: toDateChoices(readNow()),
     noteCounter: `${codePointLength(draft.note)}/${NOTE_MAX}`,
     issueOf,
     error,
@@ -77,7 +77,7 @@ export function useTaxiNew() {
     onNote: (note: string) => edit('note', (prev) => ({ ...prev, note: clampCodePoints(toSingleLine(note), NOTE_MAX) })),
     onSubmit: () => {
       if (create.isPending) return;
-      const check = validateDraft(draft, readNowOutsideRender());
+      const check = validateDraft(draft, readNow());
       setError(null);
       if (!check.ok) {
         setIssues(check.issues);
