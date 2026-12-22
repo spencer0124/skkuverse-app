@@ -108,6 +108,17 @@ describe('resolveScheduleService', () => {
     ).toEqual(['commute-dogok', 'default']);
   });
 
+  it('falls through to the next source when the param names a service the group lacks', () => {
+    expect(
+      ids(resolveScheduleService(services, { param: 'commute-retired', remembered: 'commute-dogok' })),
+    ).toEqual(['commute-dogok', 'remembered']);
+    expect(ids(resolveScheduleService(services, { param: 'commute-retired', defaultId: 'commute-jeongja' }))).toEqual([
+      'commute-jeongja',
+      'default',
+    ]);
+    expect(ids(resolveScheduleService(services, { param: 'commute-retired' }))).toEqual(['commute-jeongja', 'first']);
+  });
+
   it('returns nothing for a group with no services', () => {
     expect(resolveScheduleService([], { defaultId: 'x' })).toBeUndefined();
   });

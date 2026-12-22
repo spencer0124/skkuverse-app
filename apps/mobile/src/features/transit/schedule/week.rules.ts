@@ -76,3 +76,15 @@ export function findWeekAndDayIndex(
   }
   return { weekIndex: 0, dayInWeekIndex: 0 };
 }
+
+export function toInitialDayIndex(
+  days: readonly DaySchedule[],
+  serverSelectedDate: string | undefined,
+  requestedDate: string | undefined,
+): number {
+  for (const date of [requestedDate, serverSelectedDate]) {
+    const index = date ? days.findIndex((d) => d.date === date) : -1;
+    if (index >= 0) return index;
+  }
+  return 0;
+}
