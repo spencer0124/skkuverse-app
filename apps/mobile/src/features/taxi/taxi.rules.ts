@@ -1,5 +1,5 @@
 import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
-import { MAX_PARTICIPANTS } from './taxi.constants';
+import { COMMENT_MAX, MAX_PARTICIPANTS } from './taxi.constants';
 import type {
   TaxiAccess,
   TaxiComment,
@@ -67,6 +67,11 @@ export function decideTaxiAccess(post: TaxiPost, uid: string | null, now: number
     canComment: isParticipant,
     canReport: uid !== null && !isAuthor,
   };
+}
+
+export function isCommentValid(text: string): boolean {
+  const length = codePointLength(text.trim());
+  return length >= 1 && length <= COMMENT_MAX;
 }
 
 export function commentTeaser(commentCount: number): string {
