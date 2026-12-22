@@ -55,7 +55,7 @@ export function isScheduleLink(value: string): boolean {
   return value === SCHEDULE_PATH || value.startsWith(`${SCHEDULE_PATH}?`);
 }
 
-// Parsed by hand: `URL` would normalise a trailing slash, a dot segment or an encoded slug into a pass.
+// WHY: parsed by hand, since `URL` would normalise a trailing slash, a dot segment or an encoded slug into a pass.
 // Keeps only the fields that are valid, so a bad `serviceId` or `date` costs that field and nothing else.
 // `null` is "no usable groupId", which a caller must answer with a screen that needs none.
 export function parseScheduleLink(value: string): ScheduleLink | null {
