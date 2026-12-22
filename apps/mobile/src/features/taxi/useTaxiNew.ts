@@ -16,7 +16,7 @@ import {
 } from './compose.rules';
 import { TAXI_BOARD_KEY, TAXI_HISTORY_KEY, createTaxiPost } from './taxi.repository';
 import { NOTE_MAX, PLACE_TEXT_MAX } from './taxi.constants';
-import { TAXI_REFUSAL_COPY, clampCodePoints, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
+import { TAXI_REFUSAL_COPY, clampCodePoints, codePointLength, formatDepartAt, toRefusalMessage, toSingleLine } from './taxi.rules';
 import type { TaxiRoute, TaxiSpot } from './taxi.types';
 
 export function useTaxiNew() {
@@ -24,6 +24,7 @@ export function useTaxiNew() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<TaxiDraft>(() => toDefaultDraft(readNowOutsideRender()));
   const [error, setError] = useState<string | null>(null);
+  const [isWheelHeld, setWheelHeld] = useState(false);
   const spotsQuery = useQuery(taxiSpotsQueryOptions());
 
   const create = useMutation({
@@ -53,8 +54,10 @@ export function useTaxiNew() {
     spots,
     spotsStatus: spotsQuery.isPending ? ('loading' as const) : spotsQuery.isError ? ('error' as const) : ('ready' as const),
     departSummary: formatDepartAt(toDepartAt(draft)),
+    noteCounter: `${codePointLength(draft.note)}/${NOTE_MAX}`,
     error,
     creating: create.isPending,
+    canScrollPage: !isWheelHeld,
     onRetrySpots: () => void spotsQuery.refetch(),
     onRouteChange: (route: TaxiRoute) => {
       setError(null);
@@ -65,6 +68,7 @@ export function useTaxiNew() {
     onCustomText: (text: string) => edit({ spot: { kind: 'custom', text: clampCodePoints(toSingleLine(text), PLACE_TEXT_MAX) } }),
     onDate: (dateKey: string) => edit({ dateKey }),
     onMinute: (minute: number) => edit({ minute }),
+    onWheelHold: setWheelHeld,
     onNote: (note: string) => edit({ note: clampCodePoints(toSingleLine(note), NOTE_MAX) }),
     onSubmit: () => {
       if (create.isPending) return;
