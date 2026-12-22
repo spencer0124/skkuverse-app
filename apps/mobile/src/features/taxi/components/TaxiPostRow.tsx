@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
-import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
-import { ListRow, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
+import { SdsSpacing } from '@skkuverse/shared';
+import { ListRow, Txt, createThemedStyles } from '@skkuverse/sds';
 import { TAXI_STATUS_LABELS } from '../taxi.constants';
-import { decideStatusKind, decideTaxiStatus, formatDepartAt, toHeadcount, toPlaceText } from '../taxi.rules';
+import { decideStatusKind, decideTaxiStatus, formatDepartAt, toPlaceText } from '../taxi.rules';
 import type { TaxiPost } from '../taxi.types';
+import { TaxiSeatGrid } from './TaxiSeatGrid';
 
 interface Props {
   post: TaxiPost;
@@ -15,8 +16,8 @@ interface Props {
 export function TaxiPostRow({ post, now, onPress }: Props) {
   const styles = useStyles();
   const kind = decideStatusKind(decideTaxiStatus(post, now));
-  const status = { recruiting: toHeadcount(post), complete: TAXI_STATUS_LABELS.complete, past: null }[kind];
-  const meta = [post.authorTag, formatDepartAt(post.departAt), status].filter((item) => item !== null && item !== '');
+  const departAt = formatDepartAt(post.departAt);
+  const meta = kind === 'complete' ? [departAt, TAXI_STATUS_LABELS.complete] : [departAt];
   return (
     <ListRow
       card
@@ -24,11 +25,7 @@ export function TaxiPostRow({ post, now, onPress }: Props) {
       accessibilityRole="button"
       style={styles.row}
       containerStyle={styles.container}
-      right={
-        <View style={styles.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Tossface size={THUMB_EMOJI_SIZE}>🚕</Tossface>
-        </View>
-      }
+      right={<TaxiSeatGrid participantCount={post.participantUids.length} muted={kind === 'past'} />}
       contents={
         <View>
           <Txt
@@ -60,14 +57,14 @@ export function TaxiPostRow({ post, now, onPress }: Props) {
               </Fragment>
             ))}
           </View>
+          <Txt typography="t3" color="neutralSubtle" numberOfLines={1}>
+            {post.authorTag}
+          </Txt>
         </View>
       }
     />
   );
 }
-
-const THUMB_SIZE = 72;
-const THUMB_EMOJI_SIZE = 32;
 
 const useStyles = createThemedStyles(({ color }) => ({
   row: {
@@ -75,15 +72,6 @@ const useStyles = createThemedStyles(({ color }) => ({
   },
   container: {
     paddingVertical: SdsSpacing.x3,
-  },
-  thumb: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    marginLeft: SdsSpacing.x2,
-    borderRadius: SdsRadius.r3,
-    backgroundColor: color.bg.neutralWeak,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   metaRow: {
     flexDirection: 'row',
