@@ -1,24 +1,23 @@
 import { View } from 'react-native';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
-import { MAX_PARTICIPANTS, TAXI_ROUTE_LABELS } from '../taxi.constants';
-import { formatDepartAt } from '../taxi.rules';
+import { decideStatusKind, formatDepartAt, toHeadcount, toPlaceText } from '../taxi.rules';
 import type { TaxiPost, TaxiStatus } from '../taxi.types';
-import { TaxiStatusBadges } from './TaxiStatusBadges';
+import { TaxiStatusBadge } from './TaxiStatusBadge';
 
 export function TaxiPostInfo({ post, status }: { post: TaxiPost; status: TaxiStatus }) {
   const styles = useStyles();
   return (
     <View style={styles.container}>
-      <TaxiStatusBadges status={status} />
+      <TaxiStatusBadge kind={decideStatusKind(status)} />
       <Txt typography="t10" fontWeight="bold" color="neutral">
-        {TAXI_ROUTE_LABELS[post.route]}
+        {`${toPlaceText(post.from)} → ${toPlaceText(post.to)}`}
       </Txt>
       <Txt typography="t7" fontWeight="medium" color="neutral">
         {formatDepartAt(post.departAt)}
       </Txt>
       <Txt typography="t6" color="neutralMuted">
-        {`${post.place.label} · ${post.participantUids.length}/${MAX_PARTICIPANTS}명`}
+        {toHeadcount(post)}
       </Txt>
       {post.note !== '' ? (
         <Txt typography="t6" color="neutralMuted">

@@ -2,7 +2,16 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useNow } from '@/platform/clock';
-import { NO_BOARD_FILTERS, hasActiveFilter, toBoardRows, toFilterOptions, toHistoryRows } from './board.rules';
+import {
+  NO_BOARD_FILTERS,
+  toBoardRows,
+  toDateOptions,
+  toFilterLabels,
+  toFilterSheet,
+  toHistoryRows,
+  withFilterPick,
+  type TaxiFilterKey,
+} from './board.rules';
 import { taxiHistoryQueryOptions, taxiPastQueryOptions, taxiUpcomingQueryOptions } from './taxi.repository';
 import type { TaxiBoardFilters, TaxiPost } from './taxi.types';
 
@@ -16,7 +25,7 @@ export function useTaxiBoard(uid: string) {
   const now = useNow(CLOCK_EVERY_MS);
   const [tab, setTab] = useState<TaxiBoardTab>('find');
   const [filters, setFilters] = useState<TaxiBoardFilters>(NO_BOARD_FILTERS);
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [openFilter, setOpenFilter] = useState<TaxiFilterKey | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const upcoming = useQuery(taxiUpcomingQueryOptions());
@@ -33,7 +42,7 @@ export function useTaxiBoard(uid: string) {
     () => (tab === 'find' ? toBoardRows(findPosts, filters, now) : toHistoryRows(historyPosts, now)),
     [tab, findPosts, historyPosts, filters, now],
   );
-  const filterOptions = useMemo(() => toFilterOptions(findPosts, filters.route), [findPosts, filters.route]);
+  const dateOptions = useMemo(() => toDateOptions(findPosts), [findPosts]);
 
   const active = tab === 'find' ? { first: upcoming.isPending, failed: upcoming.isError } : { first: history.isPending, failed: history.isError };
   const status: TaxiBoardStatus = active.failed ? 'error' : active.first ? 'loading' : 'ready';
@@ -42,9 +51,8 @@ export function useTaxiBoard(uid: string) {
   return {
     tab,
     filters,
-    filterSheetOpen,
-    filterActive: hasActiveFilter(filters),
-    filterOptions,
+    filterLabels: toFilterLabels(filters),
+    filterSheet: openFilter === null ? null : toFilterSheet(openFilter, filters, dateOptions),
     rows,
     now,
     status,
@@ -53,10 +61,12 @@ export function useTaxiBoard(uid: string) {
     onTabChange: (value: string) => setTab(value === 'history' ? 'history' : 'find'),
     onToggleHidePast: (hidePast: boolean) => setFilters((prev) => ({ ...prev, hidePast })),
     onToggleRecruitingOnly: (recruitingOnly: boolean) => setFilters((prev) => ({ ...prev, recruitingOnly })),
-    onFiltersChange: (next: Partial<TaxiBoardFilters>) => setFilters((prev) => ({ ...prev, ...next })),
-    onFiltersReset: () => setFilters((prev) => ({ ...NO_BOARD_FILTERS, hidePast: prev.hidePast, recruitingOnly: prev.recruitingOnly })),
-    openFilterSheet: () => setFilterSheetOpen(true),
-    closeFilterSheet: () => setFilterSheetOpen(false),
+    openFilterSheet: (key: TaxiFilterKey) => setOpenFilter(key),
+    closeFilterSheet: () => setOpenFilter(null),
+    onFilterPick: (value: string | null) => {
+      if (openFilter !== null) setFilters((prev) => withFilterPick(prev, openFilter, value));
+      setOpenFilter(null);
+    },
     onRefresh: () => {
       setRefreshing(true);
       const refetched = tab === 'find' ? Promise.all([upcoming.refetch(), filters.hidePast ? null : past.refetch()]) : history.refetch();
