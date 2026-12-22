@@ -57,4 +57,9 @@ describe('resolveNotificationChannel', () => {
     assert.equal(resolveNotificationChannel({ type: 'notice', category: 3 }), NotificationChannelId.GENERAL);
     assert.equal(resolveNotificationChannel(undefined), NotificationChannelId.GENERAL);
   });
+
+  test('an announcement takes no notice channel, whatever its category', () => {
+    assert.equal(resolveNotificationChannel({ type: 'announcement' }), null);
+    assert.equal(resolveNotificationChannel({ type: 'announcement', category: '학사' }), null);
+  });
 });

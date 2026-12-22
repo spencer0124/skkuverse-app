@@ -47,7 +47,8 @@ const TAXI_CHANNELS: ReadonlyMap<string, string> = new Map([
 
 export function resolveNotificationChannel(
   data: Record<string, unknown> | undefined,
-): string {
+): string | null {
+  if (data?.type === 'announcement') return null;
   if (data?.type === 'miniapp') return NotificationChannelId.MINIAPP;
   const taxiChannel = typeof data?.type === 'string' ? TAXI_CHANNELS.get(data.type) : undefined;
   if (taxiChannel) return taxiChannel;
