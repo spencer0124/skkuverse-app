@@ -84,6 +84,13 @@ describe('resolveScreenName', () => {
     assert.equal(resolveScreenName('/map/building/3/calendar', {}), 'building_calendar');
   });
 
+  test('the taxi board and the write form are named, and a post is one screen whatever its id', () => {
+    assert.equal(resolveScreenName('/taxi', {}), 'taxi_board');
+    assert.equal(resolveScreenName('/taxi/new', {}), 'taxi_new');
+    assert.equal(resolveScreenName('/taxi/Zk3fQ9aB', {}), 'taxi_post');
+    assert.equal(resolveScreenName('/taxi/Zk3fQ9aB/extra', {}), null);
+  });
+
   test('a game is named from its id', () => {
     assert.equal(resolveScreenName('/games/new-game', {}), 'game_new_game');
     assert.equal(resolveScreenName('/games/new-game/leaderboard', {}), 'game_new_game_leaderboard');

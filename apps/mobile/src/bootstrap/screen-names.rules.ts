@@ -13,6 +13,8 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   '/bus/realtime': 'bus_realtime_screen',
   '/bus/schedule': 'bus_schedule_screen',
   '/subway': 'subway_arrivals',
+  '/taxi': 'taxi_board',
+  '/taxi/new': 'taxi_new',
   '/meals': 'meals',
   '/map/hssc': 'map_hssc_screen',
   '/map/hssc-credit': 'map_hssc_credit_screen',
@@ -81,6 +83,7 @@ export function resolveScreenName(pathname: string, params: Params): string | nu
     if (segments.length === 3 && segments[2] === 'leaderboard') return `game_${game}_leaderboard`;
   }
   if (segments[0] === 'routes' && segments.length === 2) return 'campus_route';
+  if (segments[0] === 'taxi' && segments.length === 2 && segments[1] !== 'new') return 'taxi_post';
   if (segments[0] === 'map' && segments[1] === 'building' && segments.length === 4 && segments[3] === 'calendar') {
     return 'building_calendar';
   }
