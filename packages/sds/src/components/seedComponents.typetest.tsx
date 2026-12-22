@@ -39,6 +39,12 @@ export function SeedComponentTypeTests() {
       <Chip.RadioItem>
         <Chip.Label>label</Chip.Label>
       </Chip.RadioItem>
+      {/* @ts-expect-error */}
+      <Chip.Toggle checked>label</Chip.Toggle>
+      {/* @ts-expect-error */}
+      <Chip.RadioItem value="a">{`${1}`}</Chip.RadioItem>
+      {/* @ts-expect-error */}
+      <Chip.Button onPress={noop}><Chip.PrefixIcon>{null}</Chip.PrefixIcon>label</Chip.Button>
 
       <Callout tone="critical" description="text" />
       {/* @ts-expect-error */}

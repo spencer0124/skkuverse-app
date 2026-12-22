@@ -24,10 +24,12 @@ function Group({ title, value, onValueChange, items }: { title: string; value: s
         {title}
       </Txt>
       <Chip.RadioRoot value={value} onValueChange={onValueChange} style={styles.chips}>
-        <Chip.RadioItem value={ANY}>전체</Chip.RadioItem>
+        <Chip.RadioItem value={ANY}>
+          <Chip.Label>전체</Chip.Label>
+        </Chip.RadioItem>
         {items.map((item) => (
           <Chip.RadioItem key={item.value} value={item.value}>
-            {item.label}
+            <Chip.Label>{item.label}</Chip.Label>
           </Chip.RadioItem>
         ))}
       </Chip.RadioRoot>

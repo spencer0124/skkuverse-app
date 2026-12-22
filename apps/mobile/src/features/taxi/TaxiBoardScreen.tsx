@@ -33,13 +33,13 @@ function TaxiBoard({ uid }: { uid: string }) {
       {isFind ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
           <Chip.Toggle checked={board.filters.hidePast} onCheckedChange={board.onToggleHidePast}>
-            지난 팟 숨기기
+            <Chip.Label>지난 팟 숨기기</Chip.Label>
           </Chip.Toggle>
           <Chip.Toggle checked={board.filters.recruitingOnly} onCheckedChange={board.onToggleRecruitingOnly}>
-            모집중만
+            <Chip.Label>모집중만</Chip.Label>
           </Chip.Toggle>
           <Chip.Toggle checked={board.filterActive} onCheckedChange={board.openFilterSheet}>
-            방향·날짜·장소
+            <Chip.Label>방향·날짜·장소</Chip.Label>
           </Chip.Toggle>
         </ScrollView>
       ) : null}

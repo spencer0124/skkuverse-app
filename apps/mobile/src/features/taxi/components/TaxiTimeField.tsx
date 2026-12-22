@@ -24,7 +24,7 @@ export function TaxiTimeField({ label, minute, onChange }: Props) {
         <Chip.RadioRoot value={String(hour)} onValueChange={(value) => onChange(Number(value) * 60 + minuteOfHour)} style={styles.chips}>
           {HOURS.map((h) => (
             <Chip.RadioItem key={h} value={String(h)}>
-              {`${h}시`}
+              <Chip.Label>{`${h}시`}</Chip.Label>
             </Chip.RadioItem>
           ))}
         </Chip.RadioRoot>
@@ -32,7 +32,7 @@ export function TaxiTimeField({ label, minute, onChange }: Props) {
       <Chip.RadioRoot value={String(minuteOfHour)} onValueChange={(value) => onChange(hour * 60 + Number(value))} style={styles.chips}>
         {MINUTES.map((m) => (
           <Chip.RadioItem key={m} value={String(m)}>
-            {`${m}분`}
+            <Chip.Label>{`${m}분`}</Chip.Label>
           </Chip.RadioItem>
         ))}
       </Chip.RadioRoot>

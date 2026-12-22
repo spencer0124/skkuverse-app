@@ -37,10 +37,12 @@ export function TaxiSpotPicker({ spots, status, selected, onPick, onCustom, onCu
       <Chip.RadioRoot value={value} onValueChange={handleChange} style={styles.chips}>
         {spots.map((spot) => (
           <Chip.RadioItem key={spot.id} value={spot.id}>
-            {spot.label}
+            <Chip.Label>{spot.label}</Chip.Label>
           </Chip.RadioItem>
         ))}
-        <Chip.RadioItem value={CUSTOM}>직접 입력</Chip.RadioItem>
+        <Chip.RadioItem value={CUSTOM}>
+          <Chip.Label>직접 입력</Chip.Label>
+        </Chip.RadioItem>
       </Chip.RadioRoot>
       {selected?.kind === 'custom' ? (
         <TextField variant="box" label="출발 장소" value={selected.text} onChangeText={onCustomText} help="40자까지 입력할 수 있어요" />
