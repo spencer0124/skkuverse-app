@@ -4,6 +4,7 @@ import { MapTrifoldIcon } from 'phosphor-react-native';
 import { SdsSpacing, useT } from '@skkuverse/shared';
 import { ResultSection, Skeleton, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { OptionCard } from './components/OptionCard';
+import { ShuttleHintCard } from './components/ShuttleHintCard';
 import { useScrollRestore } from './components/useScrollRestore';
 import { useRouteDetail } from './useRouteDetail';
 
@@ -26,6 +27,7 @@ export function RouteDetailScreen({ routeId, source }: { routeId: string | undef
       onContentSizeChange={onContentSizeChange}
     >
       <Stack.Screen options={{ title: vm.status === 'ready' ? vm.title : '' }} />
+      {vm.shuttleHint ? <ShuttleHintCard onPress={vm.onShuttleHintPress} /> : null}
       {vm.status === 'ready' ? (
         vm.options.map((option, i) => (
           // WHY: by position; an option id is the server's and is never read here.

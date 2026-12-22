@@ -3,7 +3,7 @@
  * the scroll offset it restores, and the key a shown ride is kept under.
  */
 import { describe, expect, it } from 'vitest';
-import { decideScrollRestore, rideKey } from './route-view.rules';
+import { decideScrollRestore, rideKey, showsShuttleHint } from './route-view.rules';
 
 describe('decideScrollRestore', () => {
   it('scrolls to the offset once the content is tall enough to show it', () => {
@@ -50,5 +50,25 @@ describe('rideKey', () => {
 
     expect(new Set(after)).toStrictEqual(new Set(before));
     expect(rideKey('fast', 1)).not.toBe(rideKey('cheap', 1));
+  });
+});
+
+describe('showsShuttleHint', () => {
+  it('shows on the nsc-to-hssc route to a rider reading Korean', () => {
+    expect(showsShuttleHint('nsc-to-hssc', 'ko')).toBe(true);
+  });
+
+  it('stays off every other route, and while the route is unknown', () => {
+    expect(['hssc-to-nsc', 'nsc-to-hssc-2', '', undefined].map((routeId) => showsShuttleHint(routeId, 'ko'))).toStrictEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('stays off where the hard-coded Korean copy would not be the rider language', () => {
+    expect(showsShuttleHint('nsc-to-hssc', 'en')).toBe(false);
+    expect(showsShuttleHint('nsc-to-hssc', 'zh')).toBe(false);
   });
 });

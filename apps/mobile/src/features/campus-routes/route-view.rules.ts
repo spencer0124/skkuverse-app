@@ -1,3 +1,6 @@
+import type { AppLanguage } from '@skkuverse/shared';
+import { CAMPUS_ROUTE_IDS } from './campus-routes.constants';
+
 export interface ScrollRestoreInput {
   pending: number;
   contentHeight: number;
@@ -20,4 +23,8 @@ export function decideScrollRestore({ pending, contentHeight, viewportHeight, se
 
 export function rideKey(optionId: string, index: number): string {
   return `${optionId}:${index}`;
+}
+
+export function showsShuttleHint(routeId: string | undefined, lang: AppLanguage): boolean {
+  return routeId === CAMPUS_ROUTE_IDS.nsc && lang === 'ko';
 }
