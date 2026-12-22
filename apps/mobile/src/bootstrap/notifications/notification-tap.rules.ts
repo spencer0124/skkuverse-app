@@ -10,7 +10,13 @@ import {
 } from '@skkuverse/shared';
 import { isGameId } from '@/features/games/games.constants';
 import { toFeedRoute } from '@/features/web/feed/feed.constants';
-import { ALLOWED_PATHS, CHIP_ID_RE } from '../deep-links/deep-links.rules';
+import {
+  ALLOWED_PATHS,
+  CHIP_ID_RE,
+  isScheduleLink,
+  parseScheduleLink,
+  toScheduleRoute,
+} from '../deep-links/deep-links.rules';
 
 export interface NotificationTapData {
   type?: string;
@@ -32,6 +38,8 @@ export type NotificationTap =
   | null;
 
 const MAP_ROUTE = '/campus';
+
+const TRANSIT_ROUTE = '/transit';
 
 function mapTapOf(data: NotificationTapData): NotificationTap {
   const chip = asNonEmptyString(data.chipId);
@@ -98,6 +106,19 @@ export function resolveNotificationTap(
       }
 
       return id ? { kind: 'miniapp', id } : null;
+    }
+
+    case 'announcement': {
+      const actionValue = asNonEmptyString(data.actionValue);
+      if (asNavigable(data.actionType) !== 'route' || !actionValue) return null;
+      if (isScheduleLink(actionValue)) {
+        const schedule = parseScheduleLink(actionValue);
+        const route = schedule ? toScheduleRoute(schedule) : TRANSIT_ROUTE;
+        return { kind: 'sdui-action', actionType: 'route', actionValue: route };
+      }
+      return isAcceptableValue('route', actionValue, null, gameOrigins)
+        ? { kind: 'sdui-action', actionType: 'route', actionValue }
+        : null;
     }
 
     default:

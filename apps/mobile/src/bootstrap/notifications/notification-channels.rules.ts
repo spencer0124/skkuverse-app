@@ -34,7 +34,8 @@ export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
 
 export function resolveNotificationChannel(
   data: Record<string, unknown> | undefined,
-): string {
+): string | null {
+  if (data?.type === 'announcement') return null;
   if (data?.type === 'miniapp') return NotificationChannelId.MINIAPP;
   return mapCategoryToChannel(
     typeof data?.category === 'string' ? data.category : undefined,

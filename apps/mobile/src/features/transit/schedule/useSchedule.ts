@@ -22,16 +22,27 @@ import { useRememberedService } from './components/useRememberedService';
 import { toDayView } from './day-view.rules';
 import { getNextBus } from './schedule.rules';
 import type { OnStationPress, ScheduleSection } from './schedule.types';
-import { groupDaysByWeek, findWeekAndDayIndex } from './week.rules';
+import { groupDaysByWeek, findWeekAndDayIndex, toInitialDayIndex } from './week.rules';
 import { resolveScheduleService } from './schedule-config.rules';
 import { useBusConfig } from '../useBusConfig';
 import { toInfoUrl } from '../transit.rules';
 
-export function useSchedule(groupId: string, serviceParam: string | undefined, source: string | undefined) {
+export function useSchedule(
+  groupId: string,
+  serviceParam: string | undefined,
+  dateParam: string | undefined,
+  source: string | undefined,
+) {
   const router = useRouter();
   const { t, tpl } = useT();
-  const { data: config, isLoading: configLoading, isError: configError } = useBusConfig(groupId);
-  useTransitLoadError('bus_config', groupId, configError && !config);
+  const {
+    data: config,
+    isLoading: configLoading,
+    isError: configError,
+    refetch: refetchConfig,
+  } = useBusConfig(groupId);
+  const configFailed = configError && !config;
+  const configLoad = useTransitLoadError('bus_config', groupId, configFailed, refetchConfig);
 
   const isSchedule = config?.screenType === 'schedule';
   const screenConfig = isSchedule ? config.screen : undefined;
@@ -130,16 +141,14 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   const syncKey = [
     currentService?.endpoint ?? '',
     serverSelectedDate ?? '',
+    dateParam ?? '',
     scheduleDays?.map((d) => d.date).join(',') ?? '',
   ].join('|');
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
   if (syncedKey !== syncKey) {
     setSyncedKey(syncKey);
     if (scheduleDays?.length && weeks.length > 0) {
-      const serverIndex = serverSelectedDate
-        ? scheduleDays.findIndex((d) => d.date === serverSelectedDate)
-        : 0;
-      const flatIndex = serverIndex >= 0 ? serverIndex : 0;
+      const flatIndex = toInitialDayIndex(scheduleDays, serverSelectedDate, dateParam);
       const { weekIndex, dayInWeekIndex } = findWeekAndDayIndex(weeks, flatIndex);
       setCurrentWeekIndex(weekIndex);
       setSelectedDayInWeekIndex(dayInWeekIndex);
@@ -170,6 +179,8 @@ export function useSchedule(groupId: string, serviceParam: string | undefined, s
   return {
     config,
     configLoading,
+    configFailed,
+    configLoad,
     screenConfig,
     infoUrl,
     handleInfoPress,
