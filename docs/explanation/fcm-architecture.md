@@ -80,7 +80,8 @@ with no destination, so a push cannot reach an arbitrary route.
 A sent push cannot be corrected, so a bad part of a schedule link costs that part and never the tap.
 `parseScheduleLink` (`apps/mobile/src/bootstrap/deep-links/deep-links.rules.ts`) reads the first value
 of each key and keeps `serviceId` and `date` only when they are valid. It drops unknown keys. A link
-with no usable `groupId` opens the transit tab. The schedule screen then picks the service through
+with no well-formed `groupId` opens the transit tab. A well-formed `groupId` the server does not know
+opens the schedule screen on its load error, with a retry, as any failed config load does. The schedule screen then picks the service through
 `resolveScheduleService`, and the day through `toInitialDayIndex`, which fall back to the remembered or
 default service and to the server's selected day. A build from before this type opens the app and goes
 nowhere, because its resolver returns no destination for an unknown `type`.

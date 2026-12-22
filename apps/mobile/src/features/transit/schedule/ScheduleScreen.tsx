@@ -48,6 +48,8 @@ export function ScheduleScreen({
   const {
     config,
     configLoading,
+    configFailed,
+    configLoad,
     screenConfig,
     infoUrl,
     handleInfoPress,
@@ -110,7 +112,7 @@ export function ScheduleScreen({
     return (
       <View style={styles.container}>
         <Stack.Screen options={{ title: '' }} />
-        <ScheduleSkeleton />
+        {configFailed ? <ErrorCard onRetry={configLoad.onRetry} /> : <ScheduleSkeleton />}
       </View>
     );
   }
