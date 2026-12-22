@@ -1,12 +1,12 @@
 import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { TaxiIcon } from 'phosphor-react-native';
-import { Border, Button, Chip, FixedBottomCTA, Loader, ResultSection, Tab, TextButton, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
+import { Border, Button, Chip, FixedBottomCTA, Loader, ResultSection, Tab, TextButton, Tossface, createThemedStyles, useSemanticColors } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 import { TaxiFilterSheet } from './components/TaxiFilterSheet';
 import { TaxiPostList } from './components/TaxiPostList';
 import { TaxiSignInGate } from './components/TaxiSignInGate';
-import type { TaxiFilterKey } from './board.rules';
+import { toEmptyState, type TaxiFilterKey } from './board.rules';
 import { useTaxiBoard } from './useTaxiBoard';
 import { useTaxiGate } from './useTaxiGate';
 
@@ -30,19 +30,12 @@ function TaxiBoard({ uid }: { uid: string }) {
   const color = useSemanticColors();
   const board = useTaxiBoard(uid);
   const isFind = board.tab === 'find';
+  const emptyState = toEmptyState(board.tab, board.filters);
 
   const header = isFind ? (
     <View>
       <View style={styles.filters}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <Chip.Toggle size="small" checked={board.filters.hidePast} onCheckedChange={board.onToggleHidePast}>
-            <Chip.Label>지난 모집 숨기기</Chip.Label>
-          </Chip.Toggle>
-          <Chip.Toggle size="small" checked={board.filters.recruitingOnly} onCheckedChange={board.onToggleRecruitingOnly}>
-            <Chip.Label>모집중만</Chip.Label>
-          </Chip.Toggle>
-        </ScrollView>
-        <View style={styles.dropdownRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dropdownRow}>
           {FILTER_KEYS.map((key) => (
             <TextButton
               key={key}
@@ -54,7 +47,16 @@ function TaxiBoard({ uid }: { uid: string }) {
               {board.filterLabels[key].text}
             </TextButton>
           ))}
-        </View>
+        </ScrollView>
+        <Chip.Toggle
+          size="small"
+          variant="outlineWeak"
+          checked={board.filters.recruitingOnly}
+          onCheckedChange={board.onToggleRecruitingOnly}
+          style={styles.toggle}
+        >
+          <Chip.Label>모집중만</Chip.Label>
+        </Chip.Toggle>
       </View>
       <Border />
     </View>
@@ -73,8 +75,10 @@ function TaxiBoard({ uid }: { uid: string }) {
       />
     ) : (
       <ResultSection
-        asset={<TaxiIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
-        title={isFind ? '조건에 맞는 모집이 없어요' : '참여한 모집이 없어요'}
+        asset={<Tossface size={SdsSpacing.x14} accessible={false}>🚕</Tossface>}
+        title={emptyState.title}
+        description={emptyState.description}
+        secondaryActionProps={emptyState.resetsFilters ? { children: '전체 보기', onPress: board.onResetFilters } : undefined}
       />
     );
 
@@ -82,8 +86,8 @@ function TaxiBoard({ uid }: { uid: string }) {
     <View style={styles.container}>
       <Stack.Screen options={{ title: '택시 같이 타기' }} />
       <Tab value={board.tab} onChange={board.onTabChange}>
-        <Tab.Item value="find">모집 찾기</Tab.Item>
-        <Tab.Item value="history">이용 내역</Tab.Item>
+        <Tab.Item value="find">택시 찾기</Tab.Item>
+        <Tab.Item value="history">내 택시</Tab.Item>
       </Tab>
       <TaxiPostList
         rows={board.status === 'ready' ? board.rows : []}
@@ -118,16 +122,17 @@ const useStyles = createThemedStyles(({ color }) => ({
     backgroundColor: color.bg.layerDefault,
   },
   filters: {
-    gap: SdsSpacing.x2,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingVertical: SdsSpacing.x3,
   },
-  chipRow: {
-    gap: SdsSpacing.x2,
-    paddingHorizontal: SdsSpacing.gutter,
-  },
   dropdownRow: {
-    flexDirection: 'row',
+    alignItems: 'center',
     gap: SdsSpacing.x4,
-    paddingHorizontal: SdsSpacing.gutter,
+    paddingLeft: SdsSpacing.gutter,
+    paddingRight: SdsSpacing.x4,
+  },
+  toggle: {
+    marginRight: SdsSpacing.gutter,
   },
 }));

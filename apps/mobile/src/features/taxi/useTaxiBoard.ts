@@ -14,9 +14,8 @@ import {
 } from './board.rules';
 import { taxiHistoryQueryOptions, taxiPastQueryOptions, taxiUpcomingQueryOptions } from './taxi.repository';
 import { useTaxiPlaces } from './useTaxiPlaces';
-import type { TaxiBoardFilters, TaxiPost } from './taxi.types';
+import type { TaxiBoardFilters, TaxiBoardTab, TaxiPost } from './taxi.types';
 
-export type TaxiBoardTab = 'find' | 'history';
 export type TaxiBoardStatus = 'loading' | 'error' | 'ready';
 
 const CLOCK_EVERY_MS = 30_000;
@@ -30,7 +29,7 @@ export function useTaxiBoard(uid: string) {
   const [refreshing, setRefreshing] = useState(false);
 
   const upcoming = useQuery(taxiUpcomingQueryOptions());
-  const past = useInfiniteQuery({ ...taxiPastQueryOptions(), enabled: !filters.hidePast });
+  const past = useInfiniteQuery({ ...taxiPastQueryOptions(), enabled: !filters.recruitingOnly });
   const history = useInfiniteQuery({ ...taxiHistoryQueryOptions(uid), enabled: tab === 'history' });
   const places = useTaxiPlaces();
 
@@ -63,8 +62,8 @@ export function useTaxiBoard(uid: string) {
     refreshing,
     loadingMore: nextPage.isFetchingNextPage,
     onTabChange: (value: string) => setTab(value === 'history' ? 'history' : 'find'),
-    onToggleHidePast: (hidePast: boolean) => setFilters((prev) => ({ ...prev, hidePast })),
     onToggleRecruitingOnly: (recruitingOnly: boolean) => setFilters((prev) => ({ ...prev, recruitingOnly })),
+    onResetFilters: () => setFilters(NO_BOARD_FILTERS),
     openFilterSheet: (key: TaxiFilterKey) => setOpenFilter(key),
     closeFilterSheet: () => setOpenFilter(null),
     onFilterPick: (value: string | null) => {
@@ -73,7 +72,7 @@ export function useTaxiBoard(uid: string) {
     },
     onRefresh: () => {
       setRefreshing(true);
-      const refetched = tab === 'find' ? Promise.all([upcoming.refetch(), filters.hidePast ? null : past.refetch()]) : history.refetch();
+      const refetched = tab === 'find' ? Promise.all([upcoming.refetch(), filters.recruitingOnly ? null : past.refetch()]) : history.refetch();
       void refetched.finally(() => setRefreshing(false));
     },
     onEndReached: () => {

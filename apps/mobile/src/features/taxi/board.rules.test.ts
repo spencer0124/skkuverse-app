@@ -4,6 +4,7 @@ import {
   applyBoardFilters,
   toBoardRows,
   toDateOptions,
+  toEmptyState,
   toFilterLabels,
   toFilterSheet,
   toHistoryRows,
@@ -41,27 +42,32 @@ const filters = (overrides: Partial<TaxiBoardFilters>): TaxiBoardFilters => ({ .
 const ids = (list: readonly TaxiPost[]) => list.map((p) => p.id);
 
 describe('applyBoardFilters', () => {
-  const upcoming = post('up');
-  const past = post('past', { departAt: NOW - 3_600_000 });
-  const full = post('full', { participantUids: ['a', 'b', 'c', 'd'] });
-  const closed = post('closed', { closedByAuthor: true });
-  const pastOpen = post('pastOpen', { departAt: NOW - 1 });
-  const all = [upcoming, past, full, closed, pastOpen];
+  const joinable = post('up');
+  const pastRecruiting = post('pastRecruiting', { departAt: NOW - 3_600_000 });
+  const fullUpcoming = post('fullUpcoming', { participantUids: ['a', 'b', 'c', 'd'] });
+  const closedUpcoming = post('closedUpcoming', { closedByAuthor: true });
+  const departsNow = post('departsNow', { departAt: NOW });
+  const all = [joinable, pastRecruiting, fullUpcoming, closedUpcoming, departsNow];
 
   it('keeps everything with no filter', () => {
     expect(ids(applyBoardFilters(all, NO_BOARD_FILTERS, NOW))).toEqual(ids(all));
   });
 
-  it('hides past posts', () => {
-    expect(ids(applyBoardFilters(all, filters({ hidePast: true }), NOW))).toEqual(['up', 'full', 'closed']);
+  it('shows a past recruiting post, a full upcoming post and a closed upcoming post while recruiting-only is off', () => {
+    expect(ids(applyBoardFilters(all, filters({ recruitingOnly: false }), NOW))).toEqual(
+      expect.arrayContaining(['pastRecruiting', 'fullUpcoming', 'closedUpcoming']),
+    );
   });
 
-  it('keeps recruiting posts only, past or complete excluded', () => {
-    expect(ids(applyBoardFilters(all, filters({ recruitingOnly: true }), NOW))).toEqual(['up']);
+  it('hides a past recruiting post, a full upcoming post and a closed upcoming post while recruiting-only is on', () => {
+    const shown = ids(applyBoardFilters(all, filters({ recruitingOnly: true }), NOW));
+    expect(shown).not.toContain('pastRecruiting');
+    expect(shown).not.toContain('fullUpcoming');
+    expect(shown).not.toContain('closedUpcoming');
   });
 
-  it('keeps a post that departs exactly now as upcoming', () => {
-    expect(ids(applyBoardFilters([post('edge', { departAt: NOW })], filters({ hidePast: true }), NOW))).toEqual(['edge']);
+  it('keeps only the joinable posts while recruiting-only is on, one departing exactly now included', () => {
+    expect(ids(applyBoardFilters(all, filters({ recruitingOnly: true }), NOW))).toEqual(['up', 'departsNow']);
   });
 
   it('filters by the departure group and by the arrival group, never by the label or detail', () => {
@@ -117,6 +123,12 @@ describe('toBoardRows', () => {
   it('breaks a departAt tie on the id and drops an empty section’s header', () => {
     const rows = toBoardRows([post('b'), post('a')], NO_BOARD_FILTERS, NOW);
     expect(rows.map((r) => r.id)).toEqual(['header:upcoming', 'a', 'b']);
+  });
+
+  it('drops the past section along with the non-joinable posts while recruiting-only is on', () => {
+    const list = [post('soon'), post('gone', { departAt: NOW - 3_600_000 }), post('full', { participantUids: ['a', 'b', 'c', 'd'] })];
+    expect(toBoardRows(list, filters({ recruitingOnly: true }), NOW).map((r) => r.id)).toEqual(['header:upcoming', 'soon']);
+    expect(toBoardRows(list, NO_BOARD_FILTERS, NOW).map((r) => r.id)).toEqual(['header:upcoming', 'full', 'soon', 'header:past', 'gone']);
   });
 
   it('shows a post once when both queries returned it', () => {
@@ -205,5 +217,38 @@ describe('toFilterLabels', () => {
 describe('uniqueById', () => {
   it('keeps the first of each id', () => {
     expect(uniqueById([post('a', { note: 'first' }), post('a', { note: 'second' })])[0]?.note).toBe('first');
+  });
+});
+
+describe('toEmptyState', () => {
+  it('invites the first recruitment when no filter is set and the board has no posts', () => {
+    expect(toEmptyState('find', NO_BOARD_FILTERS)).toEqual({
+      title: '아직 같이 탈 택시가 없어요',
+      description: '먼저 모집하고 택시비를 나눠 보세요',
+      resetsFilters: false,
+    });
+  });
+
+  it.each([
+    ['출발지', filters({ fromChoice: HSSC })],
+    ['도착지', filters({ toChoice: NSC })],
+    ['날짜', filters({ dateKey: '2026-12-24' })],
+    ['모집중만', filters({ recruitingOnly: true })],
+  ])('offers to clear the filters when only the %s filter is set and nothing matches', (_name, set) => {
+    expect(toEmptyState('find', set)).toEqual({
+      title: '조건에 맞는 택시가 없어요',
+      description: '원하는 택시가 없으면 직접 모집해 보세요',
+      resetsFilters: true,
+    });
+  });
+
+  it('ignores the filters on the history tab, which has none', () => {
+    const history = {
+      title: '아직 내 택시가 없어요',
+      description: '모집하거나 참여한 택시를 여기서 볼 수 있어요',
+      resetsFilters: false,
+    };
+    expect(toEmptyState('history', NO_BOARD_FILTERS)).toEqual(history);
+    expect(toEmptyState('history', filters({ fromChoice: HSSC, recruitingOnly: true }))).toEqual(history);
   });
 });
