@@ -7,11 +7,7 @@ import { logSettingsContentSelect } from '@/platform/analytics';
 import { isPrereleaseBuild } from '@/platform/ota';
 import { OPENABLE_APP_SCHEMES } from '../../../config/external-apps';
 import { openExternalUrl } from '@/platform/handoff';
-
-const KAKAO_CHANNEL = {
-  appUrl: 'kakaoplus://plusfriend/talk/chat/_cjxexdG',
-  url: 'https://pf.kakao.com/_cjxexdG/chat',
-};
+import { KAKAO_CHANNEL } from './settings.constants';
 
 export function SettingsScreen() {
   const devStyles = useDevStyles();
