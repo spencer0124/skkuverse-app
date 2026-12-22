@@ -19,7 +19,7 @@ export type TabRoute = 'home' | 'campus' | 'transit' | 'notices';
  * a later campaign takes a new key rather than reuse one. `intro` is not `onboardingCompleted`, which gates
  * the notices tab.
  */
-export type SeenKey = 'intro' | 'eskaraWhatsNew' | 'eskaraMapPromo' | 'eskaraPushAsk';
+export type SeenKey = 'intro' | 'eskaraWhatsNew' | 'eskaraMapPromo' | 'eskaraPushAsk' | 'taxiNotifyPrompt';
 
 
 export type TransitGroupState = 'collapsed' | 'expanded';

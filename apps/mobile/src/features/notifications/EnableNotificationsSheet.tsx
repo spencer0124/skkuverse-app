@@ -4,14 +4,25 @@ import { Sheet, useSheetBottomInset, type SheetRef, createThemedStyles, useSeman
 import { BellRingingIcon } from 'phosphor-react-native';
 import { Button, Txt } from '@skkuverse/sds';
 import { SdsSpacing, useT, SdsRadius } from '@skkuverse/shared';
-import { useEnableNotificationsSheet } from './useEnableNotificationsSheet';
+import { useEnableNotificationsSheet, type EnableNotificationsSheetOptions } from './useEnableNotificationsSheet';
+
+export interface EnableNotificationsSheetCopy {
+  title: string;
+  description: string;
+  cta: string;
+}
+
+interface Props extends EnableNotificationsSheetOptions {
+  /** one feature's own words; without it the sheet speaks about notices. */
+  copy?: EnableNotificationsSheetCopy;
+}
 
 /**
  * WHY: a grant also turns the master switch on, since tapping enable is the explicit ask. Dismissal
  * marks the session flag through `onDismiss`, so a close after a grant and a backdrop skip both count.
  */
-export const EnableNotificationsSheet = forwardRef<SheetRef>(
-  function EnableNotificationsSheet(_, parentRef) {
+export const EnableNotificationsSheet = forwardRef<SheetRef, Props>(
+  function EnableNotificationsSheet({ copy, alsoEnableTaxi, onDismiss }, parentRef) {
     const color = useSemanticColors();
     const styles = useStyles();
     const { t } = useT();
@@ -27,13 +38,13 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
       [parentRef],
     );
 
-    const { handleEnable, setDismissed } = useEnableNotificationsSheet(sheetRef);
+    const { handleEnable, markDismissed } = useEnableNotificationsSheet(sheetRef, { alsoEnableTaxi, onDismiss });
 
     return (
       <Sheet
         ref={setRefs}
         position={{ kind: 'stuck', detent: 'small' }}
-        onDismiss={() => setDismissed(true)}
+        onDismiss={markDismissed}
       >
         <Sheet.View style={[styles.content, { paddingBottom: CONTENT_BOTTOM_PAD + bottomInset }]}>
           <View style={styles.iconCircle}>
@@ -45,14 +56,14 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
             color="neutral"
             style={styles.title}
           >
-            {t('notifications.enableSheetTitle')}
+            {copy?.title ?? t('notifications.enableSheetTitle')}
           </Txt>
           <Txt
             typography="t5"
             color="neutralSubtle"
             style={styles.description}
           >
-            {t('notifications.enableSheetDescription')}
+            {copy?.description ?? t('notifications.enableSheetDescription')}
           </Txt>
           <View style={styles.ctaWrap}>
             <Button
@@ -61,7 +72,7 @@ export const EnableNotificationsSheet = forwardRef<SheetRef>(
               display="block"
               onPress={handleEnable}
             >
-              {t('notifications.enableSheetCta')}
+              {copy?.cta ?? t('notifications.enableSheetCta')}
             </Button>
           </View>
         </Sheet.View>

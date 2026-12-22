@@ -1,10 +1,30 @@
 import type { RefObject } from 'react';
 import type { SheetRef } from '@skkuverse/sds';
 import { useAuthStore, useNotificationStore } from '@skkuverse/shared';
-import { setMasterEnabled } from './notifications.service';
+import { logHandledError } from '@/platform/crashlytics';
+import { setMasterEnabled, setTaxiEnabled } from './notifications.service';
+import { isTaxiNotificationOn } from './taxi-switch.rules';
 import { useEnableNotificationsFlow } from './useEnableNotificationsFlow';
 
-export function useEnableNotificationsSheet(sheetRef: RefObject<SheetRef | null>) {
+async function enableTaxiSwitch(uid: string): Promise<void> {
+  try {
+    await setTaxiEnabled(uid, true);
+  } catch (err) {
+    logHandledError('notifications/enable-taxi-on-grant', err);
+  }
+}
+
+export interface EnableNotificationsSheetOptions {
+  /** a grant also turns the taxi switch on when the user had turned it off. */
+  alsoEnableTaxi?: boolean;
+  /** replaces the session-wide dismissal the settings screens read. */
+  onDismiss?: () => void;
+}
+
+export function useEnableNotificationsSheet(
+  sheetRef: RefObject<SheetRef | null>,
+  { alsoEnableTaxi = false, onDismiss }: EnableNotificationsSheetOptions = {},
+) {
   const uid = useAuthStore((s) => s.uid);
   const setDismissed = useNotificationStore(
     (s) => s.setEnableSheetDismissedThisSession,
@@ -12,8 +32,16 @@ export function useEnableNotificationsSheet(sheetRef: RefObject<SheetRef | null>
 
   const { handleEnable } = useEnableNotificationsFlow({
     onResolved: () => sheetRef.current?.dismiss?.(),
-    additionalOnGranted: uid ? () => setMasterEnabled(uid, true) : undefined,
+    additionalOnGranted: uid
+      ? async () => {
+          const { preferences } = useNotificationStore.getState();
+          if (alsoEnableTaxi && !isTaxiNotificationOn(preferences.taxiEnabled)) await enableTaxiSwitch(uid);
+          await setMasterEnabled(uid, true);
+        }
+      : undefined,
   });
 
-  return { handleEnable, setDismissed };
+  const markDismissed = onDismiss ?? (() => setDismissed(true));
+
+  return { handleEnable, markDismissed };
 }
