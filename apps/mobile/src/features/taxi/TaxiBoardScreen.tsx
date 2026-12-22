@@ -65,7 +65,7 @@ function TaxiBoard({ uid }: { uid: string }) {
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: '택시팟' }} />
-      <Tab fluid value={board.tab} onChange={board.onTabChange}>
+      <Tab value={board.tab} onChange={board.onTabChange}>
         <Tab.Item value="find">택시팟 찾기</Tab.Item>
         <Tab.Item value="history">이용 내역</Tab.Item>
       </Tab>
