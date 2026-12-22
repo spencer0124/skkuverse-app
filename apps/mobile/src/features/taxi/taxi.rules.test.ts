@@ -133,6 +133,10 @@ describe('places', () => {
     expect(choices.at(-1)).toBe(OTHER_CHOICE);
   });
 
+  it('offers other alone while the list is loading or after it failed', () => {
+    expect(toPlaceChoices(undefined)).toEqual([OTHER_CHOICE]);
+  });
+
   it.each([
     ['loading', { isError: false }],
     ['error', { isError: true }],

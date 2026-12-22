@@ -35,8 +35,8 @@ export function toSingleLine(value: string): string {
 
 export const OTHER_CHOICE: TaxiPlaceChoice = { group: OTHER_PLACE_GROUP, label: null };
 
-export function toPlaceChoices(served: readonly TaxiServedPlace[]): TaxiPlaceChoice[] {
-  return [...served.map(({ id, label }): TaxiPlaceChoice => ({ group: id, label })), OTHER_CHOICE];
+export function toPlaceChoices(served: readonly TaxiServedPlace[] | undefined): TaxiPlaceChoice[] {
+  return [...(served ?? []).map(({ id, label }): TaxiPlaceChoice => ({ group: id, label })), OTHER_CHOICE];
 }
 
 export function toPlacesStatus(query: { data?: unknown; isError: boolean }): TaxiPlacesStatus {
