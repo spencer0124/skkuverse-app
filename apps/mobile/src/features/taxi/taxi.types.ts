@@ -69,8 +69,9 @@ export interface TaxiReportRequest {
   note: string;
 }
 
+export type TaxiBoardTab = 'find' | 'history';
+
 export interface TaxiBoardFilters {
-  hidePast: boolean;
   recruitingOnly: boolean;
   fromChoice: TaxiPlaceChoice | null;
   toChoice: TaxiPlaceChoice | null;

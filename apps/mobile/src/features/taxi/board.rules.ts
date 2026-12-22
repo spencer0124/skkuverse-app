@@ -1,8 +1,7 @@
 import { dateKeyStart, decideTaxiStatus, formatDay, isRecruiting, kstDateKey, toChoiceLabel } from './taxi.rules';
-import type { TaxiBoardFilters, TaxiBoardRow, TaxiPlaceChoice, TaxiPost } from './taxi.types';
+import type { TaxiBoardFilters, TaxiBoardRow, TaxiBoardTab, TaxiPlaceChoice, TaxiPost } from './taxi.types';
 
 export const NO_BOARD_FILTERS: TaxiBoardFilters = {
-  hidePast: false,
   recruitingOnly: false,
   fromChoice: null,
   toChoice: null,
@@ -28,7 +27,6 @@ export function uniqueById(posts: readonly TaxiPost[]): TaxiPost[] {
 export function applyBoardFilters(posts: readonly TaxiPost[], filters: TaxiBoardFilters, now: number): TaxiPost[] {
   return posts.filter((post) => {
     const status = decideTaxiStatus(post, now);
-    if (filters.hidePast && status.isPast) return false;
     if (filters.recruitingOnly && !isRecruiting(status)) return false;
     if (filters.fromChoice !== null && post.from.group !== filters.fromChoice.group) return false;
     if (filters.toChoice !== null && post.to.group !== filters.toChoice.group) return false;
@@ -53,6 +51,26 @@ export function toBoardRows(posts: readonly TaxiPost[], filters: TaxiBoardFilter
 
 export function toHistoryRows(posts: readonly TaxiPost[], now: number): TaxiBoardRow[] {
   return sectioned(uniqueById(posts), now);
+}
+
+export interface TaxiEmptyState {
+  title: string;
+  description: string;
+  resetsFilters: boolean;
+}
+
+const EMPTY_BOARD: TaxiEmptyState = { title: '아직 같이 탈 택시가 없어요', description: '먼저 모집하고 택시비를 나눠 보세요', resetsFilters: false };
+const EMPTY_FILTERED: TaxiEmptyState = { title: '조건에 맞는 택시가 없어요', description: '원하는 택시가 없으면 직접 모집해 보세요', resetsFilters: true };
+const EMPTY_HISTORY: TaxiEmptyState = {
+  title: '아직 내 택시가 없어요',
+  description: '모집하거나 참여한 택시를 여기서 볼 수 있어요',
+  resetsFilters: false,
+};
+
+export function toEmptyState(tab: TaxiBoardTab, filters: TaxiBoardFilters): TaxiEmptyState {
+  if (tab === 'history') return EMPTY_HISTORY;
+  const hasFilter = filters.recruitingOnly || filters.fromChoice !== null || filters.toChoice !== null || filters.dateKey !== null;
+  return hasFilter ? EMPTY_FILTERED : EMPTY_BOARD;
 }
 
 export type TaxiFilterKey = 'from' | 'to' | 'date';
