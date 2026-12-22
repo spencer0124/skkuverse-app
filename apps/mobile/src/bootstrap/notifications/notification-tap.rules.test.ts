@@ -453,3 +453,26 @@ describe('resolveNotificationTap: announcement', () => {
     expect(resolveNotificationTap(hostile, NO_GAME_ORIGINS)).toBeNull();
   });
 });
+
+describe('taxi pushes', () => {
+  it.each(['taxi_comment', 'taxi_join', 'taxi_leave', 'taxi_departure', 'taxi_participant_removed'])(
+    '%s opens that post at its comments',
+    (type) => {
+      expect(resolveNotificationTap({ type, postId: 'Zk3fQ9aB' }, NO_GAME_ORIGINS)).toEqual({ kind: 'taxi', postId: 'Zk3fQ9aB' });
+    },
+  );
+
+  it.each(['taxi_removed', 'taxi_post_deleted'])('%s opens the board, whatever post it names', (type) => {
+    expect(resolveNotificationTap({ type, postId: 'Zk3fQ9aB' }, NO_GAME_ORIGINS)).toEqual({ kind: 'taxi', postId: null });
+  });
+
+  it.each([undefined, '', '../notices', 'a b', 'x'.repeat(65)])('opens the board when a comment push carries the post id %j', (postId) => {
+    const data = { type: 'taxi_comment', ...(postId !== undefined && { postId }) };
+    expect(resolveNotificationTap(data, NO_GAME_ORIGINS)).toEqual({ kind: 'taxi', postId: null });
+  });
+
+  it('does nothing for a taxi type this build does not know', () => {
+    expect(resolveNotificationTap({ type: 'taxi_new_thing', postId: 'abc' }, NO_GAME_ORIGINS)).toBeNull();
+    expect(resolveNotificationTap({ type: 'constructor' }, NO_GAME_ORIGINS)).toBeNull();
+  });
+});

@@ -11,6 +11,9 @@ export const NotificationChannelId = {
    * QUIRK(firebase): a device without this channel yet gets FCM's "Miscellaneous" fallback, still delivered.
    */
   MINIAPP: 'miniapp_v2',
+  TAXI_COMMENT: 'taxi_comment',
+  TAXI_ACTIVITY: 'taxi_activity',
+  TAXI_DEPARTURE: 'taxi_departure',
 } as const;
 
 /**
@@ -40,6 +43,16 @@ export const CATEGORY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['services', NotificationChannelId.SERVICES],
 ]);
 
+const TAXI_CHANNELS: ReadonlyMap<string, string> = new Map([
+  ['taxi_comment', NotificationChannelId.TAXI_COMMENT],
+  ['taxi_join', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_leave', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_removed', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_participant_removed', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_post_deleted', NotificationChannelId.TAXI_ACTIVITY],
+  ['taxi_departure', NotificationChannelId.TAXI_DEPARTURE],
+]);
+
 /**
  * WHY: the server-side functions set the same `channelId` for background and quit state; if the two differ,
  * one notification lands in two channels by app state, and muting one silences only half.
@@ -49,6 +62,8 @@ export function resolveNotificationChannel(
 ): string | null {
   if (data?.type === 'announcement') return null;
   if (data?.type === 'miniapp') return NotificationChannelId.MINIAPP;
+  const taxiChannel = typeof data?.type === 'string' ? TAXI_CHANNELS.get(data.type) : undefined;
+  if (taxiChannel) return taxiChannel;
   return mapCategoryToChannel(
     typeof data?.category === 'string' ? data.category : undefined,
   );

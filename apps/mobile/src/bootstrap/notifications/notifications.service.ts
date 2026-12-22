@@ -77,6 +77,13 @@ export function applyTap(tap: NotificationTap): boolean {
       track('link_open', { kind: 'map_place', via: 'push', item_id: itemId });
       break;
     }
+
+    case 'taxi':
+      router.push(
+        (tap.postId === null ? '/taxi' : { pathname: '/taxi/[postId]', params: { postId: tap.postId, to: 'comments' } }) as never,
+      );
+      track('link_open', { kind: 'taxi', via: 'push', ...(tap.postId !== null && { item_id: tap.postId }) });
+      break;
   }
 
   devLog('notificationTap.exit', { result: true, kind: tap.kind });
@@ -164,6 +171,9 @@ const CHANNELS = [
   { id: NotificationChannelId.GENERAL, name: '일반·행사' },
   { id: NotificationChannelId.DEPARTMENT, name: '학과 공지' },
   { id: NotificationChannelId.MINIAPP, name: '미니앱 알림' },
+  { id: NotificationChannelId.TAXI_COMMENT, name: '택시팟 댓글' },
+  { id: NotificationChannelId.TAXI_ACTIVITY, name: '택시팟 참여 소식' },
+  { id: NotificationChannelId.TAXI_DEPARTURE, name: '택시팟 출발 알림' },
 ] as const;
 
 export async function setupNotificationChannels(): Promise<void> {
