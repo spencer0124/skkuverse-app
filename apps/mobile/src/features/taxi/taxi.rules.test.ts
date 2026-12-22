@@ -10,6 +10,7 @@ import {
   decideTaxiStatus,
   formatDepartRange,
   hasLineBreak,
+  isCommentValid,
   isAlreadyReported,
   kstDateKey,
   refusalReasonOf,
@@ -145,6 +146,20 @@ describe('decideTaxiAccess', () => {
 
   it('gives a signed-out reader nothing to do', () => {
     expect(decideTaxiAccess(post(), null, NOW)).toMatchObject({ canJoin: false, canReport: false, canComment: false });
+  });
+});
+
+describe('isCommentValid', () => {
+  it.each([
+    ['', false],
+    ['   \n ', false],
+    ['a', true],
+    ['한\n줄', true],
+    ['🚕'.repeat(300), true],
+    ['🚕'.repeat(301), false],
+    [`  ${'a'.repeat(300)}  `, true],
+  ])('%j -> %s', (text, expected) => {
+    expect(isCommentValid(text)).toBe(expected);
   });
 });
 
