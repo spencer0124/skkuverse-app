@@ -17,7 +17,7 @@ export function TaxiBoardScreen() {
   if (gate.uid === null || gate.showsSignIn) {
     return (
       <>
-        <Stack.Screen options={{ title: '택시팟' }} />
+        <Stack.Screen options={{ title: '택시 같이 타기' }} />
         <TaxiSignInGate onSignIn={gate.onSignIn} loading={gate.signingIn} error={gate.signInError} />
       </>
     );
@@ -37,7 +37,7 @@ function TaxiBoard({ uid }: { uid: string }) {
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
             <Chip.Toggle checked={board.filters.hidePast} onCheckedChange={board.onToggleHidePast}>
-              <Chip.Label>지난 팟 숨기기</Chip.Label>
+              <Chip.Label>지난 모집 숨기기</Chip.Label>
             </Chip.Toggle>
             <Chip.Toggle checked={board.filters.recruitingOnly} onCheckedChange={board.onToggleRecruitingOnly}>
               <Chip.Label>모집중만</Chip.Label>
@@ -61,21 +61,21 @@ function TaxiBoard({ uid }: { uid: string }) {
     ) : board.status === 'error' ? (
       <ResultSection
         asset={<TaxiIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
-        title="팟을 불러오지 못했어요"
+        title="모집을 불러오지 못했어요"
         primaryActionProps={{ children: '다시 시도', onPress: board.onRefresh }}
       />
     ) : (
       <ResultSection
         asset={<TaxiIcon size={SdsSpacing.x10} color={color.fg.neutralSubtle} />}
-        title={isFind ? '조건에 맞는 팟이 없어요' : '참여한 팟이 없어요'}
+        title={isFind ? '조건에 맞는 모집이 없어요' : '참여한 모집이 없어요'}
       />
     );
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: '택시팟' }} />
+      <Stack.Screen options={{ title: '택시 같이 타기' }} />
       <Tab value={board.tab} onChange={board.onTabChange}>
-        <Tab.Item value="find">택시팟 찾기</Tab.Item>
+        <Tab.Item value="find">모집 찾기</Tab.Item>
         <Tab.Item value="history">이용 내역</Tab.Item>
       </Tab>
       <TaxiPostList
@@ -92,7 +92,7 @@ function TaxiBoard({ uid }: { uid: string }) {
       <TaxiFilterSheet sheet={board.filterSheet} onPick={board.onFilterPick} onClose={board.closeFilterSheet} />
       <FixedBottomCTA>
         <Button tone="brand" size="large" display="block" onPress={board.openCompose}>
-          팟 만들기
+          모집하기
         </Button>
       </FixedBottomCTA>
     </View>

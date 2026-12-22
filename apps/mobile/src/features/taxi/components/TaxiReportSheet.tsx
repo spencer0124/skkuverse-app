@@ -31,7 +31,7 @@ export function TaxiReportSheet({ target, onClose, onDone }: Props) {
     >
       <Sheet.View style={[styles.content, { paddingBottom: SdsSpacing.x6 + bottomInset }]}>
         <Txt typography="t10" fontWeight="bold" color="neutral">
-          {target?.commentId ? '댓글 신고' : '팟 신고'}
+          {target?.commentId ? '댓글 신고' : '모집 신고'}
         </Txt>
         <Chip.RadioRoot value={report.reason} onValueChange={report.onReason} style={styles.chips}>
           {TAXI_REPORT_REASONS.map((reason) => (
