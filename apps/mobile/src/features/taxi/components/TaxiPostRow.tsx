@@ -1,7 +1,10 @@
-import { ListRow, Txt } from '@skkuverse/sds';
+import { Fragment } from 'react';
+import { View } from 'react-native';
+import { SdsRadius, SdsSpacing } from '@skkuverse/shared';
+import { ListRow, Tossface, Txt, createThemedStyles } from '@skkuverse/sds';
+import { TAXI_STATUS_LABELS } from '../taxi.constants';
 import { decideStatusKind, decideTaxiStatus, formatDepartAt, toHeadcount, toPlaceText } from '../taxi.rules';
 import type { TaxiPost } from '../taxi.types';
-import { TaxiStatusBadge } from './TaxiStatusBadge';
 
 interface Props {
   post: TaxiPost;
@@ -10,31 +13,90 @@ interface Props {
 }
 
 export function TaxiPostRow({ post, now, onPress }: Props) {
+  const styles = useStyles();
   const kind = decideStatusKind(decideTaxiStatus(post, now));
-  const right = {
-    recruiting: (
-      <Txt typography="t5" fontWeight="medium" color="neutralMuted">
-        {toHeadcount(post)}
-      </Txt>
-    ),
-    complete: <TaxiStatusBadge kind="complete" />,
-    past: null,
-  }[kind];
+  const status = { recruiting: toHeadcount(post), complete: TAXI_STATUS_LABELS.complete, past: null }[kind];
+  const meta = [post.authorTag, formatDepartAt(post.departAt), status].filter((item) => item !== null && item !== '');
   return (
     <ListRow
+      card
       onPress={() => onPress(post.id)}
       accessibilityRole="button"
-      verticalPadding="small"
-      contents={
-        <ListRow.Texts
-          layout="2RowTypeB"
-          top={`${toPlaceText(post.from)} → ${toPlaceText(post.to)}`}
-          topProps={{ numberOfLines: 1, ...(kind === 'past' && { color: 'neutralSubtle' }) }}
-          bottom={formatDepartAt(post.departAt)}
-          bottomProps={{ numberOfLines: 1 }}
-        />
+      style={styles.row}
+      containerStyle={styles.container}
+      right={
+        <View style={styles.thumb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Tossface size={THUMB_EMOJI_SIZE}>🚕</Tossface>
+        </View>
       }
-      right={right}
+      contents={
+        <View>
+          <Txt
+            typography="t6"
+            fontWeight="medium"
+            color={kind === 'past' ? 'neutralMuted' : 'neutral'}
+            numberOfLines={2}
+            lineBreakStrategyIOS="hangul-word"
+          >
+            {`${toPlaceText(post.from)} → ${toPlaceText(post.to)}`}
+          </Txt>
+          <View style={styles.metaRow}>
+            {meta.map((item, index) => (
+              <Fragment key={index}>
+                {index > 0 ? (
+                  <Txt
+                    typography="t3"
+                    color="neutralSubtle"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={styles.dot}
+                  >
+                    {'\u2022'}
+                  </Txt>
+                ) : null}
+                <Txt typography="t3" color="neutralSubtle" numberOfLines={1} style={index === 0 ? styles.shrinks : styles.keeps}>
+                  {item}
+                </Txt>
+              </Fragment>
+            ))}
+          </View>
+        </View>
+      }
     />
   );
 }
+
+const THUMB_SIZE = 72;
+const THUMB_EMOJI_SIZE = 32;
+
+const useStyles = createThemedStyles(({ color }) => ({
+  row: {
+    backgroundColor: color.bg.layerDefault,
+  },
+  container: {
+    paddingVertical: SdsSpacing.x3,
+  },
+  thumb: {
+    width: THUMB_SIZE,
+    height: THUMB_SIZE,
+    marginLeft: SdsSpacing.x2,
+    borderRadius: SdsRadius.r3,
+    backgroundColor: color.bg.neutralWeak,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SdsSpacing.x1,
+  },
+  dot: {
+    marginHorizontal: SdsSpacing.x1,
+  },
+  shrinks: {
+    flexShrink: 1,
+  },
+  keeps: {
+    flexShrink: 0,
+  },
+}));
