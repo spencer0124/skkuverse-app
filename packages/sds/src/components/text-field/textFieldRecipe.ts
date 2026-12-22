@@ -24,6 +24,13 @@ export function textFieldLabelFloats(
   return (labelOption ?? 'sustain') === 'sustain' || state.focused || state.hasValue;
 }
 
+export function textFieldShowsPlaceholder(
+  labelOption: TextFieldLabelOption | undefined,
+  state: { hasLabel: boolean; focused: boolean; hasValue: boolean },
+): boolean {
+  return !state.hasLabel || textFieldLabelFloats(labelOption, state);
+}
+
 export function textFieldRecipe({ color, spacing, radius }: RecipeTheme) {
   const line = (value: string) => ({ borderColor: value, borderBottomColor: value });
   return {
