@@ -22,6 +22,8 @@ interface Props {
 
 // iOS hands a drag to the page once a nested wheel sits at its first or last row, so the page
 // stops scrolling while a finger is on the wheel.
+// The picker's list is `overflow: 'visible'`, so its rows outside the window still take taps
+// until the wheel clips them.
 export function TaxiTimeWheel({ minute, onChange, onHoldChange }: Props) {
   const styles = useStyles();
   const hour = Math.floor(minute / 60);
@@ -92,6 +94,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: SdsSpacing.gutter,
+    overflow: 'hidden',
   },
   band: {
     position: 'absolute',
