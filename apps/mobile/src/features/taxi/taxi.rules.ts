@@ -197,7 +197,11 @@ export const TAXI_GENERIC_FAILURE = '요청을 처리하지 못했어요. 잠시
 export const TAXI_NETWORK_FAILURE = '인터넷 연결을 확인하고 다시 시도해 주세요';
 export const TAXI_REPORT_RECEIVED = TAXI_REFUSAL_COPY['already-reported'];
 
-const NETWORK_CODES: readonly string[] = ['unavailable', 'deadline-exceeded'];
+const COPY_BY_CODE: ReadonlyMap<string, string> = new Map([
+  ['unavailable', TAXI_NETWORK_FAILURE],
+  ['deadline-exceeded', TAXI_NETWORK_FAILURE],
+  ['unauthenticated', TAXI_REFUSAL_COPY['sign-in required']],
+]);
 const CODE_PREFIX = /^(functions|firestore)\//;
 const MESSAGE_PREFIX = /^\[[^\]]*\]\s*/;
 
@@ -223,8 +227,7 @@ export function toRefusalMessage(error: unknown): string {
   const reason = refusalReasonOf(error);
   if (reason !== null) return TAXI_REFUSAL_COPY[reason];
   const code = errorCodeOf(error);
-  if (code !== null && NETWORK_CODES.includes(code)) return TAXI_NETWORK_FAILURE;
-  return TAXI_GENERIC_FAILURE;
+  return (code === null ? null : COPY_BY_CODE.get(code)) ?? TAXI_GENERIC_FAILURE;
 }
 
 export function isAlreadyReported(error: unknown): boolean {

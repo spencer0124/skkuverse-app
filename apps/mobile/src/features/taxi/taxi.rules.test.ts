@@ -348,6 +348,13 @@ describe('refusal copy', () => {
     expect(toRefusalMessage({ code: 'deadline-exceeded', message: 'x' })).toBe(TAXI_NETWORK_FAILURE);
   });
 
+  it.each([
+    ['a bare code', { code: 'unauthenticated', message: 'Unauthenticated' }],
+    ['a prefixed code', { code: 'functions/unauthenticated', message: '[functions/unauthenticated] Unauthenticated' }],
+  ])('asks for sign-in on an unauthenticated failure with %s', (_name, error) => {
+    expect(toRefusalMessage(error)).toBe('로그인이 필요해요');
+  });
+
   it('knows an already-reported refusal', () => {
     expect(isAlreadyReported({ code: 'already-exists', message: 'already-reported' })).toBe(true);
     expect(isAlreadyReported({ code: 'already-exists', message: 'already-joined' })).toBe(false);
