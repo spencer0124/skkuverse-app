@@ -7,7 +7,7 @@ import { compileRecipe, resolveRecipe } from '../../core/recipe.ts';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEXT_FIELD_PLACEHOLDER, textFieldLabelFloats, textFieldRecipe } from './textFieldRecipe.ts';
+import { TEXT_FIELD_PLACEHOLDER, textFieldLabelFloats, textFieldRecipe, textFieldShowsPlaceholder } from './textFieldRecipe.ts';
 
 const byPath = (group: string) =>
   new Proxy({}, { get: (_target, name) => `${group}.${String(name)}` });
@@ -101,5 +101,28 @@ describe('textFieldLabelFloats', () => {
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'TextField.tsx'), 'utf8');
     assert.match(source, /textFieldLabelFloats\(labelOption,/);
     assert.doesNotMatch(source, /labelOption\s*=/);
+  });
+});
+
+describe('textFieldShowsPlaceholder', () => {
+  const idle = { focused: false, hasValue: false };
+
+  it('shows the placeholder of a field with no label', () => {
+    assert.equal(textFieldShowsPlaceholder(undefined, { ...idle, hasLabel: false }), true);
+    assert.equal(textFieldShowsPlaceholder('appear', { ...idle, hasLabel: false }), true);
+  });
+
+  it('shows it under a label that sits above the input', () => {
+    assert.equal(textFieldShowsPlaceholder('sustain', { ...idle, hasLabel: true }), true);
+    assert.equal(textFieldShowsPlaceholder('appear', { focused: true, hasValue: false, hasLabel: true }), true);
+  });
+
+  it('hides it while an appear label rests inside the input', () => {
+    assert.equal(textFieldShowsPlaceholder('appear', { ...idle, hasLabel: true }), false);
+  });
+
+  it('is what TextField asks', () => {
+    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'TextField.tsx'), 'utf8');
+    assert.match(source, /placeholder=\{showsPlaceholder \? placeholder : undefined\}/);
   });
 });

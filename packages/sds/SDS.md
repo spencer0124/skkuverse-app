@@ -148,6 +148,7 @@ The product decided these on 2026-10-11, and the code holds each in one place wi
 | `Border` | Its lines divide items in `stroke.neutralSubtle`; `variant="height16"` is the section band | `components/border/borderRecipe.ts` |
 | `Button`, `Chip` | Disabled is `bg.disabled` under `fg.disabled`, drawn through the press hook's `disabledBg` | `BUTTON_DISABLED_ROLES`, `CHIP_DISABLED` |
 | `TextField` | The label stays above the input (`labelOption="sustain"`, the default); `appear` lets it rest inside until focus | `textFieldLabelFloats()` in `components/text-field/textFieldRecipe.ts` |
+| `TextField` placeholder | Shown in a field with no label or under a label above the input, hidden while an `appear` label rests inside | `textFieldShowsPlaceholder()` in `components/text-field/textFieldRecipe.ts` |
 | `TextField` focus | Focus draws the informative line and label (`focusTone="informative"`, the default); `neutral` draws the strongest neutral line, `stroke.neutralContrast`, with no informative color, and an error still wins over either | The `focusTone` compound in `components/text-field/textFieldRecipe.ts` |
 | `Skeleton` | `shape` (`text`, `card`, `avatar`) sets the radius, and an avatar is square; a block takes a shape or a `borderRadius`, never both | `components/skeleton/skeletonShape.ts` |
 | `Toast` | Shows for `SdsDuration.toast`, `SdsDuration.toastWithAction` with a `button`, and a finger on it pauses the count; the caller sets no duration | `components/toast/toastTimer.ts` |
