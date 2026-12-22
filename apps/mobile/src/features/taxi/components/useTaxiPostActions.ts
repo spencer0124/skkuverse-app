@@ -20,13 +20,14 @@ import {
   setTaxiPostClosed,
 } from '../taxi.repository';
 import { isCommentValid, toRefusalMessage } from '../taxi.rules';
-import type { TaxiPost } from '../taxi.types';
+import type { TaxiCallable, TaxiPost } from '../taxi.types';
 import type { TaxiPostMenuAction } from './post-menu.rules';
 import type { TaxiReportTarget } from './useTaxiReport';
 
 export type TaxiConfirm = { kind: 'remove'; uid: string; tag: string } | { kind: 'delete' };
 
 interface Job {
+  callable: TaxiCallable | null;
   run: () => Promise<void>;
   action?: ItemAction;
   done?: () => void;
@@ -49,9 +50,9 @@ export function useTaxiPostActions(post: TaxiPost | null) {
       if (next.action && post) track('item_action', { view: 'taxi_post', item_id: post.id, action: next.action });
       next.done?.();
     },
-    onError: (err) => {
+    onError: (err, next) => {
       logHandledError('taxi/action', err);
-      setNotice(toRefusalMessage(err));
+      setNotice(toRefusalMessage(err, next.callable));
     },
   });
 
@@ -59,8 +60,8 @@ export function useTaxiPostActions(post: TaxiPost | null) {
     if (!job.isPending) job.mutate(next);
   };
 
-  const onToggleClosed = () => post && start({ run: () => setTaxiPostClosed(post.id, !post.closedByAuthor) });
-  const onLeave = () => post && start({ run: () => leaveTaxiPost(post.id), action: 'leave' });
+  const onToggleClosed = () => post && start({ callable: 'setTaxiPostClosed', run: () => setTaxiPostClosed(post.id, !post.closedByAuthor) });
+  const onLeave = () => post && start({ callable: 'leaveTaxiPost', run: () => leaveTaxiPost(post.id), action: 'leave' });
   const openReport = (commentId: string | null) => post && setReportTarget({ postId: post.id, commentId });
   const askDelete = () => setConfirm({ kind: 'delete' });
   const onInquire = () => void openAppFirst(KAKAO_CHANNEL, openExternalUrl, OPENABLE_APP_SCHEMES);
@@ -84,20 +85,20 @@ export function useTaxiPostActions(post: TaxiPost | null) {
     openReport,
     closeReport: () => setReportTarget(null),
     onDraftComment: setDraftComment,
-    onJoin: () => post && start({ run: () => joinTaxiPost(post.id), action: 'join' }),
+    onJoin: () => post && start({ callable: 'joinTaxiPost', run: () => joinTaxiPost(post.id), action: 'join' }),
     onToggleClosed,
     onConfirm: () => {
       const target = confirm;
       setConfirm(null);
       if (!post || target === null) return;
-      if (target.kind === 'remove') start({ run: () => removeTaxiParticipant(post.id, target.uid) });
-      else start({ run: () => deleteTaxiPost(post.id), done: () => router.dismissTo('/taxi' as never) });
+      if (target.kind === 'remove') start({ callable: 'removeTaxiParticipant', run: () => removeTaxiParticipant(post.id, target.uid) });
+      else start({ callable: null, run: () => deleteTaxiPost(post.id), done: () => router.dismissTo('/taxi' as never) });
     },
     onSendComment: () => {
       if (!post || !isCommentValid(draftComment)) return;
-      start({ run: () => addTaxiComment(post.id, draftComment.trim()), action: 'comment', done: () => setDraftComment('') });
+      start({ callable: 'addTaxiComment', run: () => addTaxiComment(post.id, draftComment.trim()), action: 'comment', done: () => setDraftComment('') });
     },
-    onDeleteComment: (commentId: string) => post && start({ run: () => deleteTaxiComment(post.id, commentId) }),
+    onDeleteComment: (commentId: string) => post && start({ callable: 'deleteTaxiComment', run: () => deleteTaxiComment(post.id, commentId) }),
     menuOpen,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),

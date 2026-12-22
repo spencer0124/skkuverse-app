@@ -2,6 +2,16 @@ import type { TAXI_REPORT_REASONS, TAXI_STATUS_LABELS } from './taxi.constants';
 
 export type TaxiReportReason = (typeof TAXI_REPORT_REASONS)[number];
 
+export type TaxiCallable =
+  | 'createTaxiPost'
+  | 'joinTaxiPost'
+  | 'leaveTaxiPost'
+  | 'removeTaxiParticipant'
+  | 'setTaxiPostClosed'
+  | 'addTaxiComment'
+  | 'deleteTaxiComment'
+  | 'reportTaxi';
+
 export interface TaxiServedPlace {
   id: string;
   label: string;

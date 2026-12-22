@@ -2,6 +2,7 @@ import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
 import { COMMENT_MAX, MAX_PARTICIPANTS, OTHER_PLACE_GROUP, OTHER_PLACE_LABEL, PLACE_DETAIL_MAX } from './taxi.constants';
 import type {
   TaxiAccess,
+  TaxiCallable,
   TaxiComment,
   TaxiCommentRow,
   TaxiPlace,
@@ -193,6 +194,11 @@ export const TAXI_REFUSAL_COPY = {
 
 export type TaxiRefusalReason = keyof typeof TAXI_REFUSAL_COPY;
 
+const REFUSAL_COPY_BY_CALLABLE: { readonly [C in TaxiCallable]?: Partial<Record<TaxiRefusalReason, string>> } = {
+  reportTaxi: { 'bad-note': '자세한 내용은 한 줄, 100자 이내로 적어 주세요' },
+  removeTaxiParticipant: { 'not-participant': '이미 모집에서 나간 사람이에요' },
+};
+
 export const TAXI_GENERIC_FAILURE = '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
 export const TAXI_NETWORK_FAILURE = '인터넷 연결을 확인하고 다시 시도해 주세요';
 export const TAXI_REPORT_RECEIVED = TAXI_REFUSAL_COPY['already-reported'];
@@ -223,9 +229,9 @@ function errorCodeOf(error: unknown): string | null {
   return typeof code === 'string' ? code.replace(CODE_PREFIX, '') : null;
 }
 
-export function toRefusalMessage(error: unknown): string {
+export function toRefusalMessage(error: unknown, callable: TaxiCallable | null): string {
   const reason = refusalReasonOf(error);
-  if (reason !== null) return TAXI_REFUSAL_COPY[reason];
+  if (reason !== null) return (callable === null ? null : REFUSAL_COPY_BY_CALLABLE[callable]?.[reason]) ?? TAXI_REFUSAL_COPY[reason];
   const code = errorCodeOf(error);
   return (code === null ? null : COPY_BY_CODE.get(code)) ?? TAXI_GENERIC_FAILURE;
 }
