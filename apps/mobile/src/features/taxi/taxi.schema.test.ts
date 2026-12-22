@@ -92,15 +92,15 @@ describe('parseTaxiComments', () => {
 
 describe('taxiSpotListSchema', () => {
   it('reads the list and drops an entry with an unusable id or campus', () => {
-    const { places } = taxiSpotListSchema.parse({
-      places: [
+    const { departureSpots } = taxiSpotListSchema.parse({
+      departureSpots: [
         { id: 'main-gate', label: '정문', campus: 'hssc' },
         { id: 'Bad Id', label: '?', campus: 'hssc' },
         { id: 'lab', label: '공학관', campus: 'moon' },
         { id: 'dorm', label: '기숙사', campus: 'nsc', extra: true },
       ],
     });
-    expect(places).toEqual([
+    expect(departureSpots).toEqual([
       { id: 'main-gate', label: '정문', campus: 'hssc' },
       { id: 'dorm', label: '기숙사', campus: 'nsc' },
     ]);

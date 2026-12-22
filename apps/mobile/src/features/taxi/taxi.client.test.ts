@@ -24,7 +24,7 @@ beforeEach(() => {
 
 describe('taxiSpotsQueryOptions', () => {
   it('reads the served spots', async () => {
-    http.body = { places: [{ id: 'gate', label: '정문', campus: 'hssc' }] };
+    http.body = { departureSpots: [{ id: 'gate', label: '정문', campus: 'hssc' }] };
     expect(await client().fetchQuery(taxiSpotsQueryOptions())).toEqual([{ id: 'gate', label: '정문', campus: 'hssc' }]);
     expect(http.requested).toHaveLength(1);
   });
