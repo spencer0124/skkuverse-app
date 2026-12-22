@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { ColorSchemeProvider } from '@skkuverse/sds';
-import type { LogoMargin, MapPadding } from '../../camera-move.rules';
+import type { MapPadding } from '../../camera-move.rules';
 import type { MapConfig } from '../../map-config.types';
 import { useAppLanguage } from '../../useAppLanguage';
 import { MIN_CAMERA_ZOOM } from '../../camera.constants';
@@ -25,7 +25,6 @@ interface MapViewProps {
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
   mapPadding?: MapPadding;
-  logoMargin?: LogoMargin;
   onTapMap?: () => void;
   onOptionChanged?: (params: { locationTrackingMode: LocationTrackingMode }) => void;
   onInitialized?: () => void;
@@ -51,6 +50,8 @@ const IOS_LOCATION_OVERLAY = {
   circleOutlineWidth: 0,
 };
 
+const LOGO_OFF_SCREEN = { top: -1000, left: -1000 } as const;
+
 const LAYER_GROUPS = {
   BUILDING: true,
   TRANSIT: true,
@@ -68,7 +69,6 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
       style,
       children,
       mapPadding,
-      logoMargin,
       onTapMap,
       onOptionChanged,
       onInitialized,
@@ -99,7 +99,8 @@ export const MapView = forwardRef<NaverMapViewRef, MapViewProps>(
         isShowScaleBar={false}
         isShowCompass={false}
         logoAlign="TopLeft"
-        {...(logoMargin && { logoMargin })}
+        // The legal notice and open-source licence are reached from elsewhere in the app (owner, 2026-12-22).
+        logoMargin={LOGO_OFF_SCREEN}
         isScrollGesturesEnabled={!scrollLocked}
         locationOverlay={Platform.OS === 'ios' ? IOS_LOCATION_OVERLAY : undefined}
         isExtentBoundedInKorea

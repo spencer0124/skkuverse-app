@@ -2,7 +2,6 @@ import type { MapChipCamera } from './map-config.types';
 import type { MapCameraSnapshot } from './sheet-stack.types';
 import type { LatLng } from '@skkuverse/shared';
 import { ATTITUDE_TOLERANCE_DEG, POINT_SPAN_DEG, REPEAT_NUDGE_DEG } from './camera.constants';
-import { NAVER_LOGO_MARGIN, NAVER_LOGO_SIDE_MARGIN } from './sheet-detents.constants';
 
 /** `animateCameraTo` carries no tilt or bearing, and the `camera` prop carries no duration. */
 export interface CameraAnimateArg {
@@ -141,56 +140,5 @@ export function visibleMapPadding(input: {
     bottom: band >= minBand ? withSheet : tabBarInset + margins.bottom,
     left: margins.side,
     right: margins.side,
-  };
-}
-
-export function sdkMapPadding(band: MapPadding, { logoTop }: { logoTop: number }): MapPadding {
-  const lift = Math.min(Math.max(0, band.top - Math.max(0, logoTop)), band.bottom);
-  const side = Math.min(band.left, band.right);
-  return {
-    top: band.top - lift,
-    bottom: band.bottom - lift,
-    left: band.left - side,
-    right: band.right - side,
-  };
-}
-
-export interface LogoMargin {
-  top: number;
-  left: number;
-}
-
-export function logoMarginOf(sdkPadding: MapPadding | undefined, { logoTop }: { logoTop: number }): LogoMargin | undefined {
-  if (sdkPadding) return undefined;
-  return { top: Math.max(0, logoTop) + NAVER_LOGO_MARGIN, left: NAVER_LOGO_SIDE_MARGIN };
-}
-
-export interface FrameBounds {
-  sw: LatLng;
-  ne: LatLng;
-}
-
-const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-const latOfMercatorY = (y: number) => (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
-
-export function boundsForPadding(
-  bounds: FrameBounds,
-  { band, padding, size }: { band: MapPadding; padding: MapPadding; size: { width: number; height: number } },
-): FrameBounds {
-  const bandW = size.width - band.left - band.right;
-  const bandH = size.height - band.top - band.bottom;
-  if (bandW <= 0 || bandH <= 0) return bounds;
-  const growX = (size.width - padding.left - padding.right) / bandW;
-  const growY = (size.height - padding.top - padding.bottom) / bandH;
-  if (growX === 1 && growY === 1) return bounds;
-  const midLng = (bounds.sw.lng + bounds.ne.lng) / 2;
-  const halfLng = ((bounds.ne.lng - bounds.sw.lng) / 2) * growX;
-  const southY = mercatorY(bounds.sw.lat);
-  const northY = mercatorY(bounds.ne.lat);
-  const midY = (southY + northY) / 2;
-  const halfY = ((northY - southY) / 2) * growY;
-  return {
-    sw: { lat: latOfMercatorY(midY - halfY), lng: midLng - halfLng },
-    ne: { lat: latOfMercatorY(midY + halfY), lng: midLng + halfLng },
   };
 }

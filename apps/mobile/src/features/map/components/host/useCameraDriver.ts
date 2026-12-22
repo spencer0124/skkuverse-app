@@ -11,7 +11,7 @@ import {
   type CameraRequestEvent,
   type CameraRequestKind,
 } from '../../camera-request.rules';
-import { boundsForPadding, distinctCommand, frameOf, moveCamera, type MapPadding } from '../../camera-move.rules';
+import { distinctCommand, frameOf, moveCamera } from '../../camera-move.rules';
 import { DEFAULT_CAMERA_DEFAULTS } from '../../map.constants';
 import type { MapChipCamera, MapConfig, MapTabId } from '../../map-config.types';
 import type { MapTaskState } from '../../sheet-stack.types';
@@ -21,8 +21,6 @@ import { stopMarkerShapeAt, type StopMarkerShape } from '../canvas/task-marker.r
 import { useLatest } from './useLatest';
 import { useStableHandler } from './useStableHandler';
 
-export type FitSpace = { band: MapPadding; padding: MapPadding; size: { width: number; height: number } };
-
 interface UseCameraDriverInputs {
   mapRef: React.RefObject<NaverMapViewRef | null>;
   mapConfig: MapConfig | null;
@@ -31,7 +29,6 @@ interface UseCameraDriverInputs {
   visibleMapReady: boolean;
   dispatchTask: (tab: MapTabId, action: MapTaskAction) => void;
   mapTouchHandlers: Record<'onTouchStart' | 'onTouchMove' | 'onTouchEnd' | 'onTouchCancel', (e: GestureResponderEvent) => void>;
-  fitSpace: React.RefObject<FitSpace | null>;
 }
 
 export function useCameraDriver({
@@ -42,7 +39,6 @@ export function useCameraDriver({
   visibleMapReady,
   dispatchTask,
   mapTouchHandlers,
-  fitSpace,
 }: UseCameraDriverInputs) {
   const bearing = useSharedValue(0);
 
@@ -154,8 +150,7 @@ export function useCameraDriver({
       devLog('map.fitBounds', { request });
       pendingFit.current = requestAnimationFrame(() => {
         pendingFit.current = null;
-        const space = fitSpace.current;
-        const { sw, ne } = space ? boundsForPadding(frame, space) : frame;
+        const { sw, ne } = frame;
         mapRef.current?.animateCameraWithTwoCoords({
           coord1: { latitude: sw.lat, longitude: sw.lng },
           coord2: { latitude: ne.lat, longitude: ne.lng },
@@ -163,7 +158,7 @@ export function useCameraDriver({
         });
       });
     },
-    [moveTo, cameraDefaults, markFramed, applyCameraRequest, mapRef, fitSpace, frameOwnerRef],
+    [moveTo, cameraDefaults, markFramed, applyCameraRequest, mapRef, frameOwnerRef],
   );
 
   useEffect(() => {

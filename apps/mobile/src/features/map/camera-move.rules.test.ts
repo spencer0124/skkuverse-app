@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boundsForPadding,
   cameraSnapshotOf,
   distinctCommand,
   frameOf,
-  logoMarginOf,
   moveCamera,
   type MapAttitude,
-  sdkMapPadding,
   visibleMapPadding,
 } from './camera-move.rules';
 import type { MapChipCamera } from './map-config.types';
 import type { LatLng } from '@skkuverse/shared';
-import { MID_PERCENT, NAVER_LOGO_MARGIN } from './sheet-detents.constants';
+import { MID_PERCENT } from './sheet-detents.constants';
 import { POINT_SPAN_DEG, MIN_VISIBLE_BAND } from './camera.constants';
 
 const FLAT: MapChipCamera = {
@@ -272,101 +269,5 @@ describe('the line sheet at its opening height against the visible-band floor', 
     const padding = route(667, 122);
 
     expect(padding.bottom).toBe(83 + 32);
-  });
-});
-
-describe('sdkMapPadding: the band handed to the SDK with the logo pulled into the top-left corner', () => {
-  const BAND = { top: 134, bottom: 492.7, left: 32, right: 32 };
-  const centreOf = (p: { top: number; bottom: number; left: number; right: number }, size: { width: number; height: number }) => ({
-    x: (p.left + size.width - p.right) / 2,
-    y: (p.top + size.height - p.bottom) / 2,
-  });
-
-  it('drops the side padding and lifts the top to where the logo should sit, under the controls', () => {
-    const padding = sdkMapPadding(BAND, { logoTop: 60 });
-
-    expect(padding.left).toBe(0);
-    expect(padding.right).toBe(0);
-    expect(padding.top).toBe(60);
-  });
-
-  it('keeps the centre of the band, so a move, a follow and a settle read the same point as before', () => {
-    const size = { width: 402, height: 874 };
-
-    const padding = sdkMapPadding(BAND, { logoTop: 60 });
-
-    expect(centreOf(padding, size)).toStrictEqual(centreOf(BAND, size));
-  });
-
-  it('lifts the top only as far as the bottom can give, so the centre never moves and no side goes negative', () => {
-    const band = { top: 192, bottom: 115, left: 32, right: 32 };
-
-    const padding = sdkMapPadding(band, { logoTop: 10 });
-
-    expect(padding).toStrictEqual({ top: 77, bottom: 0, left: 0, right: 0 });
-  });
-
-  it('never pushes the top down, and reads a corner above the map as its edge', () => {
-    expect(sdkMapPadding(BAND, { logoTop: 200 }).top).toBe(134);
-    const aboveTheMap = sdkMapPadding(BAND, { logoTop: -62 });
-    expect(aboveTheMap.top).toBe(0);
-    expect(aboveTheMap.bottom).toBeCloseTo(358.7, 9);
-  });
-});
-
-describe('logoMarginOf: the NAVER logo hangs under the controls without a padding too', () => {
-  it('hangs the logo where a padded map hangs it, the padding top plus the SDK’s floored margin', () => {
-    const padded = sdkMapPadding({ top: 134, bottom: 492.7, left: 32, right: 32 }, { logoTop: 60 });
-
-    const margin = logoMarginOf(undefined, { logoTop: 60 });
-
-    expect(margin?.top).toBe(padded.top + NAVER_LOGO_MARGIN);
-  });
-
-  it('leaves the margin to the padding where there is one, which already places the logo', () => {
-    expect(logoMarginOf({ top: 60, bottom: 400, left: 0, right: 0 }, { logoTop: 60 })).toBeUndefined();
-  });
-
-  it('reads a corner above the map as its edge', () => {
-    expect(logoMarginOf(undefined, { logoTop: -20 })?.top).toBe(NAVER_LOGO_MARGIN);
-  });
-});
-
-describe('boundsForPadding: a frame fitted into the SDK padding lands where it landed in the band', () => {
-  const BAND = { top: 134, bottom: 492.7, left: 32, right: 32 };
-  const SIZE = { width: 402, height: 874 };
-  const ROUTE = { sw: { lat: 37.578, lng: 126.994 }, ne: { lat: 37.590, lng: 127.004 } };
-  const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  const contentOf = (p: typeof BAND) => ({ width: SIZE.width - p.left - p.right, height: SIZE.height - p.top - p.bottom });
-  const fitZoomOf = (b: typeof ROUTE, content: { width: number; height: number }) => ({
-    x: Math.log2(content.width / (b.ne.lng - b.sw.lng)),
-    y: Math.log2(content.height / (mercatorY(b.ne.lat) - mercatorY(b.sw.lat))),
-  });
-
-  it('fits at the zoom the band gave, on each axis', () => {
-    const padding = sdkMapPadding(BAND, { logoTop: 60 });
-
-    const bounds = boundsForPadding(ROUTE, { band: BAND, padding, size: SIZE });
-
-    const before = fitZoomOf(ROUTE, contentOf(BAND));
-    const after = fitZoomOf(bounds, contentOf(padding));
-    expect(after.x).toBeCloseTo(before.x, 9);
-    expect(after.y).toBeCloseTo(before.y, 9);
-  });
-
-  it('keeps the frame’s centre, so the route sits where the band centred it', () => {
-    const padding = sdkMapPadding(BAND, { logoTop: 60 });
-
-    const bounds = boundsForPadding(ROUTE, { band: BAND, padding, size: SIZE });
-
-    expect((bounds.sw.lng + bounds.ne.lng) / 2).toBeCloseTo((ROUTE.sw.lng + ROUTE.ne.lng) / 2, 12);
-    expect((mercatorY(bounds.sw.lat) + mercatorY(bounds.ne.lat)) / 2).toBeCloseTo(
-      (mercatorY(ROUTE.sw.lat) + mercatorY(ROUTE.ne.lat)) / 2,
-      12,
-    );
-  });
-
-  it('returns the frame unchanged where the padding is the band', () => {
-    expect(boundsForPadding(ROUTE, { band: BAND, padding: BAND, size: SIZE })).toStrictEqual(ROUTE);
   });
 });

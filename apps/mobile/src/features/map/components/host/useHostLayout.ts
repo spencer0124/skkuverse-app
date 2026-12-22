@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GLASS_AVAILABLE, SHEET_DETENT_PERCENT, SHEET_FLOAT_INSET, SHEET_HANDLE_HEIGHT } from '@skkuverse/sds';
 import { useTabBarInset } from '@/components/useTabBarInset';
 import { devLog } from '@/platform/dev-log';
-import { logoMarginOf, sdkMapPadding, visibleMapPadding, type MapPadding } from '../../camera-move.rules';
+import { visibleMapPadding, type MapPadding } from '../../camera-move.rules';
 import { MAP_FRAME_MARGIN, MIN_VISIBLE_BAND } from '../../camera.constants';
 import { MAP_CONTROL_HEIGHT, MAP_TOOLBAR_HEIGHT, MAP_TOP_INSET_GAP, MAP_TOP_ROW_GAP } from '../../map-layout.constants';
 import { settledControls, type MeasuredControls } from '../../controls-measure.rules';
@@ -15,7 +15,6 @@ import type { MapConfig, MapTabId } from '../../map-config.types';
 import {
   contentBottomOf,
   coveredAt,
-  logoBandOf,
   stopsOf,
   tabBarOverlapOf,
   type DetentMeasure,
@@ -24,9 +23,7 @@ import { framingDetentOf, presentationAt, profileOf } from '../../sheet-stack.ru
 import type { MapTaskState } from '../../sheet-stack.types';
 import type { MapSheetViewTable } from '../../sheet-views.types';
 import type { MapLayout, MapRootSheets } from '../../map-host.types';
-import type { FitSpace } from './useCameraDriver';
 import { useLocateRowStyle } from './LocateRow';
-import { useLatest } from './useLatest';
 
 interface UseHostLayoutInputs {
   sheetViews: Partial<MapSheetViewTable>;
@@ -72,11 +69,8 @@ export function useHostLayout({
 
   const [sheetContainerHeight, setSheetContainerHeight] = useState(0);
 
-  const [mapWidth, setMapWidth] = useState(0);
-
   const handleRootLayout = useCallback((e: LayoutChangeEvent) => {
     setSheetContainerHeight(e.nativeEvent.layout.height);
-    setMapWidth(e.nativeEvent.layout.width);
   }, []);
 
   const modalCardBottomGap = modalCardBottomGapOf(
@@ -164,7 +158,7 @@ export function useHostLayout({
 
   const framing = presentation.framing;
 
-  const framePadding = useMemo<MapPadding | undefined>(
+  const mapPadding = useMemo<MapPadding | undefined>(
     () =>
       visibleMapCamera
         ? visibleMapPadding({
@@ -181,22 +175,6 @@ export function useHostLayout({
           })
         : undefined,
     [visibleMapCamera, controlsBottom, sheetRest, tabBarOverlap, sheetContainerHeight, framing],
-  );
-
-  const logoSafeTop = Platform.OS === 'ios' ? insets.top : 0;
-  const logoTop = logoBandOf(controlsBottom).paddingTop - logoSafeTop;
-
-  const mapPadding = useMemo<MapPadding | undefined>(
-    () => framePadding && sdkMapPadding(framePadding, { logoTop }),
-    [framePadding, logoTop],
-  );
-
-  const logoMargin = useMemo(() => logoMarginOf(mapPadding, { logoTop }), [mapPadding, logoTop]);
-
-  const fitSpace = useLatest<FitSpace | null>(
-    framePadding && mapPadding && mapWidth > 0
-      ? { band: framePadding, padding: mapPadding, size: { width: mapWidth, height: sheetContainerHeight } }
-      : null,
   );
 
   const locateStyle = useLocateRowStyle(sheetTop[activeTab], sheetAnchor[activeTab]);
@@ -247,8 +225,6 @@ export function useHostLayout({
     chrome,
     handleControlsLayout,
     mapPadding,
-    logoMargin,
-    fitSpace,
     locateStyle,
   };
 }

@@ -1,10 +1,9 @@
 import type { CoveredStop, PageStop, SheetPosition } from '@skkuverse/sds';
 import {
   MAP_DETENT_RANK,
+  MAX_TOP_GAP,
   MID_PERCENT,
   MIN_BODY_PT,
-  NAVER_LOGO_HEIGHT,
-  NAVER_LOGO_MARGIN,
   SHEET_CONTENT_BOTTOM,
   STAND_IN_PERCENT,
   type MapDetent,
@@ -64,11 +63,6 @@ export function contentBottomOf(tabBarOverlap: number): number {
   return Math.max(SHEET_CONTENT_BOTTOM, tabBarOverlap + 16);
 }
 
-export function logoBandOf(controlsBottom: number): { paddingTop: number; logoBottom: number; maxTop: number } {
-  const logoBottom = controlsBottom + NAVER_LOGO_HEIGHT;
-  return { paddingTop: controlsBottom - NAVER_LOGO_MARGIN, logoBottom, maxTop: logoBottom + NAVER_LOGO_MARGIN };
-}
-
 export function coveredHeightAt(level: MapDetent, chrome: 'world' | 'taskField', m: DetentMeasure): number | `${number}%` {
   const { containerHeight } = m;
   if (level === 'page') return containerHeight > 0 ? containerHeight : '100%';
@@ -79,7 +73,7 @@ export function coveredHeightAt(level: MapDetent, chrome: 'world' | 'taskField',
     case 'mid':
       return (containerHeight * MID_PERCENT) / 100;
     case 'max':
-      return containerHeight - logoBandOf(m.controlsBottom[chrome]).maxTop;
+      return containerHeight - m.controlsBottom[chrome] - MAX_TOP_GAP;
   }
 }
 

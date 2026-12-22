@@ -87,7 +87,6 @@ export function MapHost({
     handleControlsLayout,
     handleSafeAreaChange,
     mapPadding,
-    logoMargin,
     modalCardBottomGap,
     chips,
     narrowedChip,
@@ -137,7 +136,6 @@ export function MapHost({
           mapConfig={mapConfig}
           selectedCampus={selectedCampus}
           mapPadding={mapPadding}
-          logoMargin={logoMargin}
           camera={cameraCommand}
           scrollLocked={scrollLocked}
           hiddenFromScreenReader={hiddenFromScreenReader}
