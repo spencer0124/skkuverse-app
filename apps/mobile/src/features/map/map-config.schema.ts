@@ -10,7 +10,7 @@ import {
   toMinutesOfDay,
   tolerantArray,
 } from '@skkuverse/shared';
-import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_NAVER_STYLE_ID, FALLBACK_CAMPUS } from './map.constants';
+import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_NAVER_STYLE_ID, DEFAULT_TABS, FALLBACK_CAMPUS } from './map.constants';
 import { fieldBearingData, listOf, maybeNumber, maybeString, numberOr, required, requiredNumber, timestamp } from './map.schema';
 import type {
   CampusDef,
@@ -40,9 +40,8 @@ const FACET_SELECTS = ['required', 'optional'] as const;
 const tabsSchema = tolerantArray(openEnum(MAP_TAB_IDS), 'map.tabs')
   .transform((tabs) => tabs.filter((tab): tab is MapTabId => tab !== undefined))
   .optional()
-  .catch(undefined);
-
-const withTabs = (tabs: MapTabId[] | undefined) => (tabs ? { tabs } : {});
+  .catch(undefined)
+  .transform((tabs) => tabs ?? DEFAULT_TABS);
 
 const naverSchema = z
   .object({ styleId: z.string().trim().min(1).catch(DEFAULT_NAVER_STYLE_ID) })
@@ -96,11 +95,15 @@ const layerStyleSchema = z.object({
 
 const dailyWindowSchema = z
   .object({ start: z.string(), end: z.string() })
-  .refine(({ start, end }) => {
-    const startMin = toMinutesOfDay(start);
-    const endMin = toMinutesOfDay(end);
-    return startMin !== null && endMin !== null && startMin !== endMin;
-  }) satisfies z.ZodType<DailyWindow>;
+  .transform(({ start, end }, ctx): DailyWindow => {
+    const startMinutes = toMinutesOfDay(start);
+    const endMinutes = toMinutesOfDay(end);
+    if (startMinutes === null || endMinutes === null || startMinutes === endMinutes) {
+      ctx.addIssue({ code: 'custom', message: 'map.layers.windows has an unreadable or empty window' });
+      return z.NEVER;
+    }
+    return { startMinutes, endMinutes };
+  });
 
 const defaultVisibleWhenSchema = z
   .union([
@@ -128,8 +131,7 @@ const layerSchema = z
     chipGroupId: optionalText.transform((id) => id ?? null),
     style: layerStyleSchema.optional().catch(undefined),
     tabs: tabsSchema,
-  })
-  .transform(({ tabs, ...layer }): MapLayerDef => ({ ...layer, ...withTabs(tabs) }));
+  }) satisfies z.ZodType<MapLayerDef>;
 
 const chipIconSchema = z
   .object({ kind: z.literal('emoji'), emoji: text })
@@ -213,7 +215,7 @@ const chipSchema = z
     tabs: tabsSchema,
     opensIn: opt(required(openEnum(MAP_TAB_IDS))),
   })
-  .transform(({ tabs, opensIn, ...chip }) => ({ ...chip, ...withTabs(tabs), ...(opensIn ? { opensIn } : {}) }));
+  .transform(({ opensIn, ...chip }) => ({ ...chip, ...(opensIn ? { opensIn } : {}) }));
 type WireChip = z.output<typeof chipSchema>;
 
 function withMotion(camera: WireChipCamera, focus: MapCameraMotion) {

@@ -8,6 +8,7 @@ import type { MarkerOverlay } from './overlay.types';
 import { festivalLayerIdsOf, visibleFestivalLayerKey } from './layers.rules';
 import type { MapLayerDef } from './map-config.types';
 import { drawnFestivalPins, resolvePinCollisions, type PinCandidate } from './pins.rules';
+import { DEFAULT_TABS } from './map.constants';
 
 const NOON = Date.parse('2026-09-16T12:00:00.000Z');
 const DUSK = Date.parse('2026-09-16T19:00:00.000Z');
@@ -204,6 +205,7 @@ describe('drawnFestivalPins — a building pin never enters a festival collision
     endpoint: '/map/overlays/event',
     chipGroupId: 'eskara-2026',
     userConfigurable: true,
+    tabs: DEFAULT_TABS,
   };
   const buildingLayer: MapLayerDef = { ...festivalLayer, id: 'building_numbers', chipGroupId: null, endpoint: '/map/overlays/campus' };
   const festivalLayers = festivalLayerIdsOf(

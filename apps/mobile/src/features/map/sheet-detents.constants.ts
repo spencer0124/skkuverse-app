@@ -1,3 +1,5 @@
+import { SdsSpacing } from '@skkuverse/shared';
+
 export type MapDetent = 'min' | 'mid' | 'max' | 'page';
 
 export const MAP_DETENT_RANK: Readonly<Record<MapDetent, number>> = { min: 0, mid: 1, max: 2, page: 3 };
@@ -24,17 +26,7 @@ export const STAND_IN_PERCENT = { min: REFERENCE_MIN_PERCENT, mid: MID_PERCENT, 
 
 export const SHEET_CONTENT_BOTTOM = 32;
 
-export const NAVER_LOGO_MARGIN = 9;
-
-export const NAVER_LOGO_SIDE_MARGIN = 12;
-
-const NAVER_WORDMARK_PT = 8;
-
-const NAVER_WORDMARK_DROP_PT = 3;
-
-const NAVER_WORDMARK_CLEAR_PT = 3;
-
-export const NAVER_LOGO_HEIGHT = NAVER_WORDMARK_PT + NAVER_WORDMARK_DROP_PT + NAVER_WORDMARK_CLEAR_PT;
+export const MAX_TOP_GAP = SdsSpacing.x2;
 
 export const LOCATE_PARK: MapDetent = 'mid';
 

@@ -46,6 +46,7 @@ test('every listed gate has at least one isGateOpen site', () => {
 test('a product feature reads a named gate; only developer tooling reads isPrereleaseBuild directly', () => {
   assert.deepEqual(filesMatching(/\bisPrereleaseBuild\(\)/), [
     'apps/mobile/src/features/settings/SettingsScreen.tsx',
+    'apps/mobile/src/platform/messaging.ts',
     'apps/mobile/src/platform/ota.ts',
   ]);
 });

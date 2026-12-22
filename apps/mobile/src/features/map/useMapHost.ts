@@ -84,8 +84,6 @@ export function useMapHost({
     chrome,
     handleControlsLayout,
     mapPadding,
-    logoMargin,
-    fitSpace,
     locateStyle,
   } = useHostLayout({
     sheetViews,
@@ -129,7 +127,7 @@ export function useMapHost({
     moveTo,
     fitBounds,
     holdCamera,
-  } = useCameraDriver({ mapRef, mapConfig, activeTab, activeTask, visibleMapReady, dispatchTask, mapTouchHandlers, fitSpace });
+  } = useCameraDriver({ mapRef, mapConfig, activeTab, activeTask, visibleMapReady, dispatchTask, mapTouchHandlers });
   const canvasLive = useCanvasPresence(holdCamera, holdTrackingMode);
 
   const {
@@ -242,7 +240,6 @@ export function useMapHost({
     handleControlsLayout,
     handleSafeAreaChange,
     mapPadding,
-    logoMargin,
     modalCardBottomGap,
     chips,
     narrowedChip,

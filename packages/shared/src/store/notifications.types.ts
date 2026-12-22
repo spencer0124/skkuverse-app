@@ -8,6 +8,7 @@ export interface PreferencesDocument {
   noticeTabEnabled: Record<string, boolean>;
   pickerSelections: Record<string, string[]>;
   miniAppSelections?: string[];
+  taxiEnabled?: boolean;
 
   onboardedAt: unknown | null;
 

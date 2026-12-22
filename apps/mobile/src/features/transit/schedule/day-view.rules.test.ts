@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseOrThrow } from '@skkuverse/shared';
 import { smartScheduleSchema } from '../smart-schedule.schema';
 import type { DaySchedule } from '../transit.types';
-import { toDayView } from './day-view.rules';
+import { entriesOf, toDayView } from './day-view.rules';
 import dayStates from '../__fixtures__/smart-day-states-ko.json';
 
 type Raw = Record<string, unknown>;
@@ -25,7 +25,7 @@ describe('toDayView: each state shows the text the server sent', () => {
   it('lists the runs of a schedule day under the notice the server wrote', () => {
     const view = toDayView(dayShowing('schedule'));
 
-    expect(view.body).toMatchObject({ kind: 'runs', isRunning: true });
+    expect(view.body).toMatchObject({ kind: 'runs' });
     expect(view.body.kind === 'runs' && view.body.entries.map((entry) => entry.time)).toEqual(['10:00']);
     expect(view.notices.map((notice) => notice.text)).toEqual(['도착 시간은 실시간 교통 상황을 반영해요']);
   });
@@ -48,8 +48,8 @@ describe('toDayView: each state shows the text the server sent', () => {
   it('lists the runs of an upcoming day under every notice the server wrote, the start last, none of them running', () => {
     const view = toDayView(dayShowing('upcoming'));
 
-    expect(view.body).toMatchObject({ kind: 'runs', isRunning: false });
-    expect(view.body.kind === 'runs' && view.body.entries.map((entry) => entry.time)).toEqual(['07:40']);
+    expect(view.body).toMatchObject({ kind: 'timetable' });
+    expect(view.body.kind === 'timetable' && view.body.entries.map((entry) => entry.time)).toEqual(['07:40']);
     expect(view.notices.map((notice) => notice.text)).toEqual(['시범 운행 · 무료 · 킹고M QR 탑승', '3/2(화)부터 운행']);
   });
 
@@ -67,6 +67,15 @@ describe('toDayView: each state shows the text the server sent', () => {
   });
 });
 
+describe('entriesOf', () => {
+  it('hands over the entries of a running day and of a day listed as a timetable, and nothing for the rest', () => {
+    expect(entriesOf(toDayView(dayShowing('schedule')).body)?.map((entry) => entry.time)).toEqual(['10:00']);
+    expect(entriesOf(toDayView(dayShowing('upcoming')).body)?.map((entry) => entry.time)).toEqual(['07:40']);
+    expect(entriesOf(toDayView(dayShowing('noService')).body)).toBeUndefined();
+    expect(entriesOf(toDayView(dayShowing('ended')).body)).toBeUndefined();
+  });
+});
+
 describe('toDayView: a display this build does not know', () => {
   const unknownDay = (edit: (day: Raw) => void) => {
     const parsed = parseWith((days) => {
@@ -80,7 +89,7 @@ describe('toDayView: a display this build does not know', () => {
   it('keeps its runs and its notices, and counts none of the runs as running', () => {
     const view = toDayView(unknownDay(() => {}));
 
-    expect(view.body).toMatchObject({ kind: 'runs', isRunning: false });
+    expect(view.body).toMatchObject({ kind: 'timetable' });
     expect(view.notices.map((notice) => notice.text)).toEqual(['시범 운행 · 무료 · 킹고M QR 탑승', '3/2(화)부터 운행']);
   });
 

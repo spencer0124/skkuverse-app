@@ -2,7 +2,7 @@ import { Profiler, memo, type ProfilerOnRenderCallback, type Ref } from 'react';
 import { StyleSheet, type GestureResponderEvent } from 'react-native';
 import type { Camera, LocationTrackingMode, NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { devLog } from '@/platform/dev-log';
-import type { LogoMargin, MapPadding } from '../../camera-move.rules';
+import type { MapPadding } from '../../camera-move.rules';
 import type { MapConfig } from '../../map-config.types';
 import type { MapOverlay, MarkerTap } from '../../overlay.types';
 import type { TaskOverlay } from '../../sheet-stack.types';
@@ -18,7 +18,6 @@ interface MapCanvasProps {
   mapConfig: MapConfig;
   selectedCampus: Campus;
   mapPadding: MapPadding | undefined;
-  logoMargin: LogoMargin | undefined;
   camera: Camera | undefined;
   scrollLocked: boolean;
   hiddenFromScreenReader: boolean | undefined;
@@ -54,7 +53,6 @@ export const MapCanvas = memo(function MapCanvas({
   mapConfig,
   selectedCampus,
   mapPadding,
-  logoMargin,
   camera,
   scrollLocked,
   hiddenFromScreenReader,
@@ -88,7 +86,6 @@ export const MapCanvas = memo(function MapCanvas({
         onCameraIdle={onCameraIdle}
         camera={camera}
         mapPadding={mapPadding}
-        logoMargin={logoMargin}
         scrollLocked={scrollLocked}
         hiddenFromScreenReader={hiddenFromScreenReader}
         {...touchHandlers}

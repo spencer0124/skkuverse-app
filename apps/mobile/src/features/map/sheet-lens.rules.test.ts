@@ -7,6 +7,7 @@ import {
   type ResolvedOverlayLens,
 } from './sheet-lens.rules';
 import type { MapLayerDef } from './map-config.types';
+import { DEFAULT_TABS } from './map.constants';
 import type { TaskOverlay } from './sheet-stack.types';
 import { MAP_LENS_ROLES, type MapLensName, type TaskOverlayRole } from './sheet-stack.constants';
 
@@ -193,6 +194,7 @@ describe('drawsWhenDimmed', () => {
     endpoint: '/map/overlays/campus',
     chipGroupId: null,
     userConfigurable: true,
+    tabs: DEFAULT_TABS,
     markerStyle,
   });
 

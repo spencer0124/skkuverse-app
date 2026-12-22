@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { kstMinutesOfDay } from '@skkuverse/shared';
 import type { MapLayerDef } from './map-config.types';
 import { isDailyWindowOpen, nextDailyBoundaryAfter, scheduledLayerWindows } from './layer-schedule.rules';
+import { DEFAULT_TABS } from './map.constants';
 
 const at = (iso: string) => Date.parse(iso);
 
-const DAY = { start: '11:00', end: '18:00' };
-const NIGHT = { start: '18:00', end: '00:00' };
+const DAY = { startMinutes: 11 * 60, endMinutes: 18 * 60 };
+const NIGHT = { startMinutes: 18 * 60, endMinutes: 0 };
 
 describe('kstMinutesOfDay — derived from the epoch, never from the device', () => {
   it('reads a KST wall-clock time back as its own minute', () => {
@@ -52,15 +53,10 @@ describe('isDailyWindowOpen — half-open, and wrapping when it must', () => {
   });
 
   it('keeps the small hours open for a window that runs into them', () => {
-    const lateBar = { start: '18:00', end: '02:00' };
+    const lateBar = { startMinutes: 18 * 60, endMinutes: 2 * 60 };
     expect(isDailyWindowOpen(lateBar, 60)).toBe(true);
     expect(isDailyWindowOpen(lateBar, 2 * 60)).toBe(false);
     expect(isDailyWindowOpen(lateBar, 12 * 60)).toBe(false);
-  });
-
-  it('reads an unparseable bound as shut', () => {
-    expect(isDailyWindowOpen({ start: '18:00', end: '24:00' }, 20 * 60)).toBe(false);
-    expect(isDailyWindowOpen({ start: 'x', end: '18:00' }, 12 * 60)).toBe(false);
   });
 });
 
@@ -94,9 +90,6 @@ describe('nextDailyBoundaryAfter — what the timer is armed at', () => {
 
   it('returns null when there is nothing to wait for', () => {
     expect(nextDailyBoundaryAfter([], at('2026-08-28T12:00:00+09:00'))).toBeNull();
-    expect(
-      nextDailyBoundaryAfter([{ start: 'x', end: 'y' }], at('2026-08-28T12:00:00+09:00')),
-    ).toBeNull();
   });
 
   it('never asks for a delay longer than a day', () => {
@@ -115,6 +108,7 @@ describe('scheduledLayerWindows — the daily edges a layer can appear or vanish
     endpoint: '/map/overlays/event',
     chipGroupId: null,
     userConfigurable: true,
+    tabs: DEFAULT_TABS,
   });
 
   it('collects the windows of scheduled layers in layer order, and nothing from the others', () => {

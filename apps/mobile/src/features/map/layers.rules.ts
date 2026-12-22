@@ -1,7 +1,6 @@
 import { kstMinutesOfDay } from '@skkuverse/shared';
 import type { LayerLens, MapLayerDef, MapTabId } from './map-config.types';
 import { isDailyWindowOpen } from './layer-schedule.rules';
-import { DEFAULT_TABS } from './map.constants';
 
 export function isFestivalLayer(layer: MapLayerDef): boolean {
   return layer.chipGroupId !== null;
@@ -68,7 +67,7 @@ export function tabDefaultLens(
   layers: readonly MapLayerDef[],
 ): Record<string, boolean> {
   return Object.fromEntries(
-    layers.filter((l) => !(l.tabs ?? DEFAULT_TABS).includes(tab)).map((l) => [l.id, false]),
+    layers.filter((l) => !l.tabs.includes(tab)).map((l) => [l.id, false]),
   );
 }
 

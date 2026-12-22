@@ -1,4 +1,4 @@
-export const ALLOWED_PATHS = ['/home', '/campus', '/transit', '/map/hssc', '/search'];
+export const ALLOWED_PATHS = ['/home', '/campus', '/transit', '/map/hssc', '/search', '/taxi'];
 
 export const TAB_PATHS: Record<string, string> = {
   '/home': '/(tabs)/home',

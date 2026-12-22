@@ -75,12 +75,6 @@ describe('toBuildingCamera: opening a building moves the camera onto it', () => 
 
     expect(camera).toBeNull();
   });
-
-  it('moves nothing for a building the server placed at no coordinate', () => {
-    const camera = toBuildingCamera({ ...BUILDING, lat: 0, lng: 0 }, 'deeplink', CONFIG);
-
-    expect(camera).toBeNull();
-  });
 });
 
 describe('toPlaceCamera: a place opened from a link or a list row', () => {

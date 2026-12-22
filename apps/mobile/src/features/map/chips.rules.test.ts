@@ -12,6 +12,7 @@ import {
   toChipLayers,
 } from './chips.rules';
 import { defaultVisibleAt, isLayerVisible, tabDefaultFor } from './layers.rules';
+import { DEFAULT_TABS } from './map.constants';
 
 const CAMERA: MapChipCamera = {
   lat: 37.295129,
@@ -28,6 +29,7 @@ const layer = (over: Partial<MapLayerDef> & { id: string }): MapLayerDef => ({
   endpoint: '/map/overlays/event',
   chipGroupId: 'eskara-2026',
   userConfigurable: true,
+  tabs: DEFAULT_TABS,
   ...over,
 });
 
@@ -37,12 +39,12 @@ const LAYERS: MapLayerDef[] = [
   layer({ id: 'eskara26_stage' }),
   layer({
     id: 'eskara26_bar',
-    defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] },
+    defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 18 * 60, endMinutes: 0 }] },
   }),
   layer({ id: 'eskara26_food' }),
   layer({
     id: 'eskara26_booth',
-    defaultVisibleWhen: { kind: 'scheduled', windows: [{ start: '11:00', end: '18:00' }] },
+    defaultVisibleWhen: { kind: 'scheduled', windows: [{ startMinutes: 11 * 60, endMinutes: 18 * 60 }] },
   }),
   layer({ id: 'eskara26_facility', defaultVisibleWhen: { kind: 'never' } }),
   layer({ id: 'eskara26_etc' }),
@@ -65,6 +67,7 @@ const focusChip = (id: string, layerIds: string[], isReset = false): MapChip => 
   action: { kind: 'focus', camera: CAMERA, layerIds },
   isReset,
   list: null,
+  tabs: DEFAULT_TABS,
 });
 
 const WEBVIEW_CHIP: MapChip = {
@@ -74,6 +77,7 @@ const WEBVIEW_CHIP: MapChip = {
   action: { kind: 'webview', url: 'https://webview.skkuverse.com/skku/lostandfound' },
   isReset: false,
   list: null,
+  tabs: DEFAULT_TABS,
 };
 
 const STAGE_CHIP = focusChip('eskara26_view_stage', ['eskara26_stage']);

@@ -19,6 +19,8 @@ export const FALLBACK_CAMPUS: CampusDef = {
   defaultBearing: 0,
 };
 
+export const DEFAULT_TABS: readonly MapTabId[] = ['map'];
+
 export const DEFAULT_MAP_CONFIG: MapConfig = {
   naver: { styleId: DEFAULT_NAVER_STYLE_ID },
   campuses: [
@@ -42,6 +44,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
       markerStyle: 'numberCircle',
       userConfigurable: true,
       chipGroupId: null,
+      tabs: DEFAULT_TABS,
     },
     {
       id: 'building_labels',
@@ -51,6 +54,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
       markerStyle: 'textLabel',
       userConfigurable: true,
       chipGroupId: null,
+      tabs: DEFAULT_TABS,
     },
   ],
   chips: [],
@@ -60,5 +64,3 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
 export const FOCUSED_PLACE_LAYER = 'transit_focus';
 
 export const DEFAULT_CAMPUS_RADIUS_M = 1000;
-
-export const DEFAULT_TABS: readonly MapTabId[] = ['map'];

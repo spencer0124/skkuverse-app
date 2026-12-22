@@ -5,7 +5,7 @@ import {
 } from '@skkuverse/shared';
 import { mapConfigSchema } from './map-config.schema';
 import { mapOverlaysSchema } from './overlay.schema';
-import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_MAP_CONFIG, DEFAULT_NAVER_STYLE_ID } from './map.constants';
+import { DEFAULT_CAMERA_DEFAULTS, DEFAULT_MAP_CONFIG, DEFAULT_NAVER_STYLE_ID, DEFAULT_TABS } from './map.constants';
 
 const parseMapConfig = (envelope: ApiEnvelope<unknown>) => parseOrThrow(mapConfigSchema, envelope.data, 'map.config');
 const parseOverlayData = (envelope: ApiEnvelope<unknown>) =>
@@ -539,12 +539,12 @@ describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => 
       ?.defaultVisibleWhen;
   };
 
-  it('keeps each readable kind verbatim', () => {
+  it('keeps each readable kind, a scheduled window as minutes into the day', () => {
     expect(whenBesideReadableLayer({ kind: 'always' })).toEqual({ kind: 'always' });
     expect(whenBesideReadableLayer({ kind: 'never' })).toEqual({ kind: 'never' });
     expect(whenBesideReadableLayer({ kind: 'scheduled', windows: [{ start: '18:00', end: '00:00' }] })).toEqual({
       kind: 'scheduled',
-      windows: [{ start: '18:00', end: '00:00' }],
+      windows: [{ startMinutes: 18 * 60, endMinutes: 0 }],
     });
   });
 
@@ -574,7 +574,7 @@ describe('parseMapConfig — defaultVisibleWhen, and which way it fails', () => 
           null,
         ],
       }),
-    ).toEqual({ kind: 'scheduled', windows: [{ start: '11:00', end: '18:00' }] });
+    ).toEqual({ kind: 'scheduled', windows: [{ startMinutes: 11 * 60, endMinutes: 18 * 60 }] });
   });
 
   it('reads a scheduled layer whose every window failed as unreadable, NOT as always', () => {
@@ -719,6 +719,7 @@ describe('parseMapConfig — chips, where an unroutable one is dropped', () => {
       },
       isReset: false,
       list: null,
+      tabs: DEFAULT_TABS,
     });
   });
 

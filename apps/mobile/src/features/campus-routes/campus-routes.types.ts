@@ -102,9 +102,11 @@ export type RideTimingView =
   | { kind: 'upcoming'; runs: RunView[] }
   | { kind: 'planned'; board: RunView };
 
+export type RideGlyph = 'train' | 'bus' | 'generic';
+
 export interface RideView {
   label: string;
-  emoji: string;
+  glyph: RideGlyph;
   color?: string;
   board: RoutePlace;
   alight: RoutePlace;

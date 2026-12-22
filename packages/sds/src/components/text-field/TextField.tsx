@@ -26,7 +26,9 @@ import {
   TEXT_FIELD_LABEL_REST,
   TEXT_FIELD_PLACEHOLDER,
   textFieldLabelFloats,
+  textFieldShowsPlaceholder,
   textFieldRecipe,
+  type TextFieldFocusTone,
   type TextFieldLabelOption,
 } from './textFieldRecipe';
 
@@ -38,6 +40,7 @@ const INPUT_FONT = { fontSize: SdsTypeScale.t5.fontSize } as const;
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'value' | 'defaultValue' | 'onChangeText'> {
   variant: 'box' | 'line';
+  focusTone?: TextFieldFocusTone;
   label?: string;
   labelOption?: TextFieldLabelOption;
   help?: ReactNode;
@@ -56,6 +59,7 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
   function TextField(
     {
       variant,
+      focusTone,
       label,
       labelOption,
       help,
@@ -84,10 +88,11 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
     const [focused, setFocused] = useState(false);
 
     const hasValue = value.length > 0;
-    const styles = useTextFieldRecipe({ variant, focused, invalid: hasError, disabled });
+    const styles = useTextFieldRecipe({ variant, focused, focusTone, invalid: hasError, disabled });
     const color = useSemanticColors();
 
     const shouldFloat = textFieldLabelFloats(labelOption, { focused, hasValue });
+    const showsPlaceholder = textFieldShowsPlaceholder(labelOption, { hasLabel: label != null, focused, hasValue });
     const labelAt = shouldFloat ? TEXT_FIELD_LABEL_FLOAT : TEXT_FIELD_LABEL_REST;
     const labelY = useSharedValue(labelAt.translateY);
     const labelScale = useSharedValue(labelAt.scale);
@@ -153,7 +158,7 @@ const TextFieldInner = forwardRef<TextInput, TextFieldProps & { showClear?: bool
               onChangeText={handleChangeText}
               onFocus={handleFocus}
               onBlur={handleBlur}
-              placeholder={!shouldFloat ? placeholder : undefined}
+              placeholder={showsPlaceholder ? placeholder : undefined}
               placeholderTextColor={color.fg[TEXT_FIELD_PLACEHOLDER[disabled ? 'disabled' : 'enabled']]}
               editable={!disabled}
               allowFontScaling={false}

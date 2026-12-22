@@ -14,7 +14,7 @@ export const TRANSIT_ROW = {
 
 export const TRANSIT_TITLE_INSET = SdsSpacing.gutter + SdsSpacing.x6 + SdsSpacing.x3_5;
 
-const BUNDLED_GLYPHS = new Set(['shuttle', 'village', 'subway']);
+const BUNDLED_GLYPHS = new Set(['shuttle', 'village', 'subway', 'taxi']);
 
 const BADGE_FILL_ALPHA = 0.12;
 

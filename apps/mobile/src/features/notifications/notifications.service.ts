@@ -116,6 +116,10 @@ export async function setCategoryEnabled(
   await updatePrefsWithSelfHeal(uid, { [`categoryEnabled.${key}`]: on });
 }
 
+export async function setTaxiEnabled(uid: string, on: boolean): Promise<void> {
+  await updatePrefsWithSelfHeal(uid, { taxiEnabled: on });
+}
+
 export async function setNoticeTabEnabled(
   uid: string,
   tabKey: string,

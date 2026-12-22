@@ -4,11 +4,10 @@ import type { LayerLens, MapChip, MapChipCamera, MapLayerDef, MapTabId } from '.
 import { isFestivalLayer, type TabScope } from './layers.rules';
 import { REVEAL } from './sheet-detents.constants';
 import { MAP_SHEET_PROFILES } from './sheet-stack.constants';
-import { DEFAULT_TABS } from './map.constants';
 
 
 export function chipsForTab(chips: readonly MapChip[], tab: MapTabId): MapChip[] {
-  return chips.filter((chip) => (chip.tabs ?? DEFAULT_TABS).includes(tab));
+  return chips.filter((chip) => chip.tabs.includes(tab));
 }
 
 function chipsAsInstalledBuildsShow(chips: MapChip[]): MapChip[] {

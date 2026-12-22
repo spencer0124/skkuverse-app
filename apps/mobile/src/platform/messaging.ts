@@ -21,6 +21,7 @@ import {
   type RemoteMessage,
 } from '@react-native-firebase/messaging';
 import { markHandoff } from './handoff';
+import { isPrereleaseBuild } from './ota';
 
 type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied' | 'provisional';
 
@@ -156,7 +157,9 @@ export async function getDeviceToken(): Promise<string | null> {
   }
 }
 
-export function readRawDeviceToken(): Promise<string> {
+/** the debug screen's copy of the token; a store build never reads it. */
+export async function readRawDeviceToken(): Promise<string | null> {
+  if (!isPrereleaseBuild()) return null;
   return getToken(getMessaging());
 }
 

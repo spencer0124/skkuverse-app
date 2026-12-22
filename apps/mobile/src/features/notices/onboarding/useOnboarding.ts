@@ -97,14 +97,12 @@ export function useOnboarding() {
       return;
     }
 
-    const picker =
-      state.seededPickerSelections ??
-      assembleOnboardingPickerSelections({
-        campus,
-        primaryDeptId: state.primaryDeptId,
-        interestDeptIds: state.interestDeptIds,
-        tabsConfig,
-      });
+    const picker = assembleOnboardingPickerSelections({
+      campus,
+      primaryDeptId: state.primaryDeptId,
+      interestDeptIds: state.interestDeptIds,
+      tabsConfig,
+    });
     try {
       await commitOnboarding({
         uid,
@@ -131,7 +129,6 @@ export function useOnboarding() {
     state.primaryDeptId,
     state.interestDeptIds,
     state.notificationChoice,
-    state.seededPickerSelections,
     router,
     tabsConfig,
     t,

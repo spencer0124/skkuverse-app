@@ -18,6 +18,7 @@
     "@gorhom/bottom-sheet": "5.2.9",
     "@hot-updater/react-native": "1.0.0-rc.35",
     "@mj-studio/react-native-naver-map": "2.9.0",
+    "@quidone/react-native-wheel-picker": "1.7.5",
     "@react-native-firebase/analytics": "26.4.1",
     "@react-native-firebase/app": "26.4.1",
     "@react-native-firebase/app-check": "26.4.1",

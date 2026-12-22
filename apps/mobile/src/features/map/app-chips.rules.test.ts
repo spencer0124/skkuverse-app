@@ -3,6 +3,7 @@ import { appChips, withAppChips } from './app-chips.rules';
 import { chipsFor } from './chips.rules';
 import type { MapChip } from './map-config.types';
 import live from './__fixtures__/map-config-tabs-live.json';
+import { DEFAULT_TABS } from './map.constants';
 
 const SERVED: MapChip[] = live.data.chips.map((c) => ({
   id: c.id,
@@ -11,6 +12,7 @@ const SERVED: MapChip[] = live.data.chips.map((c) => ({
   action: { kind: 'link', actionType: 'route', actionValue: '/x' },
   isReset: false,
   list: null,
+  tabs: DEFAULT_TABS,
 }));
 
 const ON = { lang: 'ko', campus: 'hssc', directionsEnabled: true } as const;

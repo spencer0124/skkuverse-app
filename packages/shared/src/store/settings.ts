@@ -10,7 +10,7 @@ export type AppLanguage = 'ko' | 'en' | 'zh';
 
 export type TabRoute = 'home' | 'campus' | 'transit' | 'notices';
 
-export type SeenKey = 'intro' | 'eskaraWhatsNew' | 'eskaraMapPromo' | 'eskaraPushAsk';
+export type SeenKey = 'intro' | 'taxiNotifyPrompt';
 
 export type TransitGroupState = 'collapsed' | 'expanded';
 

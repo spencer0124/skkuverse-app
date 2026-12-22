@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_DETENT_RANK, NAVER_LOGO_HEIGHT, NAVER_LOGO_MARGIN, type MapDetent } from './sheet-detents.constants';
+import { MAP_DETENT_RANK, MAX_TOP_GAP, type MapDetent } from './sheet-detents.constants';
 import {
   bodyRevealAt,
   contentBottomOf,
@@ -8,7 +8,6 @@ import {
   drivesBarAt,
   indexOfLevel,
   levelAtIndex,
-  logoBandOf,
   nearestLevel,
   openingLevel,
   sheetSurfaceOf,
@@ -187,40 +186,23 @@ describe('MAP_DETENT_RANK', () => {
   });
 });
 
-
-describe('logoBandOf: the NAVER logo under the top controls, and the max that rests under it', () => {
-  it('hangs the logo where the visible map starts and rests max a margin under it (iPhone 17 Pro, the chips on)', () => {
-    expect(logoBandOf(171)).toEqual({ paddingTop: 162, logoBottom: 185, maxTop: 194 });
-  });
-
-  it("cancels the SDK's floored margin, so the logo starts at the controls' bottom edge", () => {
-    const band = logoBandOf(122);
-    expect(band.paddingTop + NAVER_LOGO_MARGIN).toBe(122);
-    expect(band.logoBottom).toBe(122 + NAVER_LOGO_HEIGHT);
-  });
-
-  it('leaves a margin between the logo and a sheet at max', () => {
-    const band = logoBandOf(171);
-    expect(band.maxTop - band.logoBottom).toBe(NAVER_LOGO_MARGIN);
-  });
-});
-
 describe('coveredHeightAt: the size table', () => {
-  it('is a fixed body over the clearance at min, 55% at mid, the room under the controls and the logo at max and the container at page', () => {
+  it('is a fixed body over the clearance at min, 55% at mid, the room under the controls at max and the container at page', () => {
     expect(coveredHeightAt('min', 'world', PRO)).toBe(209);
     expect(coveredHeightAt('mid', 'world', PRO)).toBeCloseTo(480.7);
-    expect(coveredHeightAt('max', 'world', PRO)).toBe(680);
-    expect(coveredHeightAt('max', 'taskField', PRO)).toBe(729);
+    expect(coveredHeightAt('max', 'world', PRO)).toBe(695);
+    expect(coveredHeightAt('max', 'taskField', PRO)).toBe(744);
     expect(coveredHeightAt('page', 'taskField', PRO)).toBe(874);
   });
 
-  it('never reaches the NAVER logo at a level short of the page, under either chrome', () => {
+  it('never rises into the top controls at a level short of the page, and rests max a gap under them, under either chrome', () => {
     for (const chrome of ['world', 'taskField'] as const) {
-      const { logoBottom } = logoBandOf(PRO.controlsBottom[chrome]);
+      const controlsBottom = PRO.controlsBottom[chrome];
       for (const level of ['min', 'mid', 'max'] as const) {
         const top = PRO.containerHeight - (coveredHeightAt(level, chrome, PRO) as number);
-        expect(top, `${chrome} ${level}`).toBeGreaterThan(logoBottom);
+        expect(top, `${chrome} ${level}`).toBeGreaterThanOrEqual(controlsBottom + (level === 'max' ? MAX_TOP_GAP : 0));
       }
+      expect(PRO.containerHeight - (coveredHeightAt('max', chrome, PRO) as number)).toBe(controlsBottom + MAX_TOP_GAP);
     }
   });
 
@@ -278,7 +260,7 @@ describe('toMapSheetStops: a profile on the size table', () => {
     const stop = toMapSheetStops(MAP_SHEET_PROFILES.stop, MAP_SHEET_PROFILES.campusRoot, PRO, LABELS);
     const top = (s: typeof place) => (s.position.kind === 'stops' ? s.position.stops.at(-1) : undefined);
     expect(top(place)).toMatchObject({ kind: 'page' });
-    expect(top(stop)).toMatchObject({ kind: 'covered', height: 729 });
+    expect(top(stop)).toMatchObject({ kind: 'covered', height: 744 });
     expect(place.barIndex).toBe(2);
     expect(stop.barIndex, 'a pushed body without a page never drives the bar').toBe(-1);
   });
@@ -296,7 +278,7 @@ describe('toMapSheetStops: a profile on the size table', () => {
   });
 
   it('leaves out a level that would not rise above the one below it, and keeps two stops at least', () => {
-    const squeezed: DetentMeasure = { containerHeight: 300, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + 32 };
+    const squeezed: DetentMeasure = { containerHeight: 280, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + 32 };
     const stops = toMapSheetStops(MAP_SHEET_PROFILES.stop, MAP_SHEET_PROFILES.campusRoot, squeezed, LABELS);
     expect(stops.levels).toEqual(['min', 'mid']);
     const tiny: DetentMeasure = { containerHeight: 120, controlsBottom: { world: 171, taskField: 122 }, minFrame: 22 + 32 };

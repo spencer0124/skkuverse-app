@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
-import { SearchField, Toast, Txt, createThemedStyles } from '@skkuverse/sds';
+import { Badge, SearchField, Toast, Txt, createThemedStyles } from '@skkuverse/sds';
 import {
   MAX_INTEREST_DEPTS,
   useT,
   type Campus,
   SdsRadius,
   SdsSpacing,
-  withAlpha,
 } from '@skkuverse/shared';
 import { isOnCampus } from '../onboarding.rules';
 import { DeptRow } from '../DeptRow';
@@ -94,11 +93,9 @@ export function InterestDeptStep({
           <Txt typography="t5" fontWeight="semiBold" color="brandContrast">
             {primaryDept.name}
           </Txt>
-          <View style={styles.pinnedTag}>
-            <Txt typography="t3" fontWeight="bold" color="brandContrast">
-              {t('onboarding.primaryTag')}
-            </Txt>
-          </View>
+          <Badge size="small" color="brandContrast" backgroundColor="brandWeak" style={styles.pinnedTag}>
+            {t('onboarding.primaryTag')}
+          </Badge>
         </View>
       )}
 
@@ -175,10 +172,7 @@ const useStyles = createThemedStyles(({ color }) => ({
     gap: SdsSpacing.x2,
   },
   pinnedTag: {
-    backgroundColor: withAlpha(color.bg.brandSolid, 0.12),
-    paddingHorizontal: SdsSpacing.x1_5,
-    paddingVertical: SdsSpacing.x0_5,
-    borderRadius: SdsRadius.r1,
+    alignSelf: 'center',
   },
   search: {
     marginBottom: SdsSpacing.x3,

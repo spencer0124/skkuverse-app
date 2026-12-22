@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image } from 'expo-image';
+import { Tossface } from '@skkuverse/sds';
 
 const SHUTTLE_ICON = require('../../../../assets/icons/toss_bus_skkubus.svg');
 const VILLAGE_ICON = require('../../../../assets/icons/toss_bus_citybus.svg');
@@ -21,6 +22,8 @@ interface TransitGlyphProps {
 export function TransitGlyph({ iconType, size = 28 }: TransitGlyphProps) {
   const [hasError, setHasError] = useState(false);
   const localIcon = ICON_MAP[iconType];
+
+  if (iconType === 'taxi') return <Tossface size={size}>🚕</Tossface>;
 
   if (localIcon) {
     return (

@@ -7,6 +7,8 @@ const phone = vi.hoisted(() => ({
   rationale: false,
   dialogAnswer: 'denied' as string,
   osPermission: 0,
+  prerelease: true,
+  getToken: vi.fn(async () => 'fcm-token'),
   registerDeviceForRemoteMessages: vi.fn(),
 }));
 
@@ -35,7 +37,7 @@ vi.mock('@react-native-firebase/messaging', () => ({
   isDeviceRegisteredForRemoteMessages: () => phone.registered,
   registerDeviceForRemoteMessages: phone.registerDeviceForRemoteMessages,
   getAPNSToken: async () => (phone.registered ? 'apns-token' : null),
-  getToken: async () => 'fcm-token',
+  getToken: phone.getToken,
   requestPermission: async () => phone.osPermission,
   getInitialNotification: vi.fn(),
   onMessage: vi.fn(),
@@ -44,6 +46,8 @@ vi.mock('@react-native-firebase/messaging', () => ({
 }));
 
 vi.mock('./handoff', () => ({ markHandoff: vi.fn() }));
+
+vi.mock('./ota', () => ({ isPrereleaseBuild: () => phone.prerelease }));
 
 // The graph's first load is slow; paying it at collection keeps it out of every test's timeout.
 await import('./messaging');
@@ -61,6 +65,8 @@ beforeEach(() => {
   phone.rationale = false;
   phone.dialogAnswer = 'denied';
   phone.osPermission = 0;
+  phone.prerelease = true;
+  phone.getToken.mockClear();
   phone.registerDeviceForRemoteMessages.mockReset().mockImplementation(async () => {
     phone.registered = true;
   });
@@ -93,6 +99,29 @@ describe('getDeviceToken', () => {
 
     await expect(getDeviceToken()).resolves.toBe('fcm-token');
     expect(phone.registerDeviceForRemoteMessages).not.toHaveBeenCalled();
+  });
+});
+
+describe('readRawDeviceToken', () => {
+  it('reads the FCM token in a prerelease build', async () => {
+    const { readRawDeviceToken } = await load('android', 34);
+
+    await expect(readRawDeviceToken()).resolves.toBe('fcm-token');
+  });
+
+  it('returns null without asking FCM outside a prerelease build', async () => {
+    phone.prerelease = false;
+    const { readRawDeviceToken } = await load('android', 34);
+
+    await expect(readRawDeviceToken()).resolves.toBeNull();
+    expect(phone.getToken).not.toHaveBeenCalled();
+  });
+
+  it('leaves the token that device registration reads alone outside a prerelease build', async () => {
+    phone.prerelease = false;
+    const { getDeviceToken } = await load('android', 34);
+
+    await expect(getDeviceToken()).resolves.toBe('fcm-token');
   });
 });
 
