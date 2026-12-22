@@ -106,7 +106,7 @@ describe('applyBoardFilters', () => {
 });
 
 describe('toBoardRows', () => {
-  it('lists upcoming ascending then past descending, each under a header', () => {
+  it('lists upcoming ascending with no header, then past descending under a divider and its header', () => {
     const rows = toBoardRows(
       [
         post('p-old', { departAt: NOW - 7_200_000 }),
@@ -117,18 +117,25 @@ describe('toBoardRows', () => {
       NO_BOARD_FILTERS,
       NOW,
     );
-    expect(rows.map((r) => r.id)).toEqual(['header:upcoming', 'u-soon', 'u-late', 'header:past', 'p-new', 'p-old']);
+    expect(rows.map((r) => r.id)).toEqual(['u-soon', 'u-late', 'divider:past', 'header:past', 'p-new', 'p-old']);
+    expect(rows.map((r) => r.kind)).toEqual(['post', 'post', 'divider', 'header', 'post', 'post']);
   });
 
-  it('breaks a departAt tie on the id and drops an empty section’s header', () => {
+  it('breaks a departAt tie on the id, and a list of upcoming posts alone has no header or divider', () => {
     const rows = toBoardRows([post('b'), post('a')], NO_BOARD_FILTERS, NOW);
-    expect(rows.map((r) => r.id)).toEqual(['header:upcoming', 'a', 'b']);
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b']);
+  });
+
+  it('shows the past group alone under its header, with no divider above it, when nothing is upcoming', () => {
+    const rows = toBoardRows([post('p-old', { departAt: NOW - 7_200_000 }), post('p-new', { departAt: NOW - 3_600_000 })], NO_BOARD_FILTERS, NOW);
+    expect(rows.map((r) => r.id)).toEqual(['header:past', 'p-new', 'p-old']);
+    expect(rows[0]).toMatchObject({ kind: 'header', title: '지난 모집' });
   });
 
   it('drops the past section along with the non-joinable posts while recruiting-only is on', () => {
     const list = [post('soon'), post('gone', { departAt: NOW - 3_600_000 }), post('full', { participantUids: ['a', 'b', 'c', 'd'] })];
-    expect(toBoardRows(list, filters({ recruitingOnly: true }), NOW).map((r) => r.id)).toEqual(['header:upcoming', 'soon']);
-    expect(toBoardRows(list, NO_BOARD_FILTERS, NOW).map((r) => r.id)).toEqual(['header:upcoming', 'full', 'soon', 'header:past', 'gone']);
+    expect(toBoardRows(list, filters({ recruitingOnly: true }), NOW).map((r) => r.id)).toEqual(['soon']);
+    expect(toBoardRows(list, NO_BOARD_FILTERS, NOW).map((r) => r.id)).toEqual(['full', 'soon', 'divider:past', 'header:past', 'gone']);
   });
 
   it('shows a post once when both queries returned it', () => {
@@ -137,18 +144,18 @@ describe('toBoardRows', () => {
 
   it('files a post under past once the clock passes its departure, without a refetch', () => {
     const p = post('x', { departAt: NOW + 1000 });
-    expect(toBoardRows([p], NO_BOARD_FILTERS, NOW)[0]).toMatchObject({ id: 'header:upcoming' });
-    expect(toBoardRows([p], NO_BOARD_FILTERS, NOW + 1001)[0]).toMatchObject({ id: 'header:past' });
+    expect(toBoardRows([p], NO_BOARD_FILTERS, NOW)[0]).toMatchObject({ kind: 'post', id: 'x' });
+    expect(toBoardRows([p], NO_BOARD_FILTERS, NOW + 1001)[0]).toMatchObject({ kind: 'header', id: 'header:past' });
   });
 });
 
 describe('toHistoryRows', () => {
-  it('puts every upcoming pool first ascending, then the past descending', () => {
+  it('puts every upcoming pool first ascending, then the past descending behind a divider', () => {
     const rows = toHistoryRows(
       [post('p1', { departAt: NOW - 100 }), post('u2', { departAt: NOW + 2000 }), post('p2', { departAt: NOW - 200 }), post('u1', { departAt: NOW + 1000 })],
       NOW,
     );
-    expect(rows.map((r) => r.id)).toEqual(['header:upcoming', 'u1', 'u2', 'header:past', 'p1', 'p2']);
+    expect(rows.map((r) => r.id)).toEqual(['u1', 'u2', 'divider:past', 'header:past', 'p1', 'p2']);
   });
 });
 

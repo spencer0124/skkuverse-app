@@ -80,6 +80,7 @@ export interface TaxiBoardFilters {
 
 export type TaxiBoardRow =
   | { kind: 'header'; id: string; title: string }
+  | { kind: 'divider'; id: string }
   | { kind: 'post'; id: string; post: TaxiPost };
 
 export type TaxiCommentRow =

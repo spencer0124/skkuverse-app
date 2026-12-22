@@ -8,7 +8,6 @@ export const NO_BOARD_FILTERS: TaxiBoardFilters = {
   dateKey: null,
 };
 
-const UPCOMING_TITLE = '다가오는 모집';
 const PAST_TITLE = '지난 모집';
 
 const byId = (a: TaxiPost, b: TaxiPost) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -38,11 +37,11 @@ export function applyBoardFilters(posts: readonly TaxiPost[], filters: TaxiBoard
 function sectioned(posts: readonly TaxiPost[], now: number): TaxiBoardRow[] {
   const upcoming = posts.filter((post) => post.departAt >= now).sort(departureAsc);
   const past = posts.filter((post) => post.departAt < now).sort(departureDesc);
-  const section = (id: string, title: string, items: TaxiPost[]): TaxiBoardRow[] =>
-    items.length === 0
-      ? []
-      : [{ kind: 'header', id: `header:${id}`, title }, ...items.map((post): TaxiBoardRow => ({ kind: 'post', id: post.id, post }))];
-  return [...section('upcoming', UPCOMING_TITLE, upcoming), ...section('past', PAST_TITLE, past)];
+  const postRows = (items: TaxiPost[]): TaxiBoardRow[] => items.map((post): TaxiBoardRow => ({ kind: 'post', id: post.id, post }));
+  if (past.length === 0) return postRows(upcoming);
+  const pastRows: TaxiBoardRow[] = [{ kind: 'header', id: 'header:past', title: PAST_TITLE }, ...postRows(past)];
+  if (upcoming.length === 0) return pastRows;
+  return [...postRows(upcoming), { kind: 'divider', id: 'divider:past' }, ...pastRows];
 }
 
 export function toBoardRows(posts: readonly TaxiPost[], filters: TaxiBoardFilters, now: number): TaxiBoardRow[] {
