@@ -13,8 +13,8 @@ import type {
   TaxiStatusKind,
 } from './taxi.types';
 
-const LINE_BREAK = /[\r\n\u2028\u2029]/;
-const LINE_BREAKS = /[\r\n\u2028\u2029]+/g;
+const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/;
+const LINE_BREAKS = /[\n\v\f\r\u0085\u2028\u2029]+/g;
 
 export function codePointLength(value: string): number {
   return Array.from(value).length;
