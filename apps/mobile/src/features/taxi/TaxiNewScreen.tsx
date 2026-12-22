@@ -21,25 +21,29 @@ export function TaxiNewScreen() {
   return <TaxiCompose />;
 }
 
+const SECTION_MARKS = {
+  required: { text: '*', typography: 't6', color: 'critical', isBold: true, spoken: '필수' },
+  optional: { text: '선택', typography: 't4', color: 'neutralSubtle', isBold: false, spoken: '선택' },
+} as const;
+
 interface SectionProps {
   title: string;
-  required?: boolean;
+  mark: keyof typeof SECTION_MARKS;
   counter?: string;
   children: React.ReactNode;
 }
 
-function Section({ title, required = false, counter, children }: SectionProps) {
+function Section({ title, mark, counter, children }: SectionProps) {
   const styles = useStyles();
+  const { text, typography, color, isBold, spoken } = SECTION_MARKS[mark];
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Txt typography="t6" fontWeight="bold" color="neutral" accessibilityLabel={required ? `${title}, 필수` : undefined}>
-          {title}
-          {required ? (
-            <Txt typography="t6" fontWeight="bold" color="critical">
-              *
-            </Txt>
-          ) : null}
+        <Txt typography="t6" fontWeight="bold" color="neutral" accessibilityLabel={`${title}, ${spoken}`}>
+          {`${title} `}
+          <Txt typography={typography} fontWeight={isBold ? 'bold' : 'regular'} color={color}>
+            {text}
+          </Txt>
         </Txt>
         {counter !== undefined ? (
           <Txt typography="t5" color="neutralSubtle">
@@ -60,25 +64,7 @@ function TaxiCompose() {
     <View style={styles.container}>
       <Stack.Screen options={{ title: '모집하기' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={form.canScrollPage}>
-        <Section title="출발" required>
-          <TaxiPlacePicker
-            label="출발 장소"
-            place={draft.from}
-            error={form.issueOf('from')}
-            onGroup={(group) => form.onPlaceGroup('from', group)}
-            onDetail={(detail) => form.onPlaceDetail('from', detail)}
-          />
-        </Section>
-        <Section title="도착" required>
-          <TaxiPlacePicker
-            label="도착 장소"
-            place={draft.to}
-            error={form.issueOf('to')}
-            onGroup={(group) => form.onPlaceGroup('to', group)}
-            onDetail={(detail) => form.onPlaceDetail('to', detail)}
-          />
-        </Section>
-        <Section title="날짜" required>
+        <Section title="날짜" mark="required">
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <Chip.RadioRoot value={draft.dateKey} onValueChange={form.onDate} style={styles.chips}>
               {form.dateChoices.map((choice) => (
@@ -89,23 +75,48 @@ function TaxiCompose() {
             </Chip.RadioRoot>
           </ScrollView>
         </Section>
-        <Section title="출발 시각" required>
+        <Section title="출발 시각" mark="required">
           <TaxiTimeWheel minute={draft.minute} onChange={form.onMinute} onHoldChange={form.onWheelHold} />
-          <Txt typography="t5" color="neutralMuted" style={styles.hint}>
-            {form.departSummary}
-          </Txt>
           {form.issueOf('when') !== null ? (
             <Txt typography="t3" color="critical" style={styles.hint}>
               {form.issueOf('when')}
             </Txt>
           ) : null}
         </Section>
-        <Section title="설명(선택)" counter={form.noteCounter}>
+        <Section title="출발" mark="required">
+          <TaxiPlacePicker
+            label="출발 장소"
+            placeholder="출발 장소를 적어주세요"
+            choices={form.choices}
+            status={form.placesStatus}
+            selected={draft.from.choice}
+            detail={draft.from.detail}
+            error={form.issueOf('from')}
+            onChoice={(group) => form.onPlaceChoice('from', group)}
+            onDetail={(detail) => form.onPlaceDetail('from', detail)}
+            onRetry={form.onRetryPlaces}
+          />
+        </Section>
+        <Section title="도착" mark="required">
+          <TaxiPlacePicker
+            label="도착 장소"
+            placeholder="도착 장소를 적어주세요"
+            choices={form.choices}
+            status={form.placesStatus}
+            selected={draft.to.choice}
+            detail={draft.to.detail}
+            error={form.issueOf('to')}
+            onChoice={(group) => form.onPlaceChoice('to', group)}
+            onDetail={(detail) => form.onPlaceDetail('to', detail)}
+            onRetry={form.onRetryPlaces}
+          />
+        </Section>
+        <Section title="특이사항" mark="optional" counter={form.noteCounter}>
           <View style={styles.field}>
             <TextField
               variant="box"
               focusTone="neutral"
-              accessibilityLabel="설명"
+              accessibilityLabel="특이사항"
               value={draft.note}
               onChangeText={form.onNote}
               help={form.issueOf('note') ?? undefined}

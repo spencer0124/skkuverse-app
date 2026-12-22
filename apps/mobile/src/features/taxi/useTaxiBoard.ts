@@ -13,6 +13,7 @@ import {
   type TaxiFilterKey,
 } from './board.rules';
 import { taxiHistoryQueryOptions, taxiPastQueryOptions, taxiUpcomingQueryOptions } from './taxi.repository';
+import { useTaxiPlaces } from './useTaxiPlaces';
 import type { TaxiBoardFilters, TaxiPost } from './taxi.types';
 
 export type TaxiBoardTab = 'find' | 'history';
@@ -31,6 +32,7 @@ export function useTaxiBoard(uid: string) {
   const upcoming = useQuery(taxiUpcomingQueryOptions());
   const past = useInfiniteQuery({ ...taxiPastQueryOptions(), enabled: !filters.hidePast });
   const history = useInfiniteQuery({ ...taxiHistoryQueryOptions(uid), enabled: tab === 'history' });
+  const places = useTaxiPlaces();
 
   const findPosts = useMemo<TaxiPost[]>(
     () => [...(upcoming.data ?? []), ...(past.data?.pages.flatMap((page) => page.posts) ?? [])],
@@ -52,7 +54,9 @@ export function useTaxiBoard(uid: string) {
     tab,
     filters,
     filterLabels: toFilterLabels(filters),
-    filterSheet: openFilter === null ? null : toFilterSheet(openFilter, filters, dateOptions),
+    filterSheet: openFilter === null ? null : toFilterSheet(openFilter, filters, places.choices, dateOptions),
+    placesStatus: places.status,
+    onRetryPlaces: places.retry,
     rows,
     now,
     status,
@@ -64,7 +68,7 @@ export function useTaxiBoard(uid: string) {
     openFilterSheet: (key: TaxiFilterKey) => setOpenFilter(key),
     closeFilterSheet: () => setOpenFilter(null),
     onFilterPick: (value: string | null) => {
-      if (openFilter !== null) setFilters((prev) => withFilterPick(prev, openFilter, value));
+      if (openFilter !== null) setFilters((prev) => withFilterPick(prev, openFilter, value, places.choices));
       setOpenFilter(null);
     },
     onRefresh: () => {

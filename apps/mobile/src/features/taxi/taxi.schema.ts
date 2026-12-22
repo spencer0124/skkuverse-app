@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { finiteNumber, parseOrThrow, parsedBy, text, tolerantArray } from '@skkuverse/shared';
-import { isPlaceGroup } from './taxi.rules';
-import type { TaxiComment, TaxiParticipant, TaxiPlace, TaxiPlaceGroup, TaxiPost } from './taxi.types';
+import { OTHER_PLACE_GROUP } from './taxi.constants';
+import type { TaxiComment, TaxiParticipant, TaxiPlace, TaxiPost, TaxiServedPlace } from './taxi.types';
 
 function toMillisOf(raw: unknown): number | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -13,12 +13,16 @@ function toMillisOf(raw: unknown): number | null {
 
 const timestamp = parsedBy(toMillisOf);
 
+const placeId = z.string().regex(/^[a-z0-9-]{1,40}$/);
+
 const placeSchema = z
-  .object({
-    group: parsedBy((raw): TaxiPlaceGroup | null => (isPlaceGroup(raw) ? raw : null)),
-    detail: text,
-  })
+  .object({ group: placeId, label: text.nullable(), detail: text })
+  .refine((place) => (place.group === OTHER_PLACE_GROUP) === (place.label === null))
   .transform((place) => place satisfies TaxiPlace);
+
+const servedPlaceSchema = z.object({ id: placeId, label: text }).transform((place) => place satisfies TaxiServedPlace);
+
+export const taxiPlaceListSchema = z.object({ places: tolerantArray(servedPlaceSchema, 'taxi.places') });
 
 const participantSchema = z.object({ uid: text, tag: z.string().catch('') }) satisfies z.ZodType<TaxiParticipant>;
 
