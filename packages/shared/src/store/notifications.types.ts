@@ -17,6 +17,7 @@ export interface PreferencesDocument {
   // WHY: its own field, not a pickerSelections key, which mirrors the server's notice categories in a
   // cross-repo contract; still gated by `enabled`, not by `categoryEnabled.notices`.
   miniAppSelections?: string[];
+  taxiEnabled?: boolean;
 
   /**
    * WHY: moves once, null to a timestamp: the client sets it only while the stored value is null.

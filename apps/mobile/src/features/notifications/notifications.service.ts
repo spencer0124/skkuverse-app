@@ -124,6 +124,10 @@ export async function setCategoryEnabled(
   await updatePrefsWithSelfHeal(uid, { [`categoryEnabled.${key}`]: on });
 }
 
+export async function setTaxiEnabled(uid: string, on: boolean): Promise<void> {
+  await updatePrefsWithSelfHeal(uid, { taxiEnabled: on });
+}
+
 /** WHY: meaningful only under `categoryEnabled.notices`; the derive returns nothing while it is off. */
 export async function setNoticeTabEnabled(
   uid: string,
