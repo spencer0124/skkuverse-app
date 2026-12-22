@@ -1,6 +1,6 @@
 import { FlatList, RefreshControl } from 'react-native';
 import type { ReactElement } from 'react';
-import { ListHeader, Loader, Txt, createThemedStyles } from '@skkuverse/sds';
+import { Border, ListHeader, Loader, Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 import type { TaxiBoardRow } from '../taxi.types';
 import { TaxiPostRow } from './TaxiPostRow';
@@ -23,13 +23,16 @@ export function TaxiPostList({ rows, now, header, empty, refreshing, loadingMore
     <FlatList
       data={rows}
       keyExtractor={(row) => row.id}
-      renderItem={({ item }) =>
-        item.kind === 'header' ? (
-          <ListHeader title={<Txt typography="t6" fontWeight="bold" color="neutralMuted">{item.title}</Txt>} />
-        ) : (
-          <TaxiPostRow post={item.post} now={now} onPress={onPressPost} />
-        )
-      }
+      renderItem={({ item }) => {
+        switch (item.kind) {
+          case 'header':
+            return <ListHeader title={<Txt typography="t6" fontWeight="bold" color="neutralMuted">{item.title}</Txt>} />;
+          case 'divider':
+            return <Border variant="height16" />;
+          case 'post':
+            return <TaxiPostRow post={item.post} now={now} onPress={onPressPost} />;
+        }
+      }}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       ListFooterComponent={loadingMore ? <Loader size="small" /> : null}
