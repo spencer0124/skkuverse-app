@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import type { SheetRef } from '@skkuverse/sds';
-import { useAuthStore, useNotificationStore, useSettingsStore } from '@skkuverse/shared';
-import { setMasterEnabled } from './notifications.service';
+import { useAuthStore, useNotificationStore, useSettingsStore, useT } from '@skkuverse/shared';
+import { requireSession } from '@/features/auth/auth.service';
+import { setMasterEnabled, setTaxiEnabled } from './notifications.service';
+import { isTaxiNotificationOn } from './taxi-switch.rules';
 import { checkPermission } from '@/platform/messaging';
 import { logHandledError } from '@/platform/crashlytics';
 
@@ -18,6 +21,7 @@ function useRestoreMasterSwitch(uid: string | null, masterEnabled: boolean) {
 }
 
 export function useNotificationSettings() {
+  const { t } = useT();
   const uid = useAuthStore((s) => s.uid);
   const isAnonymous = useAuthStore((s) => s.isAnonymous);
   const appLanguage = useSettingsStore((s) => s.appLanguage);
@@ -53,5 +57,22 @@ export function useNotificationSettings() {
 
   const authReady = !!uid && !isAnonymous;
 
-  return { appLanguage, authReady, enableSheetRef };
+  const taxiEnabled = isTaxiNotificationOn(preferences.taxiEnabled);
+  const onToggleTaxi = useCallback(
+    async (next: boolean) => {
+      const session = requireSession();
+      if ('reason' in session) {
+        Alert.alert(t(session.messageKey));
+        return;
+      }
+      try {
+        await setTaxiEnabled(session.uid, next);
+      } catch (err) {
+        logHandledError('notifications/set-taxi', err);
+      }
+    },
+    [t],
+  );
+
+  return { appLanguage, authReady, enableSheetRef, taxiEnabled, onToggleTaxi };
 }
