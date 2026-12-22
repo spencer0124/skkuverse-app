@@ -90,6 +90,14 @@ describe('isNoteValid', () => {
     expect(isNoteValid('a\nb')).toBe(false);
     expect(isNoteValid(`  ${'a'.repeat(100)}  `)).toBe(true);
   });
+
+  it.each([
+    ['a next line', '\u0085'],
+    ['a vertical tab', '\v'],
+    ['a form feed', '\f'],
+  ])('refuses %s inside the note', (_name, mark) => {
+    expect(isNoteValid(`a${mark}b`)).toBe(false);
+  });
 });
 
 describe('validateDraft', () => {

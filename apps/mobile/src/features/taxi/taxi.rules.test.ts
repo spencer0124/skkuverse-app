@@ -67,6 +67,16 @@ describe('text length', () => {
     expect(hasLineBreak('ab')).toBe(false);
     expect(toSingleLine('a\r\n\nb')).toBe('a b');
   });
+
+  it.each([
+    ['a next line', '\u0085'],
+    ['a vertical tab', '\v'],
+    ['a form feed', '\f'],
+  ])('treats %s as a line break', (_name, mark) => {
+    expect(hasLineBreak(`a${mark}b`)).toBe(true);
+    expect(toSingleLine(`a${mark}b`)).toBe('a b');
+    expect(isPlaceDetailValid(`정${mark}문`)).toBe(false);
+  });
 });
 
 describe('showsTaxiSignIn', () => {
