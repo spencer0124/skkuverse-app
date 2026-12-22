@@ -60,8 +60,7 @@ function postData(overrides: Record<string, unknown> = {}) {
     authorTag: 'abc#1',
     route: 'hssc_to_nsc',
     place: { id: null, label: '정문' },
-    departFrom: stamp(1),
-    departTo: stamp(2),
+    departAt: stamp(1),
     note: '',
     participantUids: ['u1'],
     participants: [{ uid: 'u1', tag: 'abc#1' }],
@@ -80,16 +79,16 @@ beforeEach(() => {
 });
 
 describe('the board queries', () => {
-  it('reads upcoming posts with a departTo filter and no limit', async () => {
+  it('reads upcoming posts with a departAt filter and no limit', async () => {
     sdk.docs = [{ id: 'a', data: postData() }];
     const posts = await fetchUpcomingPosts(5_000);
-    expect(sdk.queries[0]).toEqual({ path: 'taxiPosts', constraints: [{ where: ['departTo', '>=', { ts: 5_000 }] }, { orderBy: ['departTo', 'asc'] }] });
+    expect(sdk.queries[0]).toEqual({ path: 'taxiPosts', constraints: [{ where: ['departAt', '>=', { ts: 5_000 }] }, { orderBy: ['departAt', 'asc'] }] });
     expect(posts.map((p) => p.id)).toEqual(['a']);
   });
 
   it('reads the first past page newest first, limited to 20', async () => {
     await fetchPastPage(5_000, null);
-    expect(sdk.queries[0]?.constraints).toEqual([{ where: ['departTo', '<', { ts: 5_000 }] }, { orderBy: ['departTo', 'desc'] }, { limit: 20 }]);
+    expect(sdk.queries[0]?.constraints).toEqual([{ where: ['departAt', '<', { ts: 5_000 }] }, { orderBy: ['departAt', 'desc'] }, { limit: 20 }]);
   });
 
   it('continues a past page after the last document snapshot, never a field value', async () => {
@@ -110,15 +109,15 @@ describe('the board queries', () => {
     await fetchHistoryPage('me', null);
     expect(sdk.queries[0]).toEqual({
       path: 'taxiPosts',
-      constraints: [{ where: ['participantUids', 'array-contains', 'me'] }, { orderBy: ['departTo', 'desc'] }, { limit: 20 }],
+      constraints: [{ where: ['participantUids', 'array-contains', 'me'] }, { orderBy: ['departAt', 'desc'] }, { limit: 20 }],
     });
   });
 
-  it('adds no where to a board query other than the one on departTo', async () => {
+  it('adds no where to a board query other than the one on departAt', async () => {
     await fetchUpcomingPosts(1);
     await fetchPastPage(1, null);
     const fields = sdk.queries.flatMap((q) => q.constraints).flatMap((c) => ('where' in (c as object) ? [(c as { where: string[] }).where[0]] : []));
-    expect(fields).toEqual(['departTo', 'departTo']);
+    expect(fields).toEqual(['departAt', 'departAt']);
   });
 });
 
@@ -141,16 +140,16 @@ describe('the comment subscription', () => {
 describe('the callables', () => {
   it('calls them in asia-northeast3 and returns the new post id', async () => {
     sdk.answer = { postId: 'new1' };
-    const id = await createTaxiPost({ route: 'hssc_to_nsc', departFrom: 1, departTo: 2, note: '', placeText: '편의점 앞' });
+    const id = await createTaxiPost({ route: 'hssc_to_nsc', departAt: 1, note: '', placeText: '편의점 앞' });
     expect(id).toBe('new1');
     expect(sdk.calls).toEqual([
-      { name: 'asia-northeast3/createTaxiPost', data: { route: 'hssc_to_nsc', departFrom: 1, departTo: 2, note: '', placeText: '편의점 앞' } },
+      { name: 'asia-northeast3/createTaxiPost', data: { route: 'hssc_to_nsc', departAt: 1, note: '', placeText: '편의점 앞' } },
     ]);
   });
 
   it('fails loudly when createTaxiPost answers with no id', async () => {
     sdk.answer = {};
-    await expect(createTaxiPost({ route: 'hssc_to_nsc', departFrom: 1, departTo: 2, note: '', placeText: 'x' })).rejects.toThrow();
+    await expect(createTaxiPost({ route: 'hssc_to_nsc', departAt: 1, note: '', placeText: 'x' })).rejects.toThrow();
   });
 
   it('sends a post report without commentId and note, and a comment report with both', async () => {

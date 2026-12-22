@@ -42,18 +42,18 @@ function toPage(docs: readonly QueryDocumentSnapshot[], pageSize: number): TaxiP
 }
 
 export async function fetchUpcomingPosts(nowMs: number): Promise<TaxiPost[]> {
-  const snap = await getDocs(query(posts(), where('departTo', '>=', Timestamp.fromMillis(nowMs)), orderBy('departTo', 'asc')));
+  const snap = await getDocs(query(posts(), where('departAt', '>=', Timestamp.fromMillis(nowMs)), orderBy('departAt', 'asc')));
   return parseTaxiPosts(rowsOf(snap.docs));
 }
 
 export async function fetchPastPage(nowMs: number, cursor: TaxiPageCursor | null): Promise<TaxiPostsPage> {
-  const constraints = [where('departTo', '<', Timestamp.fromMillis(nowMs)), orderBy('departTo', 'desc'), limitTo(PAST_PAGE_SIZE)];
+  const constraints = [where('departAt', '<', Timestamp.fromMillis(nowMs)), orderBy('departAt', 'desc'), limitTo(PAST_PAGE_SIZE)];
   const snap = await getDocs(query(posts(), ...constraints, ...(cursor ? [startAfter(cursor)] : [])));
   return toPage(snap.docs, PAST_PAGE_SIZE);
 }
 
 export async function fetchHistoryPage(uid: string, cursor: TaxiPageCursor | null): Promise<TaxiPostsPage> {
-  const constraints = [where('participantUids', 'array-contains', uid), orderBy('departTo', 'desc'), limitTo(HISTORY_PAGE_SIZE)];
+  const constraints = [where('participantUids', 'array-contains', uid), orderBy('departAt', 'desc'), limitTo(HISTORY_PAGE_SIZE)];
   const snap = await getDocs(query(posts(), ...constraints, ...(cursor ? [startAfter(cursor)] : [])));
   return toPage(snap.docs, HISTORY_PAGE_SIZE);
 }

@@ -6,7 +6,7 @@ import {
   spotsOfDeparture,
   toDateChoices,
   toDefaultDraft,
-  toDepartRange,
+  toDepartAt,
   toDraftWithRoute,
   validateDraft,
   type TaxiDraft,
@@ -20,8 +20,7 @@ function draft(overrides: Partial<TaxiDraft> = {}): TaxiDraft {
     route: 'hssc_to_nsc',
     spot: { kind: 'listed', id: 'gate', label: '정문' },
     dateKey: '2026-12-22',
-    fromMinute: 11 * 60,
-    toMinute: 11 * 60 + 30,
+    minute: 11 * 60,
     note: '',
     ...overrides,
   };
@@ -51,36 +50,29 @@ describe('toDateChoices', () => {
 });
 
 describe('toDefaultDraft', () => {
-  it('starts at the next ten-minute step and spans 30 minutes', () => {
-    expect(toDefaultDraft(NOW)).toMatchObject({ dateKey: '2026-12-22', fromMinute: 10 * 60 + 10, toMinute: 10 * 60 + 40, spot: null });
+  it('starts at the next ten-minute step', () => {
+    expect(toDefaultDraft(NOW)).toMatchObject({ dateKey: '2026-12-22', minute: 10 * 60 + 10, spot: null });
   });
 
   it('stays on the step when now is on it', () => {
-    expect(toDefaultDraft(kst(12, 22, 10, 10)).fromMinute).toBe(10 * 60 + 10);
+    expect(toDefaultDraft(kst(12, 22, 10, 10)).minute).toBe(10 * 60 + 10);
   });
 
   it('rolls the date when the next step is after midnight', () => {
-    expect(toDefaultDraft(kst(12, 22, 23, 55))).toMatchObject({ dateKey: '2026-12-23', fromMinute: 0, toMinute: 30 });
+    expect(toDefaultDraft(kst(12, 22, 23, 55))).toMatchObject({ dateKey: '2026-12-23', minute: 0 });
   });
 });
 
-describe('toDepartRange', () => {
-  it('builds both times as multiples of 600000 ms', () => {
-    const { departFrom, departTo } = toDepartRange(draft());
-    expect(departFrom % 600_000).toBe(0);
-    expect(departTo % 600_000).toBe(0);
-    expect(departTo - departFrom).toBe(30 * 60_000);
+describe('toDepartAt', () => {
+  it('builds the KST instant on the chosen date as a multiple of 600000 ms', () => {
+    const departAt = toDepartAt(draft());
+    expect(departAt).toBe(kst(12, 22, 11, 0));
+    expect(departAt % 600_000).toBe(0);
   });
 
-  it('lets a single instant stand', () => {
-    const { departFrom, departTo } = toDepartRange(draft({ fromMinute: 600, toMinute: 600 }));
-    expect(departFrom).toBe(departTo);
-  });
-
-  it('puts an earlier end time on the next day', () => {
-    const { departFrom, departTo } = toDepartRange(draft({ fromMinute: 23 * 60 + 30, toMinute: 20 }));
-    expect(departFrom).toBe(kst(12, 22, 23, 30));
-    expect(departTo).toBe(kst(12, 23, 0, 20));
+  it('reads the date in KST where UTC is still the day before', () => {
+    expect(toDepartAt(draft({ dateKey: '2026-12-23', minute: 0 }))).toBe(Date.UTC(2026, 11, 22, 15, 0));
+    expect(toDepartAt(draft({ dateKey: '2026-12-23', minute: 23 * 60 + 50 }))).toBe(kst(12, 23, 23, 50));
   });
 });
 
@@ -127,8 +119,7 @@ describe('validateDraft', () => {
       request: {
         route: 'hssc_to_nsc',
         place: { id: 'gate', label: '정문' },
-        departFrom: kst(12, 22, 11, 0),
-        departTo: kst(12, 22, 11, 30),
+        departAt: kst(12, 22, 11, 0),
         note: '짐 많아요',
       },
     });
@@ -148,25 +139,26 @@ describe('validateDraft', () => {
     ['a line break', draft({ spot: { kind: 'custom', text: 'a\nb' } }), 'bad-place'],
     ['a long note', draft({ note: 'a'.repeat(101) }), 'bad-note'],
     ['an unreachable date', draft({ dateKey: '2026-12-30' }), 'depart-too-far'],
-    ['an ended range', draft({ fromMinute: 9 * 60, toMinute: 10 * 60 }), 'depart-in-past'],
+    ['a past departure', draft({ minute: 9 * 60 }), 'depart-in-past'],
   ])('refuses %s', (_name, input, reason) => {
     expect(validateDraft(input, NOW)).toEqual({ ok: false, reason });
   });
 
-  it('accepts 40 code points of text and a range that began in the past', () => {
+  it('accepts 40 code points of text', () => {
     expect(validateDraft(draft({ spot: { kind: 'custom', text: '🚕'.repeat(40) } }), NOW).ok).toBe(true);
-    expect(validateDraft(draft({ fromMinute: 9 * 60, toMinute: 11 * 60 }), NOW).ok).toBe(true);
   });
 
-  it('refuses an end that equals now and accepts one step after', () => {
-    const at = kst(12, 22, 11, 0);
-    const d = draft({ fromMinute: 10 * 60, toMinute: 11 * 60 });
-    expect(validateDraft(d, at)).toEqual({ ok: false, reason: 'depart-in-past' });
-    expect(validateDraft(d, at - 1).ok).toBe(true);
+  it.each([
+    ['one ms before', -1, true],
+    ['exactly at', 0, false],
+    ['one ms after', 1, false],
+  ])('at a clock %s the departure, accepts it: %s', (_name, offsetMs, ok) => {
+    const departAt = kst(12, 22, 11, 0);
+    const check = validateDraft(draft({ minute: 11 * 60 }), departAt + offsetMs);
+    expect(check).toEqual(ok ? expect.objectContaining({ ok: true }) : { ok: false, reason: 'depart-in-past' });
   });
 
-  it('accepts the last allowed minute and an end past that date', () => {
-    const last = draft({ dateKey: '2026-12-29', fromMinute: 23 * 60 + 50, toMinute: 30 });
-    expect(validateDraft(last, NOW).ok).toBe(true);
+  it('accepts the last allowed minute', () => {
+    expect(validateDraft(draft({ dateKey: '2026-12-29', minute: 23 * 60 + 50 }), NOW).ok).toBe(true);
   });
 });

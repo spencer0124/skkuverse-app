@@ -9,8 +9,7 @@ export interface TaxiDraft {
   route: TaxiRoute;
   spot: TaxiDraftSpot | null;
   dateKey: string;
-  fromMinute: number;
-  toMinute: number;
+  minute: number;
   note: string;
 }
 
@@ -24,7 +23,6 @@ export interface TaxiDateChoice {
 
 const MINUTES_PER_DAY = MS_PER_DAY / MS_PER_MINUTE;
 const STEP_MINUTES = TIME_STEP_MS / MS_PER_MINUTE;
-const DEFAULT_SPAN_MINUTES = 30;
 
 export const TIME_SLOTS: readonly number[] = Array.from({ length: MINUTES_PER_DAY / STEP_MINUTES }, (_, i) => i * STEP_MINUTES);
 
@@ -46,15 +44,7 @@ function minuteOfDay(epochMs: number): number {
 
 export function toDefaultDraft(now: number): TaxiDraft {
   const start = Math.ceil(now / TIME_STEP_MS) * TIME_STEP_MS;
-  const fromMinute = minuteOfDay(start);
-  return {
-    route: 'hssc_to_nsc',
-    spot: null,
-    dateKey: kstDateKey(start),
-    fromMinute,
-    toMinute: (fromMinute + DEFAULT_SPAN_MINUTES) % MINUTES_PER_DAY,
-    note: '',
-  };
+  return { route: 'hssc_to_nsc', spot: null, dateKey: kstDateKey(start), minute: minuteOfDay(start), note: '' };
 }
 
 export function toDraftWithRoute(draft: TaxiDraft, route: TaxiRoute): TaxiDraft {
@@ -66,11 +56,8 @@ export function spotsOfDeparture(spots: readonly TaxiSpot[], route: TaxiRoute): 
   return spots.filter((spot) => spot.campus === TAXI_ROUTE_DEPARTURE[route]);
 }
 
-export function toDepartRange(draft: Pick<TaxiDraft, 'dateKey' | 'fromMinute' | 'toMinute'>): { departFrom: number; departTo: number } {
-  const dayStart = Date.parse(`${draft.dateKey}T00:00:00+09:00`);
-  const departFrom = dayStart + draft.fromMinute * MS_PER_MINUTE;
-  const passesMidnight = draft.toMinute < draft.fromMinute;
-  return { departFrom, departTo: dayStart + (draft.toMinute + (passesMidnight ? MINUTES_PER_DAY : 0)) * MS_PER_MINUTE };
+export function toDepartAt(draft: Pick<TaxiDraft, 'dateKey' | 'minute'>): number {
+  return Date.parse(`${draft.dateKey}T00:00:00+09:00`) + draft.minute * MS_PER_MINUTE;
 }
 
 export function isNoteValid(note: string): boolean {
@@ -90,9 +77,9 @@ export function validateDraft(draft: TaxiDraft, now: number): TaxiDraftCheck {
   if (spotRefusal !== null || draft.spot === null) return { ok: false, reason: spotRefusal ?? 'bad-place' };
   if (!isNoteValid(draft.note)) return { ok: false, reason: 'bad-note' };
   if (!toDateChoices(now).some((choice) => choice.key === draft.dateKey)) return { ok: false, reason: 'depart-too-far' };
-  const { departFrom, departTo } = toDepartRange(draft);
-  if (departTo <= now) return { ok: false, reason: 'depart-in-past' };
-  const base = { route: draft.route, departFrom, departTo, note: draft.note.trim() };
+  const departAt = toDepartAt(draft);
+  if (departAt <= now) return { ok: false, reason: 'depart-in-past' };
+  const base = { route: draft.route, departAt, note: draft.note.trim() };
   const request: TaxiCreateRequest =
     draft.spot.kind === 'listed'
       ? { ...base, place: { id: draft.spot.id, label: draft.spot.label } }

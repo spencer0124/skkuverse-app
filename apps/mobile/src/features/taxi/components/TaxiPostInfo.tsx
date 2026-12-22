@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { Txt, createThemedStyles } from '@skkuverse/sds';
 import { SdsSpacing } from '@skkuverse/shared';
 import { MAX_PARTICIPANTS, TAXI_ROUTE_LABELS } from '../taxi.constants';
-import { formatDepartRange } from '../taxi.rules';
+import { formatDepartAt } from '../taxi.rules';
 import type { TaxiPost, TaxiStatus } from '../taxi.types';
 import { TaxiStatusBadges } from './TaxiStatusBadges';
 
@@ -15,7 +15,7 @@ export function TaxiPostInfo({ post, status }: { post: TaxiPost; status: TaxiSta
         {TAXI_ROUTE_LABELS[post.route]}
       </Txt>
       <Txt typography="t7" fontWeight="medium" color="neutral">
-        {formatDepartRange(post.departFrom, post.departTo)}
+        {formatDepartAt(post.departAt)}
       </Txt>
       <Txt typography="t6" color="neutralMuted">
         {`${post.place.label} · ${post.participantUids.length}/${MAX_PARTICIPANTS}명`}

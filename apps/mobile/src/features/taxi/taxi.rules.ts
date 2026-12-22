@@ -33,9 +33,9 @@ export function showsTaxiSignIn({ isAnonymous, uid }: { isAnonymous: boolean; ui
   return isAnonymous || uid === null;
 }
 
-export function decideTaxiStatus(post: Pick<TaxiPost, 'departTo' | 'closedByAuthor' | 'participantUids'>, now: number): TaxiStatus {
+export function decideTaxiStatus(post: Pick<TaxiPost, 'departAt' | 'closedByAuthor' | 'participantUids'>, now: number): TaxiStatus {
   return {
-    isPast: post.departTo < now,
+    isPast: post.departAt < now,
     isComplete: post.closedByAuthor || post.participantUids.length >= MAX_PARTICIPANTS,
   };
 }
@@ -121,11 +121,8 @@ export function formatClock(epochMs: number): string {
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
-export function formatDepartRange(departFrom: number, departTo: number): string {
-  const start = `${formatDay(departFrom)} ${formatClock(departFrom)}`;
-  if (departFrom === departTo) return start;
-  if (kstDateKey(departFrom) === kstDateKey(departTo)) return `${start} ~ ${formatClock(departTo)}`;
-  return `${start} ~ ${formatDay(departTo)} ${formatClock(departTo)}`;
+export function formatDepartAt(departAt: number): string {
+  return `${formatDay(departAt)} ${formatClock(departAt)}`;
 }
 
 export const TAXI_REFUSAL_COPY = {
@@ -136,8 +133,7 @@ export const TAXI_REFUSAL_COPY = {
   'bad-place': '출발 장소를 다시 확인해 주세요',
   'bad-note': '특이사항은 한 줄, 100자 이내로 적어 주세요',
   'bad-depart-time': '시간은 10분 단위로 선택해 주세요',
-  'bad-depart-range': '시작 시간이 끝 시간보다 늦을 수 없어요',
-  'depart-in-past': '이미 지난 시간이에요. 끝 시간을 다시 선택해 주세요',
+  'depart-in-past': '이미 지난 시간이에요. 출발 시각을 다시 선택해 주세요',
   'depart-too-far': '오늘부터 7일 이내 날짜만 선택할 수 있어요',
   suspended: '이용이 제한됐어요',
   'open-pool-cap': '동시에 참여할 수 있는 팟은 5개까지예요',
