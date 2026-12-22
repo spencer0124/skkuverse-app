@@ -1,4 +1,4 @@
-import type { TAXI_REPORT_REASONS, TAXI_ROUTES } from './taxi.constants';
+import type { TAXI_REPORT_REASONS, TAXI_ROUTES, TAXI_STATUS_LABELS } from './taxi.constants';
 
 export type TaxiRoute = (typeof TAXI_ROUTES)[number];
 export type TaxiReportReason = (typeof TAXI_REPORT_REASONS)[number];
@@ -41,6 +41,8 @@ export interface TaxiStatus {
   isPast: boolean;
   isComplete: boolean;
 }
+
+export type TaxiStatusKind = keyof typeof TAXI_STATUS_LABELS;
 
 export interface TaxiSpot {
   id: string;
@@ -96,5 +98,3 @@ export interface TaxiAccess {
   canComment: boolean;
   canReport: boolean;
 }
-
-export type TaxiRefusalOutcome = { kind: 'refused'; reason: string | null; message: string };

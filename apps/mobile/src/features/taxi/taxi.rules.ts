@@ -1,11 +1,12 @@
 import { KST_OFFSET_MS, msIntoKstDay } from '@skkuverse/shared';
-import { MAX_PARTICIPANTS, TAXI_STATUS_LABELS } from './taxi.constants';
+import { MAX_PARTICIPANTS } from './taxi.constants';
 import type {
   TaxiAccess,
   TaxiComment,
   TaxiCommentRow,
   TaxiPost,
   TaxiStatus,
+  TaxiStatusKind,
 } from './taxi.types';
 
 const LINE_BREAK = /[\r\n\u2028\u2029]/;
@@ -43,12 +44,12 @@ export function isRecruiting(status: TaxiStatus): boolean {
   return !status.isPast && !status.isComplete;
 }
 
-export function toStatusLabels(status: TaxiStatus): string[] {
-  const labels: string[] = [];
-  if (status.isPast) labels.push(TAXI_STATUS_LABELS.past);
-  if (status.isComplete) labels.push(TAXI_STATUS_LABELS.complete);
-  else if (!status.isPast) labels.push(TAXI_STATUS_LABELS.recruiting);
-  return labels;
+export function toStatusKinds(status: TaxiStatus): TaxiStatusKind[] {
+  const kinds: TaxiStatusKind[] = [];
+  if (status.isPast) kinds.push('past');
+  if (status.isComplete) kinds.push('complete');
+  else if (!status.isPast) kinds.push('recruiting');
+  return kinds;
 }
 
 export function decideTaxiAccess(post: TaxiPost, uid: string | null, now: number): TaxiAccess {
