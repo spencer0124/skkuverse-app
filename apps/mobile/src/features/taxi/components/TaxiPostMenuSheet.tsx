@@ -20,7 +20,7 @@ interface Props {
 export function TaxiPostMenuSheet({ open, actions, onClose, onPick }: Props) {
   const styles = useStyles();
   const bottomInset = useSheetBottomInset();
-  // A picked action runs once the sheet is gone, so the dialog or sheet it opens is not presented over a closing one.
+  // WHY: a picked action runs once the sheet is gone, so the dialog or sheet it opens is not presented over a closing one.
   const picked = useRef<TaxiPostMenuAction | null>(null);
 
   const onDismiss = () => {

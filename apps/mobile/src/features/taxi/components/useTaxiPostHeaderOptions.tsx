@@ -4,7 +4,7 @@ import { DotsThreeIcon } from 'phosphor-react-native';
 import { useSemanticColors } from '@skkuverse/sds';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 
-// unstable_headerRightItems takes an SF Symbol or an image only, so the icon is a baked PNG.
+// QUIRK(react-native-screens): unstable_headerRightItems takes an SF Symbol or an image only, so the icon is a baked PNG.
 const ICON_MORE = require('../../../../assets/header-icons/dots-three.png');
 
 export function useTaxiPostHeaderOptions(onMore: () => void): NativeStackNavigationOptions {

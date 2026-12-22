@@ -15,9 +15,9 @@ async function enableTaxiSwitch(uid: string): Promise<void> {
 }
 
 export interface EnableNotificationsSheetOptions {
-  /** a grant also turns the taxi switch on when the user had turned it off. */
+  /** WHY: a grant also turns the taxi switch on when the user had turned it off. */
   alsoEnableTaxi?: boolean;
-  /** replaces the session-wide dismissal the settings screens read. */
+  /** WHY: replaces the session-wide dismissal the settings screens read. */
   onDismiss?: () => void;
 }
 

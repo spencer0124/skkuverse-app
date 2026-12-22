@@ -60,7 +60,7 @@ const useStyles = createThemedStyles(({ color }) => ({
   faded: {
     opacity: 0.4,
   },
-  // iOS draws `filter: grayscale` only behind the off-by-default SwiftUI filters flag, so a
+  // QUIRK(ios): `filter: grayscale` draws only behind the off-by-default SwiftUI filters flag, so a
   // grey layer in saturation blend takes the colour out of the emoji under it on both platforms.
   desaturate: {
     backgroundColor: color.bg.neutralWeak,

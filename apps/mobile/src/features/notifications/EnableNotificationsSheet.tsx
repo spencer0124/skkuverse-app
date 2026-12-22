@@ -13,7 +13,7 @@ export interface EnableNotificationsSheetCopy {
 }
 
 interface Props extends EnableNotificationsSheetOptions {
-  /** one feature's own words; without it the sheet speaks about notices. */
+  /** WHY: one feature's own words; without it the sheet speaks about notices. */
   copy?: EnableNotificationsSheetCopy;
 }
 

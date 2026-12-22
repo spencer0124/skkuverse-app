@@ -3,7 +3,7 @@ import type { PushPermissionStatus } from '@skkuverse/shared';
 export interface TaxiNotifyPromptInput {
   isParticipant: boolean;
   isPast: boolean;
-  /** null until the first OS permission read lands. */
+  /** WHY: null until the first OS permission read lands. */
   permission: PushPermissionStatus | null;
   seen: boolean;
 }

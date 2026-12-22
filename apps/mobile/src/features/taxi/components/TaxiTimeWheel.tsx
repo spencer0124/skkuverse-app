@@ -20,10 +20,9 @@ interface Props {
   onHoldChange: (held: boolean) => void;
 }
 
-// iOS hands a drag to the page once a nested wheel sits at its first or last row, so the page
-// stops scrolling while a finger is on the wheel.
-// The picker's list is `overflow: 'visible'`, so its rows outside the window still take taps
-// until the wheel clips them.
+// QUIRK(ios): a nested wheel at its first or last row hands the drag to the page, so the page stops
+// scrolling while a finger is on the wheel. The picker's list is `overflow: 'visible'`, so its rows
+// outside the window still take taps until the wheel clips them.
 export function TaxiTimeWheel({ minute, onChange, onHoldChange }: Props) {
   const styles = useStyles();
   const hour = Math.floor(minute / 60);
