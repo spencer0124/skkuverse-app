@@ -31,7 +31,7 @@ export default function NotificationSettingsScreen() {
             onPress={() => router.push('/notifications/notices')}
           />
           <ListRow
-            contents={<ListRow.Texts layout="1RowTypeA" top="택시팟 알림" />}
+            contents={<ListRow.Texts layout="1RowTypeA" top="택시 같이 타기 알림" />}
             right={<Switch checked={taxiEnabled} onCheckedChange={onToggleTaxi} />}
           />
         </View>

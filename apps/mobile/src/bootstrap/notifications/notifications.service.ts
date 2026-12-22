@@ -159,9 +159,9 @@ const CHANNELS = [
   { id: NotificationChannelId.GENERAL, name: '일반·행사' },
   { id: NotificationChannelId.DEPARTMENT, name: '학과 공지' },
   { id: NotificationChannelId.MINIAPP, name: '미니앱 알림' },
-  { id: NotificationChannelId.TAXI_COMMENT, name: '택시팟 댓글' },
-  { id: NotificationChannelId.TAXI_ACTIVITY, name: '택시팟 참여 소식' },
-  { id: NotificationChannelId.TAXI_DEPARTURE, name: '택시팟 출발 알림' },
+  { id: NotificationChannelId.TAXI_COMMENT, name: '택시 같이 타기 댓글' },
+  { id: NotificationChannelId.TAXI_ACTIVITY, name: '택시 같이 타기 참여 소식' },
+  { id: NotificationChannelId.TAXI_DEPARTURE, name: '택시 같이 타기 출발 알림' },
 ] as const;
 
 export async function setupNotificationChannels(): Promise<void> {
