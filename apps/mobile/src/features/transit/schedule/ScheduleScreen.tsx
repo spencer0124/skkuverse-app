@@ -34,10 +34,12 @@ const GLASS_AVAILABLE = isLiquidGlassAvailable();
 export function ScheduleScreen({
   groupId,
   serviceParam,
+  dateParam,
   source,
 }: {
   groupId: string;
   serviceParam?: string;
+  dateParam?: string;
   source?: string;
 }) {
   const styles = useStyles();
@@ -71,7 +73,7 @@ export function ScheduleScreen({
     bannerNotice,
     nextBus,
     openStation,
-  } = useSchedule(groupId, serviceParam, source);
+  } = useSchedule(groupId, serviceParam, dateParam, source);
 
   const {
     sectioned,
