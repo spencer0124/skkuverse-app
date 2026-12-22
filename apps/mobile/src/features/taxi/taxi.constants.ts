@@ -30,5 +30,5 @@ export const TAXI_REPORT_REASON_LABELS = {
 export const TAXI_STATUS_LABELS = {
   recruiting: '모집중',
   complete: '모집 완료',
-  past: '지난 팟',
+  past: '지난 모집',
 } as const;

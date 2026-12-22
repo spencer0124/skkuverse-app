@@ -10,8 +10,8 @@ export const NO_BOARD_FILTERS: TaxiBoardFilters = {
   dateKey: null,
 };
 
-const UPCOMING_TITLE = '다가오는 팟';
-const PAST_TITLE = '지난 팟';
+const UPCOMING_TITLE = '다가오는 모집';
+const PAST_TITLE = '지난 모집';
 
 const byId = (a: TaxiPost, b: TaxiPost) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const departureAsc = (a: TaxiPost, b: TaxiPost) => a.departAt - b.departAt || byId(a, b);

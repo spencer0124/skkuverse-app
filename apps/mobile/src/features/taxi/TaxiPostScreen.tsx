@@ -35,7 +35,7 @@ export function TaxiPostScreen({ postId, opensAtComments }: Props) {
   if (gate.uid === null || gate.showsSignIn) {
     return (
       <>
-        <Stack.Screen options={{ title: '택시팟' }} />
+        <Stack.Screen options={{ title: '택시 같이 타기' }} />
         <TaxiSignInGate onSignIn={gate.onSignIn} loading={gate.signingIn} error={gate.signInError} />
       </>
     );
@@ -55,11 +55,11 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
   if (post === null || access === null || vm.postStatus === null) {
     return (
       <View style={styles.container}>
-        <Stack.Screen options={{ title: '택시팟' }} />
+        <Stack.Screen options={{ title: '택시 같이 타기' }} />
         {vm.status === 'missing' ? (
-          <ResultSection asset={asset} title="없거나 삭제된 팟이에요" primaryActionProps={{ children: '택시팟 목록', onPress: vm.openBoard }} />
+          <ResultSection asset={asset} title="없거나 삭제된 모집이에요" primaryActionProps={{ children: '모집 목록', onPress: vm.openBoard }} />
         ) : vm.status === 'error' ? (
-          <ResultSection asset={asset} title="팟을 불러오지 못했어요" primaryActionProps={{ children: '다시 시도', onPress: vm.onRetry }} />
+          <ResultSection asset={asset} title="모집을 불러오지 못했어요" primaryActionProps={{ children: '다시 시도', onPress: vm.onRetry }} />
         ) : (
           <Loader size="large" />
         )}
@@ -90,14 +90,14 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
         ) : null}
         {access.canDelete ? (
           <Button tone="critical" variant="weak" size="medium" disabled={actions.busy} onPress={actions.askDelete}>
-            팟 삭제
+            모집 삭제
           </Button>
         ) : null}
       </View>
       <View style={styles.links}>
         {access.canReport ? (
           <TextButton typography="t3" color="neutralSubtle" onPress={() => actions.openReport(null)}>
-            팟 신고
+            모집 신고
           </TextButton>
         ) : null}
         <TextButton typography="t3" color="neutralSubtle" onPress={actions.onInquire}>
@@ -118,7 +118,7 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: '택시팟' }} />
+      <Stack.Screen options={{ title: '택시 같이 타기' }} />
       <FlatList
         ref={listRef}
         data={access.canComment ? vm.commentRows : []}
@@ -135,15 +135,15 @@ function TaxiPostDetail({ postId, uid, opensAtComments }: { postId: string; uid:
             <TaxiCommentComposer value={actions.draftComment} busy={actions.busy} onChange={actions.onDraftComment} onSend={actions.onSendComment} />
           ) : (
             <Button tone="brand" size="large" display="block" loading={actions.busy} onPress={actions.onJoin}>
-              참여하기
+              같이 타기
             </Button>
           )}
         </FixedBottomCTA>
       ) : null}
       <Dialog.Confirm
         open={confirm !== null}
-        title={confirm?.kind === 'remove' ? `${confirm.tag}님을 내보낼까요?` : '팟을 삭제할까요?'}
-        description={confirm?.kind === 'remove' ? '내보낸 사람은 이 팟에 다시 참여할 수 없어요' : '댓글도 함께 삭제되고 되돌릴 수 없어요'}
+        title={confirm?.kind === 'remove' ? `${confirm.tag}님을 내보낼까요?` : '모집을 삭제할까요?'}
+        description={confirm?.kind === 'remove' ? '내보낸 사람은 이 모집에 다시 참여할 수 없어요' : '댓글도 함께 삭제되고 되돌릴 수 없어요'}
         onClose={actions.dismissConfirm}
         leftButton={
           <Button tone="neutral" variant="weak" size="small" display="block" onPress={actions.dismissConfirm}>

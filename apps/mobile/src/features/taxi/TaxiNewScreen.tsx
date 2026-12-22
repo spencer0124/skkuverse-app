@@ -13,7 +13,7 @@ export function TaxiNewScreen() {
   if (gate.showsSignIn) {
     return (
       <>
-        <Stack.Screen options={{ title: '팟 만들기' }} />
+        <Stack.Screen options={{ title: '모집하기' }} />
         <TaxiSignInGate onSignIn={gate.onSignIn} loading={gate.signingIn} error={gate.signInError} />
       </>
     );
@@ -58,7 +58,7 @@ function TaxiCompose() {
   const { draft } = form;
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: '팟 만들기' }} />
+      <Stack.Screen options={{ title: '모집하기' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled={form.canScrollPage}>
         <Section title="출발" required>
           <TaxiPlacePicker
@@ -121,7 +121,7 @@ function TaxiCompose() {
       </ScrollView>
       <FixedBottomCTA>
         <Button tone="brand" size="large" display="block" loading={form.creating} onPress={form.onSubmit}>
-          팟 만들기
+          모집하기
         </Button>
       </FixedBottomCTA>
     </View>
