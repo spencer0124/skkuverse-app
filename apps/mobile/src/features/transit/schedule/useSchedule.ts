@@ -35,8 +35,14 @@ export function useSchedule(
 ) {
   const router = useRouter();
   const { t, tpl } = useT();
-  const { data: config, isLoading: configLoading, isError: configError } = useBusConfig(groupId);
-  useTransitLoadError('bus_config', groupId, configError && !config);
+  const {
+    data: config,
+    isLoading: configLoading,
+    isError: configError,
+    refetch: refetchConfig,
+  } = useBusConfig(groupId);
+  const configFailed = configError && !config;
+  const configLoad = useTransitLoadError('bus_config', groupId, configFailed, refetchConfig);
 
   const isSchedule = config?.screenType === 'schedule';
   const screenConfig = isSchedule ? config.screen : undefined;
@@ -173,6 +179,8 @@ export function useSchedule(
   return {
     config,
     configLoading,
+    configFailed,
+    configLoad,
     screenConfig,
     infoUrl,
     handleInfoPress,
