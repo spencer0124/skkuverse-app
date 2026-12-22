@@ -3,7 +3,7 @@ title: FCM Notifications Architecture
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-21
+last-updated: 2026-12-22
 audience: internal
 ---
 
@@ -56,12 +56,30 @@ the derived fields, `subscribedTopics` and `derivedAt`.
 | Android, foreground | The app: `onMessage` calls `scheduleNotificationAsync` on the channel `resolveNotificationChannel` picks, since FCM draws nothing in the foreground | The expo response listener, or `getLastNotificationResponse` after a cold start |
 | Android, background or quit | FCM, on the payload's `channelId`, which must be the channel the app would pick | RNFB |
 
-A push names its kind in `data.type`, and the app routes `notice` and `miniapp`
-([miniapp-notification-payload.md](../reference/miniapp-notification-payload.md)). A tap routes once.
+A push names its kind in `data.type`, and the app routes `notice`, `miniapp`
+([miniapp-notification-payload.md](../reference/miniapp-notification-payload.md)) and `announcement`
+(below). A tap routes once.
 `consumeNotificationResponse` (`apps/mobile/src/bootstrap/notifications/notifications.service.ts`)
 skips a notification FCM drew, because RNFB already routes that tap, and it keeps the response ids
 it handled in MMKV, because Android replays every pending response to each listener that registers
 and again after a reload.
+
+### The `announcement` push
+
+An `announcement` is a one-off message from the maintainers that opens a place in the app. It carries
+`actionType: 'route'` and an `actionValue` that is an `ALLOWED_PATHS` entry or a schedule link,
+`/bus/schedule?groupId=<slug>&serviceId=<slug>&date=<YYYY-MM-DD>`. It sends no `category`, so the
+foreground channel is `notice_general`, and the payload's `channelId` names the same one.
+`resolveNotificationTap` answers any other path, any other `actionType` and a missing `actionValue`
+with no destination, so a push cannot reach an arbitrary route.
+
+A sent push cannot be corrected, so a bad part of a schedule link costs that part and never the tap.
+`parseScheduleLink` (`apps/mobile/src/bootstrap/deep-links/deep-links.rules.ts`) reads the first value
+of each key and keeps `serviceId` and `date` only when they are valid. It drops unknown keys. A link
+with no usable `groupId` opens the transit tab. The schedule screen then picks the service through
+`resolveScheduleService`, and the day through `toInitialDayIndex`, which fall back to the remembered or
+default service and to the server's selected day. A build from before this type opens the app and goes
+nowhere, because its resolver returns no destination for an unknown `type`.
 
 ## Delivery and open metrics
 
