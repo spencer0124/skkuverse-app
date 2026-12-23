@@ -105,12 +105,12 @@ describe('leaveText', () => {
   const now = kst('2026-10-25T22:00:00');
 
   it('counts whole minutes down, rounding down', () => {
-    expect(leaveText(now + 150_000, now, 'ko')).toBe('2분 후 출발');
+    expect(leaveText(now + 150_000, now, 'ko')).toBe('2분 뒤에 나가면 돼요');
   });
 
   it('says leave now under a minute, and once the time has passed', () => {
-    expect(leaveText(now + 59_000, now, 'ko')).toBe('지금 출발');
-    expect(leaveText(now - 60_000, now, 'ko')).toBe('지금 출발');
+    expect(leaveText(now + 59_000, now, 'ko')).toBe('지금 나가야 해요');
+    expect(leaveText(now - 60_000, now, 'ko')).toBe('지금 나가야 해요');
   });
 });
 
@@ -130,7 +130,7 @@ describe('toOptionView over the production answer', () => {
     const view = runningView(options[0]!);
 
     // Assert
-    expect(view.leave).toBe('1분 후 출발');
+    expect(view.leave).toBe('1분 뒤에 나가면 돼요');
     expect(
       view.timeline.map((item) =>
         item.kind === 'ride'
