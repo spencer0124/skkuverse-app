@@ -36,7 +36,7 @@
     "@skkuverse/sds": "*",
     "@skkuverse/shared": "*",
     "@tanstack/react-query": "^5.104.1",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "expo": "~57.0.34",
     "expo-application": "~57.0.3",
     "expo-blur": "~57.0.3",
