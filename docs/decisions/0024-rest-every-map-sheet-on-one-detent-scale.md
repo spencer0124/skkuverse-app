@@ -1,89 +1,63 @@
-# 0024. 모든 map sheet는 한 척도의 네 단계에 멈춤
+# 0024. 지도 위의 sheet는 모두 같은 네 높이에 멈춘다
 
-- 문제: map sheet 높이가 8벌, 같은 종류도 어느 root 위인지에 따라 높이가 다름
-- 결정: 모든 map sheet가 `min`·`mid`·`max`·`page` 한 척도, sheet 종류는 단계만 고름
+- 문제: 지도 위로 올라오는 판(sheet)의 높이가 여덟 벌이었고, 같은 건물 sheet도 연 곳에 따라 높이가 달랐다.
+- 결정: 모든 sheet가 `min`, `mid`, `max`, `page` 중에서만 멈추고, 종류마다 그중 어느 것을 쓸지만 고른다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 한 척도의 네 단계 |
-| D2 | sheet 종류는 높이가 아닌 단계를 고름 |
-| D3 | 단계는 이름, sheet를 움직이는 규칙 하나 |
-| D4 | 낮은 단계는 glass, 높은 단계는 solid |
+```text
+page  화면 전체
+max   지도 위쪽의 button 바로 아래까지
+mid   화면의 절반 조금 위
+min   화면 아래쪽 몇 줄
+```
 
 ## 결정
 
-### D1. 한 척도의 네 단계
+### D1. 네 높이는 각각 어디인가
 
-- 결정: 모든 map sheet는 `MapDetent` 척도의 단계에 멈춤
-  - `min`: handle과 고정 본문(`MIN_BODY_PT`), tab bar 여유 위
-  - `mid`: container의 고정 비율(`MID_PERCENT`), 모든 live 노선 전체가 sheet 위에 보임
-  - `max`: sheet chrome의 상단 control과 그 아래 NAVER 로고 바로 아래
-  - `page`: container 전체, 독립 page
-- 결정: `page` 아래 단계는 NAVER 로고 띠를 덮지 않음
-  - 로고는 control 아래 왼쪽 위, NAVER 약관이 가림 금지
-- 결정: `min`은 화면 비율이 아닌 pt 본문
-  - 큰 폰도 지도를 더 보이는 대신 같은 행 수
-- 결정: `max`는 상단 chrome 고정 높이의 산술, 첫 commit에 결정
-  - world chrome(campus 선택기와 chip)과 task field는 높이가 달라 `max`도 다름
-- 결정: 입력을 모르는 동안 단계는 container 비율로 대신함
-  - `min`은 shell이 sheet mount 한 layout 뒤 알려 주는 tab bar 겹침에 의존
-- 결정: SDS `small`·`medium`·`large`는 window modal 전용
-  - SDS `large`는 상단 safe area 부착, map에서는 campus 선택기와 chip을 덮음
-  - map은 단계를 덮는 높이로 풀어 SDS에 `stops` 위치로 전달
-- 근거: `MIN_BODY_PT`는 기준 폰에서 campus sheet의 옛 하한 24% 재현, 사용자 대부분이 쉬는 높이
-- 기각: SDS 이름 넷, 또는 셋에 override
-  - `large`는 상단 부착, map에서 그런 단계는 `page`뿐
-  - override가 높이 8벌을 낳음
-- 기각: 모든 chrome에 상수 `max` 하나
-  - task field가 world control보다 한 행 낮음, chip을 덮거나 task field 아래 틈
-- 기각: `max`를 위해 상단 control 측정
-  - 고정 높이 산술은 layout 전에 알 수 있음
-- 기각: floating card의 틈을 map이 뺌
-  - card가 뜨는 때는 SDS가 정함, 틈도 SDS 몫
+| 높이 | 어디까지 올라오나 | 이유 |
+| --- | --- | --- |
+| `min` | 정해진 pt만큼 | 큰 휴대폰에서도 같은 줄 수가 보인다 |
+| `mid` | 화면의 정해진 비율 | 모든 실시간 노선이 sheet 위쪽 지도에 다 들어온다 |
+| `max` | 위쪽 button과 네이버 로고 바로 아래 | 네이버 약관이 로고를 가리지 못하게 한다 |
+| `page` | 화면 전체 | 지도 없이 목록만 읽는다 |
 
-### D2. sheet 종류는 높이가 아닌 단계를 고름
+- 예: 노선 sheet가 화면의 70%를 덮으면 iPhone 17 Pro에서 지도가 37pt만 보였다. 그래서 `mid`는 55%다.
+- 한계: `min`은 tab bar의 높이를 알아야 정해진다. sheet가 뜬 직후 그 값을 알기 전에는 화면의 비율로 대신한다.
 
-- 결정: sheet 종류는 `MAP_SHEET_PROFILES`의 profile 하나를 지정
-  - profile은 허용 단계와 여는 단계만, 높이 없음
-- 결정: profile별 단계와 여는 단계
-  - `campusRoot`: `min`·`mid`·`max`, `min`에서 열림
-  - `thisWeekRoot`: `min`·`mid`·`max`, `mid`
-  - `transitRoot`: `min`·`mid`·`max`, `max`
-  - `route`(line): `min`·`mid`·`page`, `mid`
-  - `stop`(정류장, 역): `min`·`mid`·`max`, `mid`
-  - `place`(건물): `min`·`mid`·`page`, `mid`
-  - `peek`(event 장소): `min`·`mid`·`max`, `min`, 구역만 가리키는 pin은 `max`
-  - `list`(chip 목록): `min`·`mid`·`max`, `mid`
-- 결정: line과 건물은 `max` 없이 맨 위가 `page`
-  - task field 바로 아래 단계는 노선도 page도 보여 주지 않음
-  - 건물 sheet는 길게 읽음, `max`에서 목록이 잠긴 채 건물이 선 지도를 덮음
-- 결정: 이 척도는 shared-map shell 전용
-  - native-tabs shell의 campus sheet와 chip 목록은 같은 profile을 SDS 옛 위치로 변환(`toLegacyStops`)
-- 감수: native-tabs shell이 두 번째 경로 유지
+### D2. sheet마다 높이를 따로 정할 수 있나
 
-### D3. 단계는 이름, sheet를 움직이는 규칙 하나
+- 결정: 숫자는 정할 수 없다. 멈출 수 있는 높이와 처음 열리는 높이를 네 이름에서 고른다.
+- 이유: 종류마다 숫자를 적게 두었더니 높이가 여덟 벌이 되었다.
+- 예: 정류장은 `min`, `mid`, `max`에 멈추고 `mid`에서 열린다. 새 종류의 장소도 이 이름에서 고른다.
+- 제외: 공용 sheet의 `small`, `medium`, `large` 쓰기. `large`는 화면 맨 위에 붙어 campus 선택기와 chip을 덮는다.
+- 한계: 개발자 비교용으로 남긴 옛 화면 구성은 이 높이를 쓰지 않고, 고른 이름을 옛 높이로 바꿔 쓴다.
 
-- 결정: 코드는 gorhom 경계 밖에서 단계를 이름으로만 읽음
-  - gorhom index와 이름 사이 변환은 한 module
-  - worklet은 그 module이 만든 index별 표를 읽음
-- 결정: view는 sheet를 snap하지 않음
-  - commit마다 `decideSheetMove` 하나가 sheet 위치 결정
-  - 방금 push한 body는 기록된 단계에서 열림
-  - pop이 드러낸 body나 root는 자기 단계로 복귀
-  - 다른 쪽이 쓴 단계는 따름, 그 밖에 sheet를 움직이는 것 없음
-  - 같은 commit에서 snap point가 바뀌면 한 frame 뒤 이동
-- 근거: pop과 열기 snap이 한 commit이면 gorhom이 하나만 유지, `page`의 line이 열기 높이로 돌아오거나 닫힘
-- 기각: profile 옆에 view별 열기 snap
-  - 한 commit의 snap 두 개는 결과를 gorhom에 맡김
-- 기각: gorhom index 저장
-  - 같은 sheet의 단계가 바뀌면 index의 뜻이 바뀜
+### D3. 노선과 건물 sheet에는 왜 `max`가 없나
 
-### D4. 낮은 단계는 glass, 높은 단계는 solid
+- 결정: `min`, `mid`에서 더 올리면 바로 `page`가 된다.
+- 이유: 노선은 `max`에서 지도도 목록도 제대로 보이지 않는다. 건물은 길게 읽는 화면이라 목록이 다 보여야 한다.
+- 예: 건물 sheet를 `max`에서 열던 때에는 목록이 움직이지 않으면서 건물이 있는 지도까지 가렸다.
 
-- 결정: 모든 map sheet는 `min`·`mid`에서 glass, `max`·`page`에서 solid
-  - `mid`와 `max` 사이 drag 중 채움이 연속으로 변함
-  - glass는 mount 유지, 불투명 채움이 그 위로 fade
-  - Android와 iOS 26 미만은 모든 단계 불투명
-  - content는 모든 단계에서 glass sheet 규칙을 따름
-- 결정: tab root는 floating tab bar 아래, 거기서 연 것은 bar 위에 그림
-  - 이 층 순서는 surface를 정하지 않음
+### D4. `max`의 높이는 어떻게 아나
+
+- 결정: 위쪽에 있는 줄들의 정해진 높이를 더해서 계산한다.
+- 이유: 화면을 그리기 전에 알 수 있어, 처음부터 맞는 자리에 뜬다.
+- 예: 노선을 열면 chip 줄이 없어져서 그만큼 `max`가 높아진다.
+- 제외: 하나의 고정값 쓰기와 그린 뒤에 재기. 고정값은 chip을 덮거나 틈을 남기고, 재는 값은 그린 뒤에야 나온다.
+
+### D5. sheet의 높이는 누가 바꾸나
+
+- 결정: 사용자가 끌 때가 아니면 규칙 하나(`decideSheetMove`)만 바꾼다. 각 화면은 자기 sheet를 움직이지 않는다.
+- 이유: 두 곳에서 동시에 움직이면 sheet library(gorhom)가 하나만 따르고 나머지를 버린다.
+- 예: `page`까지 올린 노선에서 정류장을 열었다 닫으면 노선은 `page`로 돌아온다. 전에는 내려오거나 닫혔다.
+- 제외: 높이를 몇 번째인지로 기억하기. 멈추는 높이가 바뀌면 같은 번호가 다른 높이를 뜻한다.
+
+### D6. sheet는 언제 유리로 보이나
+
+| 높이 | iOS 26 이상 | 그 밖의 기기 |
+| --- | --- | --- |
+| `min`, `mid` | 유리 | 불투명 |
+| `max`, `page` | 불투명 | 불투명 |
+
+- 이유: 낮은 높이에서는 주위에 지도가 보여서 유리가 어울리고, 높은 높이에서는 지도가 거의 보이지 않는다.
+- 예: `mid`에서 `max`로 끌어 올리는 동안 유리가 조금씩 불투명해진다.
