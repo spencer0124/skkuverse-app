@@ -1,53 +1,38 @@
-# 0013. spacing과 radius는 SEED scale의 이름과 값
+# 0013. 간격과 모서리 반경은 SEED의 이름과 값을 쓴다
 
-- 문제: TDS spacing·radius 이름은 step 사이에 여유가 없고 `SdsRadius.full`이 pill 아닌 20
-- 결정: SEED `dimension`·`radius` scale을 이름과 값 그대로, `full`은 pill
-
-| ID | 결정 |
-| --- | --- |
-| D1 | scale은 SEED의 이름과 값 |
-| D2 | `SdsRadius.full`은 pill |
-| D3 | TDS 이름은 app이 읽지 않는 alias로 유지 |
-| D5 | spacing·radius literal은 lint가 거부 |
+- 문제: 처음 쓰던 `xs`, `sm` 같은 이름은 사이에 새 값을 넣을 이름이 없어, 6이나 10을 숫자로 직접 적었다.
+- 결정: 당근의 디자인 시스템 SEED처럼 이름에 값이 들어 있는 간격과 반경을 쓰고, 숫자를 직접 적지 않는다.
 
 ## 결정
 
-### D1. scale은 SEED의 이름과 값
+### D1. 간격과 반경의 이름은 어떻게 짓나
 
-- 결정: SEED의 모든 step 보유
-  - `SdsSpacing`은 SEED `dimension.yaml`, `SdsRadius`는 `radius.yaml`
-  - `x{n}`은 n × 4px, `x{n}_5`는 그 위 half step
-  - `r{n}`도 같은 규칙
-  - 새 step은 SEED 이름, 값이 이름에 있어 새 단어 불필요
-  - SEED scale 밖 값은 token 전에 design 결정
-- 근거: 옛 TDS 값은 모두 SEED scale 위, 이름만 바꿔 pixel 변화 없음
-- 기각: TDS 이름(`xxs`..`xxl`) 유지
-  - `xs`와 `sm` 사이에 이름 없음, 6·10·14가 literal로 남음
+| 이름 | 값 |
+| --- | --- |
+| `x4`, `r4` | 4 × 4 = 16 |
+| `x2_5`, `r2_5` | 2.5 × 4 = 10 |
 
-### D2. `SdsRadius.full`은 pill
+- 결정: 간격은 `x`, 반경은 `r` 뒤에 4로 나눈 값을 붙인다. SEED에 없는 값이 필요하면 디자인부터 다시 정한다.
+- 이유: 이름에 값이 있어서 새 값이 생겨도 새 단어가 필요 없다. 앱이 쓰던 값은 모두 SEED에 있어 화면도 바뀌지 않았다.
+- 제외: `xxs`부터 `xxl`까지의 옛 이름. `xs`와 `sm` 사이의 6을 부를 이름이 없다.
 
-- 결정: `SdsRadius.full`은 9999
-  - React Native는 box보다 큰 radius를 짧은 변의 절반으로 줄임
-  - pill이나 원은 `borderRadius: 999` 대신 `SdsRadius.full`
-  - 20은 `r5`
-- 근거: SEED `$radius.full` 9999, CSS도 같은 방식으로 clamp
+### D2. 양 끝이 둥근 알약 모양은 어떻게 그리나
 
-### D3. TDS 이름은 app이 읽지 않는 alias로 유지
+- 결정: 반경에 `SdsRadius.full`을 쓴다. 값은 9999다.
+- 이유: 반경이 상자보다 크면 React Native가 짧은 변의 절반으로 줄인다. 그래서 높이와 관계없이 알약이 된다.
+- 예: 정사각형 버튼에 쓰면 원이 된다.
+- 제외: 옛 `full`의 값인 20. 높이가 40보다 큰 상자는 알약이 되지 않았다.
 
-- 결정: TDS 이름은 자기 step을 가리키는 `@deprecated` alias
-  - 두 token 파일은 alias를 두어도 import 없음
-  - app은 alias를 읽지 않음, `no-restricted-syntax`가 거부하고 쓸 step을 안내
-  - 옛 `full`(20)은 alias 없음, SEED pill이 이름을 가져감
-- 근거: umbrella `design.spacing`·`design.radius` contract가 두 파일을 byte 단위로 복사
-- 감수: 이 저장소는 skkuverse-web·skkuverse-mini가 읽는 이름을 볼 수 없음
-  - alias 삭제는 umbrella를 거치는 cross-repo 변경
-- 기각: TDS 이름 삭제
-  - 다음 freshness PR에서 web 쪽 이름이 사라짐
+### D3. 앱이 쓰지 않는 옛 이름은 왜 남아 있나
 
-### D5. spacing·radius literal은 lint가 거부
+- 결정: 옛 이름은 새 이름을 가리키는 별명으로 남긴다. 앱에서 쓰면 lint가 거부하고 쓸 이름을 알려 준다.
+- 이유: 웹과 미니앱의 저장소가 이 파일을 그대로 복사해 쓴다. 여기서 지우면 그쪽에서도 이름이 사라진다.
+- 예: 앱에 `SdsSpacing.sm`을 쓰면 lint가 `x2`를 쓰라고 알려 준다.
+- 제외: 바로 지우기. 누가 옛 이름을 읽는지 이 저장소에서는 볼 수 없다.
+- 한계: 별명을 없애려면 웹과 미니앱의 저장소를 먼저 고쳐야 한다.
 
-- 결정: spacing·radius 값은 token
-  - `sds/no-spacing-literal`·`sds/no-radius-literal`이 literal 거부
-  - 기존 위반은 ADR 0016의 기록으로만 허용
-  - pill이나 원을 그리는 radius literal은 `SdsRadius.full`로 안내
-- 근거: 새 literal을 막는 ratchet 없이 옮기면 literal이 다시 생김
+### D4. 간격이나 반경에 숫자를 직접 적으면
+
+- 결정: lint가 거부하고 쓸 이름을 알려 준다.
+- 이유: 막지 않으면 이름으로 모두 바꿔도 새 코드에 숫자가 다시 생긴다.
+- 예: `padding: 16`은 `SdsSpacing.x4`로, `borderRadius: 999`는 `SdsRadius.full`로 바꾸라고 알려 준다.
