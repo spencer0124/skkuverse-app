@@ -44,6 +44,7 @@
     "docs/decisions/0025-ratchet-file-size.md",
     "docs/decisions/0026-comments-say-only-what-the-code-cannot.md",
     "docs/decisions/0027-own-a-diagnostics-module.md",
-    "docs/decisions/0028-lay-out-the-building-sheet-as-anchored-sections.md"
+    "docs/decisions/0028-lay-out-the-building-sheet-as-anchored-sections.md",
+    "docs/decisions/0029-grant-web-pages-by-origin.md"
   ]
 }

@@ -1,126 +1,64 @@
-# 0006. 미니앱은 전용 shell, origin별 권한, 추가만 하는 계약, 서버 발송 push
+# 0006. 미니앱은 전용 화면에서 열고, 앱과의 약속은 더하기만 한다
 
-- 문제: 미니앱은 앱과 함께 갱신되지 않는 외부 web 콘텐츠, 옛 build에서도 동작해야 함
-- 결정: 미니앱 shell과 범용 web view 분리, message마다 origin으로 권한 결정, 계약은 추가만
+- 문제: 미니앱은 앱 안에서 열리는 웹 page다. 앱과 따로 배포되므로, 업데이트하지 않은 옛 앱에서도 동작해야 한다.
+- 결정: 미니앱은 전용 화면에서 연다. 앱과 미니앱이 주고받는 약속은 더하기만 하고, 있던 것을 바꾸지 않는다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 미니앱 host와 범용 web view는 별도 화면 |
-| D2 | 미니앱 registry는 서버가 제공 |
-| D3 | first-party 미니앱은 SDK를 npm으로 bundle |
-| D4 | 미니앱 bridge는 미니앱 전용 통로 |
-| D5 | 버전은 handshake로 협상 |
-| D6 | push 구독은 `miniapp:<id>` topic, 앱은 의도만 기록 |
-| D7 | 미니앱 push는 서버에서만 시작 |
-| D8 | push 탭은 기존 미니앱 link 경로로 처리 |
-| D9 | 범용 `/webview`는 origin gate 뒤에서만 권한 부여 |
-| D10 | 미니앱 계약은 추가만 |
+```text
+링크를 누름 ─┬─ 등록된 미니앱의 주소 → 미니앱 화면
+             └─ 그 밖의 주소 → 일반 웹 화면
+```
 
 ## 결정
 
-### D1. 미니앱 host와 범용 web view는 별도 화면
+### D1. 웹 주소를 열면 어떤 화면이 뜨나
 
-- 결정: 등록된 미니앱은 `/mini-app`, 그 밖 URL은 `/webview`
-  - `/mini-app` route에는 미니앱 id와 경로만, URL 없음
-  - 미니앱 origin의 URL은 `openWebView`가 그 미니앱 shell로 보냄
-  - 두 화면을 함께 여는 helper 없음
-- 근거: 옛 in-app browser는 공지 본문도 북마크·홈 추가가 있는 미니앱 chrome으로 엶
+| 주소 | 화면 | 화면에 있는 것 |
+| --- | --- | --- |
+| 등록된 미니앱 | 미니앱 화면 | 미니앱의 이름과 로고, 메뉴 |
+| 그 밖의 page | 일반 웹 화면 | 제목과 뒤로 가기 |
 
-### D2. 미니앱 registry는 서버가 제공
+- 이유: 옛 앱은 화면이 하나라서, 공지 본문을 열어도 북마크와 홈 화면 추가 버튼이 있는 미니앱처럼 보였다.
+- 예: 공지 속 링크가 미니앱의 주소면, 일반 웹 화면이 아니라 그 미니앱 화면이 열린다.
 
-- 결정: `GET /miniapps`, `GET /miniapps/:id`가 registry 제공
-  - 미니앱 등록에 앱 출시 불필요
-  - client는 payload `version`을 읽음, 없으면 1
+### D2. 미니앱을 추가하려면 앱을 새로 출시해야 하나
 
-### D3. first-party 미니앱은 SDK를 npm으로 bundle
+- 결정: 아니다. 어떤 미니앱이 있고 주소가 무엇인지는 서버가 앱에 알려 준다.
+- 이유: 앱 안에 목록을 두면, 미니앱 하나를 더할 때마다 모든 사용자가 앱을 업데이트해야 한다.
+- 예: 축제 미니앱을 서버의 목록에 더하면, 이미 설치된 앱에서도 바로 열린다.
 
-- 결정: first-party 미니앱은 `@skkuverse/miniapp`을 npm에서 bundle
-  - protocol 원본은 미니앱 저장소의 `@skkuverse/miniapp/protocol`
-  - shell과 미니앱 상세 schema가 그 subpath를 import, 사본 없음
-  - 옛 host 대응은 protocol이 담당
-  - 모든 요청에 응답, 모르는 method는 `unsupported`
-  - page는 `window.skkuverse.capabilities`에 있는 기능만 제공
-- 근거: first-party 미니앱은 옛 bundle을 언제든 다시 build
+### D3. 미니앱은 앱과 말하는 SDK를 어디에서 받나
 
-### D4. 미니앱 bridge는 미니앱 전용 통로
+- 결정: 우리가 만든 미니앱은 `@skkuverse/miniapp`을 npm에서 받아 함께 묶는다. 앱도 같은 package의 약속을 읽는다.
+- 이유: 우리 미니앱은 언제든 다시 빌드할 수 있어서, 묶어 넣은 SDK가 낡으면 새로 묶으면 된다.
+- 예: 메시지의 모양은 미니앱 저장소에 한 벌만 있고, 앱에는 사본이 없다.
 
-- 결정: shell은 `@skkuverse/miniapp/protocol`만 사용, `@skkuverse/bridge` 미사용
-  - 권한은 message마다 보낸 문서의 origin으로 결정
-  - origin이 `webview.bridgeOrigins`에 있고 `miniapps.origins`가 shell의 미니앱 id로 매핑할 때만 권한
-  - 다른 미니앱 page, 미니앱이 다른 origin에서 불러온 page는 권한 없음
-  - 권한은 미니앱 method(`NOTIFY_METHODS`)만, `game.*` 없음
-  - 권한 밖 알림은 버림, 권한 없는 origin의 요청은 `denied`
-- 결정: page를 자기 미니앱에 묶음
-  - iOS에서 다른 origin으로의 top frame 이동은 시스템 browser
-  - Android는 frame 정보가 없어 고정 없음, header가 현재 origin을 따름
-  - header는 자기 origin에서만 registry 이름·logo, 그 밖은 host 이름
-  - bootstrap script는 시작 URL origin의 top window에서만 `window.skkuverse` 정의
-  - 응답 전달 전 page origin 재확인
-- 근거: first-party code는 신뢰, 제3자 미니앱은 불신, 경계는 origin과 capability
-- 기각: first-party `@skkuverse/bridge` 재사용
-  - 신뢰 경계가 달라 특권 message가 불신 code에 노출
+### D4. 미니앱이 옛 앱에는 없는 기능을 쓰려 하면
 
-### D5. 버전은 handshake로 협상
+- 결정: 앱은 할 수 있는 기능의 목록을 `window.skkuverse`로 알려 준다. 미니앱은 목록에 있는 기능만 보여 준다.
+- 이유: 미니앱은 어떤 버전의 앱에서 열릴지 고를 수 없다.
+- 예: 목록에 지도 열기가 없으면 그 버튼을 숨긴다. 그래도 모르는 요청이 오면 앱은 `unsupported`라고 답한다.
+- 한계: 앱은 답이 필요 없는 메시지를 버릴 수 있다. 미니앱은 보낸 메시지가 처리됐다고 믿으면 안 된다.
 
-- 결정: 미니앱은 `window.skkuverse`의 host protocol 버전과 capability 목록을 읽고 기능 감지
-  - 앱 밖과 옛 host에서 보내기는 no-op
-  - 계약상 message 처리 가정 금지
-  - 새 SDK용 미니앱도 옛 host에서 축소 실행
+### D5. 앱과 미니앱의 약속은 어떻게 바꾸나
 
-### D6. push 구독은 `miniapp:<id>` topic, 앱은 의도만 기록
+| 약속 | 바꾸는 방법 |
+| --- | --- |
+| 미니앱 목록의 필드 | 새 필드를 더한다. 앱은 모르는 필드를 무시한다 |
+| 미니앱이 앱에 보내는 메시지 | 새 메시지를 더한다 |
+| 알림에 담는 값과 받는 묶음의 이름 | 새 값을 더한다 |
 
-- 결정: 미니앱 구독은 topic `miniapp:<id>`
-  - 사용자 toggle은 `preferences/main`의 `miniAppSelections`에 의도만 기록
-  - 기기가 받을 topic 유도는 공지처럼 이 저장소 밖
+- 결정: 있던 필드를 지우거나 뜻을 바꾸지 않는다. 옛 앱과 맞지 않게 바꿔야 하면 `version`을 새로 매긴다.
+- 이유: 미니앱을 만든 사람은 사용자의 옛 앱을 업데이트할 수 없다.
 
-### D7. 미니앱 push는 서버에서만 시작
+### D6. 앱의 코드도 필요한 기능은 무엇을 먼저 내보내나
 
-- 결정: 미니앱 push는 skkuverse 서버가 시작
-  - 앱은 받고 탭만 처리, 발송 없음
-- 기각: web view JS의 push 직접 발송
-  - web view는 불신 환경, 발송 권한은 임의 spam 허용
+- 결정: 앱을 먼저 내보낸다. 메시지를 보내는 미니앱이나 알림을 보내는 서버는 그 뒤에 바꾼다.
+- 이유: 처리하는 코드가 없는 앱이 먼저 받으면 기능이 동작하지 않는다.
+- 예: 미니앱 알림을 모르는 옛 앱에서는 알림이 뜨기만 한다. 눌러도 미니앱이 열리지 않지만 앱이 죽지는 않는다.
 
-### D8. push 탭은 기존 미니앱 link 경로로 처리
+### D7. 미니앱 알림은 누가 보내고 누가 받나
 
-- 결정: `navigateFromNotification`의 `miniapp` case가 홈으로 이동 후 `pendingMiniAppLink` 설정
-  - 기존 `PendingMiniAppLinkConsumer`가 미니앱을 엶
-- 감수: 앱이 읽는 push `data` map은 저장소를 넘는 계약 하나 추가
-
-### D9. 범용 `/webview`는 origin gate 뒤에서만 권한 부여
-
-- 결정: `/webview`의 권한은 message마다 보낸 문서의 origin으로 결정 (`resolveWebviewCapabilities`)
-  - 화면을 연 쪽이 준 권한 없음, web view는 열린 뒤 이동
-  - allowlist는 서버 소유, `GET /app/config`의 `webview.bridgeOrigins`
-  - `webview.bridgeOrigins`는 first-party origin만
-  - 미니앱 origin은 `/webview`에서 권한 없음
-  - config 없음, fetch 실패, parse 실패, origin 불일치는 모두 권한 없음
-- 결정: 권한별 허용 범위
-  - `web:open-url`: OS에 넘길 수 있는 URL만 (http(s), `tel`, `mailto`, `sms`, `maps`, 선언된 앱 scheme)
-  - `web:navigate`: 권한 목록에서 제외, 경로 allowlist 없이 부활 금지
-  - `web:action`: 닫힌 부분집합 (`resolveWebAction`)
-- 결정: page의 `web:action`은 대상을 지명하지 않는 id만
-  - `map`: `[<kind>:]<placeId>`, `?place=` 문법
-  - `miniapp`: `<id>[/path]`, shell이 그 미니앱 origin에 고정
-  - `route`, `webview`, `external`은 거부, 임의 화면이나 URL을 지명
-  - origin gate, payload 모양, type allowlist, type별 값 문법이 각각 독립 거부
-  - `/webview`는 `window.skkuverse.bridge.actions` 주입, 광고만 하고 권한 없음
-  - shell의 `map.openPlace`·`miniapp.open`도 같은 판정
-- 근거: D1 분리로 임의 외부 page가 처음 `/webview`에 도달
-  - 기존 handler는 `Linking.openURL`과 `router.push`에 직결
-- 기각: 여는 쪽이 prop으로 allowlist 전달
-  - 서버 값보다 낡을 수 있는 둘째 출처
-- 기각: 권한 판정 실패 시 허용
-  - 검증 안 된 page에 `Linking.openURL`을 넘김
-
-### D10. 미니앱 계약은 추가만
-
-- 결정: 계약 표면 3개는 추가만, field 삭제·의미 변경 금지
-  - registry schema와 payload `version`
-  - SDK message 집합 (D4, D5)
-  - push payload와 topic 이름 (D6, D7)
-  - client는 모르는 field 무시
-  - 호환 깨는 변경은 새 `version`
-- 결정: 앱 버전에 묶인 부분은 sender보다 먼저 출시
-  - bridge handler, handshake, push 탭 case
-  - 탭 case 없는 앱: OS banner 표시, 탭 무동작, crash 없음
-- 근거: 미니앱을 만든 쪽은 옛 build 사용자의 앱을 갱신할 수 없음
+- 결정: skkuverse 서버만 보내고, 그 미니앱의 알림을 켠 기기가 받는다. 미니앱과 앱은 알림을 보내지 않는다.
+- 이유: 알림을 보낼 권한은 우리가 관리하는 곳에만 있어야 한다.
+- 예: 사용자가 알림을 켜면 앱은 켰다는 것만 저장한다. 받을 기기를 정하는 일은 이 저장소 밖에서 한다.
+- 제외: 미니앱의 JavaScript가 직접 보내기. 웹 page는 믿을 수 없는 환경이라, 권한을 주면 알림을 마구 보낼 수 있다.
