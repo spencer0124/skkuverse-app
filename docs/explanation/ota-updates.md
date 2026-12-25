@@ -42,7 +42,7 @@ not make a build beta: a store build shows up there too, and it asks for `produc
 
 The binary embeds a public key and installs a bundle only when every file's hash carries a valid
 signature from it, and otherwise keeps running the bundle it has.
-[ADR 0004](../decisions/0004-self-hosted-ota-fixed-runtime-version.md) and
+[ADR 0004](../decisions/0004-self-host-ota-and-ship-through-beta.md) and
 [ADR 0010](../decisions/0010-hot-updater-with-kms-signing.md) record why OTA is self-hosted and
 signed.
 
