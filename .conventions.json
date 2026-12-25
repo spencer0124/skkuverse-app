@@ -44,6 +44,9 @@
     "docs/decisions/0025-ratchet-file-size.md",
     "docs/decisions/0026-comments-say-only-what-the-code-cannot.md",
     "docs/decisions/0027-own-a-diagnostics-module.md",
-    "docs/decisions/0028-lay-out-the-building-sheet-as-anchored-sections.md"
+    "docs/decisions/0028-lay-out-the-building-sheet-as-anchored-sections.md",
+    "docs/decisions/0032-feature-folders-open-only-their-root.md",
+    "docs/decisions/0033-parse-server-data-tolerantly.md",
+    "docs/decisions/0034-places-open-as-sheets-timetables-as-pages.md"
   ]
 }
