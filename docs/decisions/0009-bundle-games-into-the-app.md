@@ -1,14 +1,13 @@
-# 0009. 게임은 native renderer가 아닌 web view 안의 page
+# 0009. 게임은 앱의 native 화면이 아니라 웹 page로 만든다
 
-- 문제: 게임 화면을 web view 안의 web page로 둘지 native renderer로 옮길지 선택 필요
-- 결정: 게임은 web page, 앱은 web view로 실행
+- 문제: 앱 안의 게임을 웹 page로 그릴지, 앱의 native 코드로 옮겨 그릴지 정해야 했다.
+- 결정: 게임은 웹 page로 만들고, 앱은 web view 안에서 그 page를 연다.
 
 ## 결정
 
-### D1. 게임은 web view 안의 web page
+### D1. 게임 화면은 무엇으로 그리나
 
-- 결정: 게임은 web page, 앱은 web view로 실행
-  - page의 출처, 권한, 점수 경로는 ADR 0021
-- 근거: page 변경은 native build와 store 출시 없이 배포
-- 기각: Skia로 native 이식
-  - native module 추가, renderer 변경마다 native build와 store 출시
+- 결정: 웹 page가 그리고, 앱은 그 page를 web view로 보여 준다.
+- 이유: page를 고치면 앱을 새로 빌드하거나 스토어에 출시하지 않고 내보낼 수 있다.
+- 예: 게임의 그림을 바꾸면 page만 다시 배포한다. 사용자는 앱을 업데이트하지 않아도 된다.
+- 제외: 그림을 그리는 native 도구인 Skia로 옮기기. native 코드가 늘고, 그림을 고칠 때마다 스토어에 출시해야 한다.
