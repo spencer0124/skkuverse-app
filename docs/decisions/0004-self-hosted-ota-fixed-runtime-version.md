@@ -1,22 +1,36 @@
-# 0004. OTA는 self-host하고 beta channel을 거쳐 production에 배포
+# 0004. OTA 업데이트 서버를 직접 운영하고, 시험용 앱에서 확인한 뒤 모두에게 보낸다
 
-- 문제: store 심사 없이 JS만 바꾸는 OTA의 server와 channel 결정 필요
-- 결정: EAS Update 대신 직접 운영하는 server, build profile이 정하는 `beta`·`production` channel
+- 문제: 스토어 심사 없이 JavaScript만 바꾸는 OTA 업데이트를 누가 제공하고, 어떤 앱에 보낼지 정해야 했다.
+- 결정: 서버를 직접 운영한다. 업데이트를 받는 통로인 channel을 둘로 나눠, `beta`에서 확인하고 `production`에 보낸다.
+
+```text
+JavaScript 수정 → beta channel → 시험용 앱에서 확인 ─┬─ 문제 있음 → 고쳐서 다시 beta
+                                                     └─ 문제 없음 → production channel → 스토어 앱
+```
 
 ## 결정
 
-### D1. OTA는 EAS Update 대신 self-host
+### D1. OTA 업데이트 서버는 누가 운영하나
 
-- 결정: OTA server를 직접 운영, EAS Update 미사용
-  - 지금의 server와 서명 방식은 ADR 0010
-- 근거: server와 channel 직접 통제, EAS Update 의존과 비용 없음
-- 감수: server 운영 부담 (가용성, credential)
+- 결정: maintainer가 직접 운영한다. 앱은 켜질 때 이 서버에 새 업데이트가 있는지 묻는다.
+- 이유: 언제 누구에게 보낼지를 직접 정하고, Expo의 유료 서비스에 기대지 않는다.
+- 예: 화면의 글자가 틀렸으면 스토어 심사를 기다리지 않고 이 서버로 고친 JavaScript를 보낸다.
+- 제외: Expo의 EAS Update. 비용이 들고, 업데이트에 서명하는 기능은 Production 요금제에만 있다.
+- 한계: 서버가 멈추지 않게 하고 서버의 자격 증명을 지키는 일이 우리 몫이다.
 
-### D2. channel은 build profile이 정하고 update는 beta를 거쳐 production
+### D2. 앱이 어느 channel의 업데이트를 받는지는 언제 정해지나
 
-- 결정: binary의 channel은 build 시 `EAS_BUILD_PROFILE`로 결정
-  - beta profile은 `beta`, 그 밖은 `production`
-  - `beta`: TestFlight·Play internal testing build
-  - `production`: store build
-  - 서버는 binary의 channel 변경 불가
-- 결정: update는 `beta` 배포, beta build에서 검증, `production` 배포 순서
+| 빌드 종류 | 쓰는 사람 | 받는 channel |
+| --- | --- | --- |
+| `beta` | TestFlight와 Google Play 내부 테스트의 시험 참가자 | `beta` |
+| 그 밖 | 스토어에서 받은 사용자 | `production` |
+
+- 결정: 빌드할 때 앱 안에 새긴다. 이미 빌드한 앱의 channel은 서버도 바꾸지 못한다.
+- 이유: 시험용 앱과 사용자의 앱이 섞이지 않아야 확인하지 않은 업데이트가 사용자에게 가지 않는다.
+- 예: 스토어용으로 빌드한 앱은 TestFlight에서 받아도 `production` 업데이트를 받는다.
+
+### D3. 업데이트는 어떤 순서로 보내나
+
+- 결정: `beta`에 보내고, 시험용 앱에서 확인한 뒤 `production`에 보낸다.
+- 이유: 스토어 심사가 없어서, 사용자가 받기 전에 문제를 찾을 곳은 시험용 앱뿐이다.
+- 예: 새 화면이 시험용 앱에서 열리지 않으면 `production`에는 보내지 않는다.
