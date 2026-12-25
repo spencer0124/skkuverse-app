@@ -3,7 +3,7 @@ title: OTA Updates
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-21
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -42,9 +42,8 @@ not make a build beta: a store build shows up there too, and it asks for `produc
 
 The binary embeds a public key and installs a bundle only when every file's hash carries a valid
 signature from it, and otherwise keeps running the bundle it has.
-[ADR 0004](../decisions/0004-self-hosted-ota-fixed-runtime-version.md) and
-[ADR 0010](../decisions/0010-hot-updater-with-kms-signing.md) record why OTA is self-hosted and
-signed.
+OTA is self-hosted so that the maintainers decide who gets an update and when, without a paid Expo
+service. A bundle is signed when it is deployed, so the server never holds the key.
 
 `src/bootstrap/InitGate.tsx` checks behind the custom splash on a cold start, and a found update
 downloads and `HotUpdater.reload()` restarts into it. A check that outlasts `OTA_TIMEOUT_MS` lets

@@ -1,5 +1,5 @@
 {
-  "_about": "GET /bus/config/hssc captured from production 2026-10-20 (Accept-Language en, __tests__/nest/bus/fixtures/jongro-attributes-production.capture.json); stations cut to indexes 4-6, each stop with the stopId each realtime station carries and the non-stop index 5 with none (hand-added: production served no stopId at the capture) The realtime screens' liveEndpoint, isLoop and capabilities (ADR 0019) are appended by hand, as the server now serves them. The station names were refreshed by hand to the bare names the server serves since bus-stops revision 7 (2026-10-23), without the [하차전용] and [미정차] suffixes.",
+  "_about": "GET /bus/config/hssc captured from production 2026-10-20 (Accept-Language en, __tests__/nest/bus/fixtures/jongro-attributes-production.capture.json); stations cut to indexes 4-6, each stop with the stopId each realtime station carries and the non-stop index 5 with none (hand-added: production served no stopId at the capture) The realtime screens' liveEndpoint, isLoop and capabilities are appended by hand, as the server now serves them. The station names were refreshed by hand to the bare names the server serves since bus-stops revision 7 (2026-10-23), without the [하차전용] and [미정차] suffixes.",
   "data": {
     "id": "hssc",
     "screenType": "realtime",

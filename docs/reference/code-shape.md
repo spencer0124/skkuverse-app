@@ -3,7 +3,7 @@ title: Code Shape Rules
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-21
+last-updated: 2026-12-26
 audience: public
 ---
 
@@ -13,7 +13,7 @@ audience: public
 
 ## How to read this guide
 
-- **One home per rule.** Layers, folders, file names, ViewModels, data and state, response parsing and caching are [ADR 0020](../decisions/0020-app-architecture.md). UI tokens and components are [design-usage.md](design-usage.md). This page holds the rest, and no rule is written in two of them.
+- **One home per rule.** Layers, folders, file names, ViewModels, data and state, response parsing and caching are the `arch/*` lint rules, the `scripts/architecture/` tests and the "Architecture" section of [CLAUDE.md](../../CLAUDE.md). UI tokens and components are [design-usage.md](design-usage.md). This page holds the rest, and no rule is written in two of them.
 - **Every rule has an ID** such as `SHAPE-01`, and its anchor is the ID in lower case (`code-shape.md#shape-01`). Review cites the ID.
 - **Most rules need judgment** and are checked in review, by a person or an agent. A rule marked "not enforced yet" could be checked by code but is not yet. When a check exists, the entry shrinks to one line that names the lint rule or test.
 
@@ -38,7 +38,7 @@ audience: public
 
 ## Naming
 
-- <a id="shape-14"></a>**SHAPE-14** · Shape a name by what it holds. A boolean starts with `is`, `has`, `can`, `needs` or `should`. A collection is a plural noun, a lookup is `<value>By<key>`, a count is `<singular>Count` and an instant is `<event>At`. A duration or a size carries its unit (`_MS`, `Ms`), and a limit is `MAX_` or `MIN_` plus what it guards. ADR 0020 D4 covers file, type and function names.
+- <a id="shape-14"></a>**SHAPE-14** · Shape a name by what it holds. A boolean starts with `is`, `has`, `can`, `needs` or `should`. A collection is a plural noun, a lookup is `<value>By<key>`, a count is `<singular>Count` and an instant is `<event>At`. A duration or a size carries its unit (`_MS`, `Ms`), and a limit is `MAX_` or `MIN_` plus what it guards. A function's verb says what it returns: `fetch` gives data or an error, and `is` a boolean. A type's name says whether it is the server's shape or the screen's (`HomeLayoutTile`, `HomeScreenTile`).
 - <a id="shape-15"></a>**SHAPE-15** · Never use a generic word alone as a name: `data`, `info`, `item`, `result`, `value`, `list`, `map`, `helper`, `manager`. Add the domain noun. A one-letter name is fine only in a callback of three lines or fewer. Not enforced yet.
 
 ## Placement and reuse
@@ -79,7 +79,7 @@ audience: public
 
 ## Tests
 
-ADR 0020 D9 sets how each kind of file is tested (tables for pure files, the boundary for I/O files, vitest for new tests) and where server fixtures live. These rules add to it.
+Test a pure file with a table of inputs and expected values. Test a `.schema` with the server's published examples and with broken responses. Test a `.client`, `.repository` or `.service` with only the HTTP client and the device storage faked. Write a new `apps/mobile` test in vitest, and keep server fixtures in the feature's `__fixtures__/`.
 
 - <a id="shape-37"></a>**SHAPE-37** · Write the test for a behavior change or a bug fix first, and watch it fail on its assertion rather than on an import or a `TypeError`. A test that never failed proves nothing.
 - <a id="shape-38"></a>**SHAPE-38** · Assert the returned value or the final state. Assert a call only when the call is the behavior, such as a navigation, a write or a send. Call assertions break on a rename and pass on a wrong result.
@@ -90,6 +90,5 @@ ADR 0020 D9 sets how each kind of file is tested (tables for pure files, the bou
 
 ## Related
 
-- [ADR 0020](../decisions/0020-app-architecture.md): layers, folders, file names, ViewModels, data and state, tests
 - [design-usage.md](design-usage.md): when to use which token, component and pattern in the UI
 - [docs/README.md](../README.md): writing rules for this folder

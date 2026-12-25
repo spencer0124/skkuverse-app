@@ -3,7 +3,7 @@ title: FCM Notifications Architecture
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-22
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -17,8 +17,9 @@ audience: internal
 - **The stack.** `@react-native-firebase/messaging` receives every message, holds the token and
   routes taps on what FCM draws. `expo-notifications` draws the one notification the app draws
   itself, owns the Android channels and sets the iOS icon badge.
-- **No inbox** ([ADR 0002](../decisions/0002-no-notification-inbox.md)). The notices tab holds the
-  history, so unread is only a local counter, shown on the tab bar and mirrored onto the iOS icon.
+- **No inbox:** the notices tab holds the history, so unread is only a local counter, mirrored onto
+  the iOS icon. The tab bar hides it while `NOTICES_BADGE_VISIBLE`
+  (`apps/mobile/src/bootstrap/tab-bar.rules.ts`) is false.
 
 ## The principle: what is recorded is intent, what is sent is derived
 

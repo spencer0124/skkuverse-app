@@ -1,13 +1,13 @@
 # Add an SDS component, part or variant
 
-For new work in `packages/sds/src`. The vocabulary is ADR 0015, the press is ADR 0014, and the
-mechanics are `packages/sds/SDS.md` ("Component API vocabulary", "Recipes", "Pressable").
+For new work in `packages/sds/src`. The vocabulary and the mechanics are
+`packages/sds/SDS.md` ("Component API vocabulary", "Recipes", "Pressable").
 
 ## 1. Check it is new
 
 1. Search `packages/sds/src/components/index.ts` and `docs/reference/design-usage.md`
    "To draw X, use Y". A new look for an existing part is a variant of it.
-2. Name its axes in ADR 0015's words: `tone` for meaning, `variant` for treatment, `size` as a
+2. Name its axes in SEED's words: `tone` for meaning, `variant` for treatment, `size` as a
    word step. A part that behaves differently is its own part (`Chip.Toggle`, `Chip.RadioItem`).
    A color prop takes a role name, never a color string.
 

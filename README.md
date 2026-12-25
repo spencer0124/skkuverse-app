@@ -35,9 +35,8 @@ and Yarn 1. Expo Go does not work. [Getting Started](docs/tutorials/getting-star
 a fresh clone to a running app. A full build needs Firebase config files that are not committed,
 which a maintainer provides to invited contributors.
 
-[CLAUDE.md](CLAUDE.md) holds the architecture and its rules, and
-[ADR 0020](docs/decisions/0020-app-architecture.md) the module shape. The maintainers make store
-releases and OTA updates from outside this repository.
+[CLAUDE.md](CLAUDE.md) holds the architecture and its rules, and `docs/decisions/` the decision
+records, in Korean. The maintainers make store releases and OTA updates from outside this repository.
 
 ## Contributing
 

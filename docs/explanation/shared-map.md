@@ -3,7 +3,7 @@ title: The Shared Map
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-21
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -12,9 +12,8 @@ audience: internal
 > The reasons one map under the map and transit tabs relies on across files. Read it before you add
 > a sheet kind, a place kind or a chip, or before you touch `app/(tabs)/`.
 
-The decisions are [ADR 0022](../decisions/0022-places-open-on-the-map-intents-start-in-transit.md),
-[ADR 0023](../decisions/0023-custom-tab-bar-with-glass-on-ios-26.md) and
-[ADR 0024](../decisions/0024-rest-every-map-sheet-on-one-detent-scale.md).
+Both tabs show the same place on one map, and only the sheet differs by tab. The tab bar is the app's
+own, because the native tabs keep every touch from a map mounted beneath them.
 
 ## Two shells, one override
 
@@ -79,7 +78,7 @@ has none: that is how a focused stop keeps the direction its line gave it.
 Every entry records the camera last settled over it (`rememberCamera`). A pop or a dismiss that
 reveals it jumps the map back (`cameraOnReveal`, then `decideRestore`), unless a locate press or a
 chip tap still waits for its camera. A tab switch restores nothing, because the shared camera is
-what carries a place from one tab into the other (ADR 0022 D1).
+what carries a place from one tab into the other.
 
 The camera is the visible map. The host pads the SDK's content area by the top chrome, the focused
 tab's sheet and the tab bar (`visibleMapPadding`), and the SDK keeps the visible map still when the
@@ -97,7 +96,7 @@ and a request made in the app opens on top like a pin (`decideLinkArrival`).
 
 ### A place a page opened returns to the page
 
-A page above the tabs can name itself as a place's origin (`PageOrigin`, ADR 0022 D7). The page
+A page above the tabs can name itself as a place's origin (`PageOrigin`). The page
 passes it itself, because by the time a service runs, the route in front is no longer the page.
 Only the user's own close of that entry pushes the page back (`decideClose`). Leaving the tab drops
 every origin on both map tabs, keyed on the focused route rather than the host's map tab, which
@@ -121,7 +120,7 @@ a kind it does not own (`keyOf`, `fromPlace`, `layersFromFeed`).
 
 ## What the shared shell rebuilds
 
-The shell owes what NativeTabs gave for free (ADR 0023 D3), decided in
+The shell owes what NativeTabs gave for free, decided in
 `apps/mobile/src/bootstrap/tab-bar.rules.ts`. Each item below names the trap, where there is one:
 
 - **The tab slot.** `TabSlot` keeps `detachInactiveScreens={false}`, because the default native
@@ -146,7 +145,6 @@ The shell owes what NativeTabs gave for free (ADR 0023 D3), decided in
 
 ## Related
 
-- [ADR 0008](../decisions/0008-campus-camera-reconciliation.md): the campus card and camera requests
 - skkuverse-server `docs/reference/event-places.md`: how an event place is stored and switched on
 - [bottom-sheet-system.md](bottom-sheet-system.md): the `Sheet` component and the card hand-off
 - skkuverse-server `docs/reference/map-overlays-api.md` §8.9: `tabs`, `opensIn` and `layers` chips

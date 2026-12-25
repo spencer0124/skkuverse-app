@@ -3,7 +3,7 @@ title: The Mini-App Shell
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -121,5 +121,4 @@ not receive it sees the box ask for it, and a fresh entry makes the box glow.
 
 ## Related
 
-- [ADR 0006](../decisions/0006-miniapp-webview-push-architecture.md): why the two screens are apart
 - The mini-app repository's [protocol reference](https://github.com/spencer0124/skkuverse-miniapp/blob/main/docs/reference/protocol.md), for the messages, the manifest, the viewport and the host object

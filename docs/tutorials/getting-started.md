@@ -3,7 +3,7 @@ title: Getting Started
 type: tutorial
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -91,6 +91,5 @@ yarn ios   # or yarn android, with yarn start running
 
 ## Next steps
 
-- [ADR 0020](../decisions/0020-app-architecture.md) — the module shape inside `apps/mobile/src/`
 - The root `CLAUDE.md` — the architecture, its patterns and its gotchas
 - [ota-updates.md](../explanation/ota-updates.md) — how a JS-only change reaches installed apps

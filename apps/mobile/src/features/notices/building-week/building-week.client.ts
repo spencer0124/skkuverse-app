@@ -1,4 +1,3 @@
-// SEE: docs/decisions/0020-app-architecture.md (D1): one client for the server's /notices module.
 import { queryOptions } from '@tanstack/react-query';
 import { ApiEndpoints, parseOrThrow, safeGet } from '@skkuverse/shared';
 import { buildingWeekSchema } from './building-week.schema';

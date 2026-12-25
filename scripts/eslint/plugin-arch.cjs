@@ -15,7 +15,6 @@ const {
 
 const repoRoot = resolve(dirname(require.resolve('./plugin-arch.cjs')), '../..');
 const MOBILE_SRC = 'apps/mobile/src/';
-const ADR = ' See docs/decisions/0020-app-architecture.md.';
 
 function toRepoPath(absolute) {
   return relative(repoRoot, absolute).split(sep).join('/');
@@ -79,12 +78,11 @@ function isBannedFolderDoor(pathInFeature) {
 const featureDoor = {
   meta: {
     type: 'problem',
-    docs: { description: "A feature, or a shared component, imports a feature only through its root or a sub-feature's root: a component, a use* hook, its .service or its .constants (ADR 0020 D3)." },
+    docs: { description: "A feature, or a shared component, imports a feature only through its root or a sub-feature's root: a component, a use* hook, its .service or its .constants." },
     schema: [],
     messages: {
       private:
-        "'{{source}}' is private to the {{target}} feature. Import a component, use* hook, .service or .constants at its root or a sub-feature's root, or import type." +
-        ADR,
+        "'{{source}}' is private to the {{target}} feature. Import a component, use* hook, .service or .constants at its root or a sub-feature's root, or import type.",
     },
   },
   create(context) {
@@ -111,12 +109,11 @@ function subFeatureOf(pathInFeature) {
 const siblingImport = {
   meta: {
     type: 'problem',
-    docs: { description: "Sub-features of one feature never import each other; what two of them need lives at the parent's root or its components/ (ADR 0020 D2)." },
+    docs: { description: "Sub-features of one feature never import each other; what two of them need lives at the parent's root or its components/." },
     schema: [],
     messages: {
       sibling:
-        "'{{source}}' belongs to the sibling sub-feature {{target}}/. Siblings never import each other: move what both need to the parent's root or its components/, or import type." +
-        ADR,
+        "'{{source}}' belongs to the sibling sub-feature {{target}}/. Siblings never import each other: move what both need to the parent's root or its components/, or import type.",
     },
   },
   create(context) {
@@ -137,12 +134,11 @@ const siblingImport = {
 const bannedFolderDoor = {
   meta: {
     type: 'problem',
-    docs: { description: "A folder named after a code type is no sub-feature, so another feature, a shared component or a route never imports a file in it (ADR 0020 D2, D3)." },
+    docs: { description: "A folder named after a code type is no sub-feature, so another feature, a shared component or a route never imports a file in it." },
     schema: [],
     messages: {
       bannedFolder:
-        "'{{source}}' sits in {{folder}}/, a code-type folder rather than a sub-feature, so it is private to the {{target}} feature. Move it to the feature's root or a sub-feature's root, or import type." +
-        ADR,
+        "'{{source}}' sits in {{folder}}/, a code-type folder rather than a sub-feature, so it is private to the {{target}} feature. Move it to the feature's root or a sub-feature's root, or import type.",
     },
   },
   create(context) {
@@ -172,16 +168,16 @@ function layerOf(path) {
 const layerImports = {
   meta: {
     type: 'problem',
-    docs: { description: 'Layers depend downward only: views never reach data access, data or pure files never import UI, and a .types.ts never names a .tsx type (ADR 0020 D1, D4).' },
+    docs: { description: 'Layers depend downward only: views never reach data access, data or pure files never import UI, and a .types.ts never names a .tsx type.' },
     schema: [],
     messages: {
       data:
-        "A {{layer}} reaches data access through '{{source}}'. Go through the feature's use* ViewModel hook instead." + ADR,
+        "A {{layer}} reaches data access through '{{source}}'. Go through the feature's use* ViewModel hook instead.",
       private:
-        "'{{source}}' is private to the {{target}} feature. A route renders a screen at a feature's root or a sub-feature's root." + ADR,
-      ui: "A data or pure file imports UI code ('{{source}}'). Return data, and let a hook or component render it." + ADR,
+        "'{{source}}' is private to the {{target}} feature. A route renders a screen at a feature's root or a sub-feature's root.",
+      ui: "A data or pure file imports UI code ('{{source}}'). Return data, and let a hook or component render it.",
       typesUi:
-        "A .types.ts names a type from UI code ('{{source}}'). Declare the data's own type here, and let the view adapt to it." + ADR,
+        "A .types.ts names a type from UI code ('{{source}}'). Declare the data's own type here, and let the view adapt to it.",
     },
   },
   create(context) {
@@ -230,18 +226,15 @@ function roleOf(path) {
 const dataDirection = {
   meta: {
     type: 'problem',
-    docs: { description: 'Data roles import downward only: service > client, repository > store > pure. A client and a repository never import each other (ADR 0020 D1).' },
+    docs: { description: 'Data roles import downward only: service > client, repository > store > pure. A client and a repository never import each other.' },
     schema: [],
     messages: {
       store:
-        "A store imports a {{target}} ('{{source}}'). A store holds client state only: let the feature's .service or ViewModel call the {{target}} and write the store." +
-        ADR,
+        "A store imports a {{target}} ('{{source}}'). A store holds client state only: let the feature's .service or ViewModel call the {{target}} and write the store.",
       sibling:
-        "A {{importer}} imports a {{target}} ('{{source}}'). A client and a repository never import each other; combine them in the feature's .service." +
-        ADR,
+        "A {{importer}} imports a {{target}} ('{{source}}'). A client and a repository never import each other; combine them in the feature's .service.",
       service:
-        "A {{importer}} imports a service ('{{source}}'). Dependencies point down: the service calls the {{importer}}, never the reverse." +
-        ADR,
+        "A {{importer}} imports a service ('{{source}}'). Dependencies point down: the service calls the {{importer}}, never the reverse.",
     },
   },
   create(context) {
@@ -266,10 +259,10 @@ const STORE_HOOK = /^use[A-Z][A-Za-z0-9]*Store$/;
 const storeAccess = {
   meta: {
     type: 'problem',
-    docs: { description: 'Only ViewModels and services read stores: a route, screen or component never imports a shared use*Store hook (ADR 0020 D12).' },
+    docs: { description: 'Only ViewModels and services read stores: a route, screen or component never imports a shared use*Store hook.' },
     schema: [],
     messages: {
-      store: "A {{layer}} reads '{{name}}'. Read it in the feature's use* ViewModel and pass the value down." + ADR,
+      store: "A {{layer}} reads '{{name}}'. Read it in the feature's use* ViewModel and pass the value down.",
     },
   },
   create(context) {
@@ -304,15 +297,14 @@ const STORE_OBJECT = /^(?!use[A-Z])[a-z][A-Za-z0-9]*Store$/;
 const sharedIo = {
   meta: {
     type: 'problem',
-    docs: { description: "Views and pure files never import the shared package's I/O: request wrappers, the API client, the cache or a store object (ADR 0020 D1, D12)." },
+    docs: { description: "Views and pure files never import the shared package's I/O: request wrappers, the API client, the cache or a store object." },
     schema: [],
     messages: {
       viewIo:
-        "A {{layer}} imports '{{name}}', which does I/O. Call it in the feature's .client, .repository or .service, and read the result through its use* ViewModel." +
-        ADR,
-      viewStore: "A {{layer}} imports the store '{{name}}'. Read it in the feature's use* ViewModel and pass the value down." + ADR,
-      pureIo: "A pure file imports '{{name}}', which does I/O. Take the value as an argument; a .client, .repository or .service calls it." + ADR,
-      pureStore: "A pure file reads the store '{{name}}'. Take the state as an argument; a ViewModel or .service reads the store." + ADR,
+        "A {{layer}} imports '{{name}}', which does I/O. Call it in the feature's .client, .repository or .service, and read the result through its use* ViewModel.",
+      viewStore: "A {{layer}} imports the store '{{name}}'. Read it in the feature's use* ViewModel and pass the value down.",
+      pureIo: "A pure file imports '{{name}}', which does I/O. Take the value as an argument; a .client, .repository or .service calls it.",
+      pureStore: "A pure file reads the store '{{name}}'. Take the state as an argument; a ViewModel or .service reads the store.",
     },
   },
   create(context) {
@@ -341,12 +333,11 @@ const REACT_QUERY = /^@tanstack\/react-query(\/|$)/;
 const viewData = {
   meta: {
     type: 'problem',
-    docs: { description: 'A route, screen or component never imports React Query at runtime: server state reaches it through a use* ViewModel (ADR 0020 D1, D11).' },
+    docs: { description: 'A route, screen or component never imports React Query at runtime: server state reaches it through a use* ViewModel.' },
     schema: [],
     messages: {
       query:
-        "A {{layer}} imports '{{name}}' from React Query. Query in the feature's use* ViewModel, with the queryOptions from its .client, .repository or .service, and pass the result down." +
-        ADR,
+        "A {{layer}} imports '{{name}}' from React Query. Query in the feature's use* ViewModel, with the queryOptions from its .client, .repository or .service, and pass the result down.",
     },
   },
   create(context) {
@@ -376,11 +367,11 @@ function isImpureFile(path) {
 const pureFiles = {
   meta: {
     type: 'problem',
-    docs: { description: 'A pure file (schema, rules, types, constants) does no I/O and takes the time as an argument (ADR 0020 D1).' },
+    docs: { description: 'A pure file (schema, rules, types, constants) does no I/O and takes the time as an argument.' },
     schema: [],
     messages: {
-      io: "A pure file imports '{{source}}', which does I/O or renders. Take the value as an argument instead." + ADR,
-      clock: 'A pure file reads the clock. Take `now` as an argument so the decision can be tested at any instant.' + ADR,
+      io: "A pure file imports '{{source}}', which does I/O or renders. Take the value as an argument instead.",
+      clock: 'A pure file reads the clock. Take `now` as an argument so the decision can be tested at any instant.',
     },
   },
   create(context) {
@@ -418,10 +409,10 @@ const PLATFORM_SDKS = {
 const platformSdk = {
   meta: {
     type: 'problem',
-    docs: { description: 'A cross-cutting native SDK is imported only by its platform wrapper (ADR 0020 D1, D2).' },
+    docs: { description: 'A cross-cutting native SDK is imported only by its platform wrapper.' },
     schema: [],
     messages: {
-      sdk: "'{{source}}' is reached through {{wrapper}}, the one file that imports it. Call the wrapper, or add what you need to it." + ADR,
+      sdk: "'{{source}}' is reached through {{wrapper}}, the one file that imports it. Call the wrapper, or add what you need to it.",
     },
   },
   create(context) {
@@ -442,12 +433,12 @@ const ZOD_BANNED = {
 const zodUsage = {
   meta: {
     type: 'problem',
-    docs: { description: 'Server responses parse tolerantly: no strict objects, no coercion, no closed discriminated unions (ADR 0020 D6).' },
+    docs: { description: 'Server responses parse tolerantly: no strict objects, no coercion, no closed discriminated unions.' },
     schema: [],
     messages: {
-      strict: 'A strict object fails the day the server adds a field, on every installed build. Use z.object, which ignores unknown keys.' + ADR,
-      coerce: 'z.coerce reads null, "" and false as 0. Use finiteNumber from @skkuverse/shared.' + ADR,
-      union: 'A discriminated union fails on a kind this build does not know. Use openUnionArray from @skkuverse/shared.' + ADR,
+      strict: 'A strict object fails the day the server adds a field, on every installed build. Use z.object, which ignores unknown keys.',
+      coerce: 'z.coerce reads null, "" and false as 0. Use finiteNumber from @skkuverse/shared.',
+      union: 'A discriminated union fails on a kind this build does not know. Use openUnionArray from @skkuverse/shared.',
     },
   },
   create(context) {
@@ -484,13 +475,12 @@ const CLOSED_ENUM = new Set(['enum', 'nativeEnum']);
 const tolerantSchema = {
   meta: {
     type: 'problem',
-    docs: { description: 'A .schema.ts reads lists and enums tolerantly: no bare z.array or .array(), no closed z.enum (ADR 0020 D6).' },
+    docs: { description: 'A .schema.ts reads lists and enums tolerantly: no bare z.array or .array(), no closed z.enum.' },
     schema: [],
     messages: {
       array:
-        'A bare zod array fails the whole response on one malformed item. Use tolerantArray(item, where) from @skkuverse/shared, which drops and logs that item alone.' +
-        ADR,
-      enum: 'A closed zod enum fails on a value this build does not know. Use openEnum(values, fallback) from @skkuverse/shared.' + ADR,
+        'A bare zod array fails the whole response on one malformed item. Use tolerantArray(item, where) from @skkuverse/shared, which drops and logs that item alone.',
+      enum: 'A closed zod enum fails on a value this build does not know. Use openEnum(values, fallback) from @skkuverse/shared.',
     },
   },
   create(context) {
@@ -523,16 +513,14 @@ const CAST = new Set(['TSAsExpression', 'TSTypeAssertion']);
 const schemaCast = {
   meta: {
     type: 'problem',
-    docs: { description: 'A .schema.ts checks what the server sent and never asserts it with a cast, a non-null assertion or `any` (ADR 0020 D6).' },
+    docs: { description: 'A .schema.ts checks what the server sent and never asserts it with a cast, a non-null assertion or `any`.' },
     schema: [],
     messages: {
       cast:
-        'A cast in a schema asserts what the server sent instead of checking it, so a wrong value passes as typed. Read the field through zod: text, optionalText, finiteNumber, openEnum, tolerantArray from @skkuverse/shared, or z.object for a nested object.' +
-        ADR,
+        'A cast in a schema asserts what the server sent instead of checking it, so a wrong value passes as typed. Read the field through zod: text, optionalText, finiteNumber, openEnum, tolerantArray from @skkuverse/shared, or z.object for a nested object.',
       nonNull:
-        'A non-null assertion in a schema asserts the server sent a value instead of checking it. Read the field through zod, where a missing value fails the field or takes its fallback.' +
-        ADR,
-      any: '`any` in a schema turns the check off for everything it touches. Take `unknown` and read it through zod.' + ADR,
+        'A non-null assertion in a schema asserts the server sent a value instead of checking it. Read the field through zod, where a missing value fails the field or takes its fallback.',
+      any: '`any` in a schema turns the check off for everything it touches. Take `unknown` and read it through zod.',
     },
   },
   create(context) {
@@ -600,13 +588,12 @@ const fileSize = {
     type: 'suggestion',
     docs: {
       description:
-        'A use* hook holds at most 250 non-blank lines, comments included, and a view, route, service, data or platform file at most 400; one report per 50 lines past it (ADR 0025).',
+        'A use* hook holds at most 250 non-blank lines, comments included, and a view, route, service, data or platform file at most 400; one report per 50 lines past it.',
     },
     schema: [],
     messages: {
       size:
-        'This {{kind}} passes {{at}} non-blank lines (limit {{limit}}, now {{count}}). {{advice}} Each {{step}} lines past the limit is one report, recorded until the file shrinks.' +
-        ' See docs/decisions/0025-ratchet-file-size.md.',
+        'This {{kind}} passes {{at}} non-blank lines (limit {{limit}}, now {{count}}). {{advice}} Each {{step}} lines past the limit is one report, recorded until the file shrinks.',
     },
   },
   create(context) {

@@ -56,7 +56,7 @@ module.exports = defineConfig([
               name: "@skkuverse/sds",
               importNames: ["Result", "ErrorPage"],
               message:
-                'Deprecated. Use ResultSection from @skkuverse/sds (ADR 0015). See RESULT-01 in packages/sds/SDS.md "Lint rules".',
+                'Deprecated. Use ResultSection from @skkuverse/sds. See RESULT-01 in packages/sds/SDS.md "Lint rules".',
             },
             {
               name: "@skkuverse/sds",

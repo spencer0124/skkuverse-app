@@ -33,7 +33,7 @@ yarn lint
 yarn test
 ```
 
-- Follow [CLAUDE.md](CLAUDE.md) and the architecture decision ([docs/decisions/0020-app-architecture.md](docs/decisions/0020-app-architecture.md)).
+- Follow [CLAUDE.md](CLAUDE.md), which holds the architecture and its rules.
 - Write the test first. Never weaken, skip or delete an existing test to get green.
 - Write code, comments, docs and commit messages in English. Korean is allowed in `docs/decisions/`, whose ADRs are Korean decision cards that start from `docs/decisions/_template.md`. Use conventional commit subjects, such as `fix(map): ...`.
 

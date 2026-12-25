@@ -21,7 +21,7 @@ Where the rules live, all paths from the repository root:
 | How a component or token works, and the `sds/*` lint rules table | `packages/sds/SDS.md` ("Lint rules") |
 | The words on screen | `docs/reference/ux-writing.md` |
 | The lint record, prune, and the exception forms | `docs/how-to/work-under-the-lint-ratchet.md` |
-| The decisions | `docs/decisions/0011` to `0019` |
+| The decision records, in Korean | `docs/decisions/` |
 
 Run every command from the repository root. A lint message's rule ID (`COLOR-01`, `PRESS-01`)
 is a section of `docs/reference/design-usage.md`. Read it before deciding a fix.

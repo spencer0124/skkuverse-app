@@ -18,8 +18,8 @@ it must be clean from its first commit.
 - Colors through `useSemanticColors()` or `createThemedStyles()`; text through `Txt`; spacing
   and radius through `SdsSpacing` and `SdsRadius`; presses through SDS `Pressable` with `bg`.
 - Strings through the i18n bundle (`useT()`), written to `docs/reference/ux-writing.md`.
-- A role that does not exist is added in `packages/shared/src/tokens/semanticColors.ts`
-  (ADR 0015), never replaced by a literal, a cast or a disable.
+- A role that does not exist is added in `packages/shared/src/tokens/semanticColors.ts`,
+  never replaced by a literal, a cast or a disable.
 
 ## 3. Check
 

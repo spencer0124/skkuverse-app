@@ -8,7 +8,7 @@ paths:
 
 UI code here is held to the Skku Design System. `yarn lint` is the gate, and its `sds/*` messages name what to use instead.
 
-- Colors are roles: `useSemanticColors()` in a component, `createThemedStyles()` in a StyleSheet. Never a hex, a CSS color name, `SdsColors`, a palette step or a cast to a role type, and no color read at module scope. `fg` goes on text and icons, `bg` on surfaces, `stroke` on lines. A missing role is added (ADR 0015), not worked around.
+- Colors are roles: `useSemanticColors()` in a component, `createThemedStyles()` in a StyleSheet. Never a hex, a CSS color name, `SdsColors`, a palette step or a cast to a role type, and no color read at module scope. `fg` goes on text and icons, `bg` on surfaces, `stroke` on lines. A missing role is added, not worked around.
 - Text is `<Txt typography fontWeight>` or a `SdsTypo` style, never React Native's `Text` or a literal `fontSize`, `fontWeight` or `fontFamily`. Emoji go through `<Tossface>`.
 - Padding, margin and gap come from `SdsSpacing`, corners from `SdsRadius` (`SdsRadius.full` for a pill).
 - Anything pressable is SDS `Pressable` with a `bg` role, or `usePressFeedback`. Never React Native's `Pressable` or `Touchable*`, never opacity as press feedback.

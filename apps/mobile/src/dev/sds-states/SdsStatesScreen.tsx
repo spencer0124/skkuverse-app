@@ -29,7 +29,7 @@ type Scheme = 'light' | 'dark';
 const SECTIONS = [
   { id: 'foundations', title: 'Foundations', note: 'Semantic colors, type, spacing, radius', Body: FoundationsStates },
   { id: 'button', title: 'Button', note: 'Grids from the recipe’s variant map', Body: ButtonStates },
-  { id: 'pressable', title: 'Pressable', note: 'Surface roles and feedback modes (ADR 0014)', Body: PressableStates },
+  { id: 'pressable', title: 'Pressable', note: 'Surface roles and feedback modes', Body: PressableStates },
   { id: 'chip', title: 'Chip', note: 'Button · Toggle · Radio over one look', Body: ChipStates },
   { id: 'callout', title: 'Callout', note: 'Callout · ActionableCallout · DismissibleCallout', Body: CalloutStates },
   { id: 'result', title: 'ResultSection', note: 'size × asset × actions', Body: ResultSectionStates },

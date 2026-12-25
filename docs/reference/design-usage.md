@@ -3,7 +3,7 @@ title: Design Usage Rules
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -59,7 +59,7 @@ audience: internal
 
 ### Color
 
-Roles and their names are [ADR 0011](../decisions/0011-adopt-seed-color-token-structure.md). The API is SDS.md "Semantic colors" and "Reading colors".
+The roles are `packages/shared/src/tokens/semanticColors.ts`. The API is SDS.md "Semantic colors" and "Reading colors".
 
 - <a id="color-01"></a>**COLOR-01** · Draw every color from a role through `useSemanticColors()` or `createThemedStyles()`. Never a hex, a CSS name, `SdsColors` or a palette step. Enforced by [`sds/no-color-literal`](../../packages/sds/SDS.md#lint-rules), [`sds/no-color-in-string`](../../packages/sds/SDS.md#lint-rules), [`sds/no-sds-colors`](../../packages/sds/SDS.md#lint-rules), [`sds/no-static-theme`](../../packages/sds/SDS.md#lint-rules), [`sds/no-use-adaptive`](../../packages/sds/SDS.md#lint-rules), [`sds/no-role-cast`](../../packages/sds/SDS.md#lint-rules) and [`no-restricted-imports`](../../packages/sds/SDS.md#lint-rules) and by the `SdsColor` type and the SDS components' role-typed color props, `Txt color` among them.
 - <a id="color-02"></a>**COLOR-02** · Pick a role by what the element means. Elements that share a value today still take separate roles when they mean different things.
@@ -85,7 +85,7 @@ Roles and their names are [ADR 0011](../decisions/0011-adopt-seed-color-token-st
 
 ### Typography
 
-The scale is [ADR 0012](../decisions/0012-name-type-scale-in-seed-direction.md): `t1` is the smallest and the number grows with the size.
+The scale is `SdsTypeScale`: `t1` is the smallest and the number grows with the size.
 
 - <a id="type-01"></a>**TYPE-01** · Set text through `Txt` (`typography` and `fontWeight`) or a `SdsTypo` style. Enforced by [`sds/no-rn-text`](../../packages/sds/SDS.md#lint-rules), [`sds/no-type-size-literal`](../../packages/sds/SDS.md#lint-rules), [`sds/no-font-weight-literal`](../../packages/sds/SDS.md#lint-rules) and [`sds/no-font-family-literal`](../../packages/sds/SDS.md#lint-rules), and by the `Txt` types: `fontWeight` takes the weights WantedSans draws and `style` refuses the size, line height, spacing, family and weight.
 - <a id="type-02"></a>**TYPE-02** · Pair a size with its own line height. Enforced by `SdsTypeScale` and the `Txt typography` type.
@@ -101,10 +101,10 @@ The scale is [ADR 0012](../decisions/0012-name-type-scale-in-seed-direction.md):
 
 ### Spacing and layout
 
-The scale is [ADR 0013](../decisions/0013-name-spacing-and-radius-after-seed.md).
+The scale is `SdsSpacing` in `packages/shared/src/tokens/spacing.ts`.
 
 - <a id="space-01"></a>**SPACE-01** · Take padding, margin and gap from `SdsSpacing.x*`. Sizes and line widths may stay numbers. Enforced by [`sds/no-spacing-literal`](../../packages/sds/SDS.md#lint-rules).
-- <a id="space-02"></a>**SPACE-02** · Keep one horizontal gutter between the screen edge and content on every screen, `SdsSpacing.gutter` ([ADR 0017](../decisions/0017-add-a-screen-gutter-token.md)). Some screens still inset by another value: see [Screen gutter](#screen-gutter).
+- <a id="space-02"></a>**SPACE-02** · Keep one horizontal gutter between the screen edge and content on every screen, `SdsSpacing.gutter`. Some screens still inset by another value: see [Screen gutter](#screen-gutter).
 - <a id="space-03"></a>**SPACE-03** · Measure the gutter from the safe-area edge, not the physical screen edge.
 - <a id="space-04"></a>**SPACE-04** · Space chips `SdsSpacing.x2` apart. Not enforced yet. The gap belongs in `Chip.RadioRoot`, not in each caller.
 - <a id="space-05"></a>**SPACE-05** · Separate components that bring no spacing of their own by `SdsSpacing.x3`, such as stacked components or buttons in a row, and the parts inside a card or a form the same way. Components that carry their own padding stack with no gap.
@@ -122,19 +122,19 @@ The scale is [ADR 0013](../decisions/0013-name-spacing-and-radius-after-seed.md)
 - <a id="elev-01"></a>**ELEV-01** · Assign global levels in order: `bg.layerBasement` (ground), `bg.layerDefault` (page content), a `Sheet` on `bg.layerFloating` (a new stacking context), and a `Dialog` above everything, including an open sheet.
 - <a id="elev-02"></a>**ELEV-02** · Inside a surface, layer main content (lists, callouts, tabs, the header), then floating actions, then transient feedback (a toast).
 - <a id="elev-03"></a>**ELEV-03** · When content scrolls under the header, leave the separation to the native-stack header and add no line or shadow of your own.
-- <a id="elev-04"></a>**ELEV-04** · Separate a card from its ground by surface (`bg.layerDefault` on `bg.layerBasement`) or by `stroke.neutralWeak`, never by a shadow. Shadows are for floating elements only: floating buttons, popovers, the sheet. Take them from an `SdsShadows` level, never spelled out. [`sds/no-raw-shadow`](../../packages/sds/SDS.md#lint-rules) rejects a spelled-out shadow. Which element gets one is review. The decision is [ADR 0018](../decisions/0018-separate-cards-by-surface-not-shadow.md).
+- <a id="elev-04"></a>**ELEV-04** · Separate a card from its ground by surface (`bg.layerDefault` on `bg.layerBasement`) or by `stroke.neutralWeak`, never by a shadow. Shadows are for floating elements only: floating buttons, popovers, the sheet. Take them from an `SdsShadows` level, never spelled out. [`sds/no-raw-shadow`](../../packages/sds/SDS.md#lint-rules) rejects a spelled-out shadow. Which element gets one is review. A surface and a stroke have dark values that keep the edge, and a black shadow vanishes on a dark ground.
 - <a id="elev-05"></a>**ELEV-05** · Give the strongest shadow only to what sits highest on the screen: `level1` for a small mark lifted off busy content, `level2` for a floating control, `level3` for a floating panel or capsule. `glassFloat` is `level2` beside a real glass surface. The levels rise in order, pinned by `packages/shared/src/tokens/__tests__/shadows.test.ts`. Which level an element takes is review.
 
 ### Motion
 
 - <a id="motion-01"></a>**MOTION-01** · Time a micro motion (a press, a focus, a toggle) at `SdsDuration.normal` or shorter and a macro motion (a page, a modal, a sheet) longer, always from `SdsDuration`. Not enforced yet.
 - <a id="motion-02"></a>**MOTION-02** · Ease a motion by its kind from `SdsCurves`, never an inline bezier. `SdsCurves` lacks the functional, exit and expressive curves. See [Missing components](#missing-components). Not enforced yet.
-- <a id="motion-03"></a>**MOTION-03** · Run a press's color change and its scale on one duration and curve. Enforced by `usePressFeedback` ([ADR 0014](../decisions/0014-give-press-feedback-by-surface-color-and-distance.md)).
+- <a id="motion-03"></a>**MOTION-03** · Run a press's color change and its scale on one duration and curve. Enforced by `usePressFeedback`.
 - <a id="motion-04"></a>**MOTION-04** · Mount Liquid Glass plainly. Never put a glass surface (a `Glass*` primitive or a `GlassView`) under a view that animates in on mount, whether by an `entering` layout animation of any kind or by an animated style that fades it in. The glass can draw nothing, and stays blank until its screen is covered and shown again. Fade such a view out with `exiting` alone. Enforced for `entering` by [`sds/no-entering-over-glass`](../../packages/sds/SDS.md#lint-rules) when the glass is written in the same file. Glass inside an imported component, and an animated style, are review.
 
 ### Press feedback and state
 
-The mechanism is [ADR 0014](../decisions/0014-give-press-feedback-by-surface-color-and-distance.md). The API is SDS.md "Pressable".
+A press turns the surface to its `-pressed` color and shrinks it by a fixed distance. The API is SDS.md "Pressable".
 
 - <a id="press-01"></a>**PRESS-01** · Give everything pressable SDS press feedback: `Pressable`, `usePressFeedback`, or an SDS component built on them. Enforced by [`sds/no-rn-pressable`](../../packages/sds/SDS.md#lint-rules).
 - <a id="press-02"></a>**PRESS-02** · Never signal a press with opacity. Opacity means disabled. Enforced by [`sds/no-press-opacity`](../../packages/sds/SDS.md#lint-rules).
@@ -166,7 +166,7 @@ The mechanism is [ADR 0014](../decisions/0014-give-press-feedback-by-surface-col
 
 ## Components
 
-The component APIs follow [ADR 0015](../decisions/0015-name-component-apis-in-seed-vocabulary.md), and [ADR 0019](../decisions/0019-clean-up-the-sds-api-without-aliases.md) lists the renames that brought the older components onto it.
+The component APIs name their axes after SEED: `tone` for meaning, `variant` for treatment and `size` as a word step. An old prop name has no alias.
 
 ### Button
 
@@ -412,7 +412,7 @@ A modal route mounts its own `SafeAreaProvider`, for the reason `apps/mobile/app
 
 ## Accessibility
 
-- <a id="a11y-01"></a>**A11Y-01** · Measure contrast with WCAG 2.x at the AA thresholds, one for body text and a lower one for large or bold text and icons. WCAG 2.x is the standard, as ADR 0011 D2 records. Enforced for the role pairs by `packages/shared/src/tokens/__tests__/semanticColors.test.ts`, which holds the thresholds.
+- <a id="a11y-01"></a>**A11Y-01** · Measure contrast with WCAG 2.x at the AA thresholds, one for body text and a lower one for large or bold text and icons. WCAG 2.x is the standard because the iOS and Android inspection tools report it. Enforced for the role pairs by `packages/shared/src/tokens/__tests__/semanticColors.test.ts`, which holds the thresholds.
 - <a id="a11y-02"></a>**A11Y-02** · Reach the floor for small secondary text by color, not by making it bold.
 - <a id="a11y-03"></a>**A11Y-03** · Never let color alone tell the user something. Pair it with text or an icon.
 - <a id="a11y-04"></a>**A11Y-04** · Make every touch target 44×44pt where possible and never smaller than 24×24pt, extending a small visual with `hitSlop`. Not enforced yet. SDS adds no slop itself.
@@ -440,7 +440,7 @@ Choices made but not built yet, and one gap left open on purpose. Each rule abov
 
 ### Screen gutter
 
-`SdsSpacing.gutter` holds the horizontal inset between the screen edge and content (SPACE-02, LIST-03), and every screen-edge 20 reads it ([ADR 0017](../decisions/0017-add-a-screen-gutter-token.md)). Some full-width screens still inset by 16 or 24, such as the search field and the campus sheet column. They move onto the gutter in a migration batch with screenshots. Write `SdsSpacing.gutter` in new code.
+`SdsSpacing.gutter` holds the horizontal inset between the screen edge and content (SPACE-02, LIST-03), and every screen-edge 20 reads it. Some full-width screens still inset by 16 or 24, such as the search field and the campus sheet column. They move onto the gutter in a migration batch with screenshots. Write `SdsSpacing.gutter` in new code.
 
 ### OS font size
 
@@ -466,10 +466,10 @@ Rules that apply with nothing in SDS to follow them yet:
 
 ## Exceptions
 
-A rule that does not apply takes one of the forms the [ratchet how-to](../how-to/work-under-the-lint-ratchet.md#a-rule-does-not-apply-here) lists. Disable one line with a reason, add an entry with a reason to `scripts/eslint/sds-exceptions.cjs`, or narrow the rule's `files` scope in `eslint.config.js`. [ADR 0016 D5](../decisions/0016-ratchet-lint-debt-with-bulk-suppressions.md) explains why there are no others.
+A rule that does not apply takes one of the forms the [ratchet how-to](../how-to/work-under-the-lint-ratchet.md#a-rule-does-not-apply-here) lists. Disable one line with a reason, add an entry with a reason to `scripts/eslint/sds-exceptions.cjs`, or narrow the rule's `files` scope in `eslint.config.js`. There are no others, because a disable without a reason hides why the rule was switched off.
 
 - A role that exists is never an exception. A map tint, a web view background and the status bar take a role's value too.
-- When no role fits, add the role ([ADR 0015 D3](../decisions/0015-name-component-apis-in-seed-vocabulary.md)). Do not disable the rule.
+- When no role fits, add the role. Do not disable the rule.
 - A review rule has no disable. Breaking one is a decision for the review, recorded in the commit message.
 - Never move or rename a file so that a rule stops matching it.
 
@@ -507,5 +507,4 @@ Before you approve a screen, check:
 
 - [`packages/sds/SDS.md`](../../packages/sds/SDS.md): how each component and token works, and the lint rules table
 - [ux-writing.md](ux-writing.md): the words
-- [ADR 0011](../decisions/0011-adopt-seed-color-token-structure.md) to [ADR 0019](../decisions/0019-clean-up-the-sds-api-without-aliases.md): the decisions behind colors, type, spacing, press feedback, component APIs, the ratchet, the gutter, card surfaces and the API cleanup
 - [work-under-the-lint-ratchet.md](../how-to/work-under-the-lint-ratchet.md): the daily loop and the exception forms

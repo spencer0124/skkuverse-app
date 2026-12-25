@@ -3,7 +3,7 @@ title: Diagnostics
 type: explanation
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-21
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -12,7 +12,8 @@ audience: internal
 > How the app's diagnostics module collects what the system knows about it, what each report turns into, and how to read the result without being misled. Read it before you change a source or draw a conclusion from its events.
 
 The module answers questions that a crash reporter cannot, such as why iOS ended the app in the
-background. Why it is the app's own is [ADR 0027](../decisions/0027-own-a-diagnostics-module.md).
+background. It is the app's own because the ready-made tools miss some of these reports, merge them per
+store version, or need a store build to add a value.
 
 ## The pieces
 
@@ -168,6 +169,5 @@ Send ids, counts, durations and memory figures. Never send an email, a name, a l
 
 ## Related
 
-- [ADR 0027](../decisions/0027-own-a-diagnostics-module.md): the decision and the alternatives
 - [Check iOS diagnostics](../how-to/check-ios-diagnostics.md): simulate a report, read a hang stack
 - [Analytics](analytics.md): the events' rules and how to watch one arrive

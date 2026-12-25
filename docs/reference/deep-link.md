@@ -3,7 +3,7 @@ title: Deep Link Reference
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-12-22
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -28,8 +28,7 @@ broken link. The app does not tell the kinds apart (`parseIncomingLink` strips `
 decides whether a `/p/` link arrives.
 
 A new variable shape is an anchored intercept that stashes its intent for a consumer after mount. A
-new kind of place is a `kind` in the `place` grammar, never a new path (umbrella
-ADR 0004 D1).
+new kind of place is a `kind` in the `place` grammar, never a new path.
 
 ## The allowlists outside the app
 
