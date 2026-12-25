@@ -1,53 +1,55 @@
-# 0010. OTA는 hot-updater, bundle은 Cloud KMS 키로 배포 시 서명
+# 0010. OTA 업데이트는 hot-updater로 보내고, 서버가 아니라 배포할 때 서명한다
 
-- 문제: expo-open-ota server는 요청마다 manifest에 서명해 서명 키를 보유
-- 결정: hot-updater로 교체, 배포 시 Cloud KMS 키로 서명, binary에 공개 키 내장
+- 문제: 전에 쓰던 OTA 서버는 앱이 물을 때마다 서명했다. 그래서 서명 키를 서버가 갖고 있어야 했다.
+- 결정: hot-updater로 바꾼다. 배포하는 사람이 Google Cloud KMS의 키로 서명하고, 앱은 안에 든 공개 키로 확인한다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | OTA는 hot-updater 1.0 release candidate |
-| D2 | expo-updates 제거, update 대상은 앱 `version` |
-| D3 | bundle은 배포 시 Cloud KMS 키로 서명 |
-| D4 | binary는 내장 공개 키로 검증 |
+```text
+maintainer가 배포 → Cloud KMS가 서명 → OTA 서버 → 앱이 공개 키로 확인 ─┬─ 맞음 → 설치
+                                                                       └─ 틀림 → 쓰던 것을 계속 씀
+```
 
 ## 결정
 
-### D1. OTA는 hot-updater 1.0 release candidate
+### D1. OTA 업데이트에 어떤 도구를 쓰나
 
-- 결정: client, CLI, Cloudflare Worker, D1, console 모두 hot-updater 1.0 RC
-  - hot-updater package는 모두 정확한 버전 고정
-  - 다음 hot-updater 세대는 새 host, 새 DB, 새 native build, 제자리 upgrade 없음
-- 근거: 검증된 open source, server는 update 제공·dashboard·rollback만, 서명 없음
-  - CLI가 배포 시 파일 hash마다 서명, 1.0에 Cloud KMS 서명 내장
-- 감수: RC의 protocol과 DB는 1.0 전에 바뀔 수 있음
-  - host 이름은 세대별
-- 기각: EAS Update
-  - code signing은 Production plan에서만
-- 기각: 다른 self-hosted expo-updates server (expo-open-ota, Expo 참조 server)
-  - 모두 server에서 서명
-- 기각: CodePush server
-  - archive되었거나 유지보수 없음
+- 결정: 앱, 배포 명령, 서버, 관리 화면을 모두 hot-updater 1.0의 출시 전 버전(RC)으로 쓴다.
+- 이유: 공개된 도구이고, 서버가 아니라 배포 명령이 서명한다. 1.0부터 Cloud KMS 서명이 들어 있다.
+- 예: 서버는 업데이트를 내주고 되돌리는 일만 한다.
+- 제외: 직접 운영하는 다른 Expo 업데이트 서버와 CodePush. 앞의 것은 모두 서버가 서명하고, 뒤의 것은 관리가 끊겼다.
+- 한계: 정식 출시 전이라 통신 방식과 DB 구조가 바뀔 수 있다. 그래서 버전을 정확히 고정한다.
 
-### D2. expo-updates 제거, update 대상은 앱 `version`
+### D2. hot-updater의 통신 방식이 바뀌면 어떻게 옮기나
 
-- 결정: 앱에서 expo-updates 제거
-  - hot-updater는 expo-updates와 함께 실행 거부
-- 결정: update는 앱 `version` 대상 (`updateStrategy: "appVersion"`)
-  - `runtimeVersion`의 역할을 `version`이 대신
-  - beta update는 binary의 앱 `version` 대상, native 출시마다 `version` 올림
-  - production update는 maintainer가 이 저장소 밖에 둔 store 버전 목록 대상
-  - OTA로 못 가는 변경(native module, SDK, plugin, 서명 키)은 native build와 `version` 올림
+- 결정: 쓰던 서버를 고치지 않는다. 새 주소와 새 DB로 서버를 하나 더 만들고, 그 주소를 쓰는 앱을 새로 출시한다.
+- 이유: 이미 설치된 앱은 옛 방식만 안다. 쓰던 서버를 바꾸면 그 앱들이 업데이트를 받지 못한다.
+- 예: 앱을 업데이트하지 않은 사용자는 옛 주소에서 계속 업데이트를 받는다.
 
-### D3. bundle은 배포 시 Cloud KMS 키로 서명
+### D3. 업데이트는 어떤 버전의 앱에 가나
 
-- 결정: 모든 bundle은 배포 시 Cloud KMS 키로 서명
-  - 키는 Cloud KMS를 떠나지 않음
-  - maintainer가 이 저장소 밖에서 배포
-  - 이 저장소의 hot-updater 설정은 서명자 없음, `deploy` 거부
-- 감수: OTA server와 이 저장소 모두 서명 secret 없음
+| channel | 받는 앱 |
+| --- | --- |
+| `beta` | 업데이트를 만든 코드와 앱 `version`이 같은 시험용 앱 |
+| `production` | maintainer가 이 저장소 밖의 목록에 적은 버전의 스토어 앱 |
 
-### D4. binary는 내장 공개 키로 검증
+- 결정: Expo의 `runtimeVersion` 대신 앱 `version`으로 고른다. native 코드를 새로 출시할 때마다 `version`을 올린다.
+- 이유: 새 JavaScript가 옛 앱에 없는 native 기능을 부르면 앱이 죽는다. 버전이 다르면 받지 않아야 한다.
+- 제외: Expo의 `expo-updates`를 함께 두기. hot-updater는 `expo-updates`가 있으면 실행되지 않는다.
 
-- 결정: `@hot-updater/expo`가 KMS 공개 키를 binary에 내장
-  - 그 키의 유효한 서명 없는 bundle은 설치 안 함
-- 감수: 서명 키 교체는 native 출시 필요
+### D4. OTA로 보낼 수 없는 변경은 무엇인가
+
+- 결정: JavaScript가 아닌 것은 모두 앱을 새로 빌드해서 스토어에 낸다.
+- 이유: OTA는 앱 안의 JavaScript만 바꾼다.
+- 예: native module 추가, Expo SDK 올리기, 빌드 plugin 변경, 서명 키 교체가 그렇다.
+
+### D5. 업데이트에는 누가 언제 서명하나
+
+- 결정: maintainer가 이 저장소 밖의 도구로 배포할 때, Cloud KMS가 그 안의 파일마다 서명한다.
+- 이유: 키는 Cloud KMS를 떠나지 않는다. 그래서 OTA 서버에도 이 저장소에도 서명 키가 없다.
+- 예: 이 저장소에서 `hot-updater deploy`를 실행하면 거부된다. 서명 없이 올라간 업데이트는 어떤 앱도 받지 않기 때문이다.
+
+### D6. 앱은 받은 업데이트가 진짜인지 어떻게 아나
+
+- 결정: 앱을 빌드할 때 넣은 공개 키로 서명을 확인한다. 맞지 않으면 설치하지 않는다.
+- 이유: 서버에 누가 다른 파일을 올려도 앱은 실행하지 않는다.
+- 예: 서명이 없는 업데이트가 오면 앱은 지금 쓰는 JavaScript로 계속 실행된다.
+- 한계: 앱은 공개 키 하나만 갖고 있다. 서명 키를 바꾸려면 앱을 스토어에 새로 출시해야 한다.
