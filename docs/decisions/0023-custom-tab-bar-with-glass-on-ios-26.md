@@ -1,91 +1,69 @@
-# 0023. 모든 플랫폼에 custom tab bar 하나, glass는 iOS 26 이상만
+# 0023. 모든 기기에서 직접 만든 tab bar를 쓰고, 유리 효과는 iOS 26부터만 쓴다
 
-- 문제: NativeTabs는 tab마다 native screen, 아래에 둔 지도가 touch를 못 받고 tab press도 막을 수 없음
-- 결정: expo-router headless tabs 위 custom tab bar 하나, 지도 하나를 tab content 아래에 mount
+- 문제: iOS의 기본 tab은 tab마다 화면을 따로 만들어서, 그 아래에 둔 지도가 터치를 받지 못한다.
+- 결정: tab bar를 직접 만들고, 교통 tab과 지도 tab 아래에 지도 하나를 둔다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 모든 플랫폼에 custom tab bar 하나 |
-| D2 | glass는 iOS 26 이상만 |
-| D3 | NativeTabs가 주던 동작을 다시 구현, 지도는 앱 시작 때 렌더 |
-| D4 | 모든 빌드가 shared-map shell |
+```text
+맨 위    직접 만든 tab bar
+가운데   tab의 내용 (sheet, chip) → 빈 곳을 누르면 아래로 통과
+맨 아래  지도 하나 → 통과한 터치를 받음
+```
 
 ## 결정
 
-### D1. 모든 플랫폼에 custom tab bar 하나
+### D1. 왜 iOS의 기본 tab bar를 쓰지 않나
 
-- 결정: NativeTabs(iOS 26 이상)와 JS Tabs(iOS 26 미만, Android)를 tab bar 하나로 대체
-  - `expo-router/ui` headless tabs, tab을 `useTabsWithTriggers`에 data로 전달
-  - `TabList`·`TabTrigger` 없음, `Tabs`는 직계 자식 `TabList`만 찾는데 bar는 map host 안
-  - tab route와 deep link 유지
-- 결정: bar는 MIT `expo-glass-tabs`를 vendor해 Instagram bar처럼 고침, npm 의존성 없음
-  - icon만, tab마다 accessibility label
-  - press에 부풂, lens는 drag 속도로 늘어남, 기하는 기기에서 계산
-  - Phosphor icon, 대기 `regular`, 선택 `fill`, 두 shell 공통
-  - `SquaresFour`(mini app), `MegaphoneSimple`(공지), `MapTrifold`(지도), `Bus`(교통)
-  - `MapTrifold`: pin은 지도가 아닌 장소 하나로 읽힘
-  - `Bus`는 0.86 배율, glyph가 다른 icon보다 약 1/3 넓음
-- 결정: 지도는 tabs layout에 한 번 mount, tab content 아래
-  - map·transit tab content는 `TabSlot` `renderFn`으로 `pointerEvents="box-none"`
-  - 빈 곳 touch는 지도로, sheet·chip·floating bar는 자기 touch
-  - box-none은 `TabSlot`의 `style`에, `pointerEvents` prop은 무시됨
-  - `TabSlot`은 `detachInactiveScreens={false}`, 기본 native container의 UIKit view가 touch를 모두 가져감
-  - map·transit tab layout은 중첩 Stack 없는 `<Slot/>`, 중첩 Stack screen이 touch를 가져가고 지도 위를 칠함
-  - 두 tab에서 연 전체 page는 root Stack에 push
-  - 숨은 tab은 mount 유지, freeze 없음
-- 결정: map과 transit feature는 서로 import하지 않음
-  - shell이 transit의 `TransitSheetViews`를 map의 view 표 옆에 조립, `TransitPlaceFeed`를 map host 안에 mount
-  - transit은 runtime에 map을 import, map은 transit을 `import type`으로만 지칭
-  - 노선 layer는 `/map/config` `tabs`로 transit tab에 도달
-- 근거: 2026-10-23 iOS 26.5·18.6 simulator UIKit hit-testing, `detachInactiveScreens`·`<Slot/>` 없이는 touch가 지도에 닿지 않음
-- 감수: system tab bar의 lens morph 포기
-- 감수: HIG는 system component 선호, custom tab bar나 custom view glass의 App Store 거절 사례는 찾지 못함
-- 기각: 지도 instance 둘과 camera 동기화
-  - 지도 메모리 2배
+- 결정: iOS와 Android 모두 공개된 `expo-glass-tabs`를 가져와 고친 tab bar 하나를 쓴다.
+- 이유: 기본 tab은 터치를 먼저 가져가고, tab을 눌렀을 때 다른 동작을 하게 할 수도 없다.
+- 예: 교통 tab에서 sheet 밖의 빈 곳을 끌면 그 아래의 지도가 움직인다.
+- 한계: Apple 지침은 기본 부품을 권하고, 기본 tab bar의 유리 움직임도 잃는다. 이 때문에 거절된 앱은 찾지 못했다.
 
-### D2. glass는 iOS 26 이상만
+### D2. 터치가 지도까지 닿으려면 무엇을 지켜야 하나
 
-- 결정: iOS 26 이상은 `expo-glass-effect`의 native Liquid Glass
-  - 대상: tab bar, sheet, SDS glass surface
-  - glass와 흰 surface의 분기는 `GLASS_AVAILABLE` 하나
-- 결정: iOS 26 미만, Android, iOS 26의 Reduce Transparency는 blur 없는 흰 surface
-  - tab bar는 그림자 있는 흰 capsule, dark blur 없음
-- 결정: glass를 흉내 내는 surface 없음
-- 근거: Android Naver 지도는 `SurfaceView`에 그림, blur library가 sample 못 해 지도 위 흉내 glass는 평평한 판
+- 결정: 교통 tab과 지도 tab 안에는 화면을 쌓는 Stack을 두지 않고, tab의 기본 화면 container도 끈다.
+- 이유: 2026-10-23에 iOS 26.5와 18.6 simulator에서 확인하니, 둘 중 하나만 있어도 그것이 터치를 모두 가져갔다.
+- 예: 교통 tab에서 연 셔틀 시간표는 그 tab 안이 아니라 tab 전체를 덮는 바깥 Stack에 열린다.
 
-### D3. NativeTabs가 주던 동작을 다시 구현, 지도는 앱 시작 때 렌더
+### D3. 유리 효과는 어떤 기기에서 쓰나
 
-- 결정: 다시 구현한 동작
-  - scroll down에 bar가 균일하게 줄고 scroll up에 복귀
-  - tab 사이 drag: lens가 손가락을 따라가고 놓을 때 그 tab 선택
-  - tab bar 높이 context로 하단 inset
-  - tab 재탭: 맨 위로 scroll 또는 root로 pop
-  - 공지 badge
-  - accessibility: tab role, 선택 상태, 위치
-  - keyboard가 열리면 bar 숨김
-  - tab focus analytics
-  - iPad도 phone의 하단 bar
-  - iOS 26 공지 검색·필터 진입, NativeTabs bottom accessory 대체
-  - map sheet의 tab bar 겹침 측정
-- 결정: Android back
-  - 중간 높이 sheet를 접고, 다음 sheet stack을 pop
-  - home이 아닌 tab의 root는 home으로, home의 root는 앱 종료
-  - tab router 자체 back은 `'none'`(`TAB_BACK_BEHAVIOR`)
-  - router 기본 back은 map tab cold start를 back loop에 빠뜨림
-- 결정: 지도는 첫 방문이 아닌 앱 시작 때 렌더
-  - line이 목록만큼 빨리 열림
-  - home·공지가 앞에 있어도 지도 유지
-  - 메모리 6 GB 이하 iPhone은 background에서 지도 해제
-- 감수: 지도·교통 tab을 열지 않는 사용자도 지도 메모리 부담
+| 기기 | tab bar와 sheet의 면 |
+| --- | --- |
+| iOS 26 이상 | 시스템의 유리(Liquid Glass) |
+| iOS 26 이상에서 투명도 줄이기를 켬 | 불투명한 면 |
+| iOS 26 미만, Android | 불투명한 면 |
 
-### D4. 모든 빌드가 shared-map shell
+- 이유: 시스템 유리는 iOS 26부터 있다.
+- 제외: 다른 기기에서 유리를 흉내 내기. Android의 네이버 지도는 흐리게 만들 수 없는 곳에 그려져 평평한 판으로 보인다.
 
-- 결정: `decideShell`이 prerelease와 store 모든 빌드에 shared-map shell
-  - native-tabs shell은 개발자 비교용 local `SHELL_OVERRIDE` 뒤에만, 강제 값 commit 금지
-  - `SHELL`은 route file만 module scope에서 읽음, feature는 읽지 않음
-- 결정: store 빌드에서 빼는 기능은 `PRERELEASE_GATES` 목록 하나
-- 결정: 나쁜 배포의 복구는 OTA 자동 rollback이나 새 OTA
-- 감수: 자동 rollback은 첫 render 전 crash만 처리
-  - 지도 mount 뒤 native crash, error boundary가 잡은 오류, touch를 받지 않는 화면은 rollback 없음
-- 기각: `/app/config` flag로 server가 shell 선택
-  - owner가 모든 빌드에 shared map 배포를 선택 (2026-10-25)
+### D4. 기본 tab bar가 해 주던 동작은 어떻게 하나
+
+- 결정: 사용자가 기대하는 동작을 직접 다시 만든다.
+- 이유: 직접 만든 tab bar에는 시스템이 해 주는 동작이 하나도 없다.
+- 예: 같은 tab을 다시 누르면 맨 위로 간다. keyboard가 열리면 bar를 숨기고, 화면 읽기에는 tab의 이름과 순서를 알린다.
+- 한계: iPad도 휴대폰처럼 아래쪽 bar를 쓴다.
+
+### D5. Android에서 뒤로 가기를 누르면 어떻게 되나
+
+| 지금 상태 | 뒤로 가기를 누르면 |
+| --- | --- |
+| 처음 열린 높이보다 올린 sheet | 처음 높이로 내린다 |
+| 열어 둔 sheet | 그 sheet를 닫는다 |
+| 지도, 교통, 공지 tab의 처음 상태 | home으로 간다 |
+| home의 처음 상태 | 앱을 나간다 |
+
+- 이유: router의 기본 동작을 쓰면 지도 tab에서 켠 앱이 지도와 home 사이를 끝없이 오갔다.
+
+### D6. 지도는 언제 만드나
+
+- 결정: 교통 tab이나 지도 tab을 처음 열 때가 아니라 앱을 켤 때 만든다.
+- 이유: 노선을 눌렀을 때 목록만큼 빨리 지도가 보여야 한다.
+- 예: home에서 교통 tab으로 가서 노선을 누르면 지도는 이미 그려져 있다.
+- 한계: 지도를 보지 않는 사용자도 메모리를 쓴다. 메모리가 6GB 이하인 iPhone은 다른 앱으로 나가면 지도를 내린다.
+
+### D7. 이 화면 구성을 서버에서 끌 수 있나
+
+- 결정: 없다. 모든 앱이 같은 구성을 쓰고, 문제가 생기면 앱 코드의 update(OTA)를 되돌리거나 새로 낸다.
+- 이유: 2026-10-25에 owner가 모든 앱에 지도 공유를 내보내기로 정해, 옛 구성을 고르는 값이 필요 없어졌다.
+- 예: 옛 구성은 개발자가 비교할 때만 `SHELL_OVERRIDE`로 켠다. 그 값을 켠 채로 커밋하지 않는다.
+- 제외: 서버 값으로 두 구성 중 하나를 고르기. 처음에는 이렇게 하려 했으나 뺐다.
+- 한계: 자동 되돌리기는 첫 화면을 그리기 전에 죽었을 때만 된다. 그 뒤의 오류는 새 update로 고쳐야 한다.

@@ -1,123 +1,65 @@
-# 0021. mini game은 자기 origin에서 host, 점수는 서버가 검사
+# 0021. game은 앱에 넣지 않고 web page로 열고, 점수는 서버 함수에 보낸다
 
-- 문제: 앱 asset으로 묶은 game은 추가마다 여러 곳 수정, 수정마다 앱 OTA, mini app과 다른 protocol
-- 결정: game은 skkuverse-mini의 정적 site, 앱은 URL로 host, 결과는 callable로 제출
+- 문제: game을 앱에 넣었더니 하나를 더할 때 앱의 열 곳 넘게 고쳤고, game을 고칠 때마다 앱을 update했다.
+- 결정: game은 자기 주소를 가진 web page로 두고, 앱은 그 page를 열어 점수, 광고, 순위표를 맡는다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | game은 skkuverse-mini의 정적 site |
-| D2 | 신뢰는 종류마다 따로 |
-| D3 | protocol은 `@skkuverse/miniapp` 하나 |
-| D4 | run과 결과는 callable로 |
-| D5 | registry가 노출 결정, 끄는 switch도 registry |
-| D6 | run의 가치를 보여 주는 화면은 native |
-| D8 | page는 native API에 닿지 않음 (App Store guideline 4.7) |
+```text
+game tile을 누름 → 서버의 game 목록 확인 ─┬─ 열 수 있음 → page를 엶 → 끝나면 앱이 점수를 서버 함수에 보냄 → 순위
+                                          └─ 꺼졌거나 없음 → tile이 없고, 링크로 오면 home을 엶
+```
 
 ## 결정
 
-### D1. game은 skkuverse-mini의 정적 site
+### D1. game의 코드는 어디에 있나
 
-- 결정: game마다 skkuverse-mini의 정적 site, origin `<id>.game.skkuverse.com`
-  - script는 같은 origin의 hash 붙은 파일
-  - game과 mini app은 CLI, spec과 rule ID, id namespace 하나를 공유
-  - `/m/<id>` link와 analytics item id는 두 종류 중 하나만 가리킴
-- 결정: 기기에서 지키는 경계는 host의 grant (D2)
-  - page는 배포 권한이 있는 사람이 바꿀 수 있음
-- 결정: game 수정은 skkuverse-mini 배포만, host의 first-party config가 그대로면 앱 OTA 없음
-- 근거: mini app은 앱마다 폴더 하나, 검사, 배포, 서버 registry를 이미 갖춤
-- 감수: hosted game의 첫 실행은 network 필요
-  - HTML은 재검증, web view cache로 offline 실행 불가
-  - host는 retry 상태 표시, `game.ready`를 보내지 않은 page는 run 시작 없음
+- 결정: skkuverse-mini 저장소의 정적 site로 만들고, game마다 `<id>.game.skkuverse.com` 주소를 준다.
+- 이유: 앱에서 여는 작은 web 서비스인 mini app이 이미 검사, 배포, 서버 목록을 갖추고 있어 그대로 쓴다.
+- 예: game의 그림을 고치면 그 site만 배포한다. 앱은 update하지 않는다.
+- 한계: page를 여는 데 네트워크가 필요하다. 연결이 없으면 앱은 다시 시도하는 화면을 보여 준다.
 
-### D2. 신뢰는 종류마다 따로
+### D2. game은 mini app과 같은 권한을 받나
 
-- 결정: 신뢰를 주는 것은 mini app과 game이 공유하지 않음
-  - `GET /app/config` origin 목록: mini app은 `webview.bridgeOrigins`·`miniapps.origins`, game은 `games.origins`
-  - `games.origins`는 origin → id map
-  - 서버 코드: `MINIAPP_ID_BY_FIRST_PARTY_ORIGIN`, `GAME_ID_BY_FIRST_PARTY_ORIGIN`
-  - registry: `GET /miniapps`, `GET /games`·`GET /games/:id`
-  - host: mini-app shell, game 화면 (`/games/[id]`)
-  - grant: mini-app method만, `game.*` notification만 (`GAME_GRANTS`)
-- 결정: game origin은 mini-app 목록에 없음
-  - mini-app shell, `openWebView`의 mini-app routing, 서버 shell-manifest poller가 game origin을 보지 않음
-- 결정: game 화면은 message를 보낸 문서의 origin으로 grant 판단
-  - 연 id에 `games.origins`가 대응한 origin과 대조
-  - 그 origin 밖 navigation 거부
-  - 모든 request에 `unsupported` 응답
-- 결정: mini-app shell은 mini-app method만 grant하는 타입, `game.*`는 버림
-- 결정: 새 game origin은 서버가 목록에 올리기 전까지 grant 없음 (umbrella ADR 0005 D5)
-- 결정: registry 항목은 열지 여부와 위치만
-  - id, 그 id에 대응한 origin의 `entryUrl`, `enabled`, `minHostProtocol`
-  - 제목, 문구, overlay, 색, 점수 형식, board는 앱의 first-party config
-  - 이 build에 config 없는 항목은 무시
-- 감수: 새 game은 first-party config를 담을 앱 release 필요
-- 기각: `.mini.` 아래 game, 공유 origin map에 kind flag
-  - 모든 소비자가 game 제외를 배워야 함, 하나라도 놓치면 game이 모든 mini-app grant 획득
+- 결정: 아니다. 허용하는 주소 목록, 서버의 목록, 여는 화면, 허용하는 요청을 모두 따로 둔다.
+- 이유: 따로 두면 한쪽의 목록을 잘못 고쳐도 다른 쪽의 권한이 열리지 않는다.
+- 예: mini app 화면은 game이 보내는 알림을 버리고, game 화면은 mini app의 요청에 지원하지 않는다고 답한다.
+- 제외: 한 목록에 두고 game이라는 표시만 붙이기. 표시를 한 곳만 놓쳐도 game이 mini app의 권한을 모두 얻는다.
 
-### D3. protocol은 `@skkuverse/miniapp` 하나
+### D3. page는 앱에 무엇을 시킬 수 있나
 
-- 결정: game은 miniapp envelope의 `game.*` namespace 사용
-  - page notification: `game.ready`, `game.start`, `game.phase`, `game.layout`, `game.haptic`, `game.over`
-  - host event: `game.init`, `game.pause`, `game.resume`, `game.sound`, `game.reset`, `game.restart`, `game.revive`
-  - envelope version 불변
-- 결정: `game.init`이 host의 game protocol(`GAME_PROTOCOL`) 전달
-  - 더 새 host용 page는 이 host에 없는 것을 없음으로 처리
-  - registry `minHostProtocol`은 host가 비켜 갈 수 없는 page 변경용
-- 결정: page는 `@skkuverse/miniapp/game`의 `bootGame`으로 시작
-  - game 코드 전에 page guard 설치
-  - 정해진 시간 동안 `window.skkuverse`를 기다린 뒤 `game.ready`
-  - `game.init` 전에는 run 시작 없음
-- 결정: host는 content load 전과 load 끝에 bootstrap 주입
-  - Android는 첫 주입을 곧 교체할 문서에서 실행 가능
-- 근거: miniapp envelope에 응답이 정확히 하나인 request와 host event가 이미 있음
+- 결정: 시작, 끝, 진동 같은 정해진 알림만 보낸다. 그 알림에 무엇을 할지는 앱이 정한다.
+- 이유: App Store 지침 4.7은 앱에 넣지 않은 HTML5 game을 허용하지만, 기기 기능을 허가 없이 열어 주는 것은 금지한다.
+- 예: page가 약한 진동을 알리면 앱이 진동을 울린다. 앱은 이 game의 주소에서 온 알림만 듣는다.
+- 한계: 새 알림을 더할 때마다 그것이 page에 기기 기능을 주지 않는지 사람이 확인해야 한다.
 
-### D4. run과 결과는 callable로
+### D4. 결과 화면, 광고, 순위표는 누가 그리나
 
-- 결정: 앱은 run과 board 항목을 쓰지 않음, callable 둘을 호출
-  - 앱은 `users/{uid}/gameRuns`와 `leaderboards/{gameId}/scores`를 읽기만 함
-- 결정: `startRun`: run을 arm할 때 `{ gameId, runId }`로 호출, 로그인한 계정 그대로
-  - run id는 앱이 정함, arm은 동기
-  - uid가 바뀐 sign-in 뒤 `claimRun`으로 run 이동
-- 결정: `submitScore`: 항목 field와 page가 지정한 scoring version으로 호출
-  - 반환된 rank 표시
-  - 오류 code마다 제출 상태 하나
-- 결정: page가 `game.over`에 scoring version `<gameId>@<n>` 지정, host는 읽지 않고 전달
-- 감수: callable이 run과 board 사이에 위치, cold start가 rank를 늦춤
-  - 쓰기는 결과 panel이 뜬 뒤
-- 기각: 클라이언트가 board 항목 쓰기
-  - 클라이언트가 쓴 결과는 클라이언트만큼만 신뢰
+- 결정: 앱이 그린다. 로그인과 저장도 앱이 하고, page는 앱이 그림을 겹칠 자리만 알려 준다.
+- 이유: page에 기기 기능을 주지 않으므로, 그 기능이 필요한 화면은 앱에 있어야 한다.
+- 예: suika의 제목은 page가 알려 준 사각형 안에 앱이 그린다.
+- 한계: game마다 제목, 색, 점수 형식이 앱에 있어야 한다. 그래서 새 game을 처음 더할 때는 앱도 update한다.
 
-### D5. registry가 노출 결정, 끄는 switch도 registry
+### D5. 점수는 어떻게 순위표에 올라가나
 
-- 결정: 앱은 game id를 세 상태 중 하나로 결정
-  - Hosted: 목록에 있음, enabled, `minHostProtocol`이 host protocol 이하, `entryUrl` page를 엶
-  - Hidden: 목록에 있으나 disabled이거나 너무 새것
-  - Unknown: 목록에 없음, 또는 registry 불통에 cache 없음
-  - Hidden과 Unknown은 tile 없음, link는 home
-- 결정: `entryUrl`은 https이고 그 id에 `games.origins`가 대응한 origin일 때만 엶
-  - tile과 열기가 같은 판단, 탭해도 안 열리는 game의 tile 없음
-- 결정: registry 응답 전 도착한 탭과 link는 응답을 기다림
-  - mini-app 상세와 같은 read timeout과 cache 사본
-- 결정: game을 끄는 switch는 registry 항목의 disable이나 삭제 하나
-  - registry cache 수명 안에 반영
-  - page는 unpublish 없이 숨김
-  - 잘못된 앱 번들은 여느 OTA처럼 rollback
-- 감수: registry가 목록에 올려야 앱이 game 표시
-  - registry를 못 읽고 cache도 없는 build는 game tile 없음, game link는 home
+- 결정: 앱은 한 판을 시작할 때 `startRun`, 끝나면 `submitScore`라는 서버 함수를 부른다. 순위표에 직접 쓰지 않는다.
+- 이유: 앱이 직접 쓴 결과는 그 앱을 믿는 만큼만 믿을 수 있다.
+- 예: page는 결과에 점수 계산 버전 `<gameId>@<n>`을 적고, 앱은 그대로 넘긴 뒤 돌려받은 순위를 보여 준다.
+- 한계: 서버 함수가 잠들어 있었으면 순위가 늦게 나온다. 결과 화면은 순위를 기다리지 않고 먼저 뜬다.
 
-### D6. run의 가치를 보여 주는 화면은 native
+### D6. 어떤 game이 열리는지는 누가 정하나
 
-- 결정: 결과 panel, 광고 보상 revive, overlay, 문구, board, Hall of Fame, player profile은 앱에 둠
-  - game source import 없음
-- 결정: page는 `game.ready`와 `game.layout`으로 host가 위에 그릴 사각형 보고
-  - suika 제목은 page가 보고한 사각형에 배치
+| 서버의 game 목록 | tile | 링크로 왔을 때 |
+| --- | --- | --- |
+| 켜져 있고 이 앱이 열 수 있다 | 보인다 | game이 열린다 |
+| 꺼져 있거나 더 새 앱이 필요하다 | 없다 | home이 열린다 |
+| 목록에 없다 | 없다 | home이 열린다 |
+| 목록을 받지 못했고 저장한 사본도 없다 | 없다 | home이 열린다 |
 
-### D8. page는 native API에 닿지 않음 (App Store guideline 4.7)
+- 결정: 서버의 목록이 정한다. 앱은 열 수 없는 game의 tile을 보이지 않는다.
+- 이유: 서버의 목록만 바꾸면 앱을 update하거나 page를 내리지 않고 game을 끌 수 있다.
 
-- 결정: game은 binary 밖 first-party HTML5 page
-- 결정: page는 semantic notification만 보냄 (haptic 종류, phase, 결과)
-  - 각 notification의 동작은 host가 결정
-  - sign-in, 광고, storage, board는 host
-  - haptic과 광고 조건 revive는 page가 이름으로 요청하는 host 기능
-- 결정: game method 추가 전 page에 기기 기능을 주지 않는지 확인
-- 근거: guideline 4.7은 binary 밖 HTML5 mini app·mini game 허용, Apple 허가 없는 native API 노출 금지
+### D7. page가 앱보다 새것이면 어떻게 되나
+
+- 결정: 앱은 page를 열 때 자기 통신 버전을 알리고, page는 그 앱에 없는 기능을 쓰지 않고 돈다.
+- 이유: page는 바로 배포되지만 앱은 사용자마다 다른 때에 update된다.
+- 예: 없는 기능을 피할 수 없는 page는 필요한 통신 버전(`minHostProtocol`)을 목록에 적는다. 옛 앱에는 tile이 없다.
+- 제외: game만 쓰는 통신 규칙 두기. mini app의 규칙에 이미 요청과 알림이 있어 `game.*` 이름만 더했다.

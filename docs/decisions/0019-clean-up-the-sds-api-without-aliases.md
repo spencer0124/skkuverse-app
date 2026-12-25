@@ -1,76 +1,49 @@
-# 0019. SDS API는 alias 없이 한 번에 정리, 임시 lint 규칙 대신 type
+# 0019. SDS component의 이름은 옛 이름을 남기지 않고 한 번에 바꾼다
 
-- 문제: ADR 0015의 이름을 옛 component에 `@deprecated` alias로 들이면 API 표면이 두 배, 정리를 두 번 함
-- 결정: 모든 호출을 type 변경과 같은 commit에서 옮기고 alias 없음, type이 막는 우회의 lint 규칙 삭제
-
-| ID | 결정 |
-| --- | --- |
-| D1 | rename은 모든 호출을 한 번에 옮김, alias 없음 |
-| D2 | lint가 막던 우회는 type이 막고 임시 규칙 삭제 |
-| D3 | 쓰지 않는 것은 공개 API에서 제거 |
-| D4 | 제품이 정한 동작 |
+- 문제: 옛 이름을 `@deprecated` 별칭으로 남기면 쓰는 이름이 두 벌이 되고, 나중에 다시 정리해야 한다.
+- 결정: 이름을 바꾸는 커밋에서 모든 호출을 함께 고치고, 옛 이름과 잘못된 값은 타입 검사가 거부한다.
 
 ## 결정
 
-### D1. rename은 모든 호출을 한 번에 옮김, alias 없음
+### D1. SDS component의 prop 이름을 바꿀 때 옛 이름을 남기나
 
-- 결정: 각 type 변경과 같은 commit에서 모든 호출을 이동
-  - 옛 prop 이름은 type error, 찾을 alias와 제거 기한 없음
-- 결정: component별 새 이름
-  - Button `type` → `tone`(`brand`, `critical`, `neutral`)
-  - Button `style` → `variant`(`solid`, `weak`)
-  - Button size: `tiny`..`big` → `xsmall`..`large`, 높이로 대응
-  - 어두운 바탕 Button `type="light"` → `neutral` tone
-    - `ColorSchemeProvider colorMode="dark-only"` 아래
-  - Loader: `type` → `tone`(`neutral`, `brand`, `staticWhite`)
-  - IconButton `variant`: `fill`·`clear`·`border` → `weak`·`ghost`·`outline`, Button 어휘
-  - Border는 `variant`, `ListRow.Texts`는 `layout`
-  - Badge·ListRow: `tiny`·`extraSmall` → `xsmall`
-  - ListRow `disabledStyle` 삭제, disabled 행은 늘 흐려짐 (on/off mode는 boolean)
-  - Toast `duration` 삭제, 시간은 D4가 정함
-- 근거: SDS는 React Native 전용, skkuverse-web은 자기 UI package 사용, 모든 호출이 이 저장소 안
-- 기각: ADR 0015의 `@deprecated` alias 단계
-  - 바깥 소비자가 없어 alias가 지킬 대상 없음
+- 결정: 남기지 않는다. 이름을 바꾸는 커밋이 그 prop을 쓰는 모든 화면을 함께 고친다.
+- 이유: 앱의 공용 component 묶음인 SDS는 React Native 전용이라 이 저장소만 쓴다. 옛 이름이 필요한 바깥 코드가 없다.
+- 예: `Button`의 `type`을 `tone`으로 바꿨다. 옛 이름을 쓰면 타입 오류가 난다.
+- 제외: 한동안 두 이름을 모두 받기. 지켜 줄 바깥 코드가 없는데 정리만 두 번 한다.
 
-### D2. lint가 막던 우회는 type이 막고 임시 규칙 삭제
+### D2. 정하지 않은 색이나 글자 크기를 넘기면 누가 막나
 
-- 결정: SDS 색 prop은 role 이름(`FgColorName`, `BgColorName`)
-  - role이 없는 색을 그리는 곳은 caller가 보증한 `SdsColor`(`asSdsColor()`)
-  - `sds/no-free-color-prop` 삭제
-- 결정: `Txt` `style`은 type key(크기, line height, 자간, family, weight) 거부
-  - recipe text slot은 내부 `txtSlot()`으로 `Txt`에 전달
-  - type scale 최상단보다 큰 display 숫자는 이유를 단 disable 뒤 React Native `Text`
-  - `sds/no-txt-style-override` 삭제
-- 결정: `Txt` `color`는 foreground role 이름
-  - data 색은 escape prop 대신 `style.color`, literal은 lint가 계속 거부
-- 근거: type이 거부하는 우회에 lint 규칙 불필요
-- 감수: 남은 `sds/*` 규칙은 type이 못 보는 literal, raw primitive, 배치만
+| 잘못 넘긴 것 | 막는 것 | 예 |
+| --- | --- | --- |
+| 타입으로 구분되는 값 | 타입 검사 | `Txt`의 `style`에 적은 `fontSize` |
+| 타입이 볼 수 없는 것 | `sds` lint 규칙 | `style.color`에 직접 적은 색, React Native의 `Pressable` |
 
-### D3. 쓰지 않는 것은 공개 API에서 제거
+- 결정: 타입으로 막을 수 있으면 타입으로 막고, 같은 일을 하던 lint 규칙은 지운다.
+- 이유: 타입이 거부하는 코드는 lint가 다시 검사할 필요가 없다.
+- 한계: 노선 색처럼 이름이 없는 색을 `Badge`에 넘길 때는, 부르는 쪽이 `asSdsColor()`로 직접 보증한다.
 
-- 결정: 공개 API에서 제거
-  - TDS theme 층
-    - `useAdaptive`, `AdaptiveColorProvider`, `colorSeeds`, `getAdaptiveColors`
-    - Button `token` override
-  - `@skkuverse/shared` export의 TDS 색 이름 `SdsColors`, `resolveSdsColors`
-  - catalog 밖 importer가 없는 component, 목록 아닌 기준으로 판단, 그것만 쓰던 dependency 포함
-- 결정: TDS 색 이름은 palette 파일에 남음
-  - icon export script가 파일을 직접 import
-- 결정: state catalog가 export된 모든 component와 모든 recipe의 variant map 렌더
-  - catalog가 렌더하지 않는 새 component, variant, tone은 검사 실패
+### D3. 쓰지 않는 SDS component는 어떻게 하나
 
-### D4. 제품이 정한 동작
+- 결정: 앱 화면에서 쓰는 곳이 없으면 지운다. 그 component만 쓰던 의존성도 함께 지운다.
+- 이유: 남겨 둔 것은 아무도 쓰지 않아도 계속 유지해야 하는 API가 된다.
+- 예: 예전 디자인 시스템(TDS)의 색을 읽던 `useAdaptive`를 지웠다.
+- 제외: 지울 것을 목록으로 정하기. 쓰는 곳이 있는지로 판단해야 목록에서 빠지는 것이 없다.
 
-- 결정: 2026-10-11 제품 결정, 각 동작을 code 한 곳에 보유
-  - confirm dialog는 caller가 켜지 않으면 button으로만 닫힘 (DIALOG-03)
-  - alert는 dimmer tap으로도 닫힘
-  - item divider는 `stroke.neutralSubtle`, section band는 자기 role 유지 (DIV-01)
-  - disabled Button·Chip은 `bg.disabled` 위 `fg.disabled`
-  - text field는 기본으로 label을 계속 표시 (FIELD-02)
-  - skeleton은 radius를 정하는 `shape`를 받음 (LOAD-01)
-  - toast는 `SdsDuration.toast`, action이 있으면 `toastWithAction`, 만지는 동안 정지 (TOAST-05)
-  - shadow는 떠 있는 요소의 level (ELEV-05, ADR 0018 D2)
-- 결정: 손으로 만든 부분을 SDS로 옮기며 추가
-  - Callout `ai` tone: SEED `magic`을 `bg.aiWeak` 위 `fg.ai`로 평평하게
-  - `ResultSection` primary action의 `brand` tone, sign-in gate용
-  - filter chip pattern: `Chip.SuffixIcon`에 caret을 단 `Chip.Toggle`이 sheet를 엶
+### D4. SDS component의 모양은 어디에서 모두 볼 수 있나
+
+- 결정: 개발용 catalog 화면이 SDS가 공개한 모든 component와 모양을 그린다.
+- 이유: 그 모양을 쓰는 화면을 하나씩 찾아가지 않고 한 곳에서 확인할 수 있다.
+- 예: `Button`에 새 `tone`을 더하고 catalog에 그리지 않으면 검사가 실패한다.
+
+### D5. component의 동작은 화면마다 다르게 정할 수 있나
+
+| component | 2026-10-11에 제품이 정한 동작 |
+| --- | --- |
+| 확인 dialog | button을 눌러야 닫힌다. 바깥을 눌러 닫으려면 화면이 따로 켠다 |
+| 알림 dialog | 바깥을 눌러도 닫힌다 |
+| toast | SDS가 정한 시간만 보인다. 누르고 있으면 시간이 멈춘다 |
+| 입력칸 | 글자를 적어도 이름이 계속 보인다 |
+
+- 결정: 제품이 정한 동작은 component 안 한 곳에 두고, 화면은 그대로 쓴다.
+- 이유: 화면마다 정하면 같은 component가 화면에 따라 다르게 움직인다.
