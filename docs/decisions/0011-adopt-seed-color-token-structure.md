@@ -1,111 +1,68 @@
-# 0011. 색은 adaptive palette 위의 semantic role로 읽음
+# 0011. 색은 회색 몇 번이 아니라 쓰는 곳의 이름으로 고른다
 
-- 문제: TDS 색 이름표가 값만 말하고 용도는 말하지 않아 role 하나만 옮길 수 없음
-- 결정: SEED처럼 palette 위에 role 층, brand는 `pine`, scheme 출처는 `SDSProvider` 하나
+- 문제: 처음 쓰던 색 이름은 값만 말했다. 버튼 색 하나를 바꾸려면 같은 값을 쓰는 다른 곳까지 모두 살펴야 했다.
+- 결정: 당근의 디자인 시스템 SEED처럼, 번호가 붙은 색표를 두고 그 위에 쓰는 곳을 말하는 이름을 둔다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | role은 adaptive palette의 step을 가리킴 |
-| D2 | 대비는 두 mode에서 WCAG 2.x로 측정 |
-| D3 | brand는 `pine`, CTA는 `bg.brandSolid` |
-| D4 | `bg.neutralSolid`는 SEED보다 한 step 배경 쪽 |
-| D5 | scheme 출처는 `SDSProvider` 하나, 기본은 light 고정 |
-| D6 | Button 누름은 surface를 `-pressed` role로 바꿈 |
+```text
+화면 → role 이름 (bg.brandSolid) → 색표의 칸 (pine 900) → 밝은 화면용 색과 어두운 화면용 색
+```
 
 ## 결정
 
-### D1. role은 adaptive palette의 step을 가리킴
+### D1. 화면을 만들 때 색을 무엇으로 고르나
 
-- 결정: `SdsPalette`가 step마다 mode별 hex 하나 보유
-  - palette 파일은 import 없음
-  - umbrella `design.colors` contract가 palette 파일을 byte 단위로 vendoring
-- 결정: semantic role은 hex 없이 palette step만 참조
-  - 이름은 SEED 문법: property(`fg`·`bg`·`stroke`), role, variant, state
-  - TS 이름은 camelCase 경로, 예: `color.bg.brandSolid`
-  - 모든 token에 light·dark 값, 빠지면 compile error
-  - SDS가 쓰는 role만 유지
-  - SEED의 `magic`·`banner`·`manner-temp`·`focus-ring`·deprecated token 제외
-- 결정: role step은 SEED와 같음
-  - `fg.{role}` 700, `-contrast` 900, `weak` 100, `stroke.*Weak` 300
-  - 예외는 brand(D3)와 `bg.neutralSolid`(D4)
-- 근거: 값만 말하는 이름은 같은 값을 쓰는 모든 곳을 함께 옮겨야 role이 움직임
-- 기각: TDS 평면 이름표(`SdsColors.grey700`)
-  - 용도가 이름에 없음
-  - `background`·`greyOpacity*`처럼 dark에서 뜻이 틀어지는 이름 존재
+- 결정: 쓰는 곳과 뜻을 말하는 role 이름으로 고른다.
+- 이유: 같은 회색이라도 role이 다르면 하나만 바꿀 수 있다.
+- 예: 주요 버튼의 바탕은 `bg.brandSolid`이고, 그 위의 글자는 `fg.onBrandSolid`다.
+- 제외: 처음에 가져온 토스 디자인 시스템(TDS)의 `grey700` 같은 이름. 무엇에 쓰는 색인지 알 수 없다.
 
-### D2. 대비는 두 mode에서 WCAG 2.x로 측정
+### D2. role의 실제 색은 어떻게 정하나
 
-- 결정: 대비 기준은 WCAG 2.x AA
-  - 본문 text 4.5:1
-  - 큰·굵은 text, icon, 그 밖 비text 표식 3:1
-- 결정: role이 존재하는 이유인 fg·bg 쌍을 두 mode 모두 측정
-  - layer 위 neutral text
-  - 자기 fill 위 `on*Solid`
-  - 자기 weak fill 위 `-contrast`
-- 결정: SEED step 700의 status 색은 3:1 색
-  - `fg.critical`·`fg.informative`·`fg.positive`·`fg.warning`
-  - icon과 큰·굵은 text 전용
-  - 본문 크기 status text는 `-contrast`
-  - status solid 위 흰 label도 3:1
-- 결정: 측정 제외 role
-  - `fg.disabled`: WCAG가 disabled control 기준 없음
-  - `fg.placeholder`: 뜻은 늘 보이는 label이 전달 (FIELD-02)
-  - pressed fill: WCAG는 정지 상태만 측정
-  - 예외: CTA pressed fill은 label이 남아 3:1
-- 근거: 2026-10-11 선택, platform checker가 WCAG 2.x 보고, 본문 크기 status 색에서 더 엄격
-- 감수: SEED 기준(APCA)이 통과시키는 step 700 status 색이 흰 바탕 4.5:1 미만
-- 기각: APCA
-  - platform checker가 보고하지 않음
+- 결정: 색표에서 SEED가 그 role에 쓰는 것과 같은 번호의 칸을 쓴다. 칸마다 밝은 화면용과 어두운 화면용 색이 있다.
+- 이유: 번호는 바탕에서 떨어진 정도라서, 번호가 같으면 빨강이든 파랑이든 비슷하게 잘 보인다.
+- 예: 오류를 뜻하는 `fg.critical`은 빨강 700, 성공을 뜻하는 `fg.positive`는 초록 700이다.
+- 한계: 밝은 화면에서 회색 버튼의 바탕은 SEED보다 한 칸 옅다. 이미 화면에 있던 버튼의 색을 바꾸지 않으려고 남겼다.
 
-### D3. brand는 `pine`, CTA는 `bg.brandSolid`
+### D3. 글자가 바탕에서 잘 보이는지는 무엇으로 재나
 
-- 결정: brand hue는 `pine`, positive의 `green`과 분리
-  - SEED가 brand palette를 따로 두는 방식
-  - role은 SEED brand token을 따름, 값은 SDS 고유
-- 결정: brand role의 step
-  - `bg.brandSolid`(CTA): light pine 900, dark pine 500
-  - `bg.brandSolidPressed`: light 1000, dark 600
-  - `fg.onBrandSolid`: 두 mode 흰색 고정
-  - `fg.brand`: light 800, dark 700
-    - mode의 모든 layer에서 4.5:1을 넘는 배경 쪽 첫 step
-  - `fg.brandContrast`: 900, `bg.brandWeak` 위 text
-  - `bg.brandWeak`·`bg.brandWeakPressed`: light 100·200, dark 200·300
-    - dark 100에서는 pine과 green의 채도가 낮아 positive와 구분 불가
-  - `stroke.brandSolid` 900, `stroke.brandWeak` 300
-- 결정: 두 mode에서 늘 어두운 surface는 role 대신 palette 값
-- 근거: dark pine 900은 밝은 mint, 흰 label 4.5:1을 넘는 가장 밝은 dark step은 pine 500
-- 기각: 옛 `brand`(pine 700)를 text 색으로 유지
-  - 흰 바탕 4.5:1 미만
+| 바탕 위의 것 | WCAG 2.x 대비 |
+| --- | --- |
+| 본문 글자 | 4.5:1 이상 |
+| 큰 글자, 굵은 글자, icon | 3:1 이상 |
+| 쓸 수 없는 버튼의 글자, 입력칸의 안내 글자 | 재지 않는다 |
 
-### D4. `bg.neutralSolid`는 SEED보다 한 step 배경 쪽
+- 결정: 함께 쓰는 글자색과 바탕색을 밝은 화면과 어두운 화면에서 모두 잰다.
+- 이유: iOS와 Android의 검사 도구가 WCAG 2.x로 알려 준다. 본문 크기의 상태 색에는 다른 기준보다 엄격하다.
+- 제외: SEED가 쓰는 APCA. 휴대폰의 검사 도구가 이 기준으로 알려 주지 않는다.
+- 한계: `fg.critical` 같은 상태 색은 흰 바탕에서 4.5:1이 안 된다. 본문에는 더 진한 `fg.criticalContrast`를 쓴다.
 
-- 결정: `bg.neutralSolid`는 light grey 800, SEED는 900
-  - pressed step은 두 mode 모두 배경 쪽, SEED와 같음
-  - solid가 이미 scale 끝, 더 멀리 갈 step 없음
-- 근거: neutral Button이 늘 채운 step, 화면 변화 없음
+### D4. 브랜드의 초록과 성공을 뜻하는 초록은 같은 색인가
 
-### D5. scheme 출처는 `SDSProvider` 하나, 기본은 light 고정
+- 결정: 따로 둔다. 브랜드는 색표의 `pine`이고 성공은 `green`이다.
+- 이유: 브랜드의 색을 바꿔도 성공 표시가 함께 바뀌지 않는다.
+- 예: 어두운 화면에서 가장 옅은 칸은 두 초록이 구별되지 않아, 브랜드의 옅은 바탕은 한 칸 진한 것을 쓴다.
 
-- 결정: `SDSProvider`의 `ColorSchemeProvider`가 app 정책과 OS 응답으로 scheme 결정
-  - 정책은 SEED `colorMode`: `'system'`, `'light-only'`, `'dark-only'`
-  - 모든 읽기는 `useResolvedScheme()`
-  - React Native `useColorScheme` import는 lint가 금지, `ColorSchemeProvider`만 예외
-  - 하위 `ColorSchemeProvider`가 subtree scheme 고정, 늘 어두운 화면이 사용
-- 결정: 기본 정책은 `light-only`, app은 정책을 넘기지 않음
-  - `userInterfaceStyle: "light"` 유지, OS도 light 보고
-- 결정: 두 mode를 load 시점에 해석, SEED Lynx build와 같음
-  - `createThemedStyles(f)`: module load 때 light·dark StyleSheet 생성, hook이 하나 선택
-  - `useSemanticColors()`: prop으로 넘길 색
-  - module scope에서 읽은 색은 scheme을 따르지 않음
-- 감수: light 고정이 두 곳, `colorMode` 기본값과 native `userInterfaceStyle`
-  - dark mode는 둘 다 바꿔야 함, 후자는 native rebuild
-- 기각: `SDSProvider` 설정과 component의 OS 직접 조회를 함께 사용
-  - scheme 출처가 둘이면 화면마다 다른 답 가능
+### D5. 브랜드 색의 칸은 왜 SEED와 다른가
 
-### D6. Button 누름은 surface를 `-pressed` role로 바꿈
+| 쓰는 곳 | 고른 기준 |
+| --- | --- |
+| 주요 버튼, 밝은 화면 | 앱이 늘 써 온 진한 초록 |
+| 주요 버튼, 어두운 화면 | 흰 글자가 4.5:1을 넘는 가장 밝은 칸 |
+| 브랜드 색 글자 | 모든 바탕에서 4.5:1을 넘는 가장 옅은 칸 |
 
-- 결정: Button은 tone마다 색을 role에서 읽음
-  - 누르면 surface가 `-pressed` role로 바뀜, label 색 유지
-  - seed hex에서 파생한 색 없음
-  - 누름 방식 전체는 ADR 0014 D1
-- 근거: seed hex의 alpha overlay를 같은 hex 위에 그린 옛 누름은 변화가 보이지 않았음
+- 결정: 쓰임은 SEED를 따르고, 칸은 우리 초록의 대비를 재서 고른다.
+- 이유: 어두운 화면에서는 번호가 클수록 밝다. 밝은 화면과 같은 칸을 쓰면 옅은 민트색이 되어 흰 글자가 보이지 않는다.
+- 제외: 전에 쓰던 중간 초록으로 글자 쓰기. 흰 바탕에서 4.5:1이 안 된다.
+
+### D6. 화면이 밝은지 어두운지는 어디에서 정하나
+
+- 결정: 앱을 감싸는 `SDSProvider` 한 곳에서 정하고, 모든 component가 그 답을 읽는다.
+- 이유: component마다 휴대폰의 설정을 따로 물으면, 한 화면에 밝은 것과 어두운 것이 섞일 수 있다.
+- 예: 늘 어두운 화면은 그 부분만 어둡게 고정한다. 안에 있는 버튼도 저절로 어두운 화면용 색을 쓴다.
+
+### D7. 지금 어두운 화면을 켤 수 있나
+
+- 결정: 켜지 않는다. 휴대폰이 어두운 화면이어도 앱은 밝게 나온다.
+- 이유: 이 결정을 할 때 많은 화면이 밝은 색을 직접 읽었고, native에 넘기는 icon과 지도 표시에도 어두운 것이 없었다.
+- 예: 켜려면 `SDSProvider`의 기본값과 앱 설정의 `userInterfaceStyle`을 둘 다 바꾼다.
+- 한계: `userInterfaceStyle`은 native 설정이라 OTA로 바꿀 수 없고, 앱을 스토어에 새로 출시해야 한다.
