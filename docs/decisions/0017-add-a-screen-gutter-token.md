@@ -1,32 +1,37 @@
-# 0017. 화면 가장자리와 content 사이 inset은 `SdsSpacing.gutter`
+# 0017. 화면 가장자리와 내용 사이의 여백은 `SdsSpacing.gutter`로 쓴다
 
-- 문제: 화면 가장자리 inset을 `SdsSpacing.x5`로 쓰면 거리만 말하고 gutter라는 뜻은 없음
-- 결정: semantic spacing `SdsSpacing.gutter` 하나, 값은 `x5` step
+- 문제: 여백을 `SdsSpacing.x5`라고 쓰면 20이라는 거리만 알 수 있고, 화면 가장자리 여백인지는 알 수 없다.
+- 결정: 화면 가장자리의 가로 여백에 `gutter`라는 이름을 붙이고, 값은 간격 단계 `x5`를 가리킨다.
 
 ## 결정
 
-### D1. `SdsSpacing.gutter`는 `x5`를 가리키는 유일한 semantic spacing
+### D1. 어떤 여백에 `gutter`를 쓰나
 
-- 결정: `gutter`는 safe-area 가장자리와 화면 폭 content 사이의 가로 inset
-  - 그 content와 정렬하는 행도 사용 (LIST-03)
-  - 새 값 아닌 step 참조
-  - gutter 이동은 가리키는 step 변경, step 값 변경 금지
-  - 유일한 semantic spacing, 다른 SEED semantic spacing은 읽는 곳과 함께 추가
-- 근거: 20이 app에서 가장 흔한 화면 가장자리 inset (tab 목록, 공지 상세, 설정, bus 화면, 하단 CTA)
-- 감수: gutter를 옮기면 읽는 모든 화면이 함께 이동
-- 기각: SEED 이름 `globalGutter`
-  - SEED `global-gutter`는 16, 이름이 16을 기대하게 함
-  - ADR 0012 D2가 크기에서 한 것과 같은 선택
+| 여백 | 쓰는 값 | 이유 |
+| --- | --- | --- |
+| 화면 가장자리와 화면 폭 내용 사이의 가로 여백 | `gutter` | 모든 화면에서 같아야 한다 |
+| 그 내용과 줄을 맞추는 행의 가로 여백 | `gutter` | 가장자리 여백과 함께 움직여야 한다 |
+| 내용 덩어리 사이의 세로 20 | `x5` | 가장자리가 아니라 내용 사이의 간격이다 |
+| button과 card 안쪽의 20 | `x5` | 화면이 아니라 그 요소의 여백이다 |
+| 일부러 다르게 둔 sheet와 dialog의 안쪽 여백 | 자기 단계 | 화면 폭 내용이 아니다 |
 
-### D2. gutter는 화면 가장자리의 가로 inset만
+- 한계: lint는 어느 여백인지 구분하지 못한다. 화면 가장자리에 쓴 `x5`는 review에서 찾는다.
 
-- 결정: 화면 가장자리의 가로 padding·margin만 `SdsSpacing.gutter`
-  - 세로 20은 block 사이 간격, gutter 아님
-  - button 자체 padding과 자기 margin이 있는 card 안 padding은 `x5`
-- 감수: lint는 가장자리 inset과 다른 spacing을 구분 못 함
-  - 화면 가장자리의 `x5`는 review 지적 사항
+### D2. `gutter`의 값은 왜 20인가
 
-### D3. sheet와 dialog의 의도된 inset은 gutter 아님
+- 결정: 20인 단계 `x5`를 가리킨다. 여백을 바꿀 때는 가리키는 단계를 바꾸고, 단계의 값은 그대로 둔다.
+- 이유: 20은 이 앱이 화면 가장자리에 가장 많이 쓰던 값이다. 단계의 값을 바꾸면 가장자리가 아닌 간격까지 바뀐다.
+- 예: tab의 목록, 공지 상세, 설정, 버스 화면, 화면 아래 button이 모두 20을 쓰고 있었다.
+- 한계: `gutter`를 바꾸면 이 이름을 읽는 모든 화면이 함께 바뀐다.
 
-- 결정: 일부러 다른 inset을 쓰는 sheet·dialog는 자기 step 유지
-  - gutter는 화면 폭 content의 inset, sheet·dialog 안쪽 여백은 그 밖
+### D3. 왜 SEED의 이름을 따르지 않나
+
+- 결정: 앱이 참고하는 디자인 시스템 SEED의 `globalGutter` 대신 `gutter`라는 이름을 쓴다.
+- 이유: SEED의 값은 16이다. 이름이 같으면 값도 16이라고 생각하게 된다.
+- 예: SEED를 아는 사람도 `gutter`를 보면 SEED의 값이라고 짐작하지 않고 앱의 값을 찾아본다.
+
+### D4. 뜻으로 이름 붙인 간격을 더 만드나
+
+- 결정: 지금은 `gutter` 하나만 둔다. 다른 이름은 그것을 읽는 화면이 생길 때 그 화면과 함께 더한다.
+- 이유: 읽는 화면이 없는 이름은 값이 맞는지 확인할 곳이 없다.
+- 예: SEED에는 뜻으로 이름 붙인 간격이 더 있지만 가져오지 않았다.

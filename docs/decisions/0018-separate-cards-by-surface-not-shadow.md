@@ -1,36 +1,40 @@
-# 0018. card는 surface나 stroke로 구분, shadow는 떠 있는 요소만
+# 0018. card는 면이나 테두리로 구분하고, 그림자는 떠 있는 요소에만 쓴다
 
-- 문제: card의 `card` shadow는 light에서 거의 안 보이고 dark 바탕에서는 사라짐
-- 결정: card는 surface나 stroke로 바탕과 구분, shadow는 떠 있는 요소의 `SdsShadows` level만
+- 문제: card에 준 옅은 그림자는 밝은 화면에서 거의 안 보이고, 어두운 화면에서는 사라진다.
+- 결정: card는 면의 색이나 테두리로 바탕과 구분하고, 화면 위에 떠 있는 요소만 그림자를 갖는다.
 
 ## 결정
 
-### D1. card는 surface나 stroke로 바탕과 구분
+### D1. card는 무엇으로 바탕과 구분하나
 
-- 결정: card는 화면마다 surface나 stroke 중 하나로 바탕과 구분 (owner, 2026-10-11)
-  - surface: `bg.layerBasement` 위 `bg.layerDefault`, 또는 바탕과 다른 fill
-  - stroke: fill이 바탕과 같은 card는 `stroke.neutralWeak` 테두리
-  - 두 scheme 모두 card는 shadow로 구분하지 않음
-  - surface와 stroke는 dark 값이 있는 role, dark에서도 가장자리 유지
-  - 떠 있지 않은 요소의 shadow는 review 지적 사항 (ELEV-04)
-- 근거: 4% 검정 3pt blur는 light에서 얼룩, 검정에 가까운 dark 바탕에서는 안 보임
+| card와 바탕의 색 | 구분하는 것 | 예 |
+| --- | --- | --- |
+| 다르다 | 면의 색 | home의 회색 바탕 위에 놓인 흰 소식 card |
+| 같다 | 옅은 테두리 (`stroke.neutralWeak`) | 로그인 전 화면의 흰 공지 card 견본 |
 
-### D2. shadow는 떠 있는 요소만
+- 이유: 면과 테두리 색에는 어두운 화면의 값이 따로 있어 가장자리가 남는다. 검은 그림자는 검은 바탕에서 보이지 않는다.
+- 제외: 밝은 화면에서만 그림자 쓰기. 4% 검정이 3pt 번지는 그림자는 밝은 바탕에서도 얼룩으로 보였다.
 
-- 결정: shadow는 화면 위에 떠서 content가 움직여도 자리를 지키는 요소만
-  - floating button, map 위 popover와 floating panel
-  - sheet, 하단 CTA, floating search capsule
-- 결정: shadow는 `SdsShadows` level, 직접 값 금지 (`sds/no-raw-shadow`)
-  - `level1`: 복잡한 content 위 작은 표식 (thumbnail 위 badge)
-  - `level2`: floating control (floating action button, map control)
-  - `level3`: content 위 floating panel이나 capsule (map 위 card, floating search capsule)
-  - `glassFloat`: 실제 Liquid Glass 옆에서 약하게 한 `level2`
-  - segmented control indicator는 control 안의 자기 lift
-- 결정: `GlowBackdrop`의 색 glow는 강조, elevation 아님, 이 결정 밖
-- 근거: SEED는 shadow를 화면 위에 놓인 것에만 사용, list 흐름 속 card에는 없음
+### D2. 그림자는 어떤 요소에 쓰나
 
-### D4. `SdsShadows.card` 없음
+- 결정: 내용이 움직여도 화면 위에 떠서 자리를 지키는 요소에만 쓴다.
+- 이유: 그림자는 화면보다 위에 있다는 뜻이다. 앱이 참고하는 디자인 시스템 SEED도 목록 속 card에는 쓰지 않는다.
+- 예: 실시간 버스 화면의 새로고침 button, 지도 위에 뜬 판, 화면 아래에 붙은 button에는 그림자가 있다.
+- 한계: `GlowBackdrop`의 색 번짐은 높이가 아니라 강조라서 이 결정에 들지 않는다.
 
-- 결정: card shadow token 삭제, 다음 card가 집어 쓰지 않게 함
-  - 임시 `elevated`와 쓰이지 않던 `bottomSheet` token도 삭제 (ELEV-05)
-- 근거: shadow token 파일은 web 저장소로 vendoring되지 않음, 이 저장소 밖에서 읽는 곳 없음
+### D3. 그림자의 세기는 어떻게 정하나
+
+| 떠 있는 요소 | 쓰는 단계 | 예 |
+| --- | --- | --- |
+| 내용 위의 작은 표시 | `level1` | 사진 위의 badge |
+| 누르는 button | `level2` | 지도 위의 위치 button |
+| 넓은 판 | `level3` | 지도 위의 card |
+
+- 결정: `SdsShadows`의 단계에서 고르고 값을 직접 적지 않는다. 직접 적으면 lint에서 실패한다.
+- 이유: 단계가 없을 때는 요소마다 그림자 값을 따로 적었다.
+
+### D4. card용 그림자 값은 남겨 두나
+
+- 결정: 지운다. `SdsShadows`에는 card라는 이름이 없다.
+- 이유: 남아 있으면 다음에 card를 만드는 사람이 가져다 쓴다.
+- 예: 지울 때 이 저장소만 고치면 됐다. 그림자 값은 web 저장소로 복사하지 않는다.
