@@ -1,91 +1,63 @@
-# 0015. component API는 SEED 어휘, 동작마다 part, 색은 role 이름
+# 0015. component의 prop은 같은 뜻이면 같은 이름을 쓰고, 색은 정해 둔 이름만 받는다
 
-- 문제: TDS component API가 같은 축을 component마다 다른 이름으로 부르고 색은 자유 문자열
-- 결정: `tone`·`variant`·`size` 어휘, 동작이 다르면 part 분리, 색은 role 이름만
-
-| ID | 결정 |
-| --- | --- |
-| D1 | 모든 축에 어휘 하나 |
-| D2 | 동작마다 part 하나 |
-| D3 | 색은 role 이름, 문자열 아님 |
-| D4 | Chip·Callout·ResultSection이 SEED에서 가져온 것 |
+- 문제: 바탕을 그리는 방법을 버튼은 `style`, icon 버튼은 `variant`라고 불렀다. 색에는 아무 값이나 넘길 수 있었다.
+- 결정: 당근의 디자인 시스템 SEED의 말로 이름을 통일한다. 동작이 다르면 component를 나눈다.
 
 ## 결정
 
-### D1. 모든 축에 어휘 하나
+### D1. prop의 이름은 어떻게 고르나
 
-- 결정: 축 이름과 뜻
-  - `tone`: 색의 뜻, role 이름
-    - `neutral`, `brand`, `informative`, `positive`, `warning`, `critical`
-  - `variant`: surface 처리(`solid`, `weak`, `outlineWeak` 등)
-  - `size`: 상대 step(`xsmall`, `small`, `medium`, `large`), 물리 크기가 계약일 때만 숫자
-  - `weight`: 선이나 표식의 강조(`regular`·`bold`, `thin`·`thick`)
-  - `layout`: content 배치(`withText`, `iconOnly` 등)
-  - `type`: content 종류만, 시각 role 금지
-- 결정: 상태는 SEED Lynx preset처럼 boolean(`selected`, `disabled`)
-  - 누름이 animation하는 상태는 variant 아님 (ADR 0014 D1)
-  - on/off mode는 boolean, 기본값 이름만 바꾸는 enum 금지
-  - 한 mode에서만 뜻 있는 prop은 runtime 무시 대신 type이 배제
-- 근거: SEED component spec의 축 빈도는 `size`, `tone`, `variant` 순, `type`은 content 종류만
-- 기각: TDS 축 이름(`type`, `style`, `tiny`..`big`)
-  - 한 축에 이름 여럿, `style`은 React Native `StyleProp`과 충돌
+| 이름 | 뜻 | 예 |
+| --- | --- | --- |
+| `tone` | 색이 말하는 뜻 | `brand`, `critical` |
+| `variant` | 바탕을 그리는 방법 | `solid`, `weak` |
+| `size` | 상대적인 크기 | `small`, `large` |
+| `weight` | 선이나 표시의 굵기 | `thin`, `bold` |
+| `layout` | 내용을 놓는 방법 | `withText`, `iconOnly` |
+| `type` | 내용의 종류. 모양에는 쓰지 않는다 | |
 
-### D2. 동작마다 part 하나
+- 이유: 한 component에서 배운 이름을 다른 component에서도 그대로 쓴다.
+- 제외: 처음에 가져온 토스의 이름. 한 가지 뜻에 이름이 여럿이고, `style`은 React Native가 다른 뜻으로 쓴다.
 
-- 결정: 부분의 동작이 다르면 mode prop 대신 한 모양 위의 별도 part
-  - `Chip.Button`: action
-  - `Chip.Toggle`: on·off
-  - `Chip.RadioRoot`·`Chip.RadioItem`: 여럿 중 하나
-  - Chip 공통: `Chip.Label`, `Chip.PrefixIcon`, `Chip.SuffixIcon`, `chipRecipe`
-  - `Callout`: 정적, link 가능
-  - `ActionableCallout`: touch target 하나, chevron
-  - `DismissibleCallout`: 닫기 button
-  - `ResultSection`: component 하나, 두 action 모양 고정
-- 결정: caller가 재배치하는 part는 namespace(`Chip.*`), 아니면 flat prop
-  - flat prop 예: `title`, `description`, `primaryActionProps`
-- 결정: 상태 prop 이름은 SEED 것
-  - `value`·`defaultValue`·`onValueChange`
-  - `checked`·`defaultChecked`·`onCheckedChange`
-  - `open`·`defaultOpen`·`onDismiss`
-  - controlled·uncontrolled 모두 변경 보고 (`useControllableState`)
-- 결정: part마다 자기 동작을 접근성 role로 알림
-  - button `button`, toggle `togglebutton`, radio item `radio`, group `radiogroup`
-  - toggle과 radio item은 `checked` 보고
-  - Android는 checkable role의 `selected`를 not checked로 읽음
-- 결정: `asChild` 없음
-  - React Native에 넘길 DOM slot 없음, SEED Lynx build도 제외
-- 근거: SEED API guide가 mode prop 대신 동작별 part로 분리
+### D2. 켜짐이나 쓸 수 없음은 어떻게 넘기나
 
-### D3. 색은 role 이름, 문자열 아님
+- 결정: 참과 거짓으로 넘긴다. 어떤 경우에만 뜻이 있는 prop은 다른 경우에 넘기면 type 오류가 나게 한다.
+- 이유: 둘 중 하나인 것에 이름을 붙이면 외울 말만 는다. 조용히 무시하면 틀린 줄을 모른다.
+- 예: 고른 chip은 `selected`가 참이다.
 
-- 결정: 새 component에 자유 색 prop 없음
-  - 색은 `tone`과 `variant`에서
-  - 색 이름이 필요하면 role 이름 type
-    - surface `PressableBgToken`, text `FgColorName`, 선 `StrokeColorName`
-  - role에 없는 색이 필요하면 role 추가
-- 기각: SEED escape hatch `(string & {})`
-  - 아무 hex나 component에 도달
+### D3. 모양은 같은데 동작이 다르면
 
-### D4. Chip·Callout·ResultSection이 SEED에서 가져온 것
+| 하는 일 | component |
+| --- | --- |
+| 누르면 일을 한다 | `Chip.Button` |
+| 켜고 끈다 | `Chip.Toggle` |
+| 여럿 가운데 하나를 고른다 | `Chip.RadioRoot`와 `Chip.RadioItem` |
 
-- 결정: Chip
-  - `variant` `solid`·`outlineWeak`, 세 size의 SEED 높이와 inset, t4 medium label
-  - `tone`(`neutral`, `brand`)은 선택 상태 색, SEED checkmark·radiomark·switchmark 방식
-    - app의 선택 chip은 brand 색
-  - disabled는 SEED opacity 대신 `bg.disabled`·`fg.disabled`, SEED button과 같음
-  - 선택된 chip은 축소만, fill이 이미 상태 표시 (ADR 0014 D1)
-  - `Chip.Button`은 `tone` 없음, 선택 fill이 필요하면 `Chip.Toggle`이나 새 part
-  - `outlineStrong`, `layout="iconOnly"`, prefix avatar 제외, app이 그리지 않음
-- 결정: Callout
-  - SEED 모양(padding, gap, radius, 최소 높이), t4 한 문단, title bold
-  - 공통 다섯 tone은 각자의 weak surface
-  - SEED `magic` 대신 `ai` tone, gradient 없이 `bg.aiWeak` 위 `fg.ai`
-    - SDS에 gradient token 없음
-  - `brand` tone 추가, `bg.brandWeak` 위
-- 결정: ResultSection
-  - `size` `large`·`medium`, `asset`, `title`, `description`
-  - `primaryActionProps`, `secondaryActionProps`
-  - primary는 neutral weak, secondary는 ghost
-  - text style은 pixel 크기로 옮김 (ADR 0012 D2)
-  - primary는 sign-in gate용 `tone: 'brand'` 가능
-- 결정: label과 접근성 label은 모두 caller 몫
+- 결정: 동작마다 component를 나누고 모양은 함께 쓴다. 안내 상자인 `Callout`도 읽기만, 누르기, 닫기로 나눴다.
+- 이유: 동작마다 필요한 prop이 다르다. SEED도 동작을 고르는 prop을 두지 않고 나눈다.
+- 제외: `mode="toggle"` 같은 prop 하나로 고르기. 켜고 끄는 데만 쓰는 prop을 다른 동작에도 넘길 수 있다.
+
+### D4. 화면낭독기에는 chip을 무엇이라고 알리나
+
+- 결정: 나눈 component마다 버튼, 켜고 끄는 버튼, 여럿 중 하나로 다르게 알린다. 켜짐은 `checked`로 알린다.
+- 이유: Android는 켜고 끄는 것에 `selected`를 주면 켜져 있어도 꺼졌다고 읽는다.
+- 예: 켜진 필터 chip은 켜고 끄는 버튼이고 켜져 있다고 읽힌다.
+
+### D5. component에 원하는 색을 직접 넘길 수 있나
+
+- 결정: 넘길 수 없다. 색은 `tone`과 `variant`로 고르고, 꼭 필요하면 role(쓰는 곳을 말하는 색 이름)로 넘긴다.
+- 이유: 아무 색이나 받으면 정한 색과 다른 색이 화면에 섞인다.
+- 예: 맞는 role이 없으면 `#FF0000`을 넘기지 않고 role을 새로 만든다.
+- 제외: SEED처럼 다른 글자도 받게 열어 두기. 어떤 색 값이든 들어올 수 있다.
+
+### D6. SEED의 component를 그대로 옮기나
+
+| SEED에 있는 것 | 우리는 | 이유 |
+| --- | --- | --- |
+| 앱이 쓰지 않는 모양과 크기 | 만들지 않는다 | 그리는 화면이 없다 |
+| 쓸 수 없는 chip을 흐리게 하기 | 회색으로 칠한다 | 버튼과 같은 모습이 된다 |
+| AI 안내 상자의 번지는 색 | 한 가지 색으로 칠한다 | 우리 색에는 번지는 색이 없다 |
+| 다른 요소로 바꿔 그리는 `asChild` | 만들지 않는다 | React Native에는 바꿔 끼울 웹 요소가 없다 |
+
+- 결정: 모양과 여백은 SEED를 따르고, 앱에 필요한 것만 옮긴다.
+- 한계: 우리만 쓰는 것도 있다. 브랜드 색 안내 상자와, 로그인을 권하는 화면의 브랜드 색 버튼이 그렇다.
