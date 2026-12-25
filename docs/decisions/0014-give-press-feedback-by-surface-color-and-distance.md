@@ -1,79 +1,57 @@
-# 0014. 누름은 surface 색과 고정 거리 축소, opacity 없음
+# 0014. 누르면 바탕색이 바뀌고 정한 거리만큼 줄어든다
 
-- 문제: 누름 표현이 component마다 달라 opacity 값 여러 개와 손으로 만든 효과가 섞임
-- 결정: SEED처럼 surface를 `-pressed` role로 바꾸고 고정 거리만큼 축소, component style은 recipe
+- 문제: 버튼은 줄어들고 다른 것은 흐려지는 등, 누를 때의 모습이 component마다 달랐다.
+- 결정: 어디서나 바탕이 눌린 색으로 바뀌고 정한 거리만큼 줄어든다. 흐려지지 않는다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 누름은 `-pressed` role과 고정 거리 축소 |
-| D2 | React Native `Pressable`이 시작, Reanimated가 실행 |
-| D3 | component style은 recipe |
-| D4 | Button 색과 누름은 `BUTTON_ROLES` 한 표 |
+```text
+손가락이 닿음 → 바탕색이 눌린 색으로 + 2pt만큼 줄어듦 → 손가락을 뗌 → 원래대로
+```
 
 ## 결정
 
-### D1. 누름은 `-pressed` role과 고정 거리 축소
+### D1. 누르면 무엇이 바뀌나
 
-- 결정: 누르면 surface가 role의 `-pressed` 쌍으로 바뀜
-  - 예: `bg.brandSolid` → `bg.brandSolidPressed`
-  - text와 icon 색 유지, 흐려지는 것 없음
-  - 입력은 role 이름만, `PressableBgToken`은 `-pressed` 쌍이 있는 role만 허용
-  - 정적 색은 색 feedback 없음
-  - opacity나 손으로 맞춘 scale 누름은 `sds/no-press-opacity`가 거부
-- 결정: scale = (basis − 2) / basis, basis = max(높이, 너비 / 4, 24)
-  - 모든 요소가 basis에서 2pt만큼 축소
-  - 세 숫자는 token 아닌 code 상수, SEED와 같음
-- 결정: 색과 scale이 progress 하나 공유
-  - `SdsDuration.fast`(SEED d3), `SdsCurves.pressed`(SEED `pressed-scale`)
-  - disabled·loading: feedback 없음, 누르던 중이면 해제
-  - reduce motion: scale 1 유지, 색은 변함
-  - reduce motion은 `AccessibilityInfo`로 실시간 읽음, timing은 `ReduceMotion.Never`
-    - Reanimated 기본 `ReduceMotion.System`은 색까지 즉시 전환
-  - 축소하는 요소 안의 요소는 다시 축소하지 않고 색도 유지 (`PressableScopeContext`)
-  - 색이 곧 상태인 요소(switch, 선택된 tab)는 `feedback="scale"`
-  - 화면 폭 surface는 고정, 안쪽 content만 축소
-- 결정: inset card 행(`RowPressable`)만 예외
-  - content와 함께 비율로 축소, 색과 scale timing 분리 (`CARD_PRESS_*`)
-- 근거: 고정 비율 0.98은 넓은 button을 chip보다 9배 멀리 움직임
-- 기각: opacity로 요소 전체를 흐리게 함
-  - 흐린 label은 disabled로 읽힘, SEED는 opacity를 disabled에만 사용
-- 기각: scale 상수를 token으로
-  - token은 요소마다 재선언 가능, SEED도 token에서 제외
+- 결정: 바탕색이 그 색의 눌린 짝으로 바뀌고 전체가 조금 줄어든다. 글자와 icon의 색은 그대로다.
+- 이유: 옛 버튼은 같은 색을 반투명하게 덮어서 눌러도 달라 보이지 않았다.
+- 예: 주요 버튼은 `bg.brandSolid`에서 `bg.brandSolidPressed`로 바뀐다. 짝이 없는 색을 바탕으로 넘기면 type 오류가 난다.
+- 제외: 전체를 흐리게 하기. 글자까지 흐려지면 쓸 수 없는 버튼처럼 보인다.
+- 한계: 누를 때와 뗄 때 component를 한 번씩 다시 그린다. 색과 크기의 변화는 그것을 기다리지 않는다.
 
-### D2. React Native `Pressable`이 시작, Reanimated가 실행
+### D2. 얼마나 줄어드나
 
-- 결정: React Native `Pressable` callback이 누름 시작
-  - animation은 UI thread의 `withTiming`
-  - 화면낭독기 활성화, long press, `hitSlop`, 부모 scroll의 취소 기본 제공
-  - Android React Native `Modal` 안에서 동작
-  - Button props는 `PressableProps` 그대로
-- 감수: JS thread가 바쁘면 누름 시작 지연
-- 기각: gesture-handler gesture와 worklet callback
-  - 위 기능을 직접 재구현
-  - Android `Modal` 안에는 별도 gesture-handler root view 필요
-  - gesture-handler의 `Pressable`도 `runOnJS(true)`로 같은 선택
+- 결정: 기준 길이에서 늘 2pt만큼 줄어든다. 기준 길이는 높이, 그리고 너비를 4로 나눈 값 가운데 큰 쪽이다.
+- 이유: 비율로 줄이면 큰 것일수록 많이 움직인다. 0.98배로 줄이면 넓은 버튼은 작은 chip보다 9배 멀리 움직인다.
+- 예: 높이 48, 너비 100인 버튼은 누르는 동안 높이가 46이 된다. 기준 길이가 24보다 짧으면 24로 계산한다.
+- 제외: 줄어드는 값을 색처럼 이름 붙은 공용 값으로 만들기. component마다 다시 정할 수 있어 움직임이 또 달라진다.
 
-### D3. component style은 recipe
+### D3. 색과 크기 가운데 하나만 바뀌는 때는 언제인가
 
-- 결정: component style은 SEED slot recipe를 따른 정의 하나
-  - `base`의 slot, variant 값별 추가, 조합별 추가(`compoundVariants`), variant마다 기본값
-  - `pressed`·`selected`·`disabled`는 `true`·`false` variant
-- 결정: `createRecipe`가 module load 때 두 scheme을 평가
-  - render는 scheme과 선택별 cache를 읽음
-- 결정: recipe는 `RecipeTheme`(color, spacing, radius)의 순수 함수
-  - recipe module은 type만 import, `sds/recipe-type-imports`가 강제
-  - `node --test`가 stand-in token으로 실행
-  - 틀린 variant·값·slot은 호출과 정의 모두에서 compile error
-  - recipe마다 `variantMap` 노출, catalog grid 입력
-- 결정: padding·gap·radius는 token, 크기·높이·선 두께는 숫자 허용
-- 감수: recipe module은 다른 파일의 runtime helper 호출 불가
-  - `node --test`가 확장자 없는 import를 해석하지 못함
-- 감수: 누름마다 component가 in·out 두 번 re-render
-  - surface와 scale은 re-render를 기다리지 않음
+| 경우 | 색 | 크기 | 이유 |
+| --- | --- | --- | --- |
+| 쓸 수 없거나 불러오는 중이다 | 그대로 | 그대로 | 눌러도 아무 일이 없다 |
+| 휴대폰에서 동작 줄이기를 켰다 | 바뀐다 | 그대로 | 움직임을 원하지 않는다 |
+| 줄어드는 것 안에 있다 | 바뀐다 | 그대로 | 두 번 줄어들지 않는다 |
+| 켜짐을 색으로 보여 주는 switch나 고른 tab이다 | 그대로 | 줄어든다 | 색이 바뀌면 이미 켜진 것처럼 보인다 |
+| 화면 폭을 채운 버튼이다 | 바뀐다 | 안의 내용만 | 화면 가장자리에 틈이 생기지 않는다 |
+| 목록 안의 카드 행이다 | 바뀐다 | 비율로 줄어든다 | 카드와 내용이 함께 줄어드는 하나뿐인 예외다 |
 
-### D4. Button 색과 누름은 `BUTTON_ROLES` 한 표
+### D4. 누른 것은 무엇이 알아채나
 
-- 결정: Button은 `buttonRecipe`와 `usePressFeedback` 위에서 동작
-  - `BUTTON_ROLES`가 tone·variant마다 surface와 label role 지정
-  - recipe와 누름이 같은 표를 읽음
-  - 화면 폭 Button은 surface 고정, content만 축소
+- 결정: React Native의 `Pressable`이 알아채고, 움직임은 애니메이션 도구인 Reanimated가 맡는다.
+- 이유: 화면낭독기, 길게 누르기, 스크롤을 시작하면 누름을 취소하는 일을 `Pressable`이 이미 해 준다.
+- 예: 목록의 행을 누른 채 스크롤하면 행은 원래 모습으로 돌아가고, 눌린 것으로 치지 않는다.
+- 제외: gesture-handler로 만들기. 위의 일을 다시 만들어야 하고, Android의 `Modal` 안에서는 준비가 더 필요하다.
+- 한계: JavaScript가 바쁘면 누른 모습이 늦게 시작한다.
+
+### D5. component의 모양은 어디에 적나
+
+- 결정: component마다 recipe 하나에 적는다. recipe는 크기나 켜짐 같은 경우마다 쓸 style을 모은 표다.
+- 이유: 가능한 경우를 표에서 모두 꺼낼 수 있어서, 빠짐없이 화면에 그려 보고 검사한다.
+- 예: chip의 recipe에는 크기 세 가지와 켜짐, 꺼짐의 style이 있다. 없는 크기를 넘기면 compile 오류가 난다.
+- 한계: recipe는 다른 파일의 함수를 쓸 수 없다. 앱을 띄우지 않고 Node로 검사하려고 받아들인 제약이다.
+
+### D6. 버튼의 평소 색과 눌린 색은 따로 적나
+
+- 결정: 따로 적지 않는다. 버튼의 종류마다 바탕색과 글자색의 이름을 `BUTTON_ROLES` 표에 한 번만 적는다.
+- 이유: 평소 모습과 누른 모습이 같은 표를 읽어서 서로 다른 색을 가리킬 수 없다.
+- 예: 삭제 버튼의 바탕을 표에서 바꾸면 눌렀을 때의 색도 함께 바뀐다.
