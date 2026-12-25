@@ -1,58 +1,54 @@
-# 0003. 출시 빌드는 EAS cloud 대신 로컬 EAS Build와 Fastlane
+# 0003. 스토어에 올릴 앱은 EAS 클라우드가 아니라 maintainer의 컴퓨터에서 빌드한다
 
-- 문제: store 빌드 경로로 EAS cloud와 `eas build --local` + Fastlane 중 선택 필요
-- 결정: `eas build --local`로 빌드하고 Fastlane으로 올림, EAS cloud 빌드 없음
+- 문제: Expo 앱은 Expo의 빌드 서비스인 EAS 클라우드에서도, 내 컴퓨터에서도 빌드할 수 있어 하나를 골라야 했다.
+- 결정: 내 컴퓨터에서 `eas build --local`로 빌드하고, 업로드 도구인 Fastlane으로 스토어에 올린다.
 
-| ID | 결정 |
-| --- | --- |
-| D1 | 출시 빌드는 EAS Build `--local`, cloud 빌드 없음 |
-| D2 | 서명 credential은 로컬 관리 |
-| D3 | store 업로드는 Fastlane |
-| D4 | build 번호는 EAS remote version이 자동 증가 |
-| D5 | build archive는 `.easignore`로 거름 |
-| D6 | monorepo 로컬 빌드는 Metro workspace root를 끔 |
+```text
+eas build --local → EAS가 빌드 번호를 올림 → 로컬 인증서로 서명 → Fastlane → TestFlight, App Store, Google Play
+```
 
 ## 결정
 
-### D1. 출시 빌드는 EAS Build `--local`, cloud 빌드 없음
+### D1. 스토어에 올릴 앱은 어디에서 빌드하나
 
-- 결정: store 빌드는 maintainer의 macOS에서 `eas build --local`
-  - EAS cloud 빌드 미사용
-  - 플랫폼별 build·beta·release 진입 script는 이 저장소 밖
-- 근거: cloud 빌드는 credit 비용, cache·toolchain·secret 주입 통제를 넘김
-- 감수: 재현성이 빌드 기기 한 대의 상태에 의존
-  - 기기 교체 시 JDK 17, `ANDROID_HOME`, 인증서 재설정
+- 결정: maintainer의 macOS 컴퓨터에서 빌드한다. EAS 클라우드는 쓰지 않는다.
+- 이유: 로컬 빌드는 돈이 들지 않고, 캐시와 도구 버전, 비밀값을 넣는 방법을 직접 정할 수 있다.
+- 예: iOS와 Android 모두 `eas build --local`로 만든다. 이 명령을 부르는 출시 스크립트는 이 저장소 밖에 있다.
+- 제외: EAS 클라우드 빌드. 빌드할 때마다 비용이 들고 빌드 환경을 Expo가 정한다.
+- 한계: 컴퓨터 한 대에 기댄다. 컴퓨터를 바꾸면 JDK 17, Android SDK 경로, 인증서를 다시 갖춰야 한다.
 
-### D2. 서명 credential은 로컬 관리
+### D2. 앱을 서명하는 인증서와 키는 어디에 두나
 
-- 결정: beta·production profile은 `credentialsSource: "local"`
-  - iOS 배포 인증서·provisioning profile과 Android upload keystore는 로컬 보관
+- 결정: EAS에 맡기지 않고 maintainer의 컴퓨터에 둔다.
+- 이유: 빌드와 서명을 모두 그 컴퓨터에서 하므로 다른 곳에 둘 필요가 없다.
+- 예: 기여자에게는 이 인증서가 없다. 기여자는 스토어용 빌드 대신 `yarn ios`로 앱을 실행한다.
 
-### D3. store 업로드는 Fastlane
+### D3. 빌드한 앱은 어떻게 스토어에 올리나
 
-- 결정: Fastlane이 TestFlight, App Store, Play internal testing, Play production에 업로드
-  - release note는 locale별 파일, script와 함께 이 저장소 밖
+- 결정: Fastlane이 올린다.
+- 이유: `eas build --local`은 앱 파일만 만들고 스토어에 올리지 않는다.
+- 예: 시험용 앱은 TestFlight와 Google Play 내부 테스트로, 출시할 앱은 App Store와 Google Play로 올린다.
 
-### D4. build 번호는 EAS remote version이 자동 증가
+### D4. 스토어가 요구하는 빌드 번호는 누가 올리나
 
-- 결정: `appVersionSource: "remote"`, beta·production profile `autoIncrement: true`
-- 근거: `--local`에서도 `autoIncrement` 동작
+- 결정: EAS가 번호를 기억하고, 빌드하기 전에 1을 더한다.
+- 이유: 로컬에서 빌드해도 이 기능은 동작한다. 사람이 번호를 외우거나 고칠 일이 없다.
+- 예: 앱 설정에 적힌 `buildNumber`는 쓰이지 않는다.
 
-### D5. build archive는 `.easignore`로 거름
+### D5. 빌드에 들어갈 파일은 무엇이 정하나
 
-- 결정: 빌드 중 `.easignore`가 `.gitignore`를 대체
-  - Firebase client config 포함
-  - OTA 공개 키 포함
-  - `.env` 계열 제외, maintainer 전용 credential 보관
-- 감수: `.gitignore`와 손으로 동기화
-  - 줄 하나 누락이 artifact를 조용히 깸
-  - 제외 줄 누락은 credential 파일 포함
+| 파일 | git | 빌드 | 이유 |
+| --- | --- | --- | --- |
+| Firebase 설정 파일 | 뺀다 | 넣는다 | 없으면 앱이 Firebase에 연결하지 못한다 |
+| 업데이트를 검증하는 공개 키 | 넣는다 | 넣는다 | 앱 안에 있어야 업데이트를 확인한다 |
+| `.env` | 뺀다 | 뺀다 | maintainer만 쓰는 자격 증명이 들어 있다 |
 
-### D6. monorepo 로컬 빌드는 Metro workspace root를 끔
+- 결정: 빌드할 때는 `.gitignore` 대신 `.easignore`가 정한다. 두 파일은 사람이 손으로 맞춘다.
+- 한계: 줄 하나를 빠뜨려도 오류가 나지 않는다. 앱이 망가지거나 자격 증명 파일이 빌드에 들어갈 수 있다.
 
-- 결정: beta·production env에 `EXPO_NO_METRO_WORKSPACE_ROOT=1`
-  - iOS 빌드는 symlink 없는 경로의 `TMPDIR`
-  - 이 flag가 끄는 autolinking module resolution은 `experiments.autolinkingModuleResolution: true`로 유지
-- 근거: EAS sandbox의 중첩 `node_modules`에서 Metro server root가 monorepo root가 되어 `ARCHIVE FAILED`
-- 감수: 이 실패는 완전히 hoist된 로컬 저장소에서 재현 안 됨
-  - EAS sandbox 안에서 `expo export:embed`를 직접 실행해 진단
+### D6. 로컬 빌드가 앱의 시작 파일을 찾지 못하면
+
+- 결정: 빌드 설정의 `EXPO_NO_METRO_WORKSPACE_ROOT=1`로, JavaScript를 묶는 Metro가 앱 폴더를 기준으로 찾게 한다.
+- 이유: EAS가 빌드용으로 복사한 폴더에서는 Metro가 저장소의 맨 위를 기준으로 삼아 시작 파일을 찾지 못했다.
+- 예: 이 설정이 없으면 native 코드의 컴파일은 끝나고, JavaScript를 묶는 단계에서 `ARCHIVE FAILED`가 난다.
+- 한계: 평소 쓰는 저장소에서는 이 실패가 나지 않는다. EAS가 복사한 폴더 안에서 확인해야 한다.
