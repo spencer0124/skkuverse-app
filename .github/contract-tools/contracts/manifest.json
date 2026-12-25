@@ -1,0 +1,77 @@
+{
+  "manifestVersion": 1,
+  "note": "GENERATED - do not edit. The slice of the umbrella's contracts/manifest.json that `sync_contracts.py check --repo app` reads: this repo's contracts and its own consumer entries. Hash-locked in .contracts.lock.json; refresh it with `sync_contracts.py pull --repo app` in the umbrella.",
+  "repos": {
+    "app": {
+      "branch": "main",
+      "dir": "skkuverse-app"
+    }
+  },
+  "contracts": [
+    {
+      "id": "tooling.sync-contracts",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/sync_contracts.py"
+      },
+      "consumers": [
+        {
+          "repo": "app",
+          "path": ".github/contract-tools/exported/sync_contracts.py",
+          "mode": "copy"
+        }
+      ]
+    },
+    {
+      "id": "tooling.app-manifest",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "contracts/manifest.json"
+      },
+      "consumers": [
+        {
+          "repo": "app",
+          "path": ".github/contract-tools/contracts/manifest.json",
+          "mode": "generate",
+          "generator": "app_manifest"
+        }
+      ]
+    },
+    {
+      "id": "conventions.adr-template",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/adr-template.md"
+      },
+      "consumers": [
+        {
+          "repo": "app",
+          "path": "docs/decisions/_template.md",
+          "mode": "copy"
+        }
+      ]
+    },
+    {
+      "id": "tooling.lint-adr",
+      "kind": "file",
+      "status": "active",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/lint_adr.py"
+      },
+      "consumers": [
+        {
+          "repo": "app",
+          "path": ".github/contract-tools/exported/lint_adr.py",
+          "mode": "copy"
+        }
+      ]
+    }
+  ]
+}

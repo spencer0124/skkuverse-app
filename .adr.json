@@ -1,0 +1,4 @@
+{
+  "_leaveOut": "The conventions check takes exact paths under frontmatterExempt, so .conventions.json names every record. The contrast test has a subway line code, D1, as a color table's key.",
+  "leaveOut": [".conventions.json", "packages/shared/src/utils/__tests__/contrast.test.ts"]
+}

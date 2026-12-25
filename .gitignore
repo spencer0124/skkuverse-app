@@ -65,13 +65,14 @@ firestore-debug.log
 ui-debug.log
 firestore-export/
 
-# Claude Code — allow only workflow files, CODEOWNERS and dependabot.yml.
+# Claude Code — allow only workflow files, contract-tools, CODEOWNERS and dependabot.yml.
 # ⚠️ This is an allowlist: a new workflow file is silently untracked until it
 #    gets a `!` line here. `git add` reports nothing and CI never runs it.
 #    Verify with: git check-ignore -v .github/workflows/<name>.yml
 .github/*
 !.github/CODEOWNERS
 !.github/dependabot.yml
+!.github/contract-tools/
 !.github/workflows/
 .github/workflows/*
 !.github/workflows/ci.yml

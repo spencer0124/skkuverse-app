@@ -1,6 +1,55 @@
 {
   "lockVersion": 1,
   "repo": "app",
-  "note": "Each entry is a file this repository vendors from another one. None today.",
-  "contracts": {}
+  "note": "Written by sync_contracts.py. Do not hand-edit, and never resolve a merge conflict here by hand - take either side, then re-run `pull --repo app`.",
+  "contracts": {
+    "conventions.adr-template": {
+      "path": "docs/decisions/_template.md",
+      "sha256": "a649b32130e021fb698439d62aaf3598d33ef81f7ed93eef2077cc11cc4a96be",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/adr-template.md",
+        "ref": "main",
+        "commit": "ac2bd02c7ed1b0d41b8c043454e9a20747eb0b3b",
+        "sha256": "a649b32130e021fb698439d62aaf3598d33ef81f7ed93eef2077cc11cc4a96be"
+      },
+      "syncedAt": "2026-12-25T15:14:58Z"
+    },
+    "tooling.app-manifest": {
+      "path": ".github/contract-tools/contracts/manifest.json",
+      "sha256": "8224625aa12669e099a345c4ab9b89969e8bf98f935a8f0306389cc3f648201e",
+      "producer": {
+        "repo": "umbrella",
+        "path": "contracts/manifest.json",
+        "ref": "main",
+        "commit": "ac2bd02c7ed1b0d41b8c043454e9a20747eb0b3b",
+        "sha256": "99eb55de0683634a3a587b4b0125d656a94651ea41411e3854bcf28786cf9b51"
+      },
+      "syncedAt": "2026-12-25T15:14:58Z"
+    },
+    "tooling.lint-adr": {
+      "path": ".github/contract-tools/exported/lint_adr.py",
+      "sha256": "21cc1064a78cea0bef0d587337b31abb4634538f48b1d6b99b13669918282ab4",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/lint_adr.py",
+        "ref": "main",
+        "commit": "ac2bd02c7ed1b0d41b8c043454e9a20747eb0b3b",
+        "sha256": "21cc1064a78cea0bef0d587337b31abb4634538f48b1d6b99b13669918282ab4"
+      },
+      "syncedAt": "2026-12-25T15:14:58Z"
+    },
+    "tooling.sync-contracts": {
+      "path": ".github/contract-tools/exported/sync_contracts.py",
+      "sha256": "41e3d742e6a072e2e6538d5e3f81f6f10e6d9b64b872874a283a63e35700bf89",
+      "producer": {
+        "repo": "umbrella",
+        "path": "exported/sync_contracts.py",
+        "ref": "main",
+        "commit": "ac2bd02c7ed1b0d41b8c043454e9a20747eb0b3b",
+        "sha256": "41e3d742e6a072e2e6538d5e3f81f6f10e6d9b64b872874a283a63e35700bf89"
+      },
+      "syncedAt": "2026-12-25T15:14:57Z"
+    }
+  }
 }

@@ -3,7 +3,7 @@ title: Docs Conventions
 type: reference
 status: accepted
 owner: team@skkuverse.com
-last-updated: 2026-10-28
+last-updated: 2026-12-26
 audience: internal
 ---
 
@@ -44,7 +44,7 @@ audience: internal | public
 
 - `scripts/conventions/lint_conventions.py` checks the `status` and `audience` values. The `type` list is this repo's convention, which the checker requires as a key only, so a typo there fails review rather than CI.
 - A `superseded` or `deprecated` document opens its body with a link to the current SSOT. Update `last-updated` whenever you change what the document says.
-- An ADR carries no frontmatter and starts from [`decisions/_template.md`](decisions/_template.md), not from this skeleton. `frontmatterExempt` in `.conventions.json` lists each ADR by exact path, so a new ADR is added there in the commit that creates it.
+- An ADR carries no frontmatter and starts from [`decisions/_template.md`](decisions/_template.md), not from this skeleton. `frontmatterExempt` in `.conventions.json` lists each ADR by exact path, so a new ADR is added there in the commit that creates it. No other file points at an ADR: state the fact itself. `.github/contract-tools/exported/lint_adr.py` checks both in CI.
 
 ## 3. Point at the source, do not copy the value
 
