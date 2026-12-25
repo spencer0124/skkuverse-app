@@ -46,10 +46,7 @@ skeletons for types it does not write.
     ## Related
 
 - adr (decisions/NNNN-kebab-title.md)
-    ## Status
-    ## Context
-    ## Decision
-    ## Consequences
+    Copy decisions/_template.md. It has its own form, in Korean.
 
 - postmortem (internal/YYYY-MM-topic.md)
     metadata table (Date / Status / Detection / Trigger / Root cause)
