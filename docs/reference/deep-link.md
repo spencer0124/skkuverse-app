@@ -11,7 +11,7 @@ audience: internal
 
 > Which deep links get a `/p/` universal link, what the allowlists outside the app hold, and the
 > traps a change would break. Read it before adding a path. The whitelist is the code and table test
-> in `apps/mobile/src/bootstrap/deep-links/`; the routing is `deep-links.service.ts` there.
+> in `apps/mobile/src/bootstrap/deep-links/`. The routing is `deep-links.service.ts` there.
 
 ## Shared links and navigation shortcuts
 
@@ -24,7 +24,7 @@ A path gets `/p/` and an AASA entry only when a web landing page exists for it, 
 the app lands somewhere. Home, campus, transit, search, the map and the taxi board are custom scheme
 only by design: nobody sends "open the campus tab" as a web URL, and there is no page to open. Build the landing page
 (served outside this repository) first and list the path second, or everyone without the app gets a
-broken link. The app does not tell the kinds apart (`parseIncomingLink` strips `/p/`); only the AASA
+broken link. Because `parseIncomingLink` strips `/p/`, the app treats both kinds alike, and only the AASA
 decides whether a `/p/` link arrives.
 
 A new variable shape is an anchored intercept that stashes its intent for a consumer after mount. A
@@ -49,7 +49,7 @@ A universal link reaches the app only when the app claims the path and the domai
 
 ## Cold start and warm start
 
-`redirectSystemPath` filters a cold start (`initial: true`) exactly as a warm one: the whitelist and
+`redirectSystemPath` filters a cold start (`initial: true`) exactly as a warm one. The whitelist and
 every intercept apply to both, so an untrusted link cannot push an internal route such as `/login`
 or `/onboarding`, even in a single launch. They differ on bare `/` alone: cold restores the last
 tab and warm goes home. Both redirect there because a redirect-only `app/index.tsx` would leave a

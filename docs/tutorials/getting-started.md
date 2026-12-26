@@ -46,7 +46,7 @@ them.
    and the public client IDs are committed in `apps/mobile/config/constants.js`, so the file holds
    only the App Check debug tokens and two optional switches.
 2. **The Firebase config files**, `apps/mobile/google-services.json` and
-   `apps/mobile/GoogleService-Info.plist`. They are not committed, and a full native build needs
+   `apps/mobile/GoogleService-Info.plist`. They are not committed. A full native build needs
    them, so ask a maintainer when you are invited to contribute.
 3. **An App Check debug token for the iOS simulator.** A simulator cannot use App Attest, so
    `FIREBASE_APP_CHECK_DEBUG_TOKEN_IOS` in `.env` is required, and a maintainer registers the same
@@ -72,8 +72,8 @@ so that Metro is open to the whole network. Stop it when you are done.
 ## 4. Run on Android
 
 With `yarn start` still running, start an emulator or connect a device, then run `yarn android`
-from the second terminal. An emulator reaches Metro through `10.0.2.2`. A USB device reaches it
-through `adb reverse tcp:8081 tcp:8081`, which `yarn android` sets up; run it again after you
+from the second terminal. An emulator reaches Metro through `10.0.2.2`. For a USB device,
+`yarn android` sets up `adb reverse tcp:8081 tcp:8081`. Run it again after you
 replug the device.
 
 ## 5. When you need `prebuild --clean`

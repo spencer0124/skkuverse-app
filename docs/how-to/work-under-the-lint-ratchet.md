@@ -84,7 +84,7 @@ A block or file-wide `/* eslint-disable sds/<rule> */` or `arch/<rule>` fails li
 | Command | Prints |
 | --- | --- |
 | `yarn sds:report` | The recorded total per rule, from the record alone |
-| `yarn sds:exceptions [paths]` | Every `sds/*` disable comment with its reason, every registry entry, and the recorded debt per file and rule, each labelled as an exception or as debt. It lints without a cache, so the whole tree takes a while. `--all` includes every rule |
+| `yarn sds:exceptions [paths]` | Each `sds/*` disable comment with its reason, the registry entries, and the recorded debt per file and rule, all labelled as an exception or as debt. It lints without a cache, so the whole tree takes a while. `--all` includes every rule |
 
 ### You switch a rule on
 

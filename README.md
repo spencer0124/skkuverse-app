@@ -31,7 +31,7 @@ skkuverse-crawler and skkuverse-ai.
 ## Getting started
 
 The app runs as a native build on a simulator, an emulator or a device, with Node from `.nvmrc`
-and Yarn 1. Expo Go does not work. [Getting Started](docs/tutorials/getting-started.md) walks from
+and Yarn 1. It does not run in Expo Go. [Getting Started](docs/tutorials/getting-started.md) walks from
 a fresh clone to a running app. A full build needs Firebase config files that are not committed,
 which a maintainer provides to invited contributors.
 

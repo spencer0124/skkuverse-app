@@ -62,7 +62,7 @@ into the store would:
 ## Lenses: what an open sheet lays over the map
 
 A sheet changes the map in two ways. The **layer lens** is set by the opener at push
-(`entry.layers`), lives with the entry, and is `stackLens` above. The **overlay lens** is the task's
+(`entry.layers`) and lives with the entry. It is `stackLens` above. The **overlay lens** is the task's
 own pins, labels and header, published by the mounted view through `useSheetLens`. It lasts until
 the entry leaves the stack, even after the view unmounts under a sheet pushed above it, so a line's
 stop pins stay drawn under a stop opened from it.
@@ -77,7 +77,7 @@ has none: that is how a focused stop keeps the direction its line gave it.
 
 Every entry records the camera last settled over it (`rememberCamera`). A pop or a dismiss that
 reveals it jumps the map back (`cameraOnReveal`, then `decideRestore`), unless a locate press or a
-chip tap still waits for its camera. A tab switch restores nothing, because the shared camera is
+chip tap still waits for its camera. Switching tabs restores nothing, because the shared camera is
 what carries a place from one tab into the other.
 
 The camera is the visible map. The host pads the SDK's content area by the top chrome, the focused
@@ -114,7 +114,7 @@ edge, transit to map, and a runtime import of transit from a map file fails it.
 
 Transit and map meet in `SharedMapShell`, which composes `TransitSheetViews` beside `MapSheetViews` and
 mounts `TransitPlaceFeed` inside `MapHost` to feed the stops and stations as places. A place kind
-from a third feature takes the same path: a request type the map imports as a type, a row in
+from a third feature takes the same path. It needs a request type that the map imports as a type, a row in
 `SHEET_KIND_HOME_TAB`, a view table and a feed. Its view def carries what the map cannot know about
 a kind it does not own (`keyOf`, `fromPlace`, `layersFromFeed`).
 

@@ -15,7 +15,7 @@ audience: internal
 
 ## 1. Folders (Diátaxis)
 
-Documents are filed under the four [Diátaxis](https://diataxis.fr/) categories plus three internal ones. **The category follows the reader's need, not the subject matter**, and a document serves one need: when a procedure and its background start sharing a page, split them and link the halves. Knowledge local to one package belongs in that workspace's `README.md` or a document inside it, such as `packages/sds/SDS.md`. This folder is for knowledge that crosses package boundaries.
+Documents are filed under the four [Diátaxis](https://diataxis.fr/) categories plus three internal ones. **The reader's need decides the category, whatever the subject matter**, and a document serves one need: when a procedure and its background start sharing a page, split them and link the halves. Knowledge local to one package belongs in that workspace's `README.md` or a document inside it, such as `packages/sds/SDS.md`. This folder is for knowledge that crosses package boundaries.
 
 | Folder | Need | Contents |
 | --- | --- | --- |

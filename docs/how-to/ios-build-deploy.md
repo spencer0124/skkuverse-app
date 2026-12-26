@@ -45,7 +45,7 @@ the map is done outside this repository.
 ### GoogleService-Info.plist not found
 
 `.easignore` is missing or excludes the file. The Firebase config files stay commented out there,
-which is what includes them. `.env` stays excluded: the build needs nothing from it, and the strip
+which is what includes them. `.env` stays excluded, because the build needs nothing from it. The strip
 in the `extra` block of `app.config.ts` is the first defence against its debug tokens reaching an
 artifact, with `.easignore` the second.
 

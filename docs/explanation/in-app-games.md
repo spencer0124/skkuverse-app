@@ -9,8 +9,8 @@ audience: internal
 
 # In-App Games
 
-> What a first-party mini game needs from each repository before a player can open it, the order
-> those changes are released in, and the trust the game screen gives a hosted page. Read it before adding a
+> What a first-party mini game needs from each repository before a player can open it, and in what
+> order those changes are released. It also says how far the game screen trusts a hosted page. Read it before adding a
 > game or a `game.*` method. The rules worth knowing mid-session are the "In-app games" section of
 > [CLAUDE.md](../../CLAUDE.md).
 
@@ -87,7 +87,7 @@ A new game is hosted from its first day.
 Each step is inert for installed builds until the app bundle that uses it is published, so the
 order runs from the backend outward:
 
-1. **The backend.** A new callable is deployed before any OTA that calls it. A scoring change is a
+1. **The backend.** Deploy a new callable before any OTA that calls it. A scoring change is a
    new scoring version, and it is deployed before the page that names it is published.
 2. **The page, then its listing.** Deploy the page with `pnpm ship <id>` in skkuverse-mini, then
    list it with its origin. A listed game opens on the next registry read in every build that has

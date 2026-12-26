@@ -17,7 +17,7 @@ audience: internal
 - **Every rule has an ID** such as `COLOR-01`, and its anchor is the ID in lower case (`design-usage.md#color-01`). The IDs carry over from the research catalog the rules were drawn from, and the `sds/*` lint messages cite them.
 - **A rule that code enforces is one line** naming the rule and the code that checks it, which is an `sds/*` rule in the [lint rules table](../../packages/sds/SDS.md#lint-rules), a type pinned by `packages/sds/src/components/seedComponents.typetest.tsx`, or a test named by path. The line never restates the selector or the type. A rule marked "not enforced yet" could be checked by code but is not yet, so review it by hand until a check exists.
 - **Every other rule needs judgment** and is checked in review, by a person or an agent.
-- **A rule names the token, never its value** (`SdsSpacing.x5`, `bg.layerDefault`, `t10`), and the token file holds the value. A number appears only where no token or code holds it, so this page is its source.
+- **A rule names the token, never its value** (`SdsSpacing.x5`, `bg.layerDefault`, `t10`), and the token file holds the value. Write a number only where no token or code holds it, so this page is its source.
 - **Decided but not built yet.** A rule that depends on a token or component the code does not have yet links its entry under [Open items](#open-items).
 
 ## To draw X, use Y

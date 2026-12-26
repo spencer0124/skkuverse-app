@@ -24,8 +24,8 @@ A card that keeps one shape uses gorhom's `detached` mode, which makes the body'
 card. `detached` is static, so only a glass sheet that floats low and attaches at the top computes
 its card per frame, as one continuous function of `animatedIndex` that tracks the finger. A stop's
 `fill` lets a card that never attaches still turn solid under the controls above it. The fill,
-radius and shadow belong to the `backgroundComponent` and the handle is the grabber alone:
-`BottomSheetScrollView` fills the content box, so a fill there hides the card, and an opaque handle
+radius and shadow belong to the `backgroundComponent` and the handle is the grabber alone.
+`BottomSheetScrollView` fills the content box, so a fill there hides the card. An opaque handle
 on a translucent card reads as a lid.
 
 ## gorhom must be handed a ref OBJECT, never a callback ref
